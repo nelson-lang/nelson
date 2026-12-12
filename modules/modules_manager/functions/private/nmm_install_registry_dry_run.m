@@ -61,8 +61,10 @@ function context = addDependencyPlan(context, dependencyName, dependencySpec)
     return
   end
   packageInfo = nmm_registry('info', dependencyName, dependencySpec);
-  if any(strcmp(context.stack, dependencyName))
-    nmm_error('DependencyCycle', 'Dependency cycle detected: %s', dependencyName);
+  first = find(strcmp(context.stack, dependencyName), 1);
+  if ~isempty(first)
+    cycle = strjoin([context.stack(first:end), {dependencyName}], ' -> ');
+    nmm_error('DependencyCycle', 'Dependency cycle detected: %s', cycle);
   end
   context.stack{end + 1} = dependencyName;
   context = addRegistryPackagePlan(context, packageInfo);

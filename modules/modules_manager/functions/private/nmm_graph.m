@@ -23,6 +23,27 @@ function report = nmm_graph(varargin)
   report.package = packageName;
   report.dot = dotGraph(labels, edges);
   report.mermaid = mermaidGraph(labels, edges);
+  report.graph = dependencyDigraph(labels, edges);
+end
+%=============================================================================
+function G = dependencyDigraph(labels, edges)
+  % digraph of the dependencies (package -> dependency) when the
+  % graph_algorithms module is available, [] otherwise.
+  G = [];
+  if ~ismodule('graph_algorithms')
+    return
+  end
+  s = zeros(length(edges), 1);
+  t = zeros(length(edges), 1);
+  requested = cell(length(edges), 1);
+  for k = 1:length(edges)
+    s(k) = findLabel(labels, edges(k).from);
+    t(k) = findLabel(labels, edges(k).to);
+    requested{k} = edges(k).requested;
+  end
+  nodes = table(reshape(labels, [], 1), 'VariableNames', {'Name'});
+  dependencies = table([s, t], requested, 'VariableNames', {'EndNodes', 'Requested'});
+  G = digraph(dependencies, nodes);
 end
 %=============================================================================
 function [labels, edges] = collectGraph(node, labels, edges)

@@ -400,6 +400,14 @@ try
   asserts.istrue(contains(graphReport.dot, ['"', registryDependencyName, '@1.0.0"']));
   asserts.istrue(contains(graphReport.dot, ' -> '));
   asserts.istrue(contains(graphReport.mermaid, 'graph TD'));
+  if ismodule('graph_algorithms')
+    asserts.istrue(isa(graphReport.graph, 'digraph'));
+    asserts.isequal(graphReport.graph.Nodes.Name, {[registryDependentName, '@1.0.0']; [registryDependencyName, '@1.0.0']});
+    asserts.isequal(graphReport.graph.Edges.EndNodes, {[registryDependentName, '@1.0.0'], [registryDependencyName, '@1.0.0']});
+    asserts.istrue(isdag(graphReport.graph));
+  else
+    asserts.istrue(isempty(graphReport.graph));
+  end
   missingStatusReport = nmm('status', 'nmm_missing_status_fixture');
   asserts.isfalse(missingStatusReport.installed);
   asserts.isfalse(missingStatusReport.ok);
