@@ -9,6 +9,7 @@
 //=============================================================================
 import { describe, expect, it } from 'vitest';
 import {
+  createChartDrag,
   editKeyRequest,
   frameHoldsObjects,
   editOpenRequest,
@@ -148,6 +149,38 @@ describe('editOpenRequest', () => {
       x: 100,
       y: 240,
     });
+  });
+});
+//=============================================================================
+describe('createChartDrag', () => {
+  it('moves the chart from the press, one step at a time, the latest kept', async () => {
+    const sent: Record<string, unknown>[] = [];
+    const answers: (() => void)[] = [];
+    const action = (request: Record<string, unknown>) => {
+      sent.push(request);
+      return new Promise<unknown>((resolve) => answers.push(() => resolve({})));
+    };
+    const drag = createChartDrag([100, 200], [560, 420], action);
+    drag.move([110, 205]);
+    drag.move([120, 210]);
+    drag.move([130, 215]);
+    // one request runs; the steps made meanwhile give way to the last one
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ item: 'drag', press: [100, 200], release: [110, 205] });
+    answers.shift()!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ release: [130, 215] });
+    const finished = drag.finish([140, 220]);
+    answers.shift()!();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sent).toHaveLength(3);
+    expect(sent[2]).toMatchObject({ release: [140, 220], done: true });
+    answers.shift()!();
+    await finished;
+    // one undo step for the whole drag
+    expect(new Set(sent.map((request) => request.historyGroup)).size).toBe(1);
+    expect(sent[0].done).toBeUndefined();
   });
 });
 //=============================================================================

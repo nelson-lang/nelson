@@ -62,6 +62,9 @@ struct GOSelectionMark
     // a text only moves
     bool resizable = true;
     int64 handle = 0;
+    // drawn inside a region (a ui container): the part of the frame that shows it
+    bool clipped = false;
+    double clip[4] = { 0., 0., 0., 0. };
 };
 //=============================================================================
 struct GOFigureInteractionMode
@@ -195,6 +198,10 @@ private:
     std::vector<double> m_innerPositionOverride;
     std::vector<double> m_outerPositionOverride;
     std::vector<double> m_paperPositionOverride;
+    // paper size in inches, and the units and orientation PaperSize was last given in
+    std::vector<double> m_paperSizeInches;
+    std::wstring m_paperUnits;
+    std::wstring m_paperOrientation;
     void
     refreshDrawLaterProperty(bool forceUpdate);
 
@@ -203,6 +210,9 @@ private:
 
     void
     refreshPaperPosition();
+
+    void
+    refreshPaperProperties();
 
     double
     transformY(double y, double heightFrame, double screenHeight);
@@ -329,6 +339,10 @@ public:
     repaint();
     void
     repaintNow();
+    // An axes edit only flags its axes: computes the ticks and layout of every flagged
+    // axes of the figure, in containers too.
+    void
+    settleDirtyAxes();
     bool
     isDrawLater();
     void
@@ -381,6 +395,10 @@ public:
     {
         return m_selectionMarks;
     }
+
+    // A mark in the pixels of the region gc draws into, kept in those of the frame.
+    void
+    addSelectionMark(GOSelectionMark mark, RenderInterface& gc);
 
     GOFigurePointerState&
     pointerState()

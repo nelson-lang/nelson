@@ -25,17 +25,23 @@ function varargout = fimplicit3(varargin)
   else
     ax = ancestor(parent, 'axes');
   end
+  dataLimits = fimplicit3DataRange(fun, range, meshDensity);
+  if ~rangeSet
+    range = dataLimits;
+  end
   effectiveMeshDensity = max(2, ceil(sqrt(2) * meshDensity));
   [faces, vertices, edgeXData, edgeYData, edgeZData] = ...
-    __fimplicit3_mesh__(fun, range, effectiveMeshDensity);
-  rangeProperties = {};
-  if rangeSet
-    rangeProperties = {'XRange', range(1:2), 'YRange', range(3:4), 'ZRange', range(5:6)};
-  end
+    nelson.graphics.internal.fimplicit3Mesh(fun, range, effectiveMeshDensity);
+  rangeProperties = {'XRange', range(1:2), 'YRange', range(3:4), 'ZRange', range(5:6)};
+  % ranges found from the surface stay automatic, given ones are manual
+  modes = {'manual', 'auto'};
+  mode = modes{1 + ~rangeSet};
+  rangeProperties = [rangeProperties, {'XRangeMode', mode, 'YRangeMode', mode, 'ZRangeMode', mode}];
   defaultColorProperties = fimplicit3DefaultColorProperties(styleProperties, objectProperties, vertices);
-  h = __fimplicit3__('Parent', ax, 'Function', fun, 'DisplayName', graphicsFunctionDisplayName(fun), ...
+  h = nelson.graphics.internal.fimplicit3('Parent', ax, 'Function', fun, 'DisplayName', ...
+    graphicsFunctionDisplayName(fun), ...
     rangeProperties{:}, ...
-    'MeshDensity', meshDensity, 'Faces', faces, 'Vertices', vertices, ...
+    'MeshDensity', meshDensity, 'Faces', faces, 'Vertices', vertices, 'DataLimits', dataLimits, ...
     defaultColorProperties{:}, styleProperties{:}, objectProperties{:});
   edgeLineProperties = fimplicit3EdgeLineProperties(styleProperties, objectProperties);
   if ~isempty(edgeXData) && fimplicit3DrawEdgeLine(edgeLineProperties)
@@ -46,6 +52,34 @@ function varargout = fimplicit3(varargin)
   axis(ax, 'tight');
   if nargout == 1
     varargout{1} = h;
+  end
+end
+%=============================================================================
+function range = fimplicit3DataRange(fun, range, meshDensity)
+  % The box around the surface found on the given box: the box of its vertices on the
+  % MeshDensity grid, 10 % wider about its center, kept inside the given box; narrower than 30 %
+  % of it, it extends to the enclosing grid points. No surface: [0 1]. Without an interval, it
+  % becomes the plotted box.
+  [~, vertices] = nelson.graphics.internal.fimplicit3Mesh(fun, range, meshDensity);
+  if isempty(vertices)
+    range = [0 1 0 1 0 1];
+    return
+  end
+  for d = 1:3
+    first = range(2 * d - 1);
+    last = range(2 * d);
+    step = (last - first) / (meshDensity - 1);
+    low = min(vertices(:, d));
+    high = max(vertices(:, d));
+    center = (low + high) / 2;
+    half = 1.1 * (high - low) / 2;
+    low = center - half;
+    high = center + half;
+    if ((high - low) < 0.3 * (last - first))
+      low = first + floor((low - first) / step + 1e-9) * step;
+      high = first + ceil((high - first) / step - 1e-9) * step;
+    end
+    range(2 * d - 1:2 * d) = [max(low, first), min(high, last)];
   end
 end
 %=============================================================================

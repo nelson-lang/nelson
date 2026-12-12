@@ -132,13 +132,17 @@ resetObject(GraphicsObject* object)
         // Non-writable yyaxis state is not copied by the loop above, so drop the
         // second y-ruler explicitly.
         static_cast<GOAxis*>(object)->disableDualYAxis();
-        // Title and labels go: the axes makes new, empty ones at its update. The colors of
-        // the rulers are those of the theme of the figure, as for a new axes.
+        // Title, labels and secondary labels go: the axes makes new, empty ones at its
+        // update. The colors of the rulers are those of the theme of the figure, as for a
+        // new axes.
         for (const std::wstring& name :
             { std::wstring(GO_TITLE_PROPERTY_NAME_STR), std::wstring(GO_SUBTITLE_PROPERTY_NAME_STR),
                 std::wstring(GO_X_LABEL_PROPERTY_NAME_STR),
                 std::wstring(GO_Y_LABEL_PROPERTY_NAME_STR),
-                std::wstring(GO_Z_LABEL_PROPERTY_NAME_STR) }) {
+                std::wstring(GO_Z_LABEL_PROPERTY_NAME_STR),
+                std::wstring(GO_X_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR),
+                std::wstring(GO_Y_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR),
+                std::wstring(GO_Z_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR) }) {
             GOGenericProperty* textProperty = object->findProperty(name, false);
             if (!textProperty) {
                 continue;
@@ -166,7 +170,13 @@ resetObject(GraphicsObject* object)
     } else if (object->isType(GO_PROPERTY_VALUE_ANIMATED_LINE_STR)) {
         static_cast<GOAnimatedLine*>(object)->clearPoints();
     }
-    object->updateState();
+    // a cartesian axes is brought up to date at its next read or paint, as after a set
+    GOAxis* axis = dynamic_cast<GOAxis*>(object);
+    if (axis != nullptr && !axis->isPolarAxes() && !axis->usesUiAxesLayout()) {
+        axis->markStateDirty();
+    } else {
+        object->updateState();
+    }
 }
 //=============================================================================
 ArrayOfVector

@@ -132,3 +132,52 @@ it('finds the item of a Ctrl+key accelerator', () => {
   expect(acceleratorLabel('', false)).toBe('');
 });
 //=============================================================================
+//=============================================================================
+it('builds the menus from the uimenu objects of the engine', () => {
+  const a = actions({ tool: 'pan' });
+  const tree: MenuNode[] = [
+    {
+      handle: 10,
+      tag: 'figMenuFile',
+      text: '&File',
+      children: [
+        { handle: 11, tag: 'figMenuNewFigure', text: 'New Figure', hasCallback: true },
+        { handle: 12, tag: 'figMenuFileSaveAs', text: 'Save &As...' },
+        { handle: 13, tag: 'printMenu', text: 'My print', separator: true, disabled: true },
+      ],
+    },
+    {
+      handle: 20,
+      tag: 'figMenuTools',
+      text: '&Tools',
+      children: [
+        { handle: 21, tag: 'figMenuPan', text: '&Pan' },
+        { handle: 22, tag: 'figMenuFit', text: '&Fit', hasCallback: true },
+      ],
+    },
+  ];
+  const { menus, run } = figureDefaultMenus(a, tree);
+  // the handles of the engine, its order, the window's labels for unchanged texts
+  expect(menus.map((menu) => menu.text)).toEqual(['File', 'Tools']);
+  expect(menus[0].children!.map((child) => child.handle)).toEqual([11, 12, 13]);
+  expect(menus[0].children![1].text).toBe('Save as…');
+  // a text the user changed is shown as is, with its Enable and Separator
+  expect(menus[0].children![2]).toMatchObject({
+    text: 'My print',
+    disabled: true,
+    separator: true,
+  });
+  // the window runs its items; an engine item or one with a MenuSelectedFcn goes back
+  expect(run(12)).toBe(true);
+  expect(a.saveAs).toHaveBeenCalled();
+  expect(run(11)).toBe(false);
+  expect(run(22)).toBe(false);
+  expect(a.action).not.toHaveBeenCalled();
+  expect(menus[1].children![0].checked).toBe(true);
+});
+//=============================================================================
+it('leaves out the engine items when the engine sends no tree', () => {
+  const { menus } = figureDefaultMenus(actions());
+  const file = menus.find((menu) => menu.text === 'File')!;
+  expect(file.children!.some((child) => child.text === 'New figure')).toBe(false);
+});

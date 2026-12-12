@@ -51,7 +51,7 @@ asserts.isapprox(cellExtent(4), newlineExtent(4));
 tCharMatrix = text(ax, 0.1, 0.6, ['first line '; 'second line']);
 drawnow();
 charMatrixExtent = get(tCharMatrix, 'Extent');
-asserts.isequal(get(tCharMatrix, 'String'), {'first line'; 'second line'});
+asserts.isequal(get(tCharMatrix, 'String'), ['first line '; 'second line']);
 asserts.isapprox(charMatrixExtent(3), newlineExtent(3));
 asserts.isapprox(charMatrixExtent(4), newlineExtent(4));
 %=============================================================================
@@ -70,14 +70,21 @@ stringExtent = get(tString, 'Extent');
 asserts.isapprox(stringExtent(3), newlineExtent(3));
 asserts.isapprox(stringExtent(4), newlineExtent(4));
 %=============================================================================
-% A character matrix with padded rows loses the padding, as cellstr does.
+% A character matrix reads back as given, its padding included.
 tPadded = text(ax, 0.1, 0.9, ['ab '; 'cde']);
-asserts.isequal(get(tPadded, 'String'), {'ab'; 'cde'});
+asserts.isequal(get(tPadded, 'String'), ['ab '; 'cde']);
+set(tPadded, 'String', ['ab '; 'cd ']);
+asserts.isequal(get(tPadded, 'String'), ['ab '; 'cd ']);
 %=============================================================================
-% A value that is none of those forms is still rejected.
+% A vector of numbers gives one line per element, a matrix of numbers no text; a logical
+% value is still rejected.
+set(tPadded, 'String', [8 1 6]);
+asserts.isequal(get(tPadded, 'String'), ['8'; '1'; '6']);
+set(tPadded, 'String', magic(3));
+asserts.isequal(get(tPadded, 'String'), '');
 R = false;
 try
-  set(tPadded, 'String', magic(3));
+  set(tPadded, 'String', true(3));
 catch e
   R = strcmp(e.identifier, 'Nelson:graphics:propertyError');
 end

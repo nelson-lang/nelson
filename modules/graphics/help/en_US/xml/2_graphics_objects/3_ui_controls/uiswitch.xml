@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>sw = uiswitch(parent, style)</b> creates a two-state switch: styles <b>'slider'</b> (default), <b>'rocker'</b>, <b>'toggle'</b>. <b>Items</b> holds the two state labels; <b>Value</b>/<b>ValueIndex</b>/<b>ItemsData</b> follow the usual mapping; <b>ValueChangedFcn</b> reports changes.</p>
+    <p>A switch keeps its 45 x 20 shape (20 x 45 when vertical): a <b>Position</b> or <b>InnerPosition</b> in pixels takes the largest shape of that ratio in the given size, and a new <b>Orientation</b> exchanges width and height. The read-only <b>OuterPosition</b> also holds the state labels: 21 pixels on the left and 22 on the right of a horizontal slider switch, 20 above and below a vertical one; 21 above and below a vertical toggle or rocker switch, 20 on each side of a horizontal one.</p>
   </description>
   <used_function />
   <bibliography />

@@ -59,7 +59,7 @@
       </tr>
       <tr>
         <td><b>ColorMode</b></td>
-        <td>choisit la couleur automatique ou manuelle.</td>
+        <td>choisit la couleur automatique ou manuelle. Omise dans fplot, la couleur est la suivante de ColorOrder de l'axe et reste 'auto'; donnee, elle est 'manual'.</td>
         <td>Type: chaîne scalaire. Valeurs prises en charge: 'auto' ou 'manual'.</td>
       </tr>
       <tr>
@@ -114,7 +114,7 @@
       </tr>
       <tr>
         <td><b>LineStyleMode</b></td>
-        <td>choisit le style automatique ou manuel.</td>
+        <td>choisit le style automatique ou manuel. Omis dans fplot, le style est le suivant de LineStyleOrder de l'axe et reste 'auto'; donne, il est 'manual'.</td>
         <td>Type: chaîne scalaire. Valeurs prises en charge: 'auto' ou 'manual'.</td>
       </tr>
       <tr>
@@ -179,7 +179,7 @@
       </tr>
       <tr>
         <td><b>RDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: valeur texte. Valeurs prises en charge: texte vide ou nom de variable.</td>
       </tr>
       <tr>
@@ -234,7 +234,7 @@
       </tr>
       <tr>
         <td><b>ThetaDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: valeur texte. Valeurs prises en charge: texte vide ou nom de variable.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -294,7 +294,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -309,7 +309,7 @@
       </tr>
       <tr>
         <td><b>ZData</b></td>
-        <td>stocke les données z échantillonnées.</td>
+        <td>stocke les donnees z echantillonnees: la courbe est dans le plan z = 0, ZData contient donc un zero pour chaque valeur de XData.</td>
         <td>Type: vecteur numérique. Valeurs prises en charge: [] ou vecteur numérique ligne/colonne.</td>
       </tr>
       <tr>
@@ -319,7 +319,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>

@@ -9,6 +9,9 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <algorithm>
+#include <cmath>
+#include <fmt/format.h>
 #include <nlohmann/json.hpp>
 #include "GOTexLayout.hpp"
 #include "FontMetrics.hpp"
@@ -17,7 +20,8 @@
 namespace Nelson {
 //=============================================================================
 // A laid-out TeX or LaTeX block as the web frontend draws it: each run at x from the block
-// origin (its middle when centered) and y up from the baseline, each rule as four corners.
+// origin (its middle when centered) and y up from the baseline, with its color when it has
+// its own, each rule as four corners.
 inline nlohmann::json
 texBlockLayoutJson(const TexBlockLayout& layout)
 {
@@ -28,6 +32,13 @@ texBlockLayoutJson(const TexBlockLayout& layout)
             { "size", fontSpecPixelSize(run.font) },
             { "family", FontMetrics::genericFamily(run.font.family) }, { "bold", run.font.bold },
             { "italic", run.font.italic }, { "centered", run.centered } });
+        if (run.hasColor && run.color.size() >= 3) {
+            const auto channel = [&](size_t k) {
+                return static_cast<int>(std::lround(std::clamp(run.color[k], 0.0, 1.0) * 255.0));
+            };
+            runs.back()["color"]
+                = fmt::format("#{:02x}{:02x}{:02x}", channel(0), channel(1), channel(2));
+        }
     }
     nlohmann::json rules = nlohmann::json::array();
     for (const TexRuleLayout& rule : layout.rules) {

@@ -33,7 +33,7 @@
       >rotate mode object. It designates the target figure through its <b>FigureHandle</b> property and exposes <b
       >Enable</b>, <b>RotateStyle</b> (&apos;orbit&apos; or &apos;box&apos;), <b
       >ButtonDownFilter</b>, <b>ActionPreCallback</b>, <b>ActionPostCallback</b>, <b
-      >ContextMenu</b> and <b>UseLegacyExplorationModes</b>. Setting <b>Enable</b> turns the mode on or off.</param_description>
+      >ContextMenu</b> and <b>UseLegacyExplorationModes</b>. Setting <b>Enable</b> turns the mode on or off. With <b>RotateStyle</b> &apos;box&apos;, a drag in the figure window turns only the outline of the plot box, and the axes takes the view when the button is released.</param_description>
     </param_output_item>
   </param_output>
   <description>
@@ -59,7 +59,7 @@
     <p
     >Around each rotation gesture in the figure window, <b>ActionPreCallback</b> runs at the press and <b>ActionPostCallback</b> at the release, as <b>callback(fig, event)</b> where <b>event.Axes</b> is the axes. A <b>ButtonDownFilter</b> runs first as <b>tf = filter(obj, [])</b>, <b>obj</b> being the object under the press: when it returns true, the mode leaves the press to that object, whose <b>ButtonDownFcn</b> runs, and the gesture does nothing. A cell array gives extra arguments after the first two.</p>
     <p
-    >A right click in rotation mode opens the <b>ContextMenu</b> of the mode object when one is set, else the menu of the mode: Restore view and the X-Y, X-Z and Y-Z views.</p>
+    >A right click in rotation mode opens the <b>ContextMenu</b> of the mode object when one is set, else the menu of the mode: Restore view and the X-Y, X-Z and Y-Z views. <b>ContextMenu</b> is a context menu or []; <b>UIContextMenu</b> is a hidden older name for it.</p>
   </description>
   <used_function />
   <bibliography />

@@ -138,6 +138,10 @@ function q = completeProperties(cs, ms, ps, p)
   if isempty(ps)
     ps = 'none';
   end
+  % a line specification without a marker draws none
+  if isempty(ms)
+    ms = 'none';
+  end
   if (strcmp(cs, ''))
     q = {'Marker', ms, 'LineStyle', ps, p{:}};
   else
@@ -151,7 +155,7 @@ function k = plotVector(go, x, y, lineProperties)
   else
     ax = go;
   end
-  lineStyle = getLineStyleAndUpdateIndex(ax);
+  [lineStyle, marker] = getLineStyleAndUpdateIndex(ax);
   % the line takes the series index reserved with its color
   color = getColorAndUpdateIndex(ax);
   autoProperties = {'Color', color};
@@ -160,8 +164,12 @@ function k = plotVector(go, x, y, lineProperties)
   end
   if ~hasLineProperty(lineProperties, 'LineStyle')
     autoProperties = [autoProperties, {'LineStyle', lineStyle, 'LineStyleMode', 'auto'}];
+    if ~hasLineProperty(lineProperties, 'Marker')
+      autoProperties = [autoProperties, {'Marker', marker, 'MarkerMode', 'auto'}];
+    end
   end
-  k = __line__('Parent', go, 'XData', x, 'YData', y, autoProperties{:}, 'Visible', 'off', lineProperties{:});
+  k = nelson.graphics.internal.line('Parent', go, 'XData', x, 'YData', y, autoProperties{:}, 'Visible', 'off', ...
+    lineProperties{:});
 end
 %=============================================================================
 function tf = hasLineProperty(lineProperties, name)
@@ -211,10 +219,10 @@ function applyCategoricalAxes(go, xCategories, yCategories)
     ax = ancestor(go, 'axes');
   end
   if ~isempty(xCategories)
-    __axis_categorical__(ax, 'x', xCategories);
+    nelson.graphics.internal.axisCategorical(ax, 'x', xCategories);
   end
   if ~isempty(yCategories)
-    __axis_categorical__(ax, 'y', yCategories);
+    nelson.graphics.internal.axisCategorical(ax, 'y', yCategories);
   end
 end
 %=============================================================================

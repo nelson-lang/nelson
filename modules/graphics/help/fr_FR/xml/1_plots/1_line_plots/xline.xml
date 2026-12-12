@@ -52,11 +52,14 @@
   <description>
     <p><b>xline(xvalue)</b> trace une ligne verticale à la valeur <b>xvalue</b>
     sur les axes courants. La ligne occupe toute la hauteur des axes.</p>
+    <p><b>Label</b> accepte un texte, une matrice de caracteres, un cell ou un tableau de string (une ligne par element), ou des nombres : 5 donne '5', [1 2] les lignes '1' et '2'.</p>
     <p>Utilisez un <b>LineSpec</b> pour définir le style et la couleur de la
     ligne, et un <b>label</b> pour l'annoter.</p>
     <p>Lorsque <b>xvalue</b> est un vecteur, une ligne verticale est créée pour
     chaque valeur.</p>
     <p>La ligne est dessinee avec sa transparence <b>Alpha</b> (0.7 par defaut).</p>
+    <p>Le libelle est place dans les axes : <b>LabelVerticalAlignment</b> le met en haut, au milieu ou en bas de la ligne, <b>LabelHorizontalAlignment</b> a gauche, sur ou a droite de celle-ci ('right' par defaut). Avec <b>LabelOrientation</b> 'aligned' (par defaut) le texte monte le long de la ligne ; avec 'horizontal' il reste horizontal. Un libelle pose sur la ligne ('center') interrompt la ligne autour de lui.</p>
+    <p>Tant que <b>LabelColorMode</b> vaut 'auto', <b>LabelColor</b> suit <b>Color</b> ; donner <b>LabelColor</b> (ou <b>Color</b>) passe son mode a 'manual'.</p>
   </description>
   <used_function />
   <bibliography />

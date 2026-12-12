@@ -24,10 +24,14 @@ classdef RotateObject < handle
     Enable
     RotateStyle
   end
+  properties (Dependent, Hidden)
+    % older name of ContextMenu
+    UIContextMenu
+  end
   methods (Static)
     function obj = forFigure(fig)
       % the mode object of a figure, created the first time it is asked for
-      obj = figureModeObject(fig, 'RotateObject', @RotateObject);
+      obj = nelson.graphics.internal.figureModeObject(fig, 'RotateObject', @RotateObject);
     end
   end
   methods
@@ -37,12 +41,25 @@ classdef RotateObject < handle
       end
     end
     %=========================================================================
+    function set.ContextMenu(obj, value)
+      obj.ContextMenu = modeContextMenuValue(value);
+    end
+    %=========================================================================
+    function value = get.UIContextMenu(obj)
+      value = obj.ContextMenu;
+    end
+    %=========================================================================
+    function set.UIContextMenu(obj, value)
+      obj.ContextMenu = value;
+    end
+    %=========================================================================
     function value = get.Enable(obj)
       value = interactionModeEnable(obj.FigureHandle, 'rotate');
     end
     %=========================================================================
     function set.Enable(obj, value)
-      __interaction_mode__(obj.FigureHandle, 'rotate', char(interactionOptionsOnOff(value, 'Enable')));
+      nelson.graphics.internal.interactionMode(obj.FigureHandle, 'rotate', char(interactionOptionsOnOff(value, ...
+        'Enable')));
     end
     %=========================================================================
     function set.UseLegacyExplorationModes(obj, value)
@@ -50,7 +67,7 @@ classdef RotateObject < handle
     end
     %=========================================================================
     function value = get.RotateStyle(obj)
-      modes = __interaction_mode__(obj.FigureHandle);
+      modes = nelson.graphics.internal.interactionMode(obj.FigureHandle);
       value = modes.RotateStyle;
     end
     %=========================================================================
@@ -59,7 +76,7 @@ classdef RotateObject < handle
           ~any(strcmp(char(value), {'orbit', 'box'}))
         error('Nelson:graphics:invalidRotateStyle', 'RotateStyle must be ''orbit'' or ''box''.');
       end
-      __interaction_mode__(obj.FigureHandle, 'RotateStyle', char(value));
+      nelson.graphics.internal.interactionMode(obj.FigureHandle, 'RotateStyle', char(value));
     end
     %=========================================================================
     function setAllowAxesRotate(obj, ax, flag)

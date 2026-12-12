@@ -165,6 +165,13 @@ GOPolarAxes::syncPolarRuler(const wchar_t* propName, int axisKind)
     if (!ruler) {
         return;
     }
+    // the label of the RAxis is the XLabel of the axes, that of the ThetaAxis its YLabel
+    auto* label = static_cast<GOGObjectsProperty*>(ruler->findProperty(GO_LABEL_PROPERTY_NAME_STR));
+    const int64 labelHandle = findGoProperty(
+        axisKind == RULER_AXIS_R ? GO_X_LABEL_PROPERTY_NAME_STR : GO_Y_LABEL_PROPERTY_NAME_STR);
+    if (labelHandle != 0 && (label->data().empty() || label->data()[0] != labelHandle)) {
+        label->data({ labelHandle });
+    }
     for (const wchar_t* name : rulerMappedPropertyNames()) {
         const wchar_t* source = polarPropertyForRulerProperty(axisKind, name);
         GOGenericProperty* sp = source ? findProperty(source, false) : nullptr;

@@ -42,7 +42,9 @@
   <description>
     <p><b>donutchart(data)</b> crée un objet graphique en anneau dans la figure courante.</p>
     <p><b>InnerRadius</b> contrôle le rayon du trou comme fraction du rayon externe. <b>CenterLabel</b> affiche un texte au centre de l'anneau.</p>
+    <p>Sans parent, le graphique prend la place des axes courants de la figure courante, comme une case de <b>subplot</b> : ces axes sont supprimes, le graphique garde leur <b>Position</b> et devient les axes courants ; <b>subplot</b> sur cette case selectionne de nouveau le graphique. Des axes en <b>hold on</b> ne peuvent pas recevoir de donutchart.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.donutchart.properties">proprietes de donutchart</link> pour la liste complète des propriétés.</p>
+    <p>Le parent peut etre une figure, un conteneur ui (<b>uipanel</b>, <b>uitab</b>, <b>uibuttongroup</b>) ou un tiledlayout. Dans un tiledlayout, le graphique prend la tuile des axes courants du tiledlayout, qui sont supprimes, sinon la tuile vide suivante.</p>
   </description>
   <used_function />
   <bibliography />

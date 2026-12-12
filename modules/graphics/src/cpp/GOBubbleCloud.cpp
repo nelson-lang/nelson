@@ -102,6 +102,18 @@ GOBubbleCloud::GOBubbleCloud() : GOGroup()
         GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR);
     registerProperty(new GOLayoutOptionsProperty, GO_LAYOUT_PROPERTY_NAME_STR);
     sortProperties();
+    // get lists neither the interaction nor the identification properties of a chart
+    for (const wchar_t* name :
+        { GO_ANNOTATION_PROPERTY_NAME_STR, GO_BEING_DELETED_PROPERTY_NAME_STR,
+            GO_BUSY_ACTION_PROPERTY_NAME_STR, GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR,
+            GO_CHILDREN_PROPERTY_NAME_STR, GO_CONTEXT_MENU_PROPERTY_NAME_STR,
+            GO_CREATE_FCN_PROPERTY_NAME_STR, GO_DELETE_FCN_PROPERTY_NAME_STR,
+            GO_DISPLAY_NAME_PROPERTY_NAME_STR, GO_HIT_TEST_PROPERTY_NAME_STR,
+            GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PICKABLE_PARTS_PROPERTY_NAME_STR,
+            GO_SELECTED_PROPERTY_NAME_STR, GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR,
+            GO_TAG_PROPERTY_NAME_STR, GO_TYPE_PROPERTY_NAME_STR, GO_USER_DATA_PROPERTY_NAME_STR }) {
+        setPropertyVisible(name, false);
+    }
 
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BUBBLE_CLOUD_STR);
     setVectorDoubleDefault(GO_SIZE_DATA_PROPERTY_NAME_STR, {});
@@ -174,14 +186,15 @@ GOBubbleCloud::hostedAxes()
     return nullptr;
 }
 //=============================================================================
-// The bubbles (patches of the inner axes) take the edge color of the chart; 'flat' gives each
-// one the color of its face, which FaceAlpha shows lighter.
+// The bubbles (patches of the inner axes) take the edge color of the chart; 'flat' edges take
+// the color of their group, which the drawing of the cloud gives them.
 void
 GOBubbleCloud::syncBubbleEdgeColor()
 {
     GOGenericProperty* edge = findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR);
-    const bool flat
-        = static_cast<GORestrictedStringColorProperty*>(edge)->isEqual(GO_PROPERTY_VALUE_FLAT_STR);
+    if (static_cast<GORestrictedStringColorProperty*>(edge)->isEqual(GO_PROPERTY_VALUE_FLAT_STR)) {
+        return;
+    }
     std::vector<GraphicsObject*> pending { this };
     while (!pending.empty()) {
         GraphicsObject* parent = pending.back();
@@ -203,11 +216,7 @@ GOBubbleCloud::syncBubbleEdgeColor()
             if (child->getType() != GO_PROPERTY_VALUE_PATCH_STR) {
                 continue;
             }
-            ArrayOf value = edge->get();
-            if (flat) {
-                value = child->findProperty(GO_FACE_COLOR_PROPERTY_NAME_STR)->get();
-            }
-            child->findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR)->set(value);
+            child->findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR)->set(edge->get());
             child->updateState();
         }
     }

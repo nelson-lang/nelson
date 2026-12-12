@@ -106,12 +106,34 @@ LimitsInRangeAccumulator::addPolyline(
 {
     // NaN breaks are bridged, as the reference does for its limits.
     size_t n = std::min(xs.size(), ys.size());
+    auto clipped = [&](size_t i) { return range.toClip(xs[i], ys[i], i < zs.size() ? zs[i] : 0.); };
+    // sorted x: the segments wholly left or right of the range add nothing
+    size_t first = 0;
+    size_t last = n;
+    if (!range.log[0] && xs.size() == n
+        && sortedVisibleWindow(xs, range.lower[0], range.upper[0], first, last)) {
+        // the bridged segments that enter the range start or end at a finite point
+        while (first > 0 && hasNonFinite(clipped(first))) {
+            --first;
+        }
+        while (last < n && hasNonFinite(clipped(last - 1))) {
+            ++last;
+        }
+        size_t finiteInWindow = 0;
+        for (size_t i = first; i < last && finiteInWindow < 2; ++i) {
+            finiteInWindow += hasNonFinite(clipped(i)) ? 0 : 1;
+        }
+        if (finiteInWindow < 2) {
+            first = 0;
+            last = n;
+        }
+    }
     std::array<double, 3> previous = { 0., 0., 0. };
     size_t finiteCount = 0;
     // the start of the next segment is already counted: the end of the last one, kept whole
     bool previousCounted = false;
-    for (size_t i = 0; i < n; ++i) {
-        std::array<double, 3> p = range.toClip(xs[i], ys[i], i < zs.size() ? zs[i] : 0.);
+    for (size_t i = first; i < last; ++i) {
+        std::array<double, 3> p = clipped(i);
         if (hasNonFinite(p)) {
             continue;
         }
@@ -201,6 +223,29 @@ LimitsInRangeAccumulator::result(const std::vector<double>& fullLimits) const
         limits.push_back(k < fullLimits.size() ? fullLimits[k] : 0.);
     }
     return limits;
+}
+//=============================================================================
+bool
+sortedVisibleWindow(
+    const std::vector<double>& xs, double lower, double upper, size_t& first, size_t& last)
+{
+    // below this, a pass over all the points costs no more than finding the window
+    constexpr size_t minimumPoints = 4096;
+    const size_t n = xs.size();
+    if (n < minimumPoints) {
+        return false;
+    }
+    const double* v = xs.data();
+    for (size_t i = 1; i < n; ++i) {
+        if (!(v[i] >= v[i - 1])) {
+            return false;
+        }
+    }
+    const size_t low = static_cast<size_t>(std::lower_bound(v, v + n, lower) - v);
+    const size_t high = static_cast<size_t>(std::upper_bound(v, v + n, upper) - v);
+    first = low > 0 ? low - 1 : 0;
+    last = high < n ? high + 1 : n;
+    return true;
 }
 //=============================================================================
 void

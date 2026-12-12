@@ -32,9 +32,9 @@ function varargout = cla(varargin)
   % gobjects(0): every child is removed, hidden ones included
   ax.Children = gobjects(0);
   if (doReset)
-    % Reset after the clear so the default limits are not refit to the old children.
+    % Reset after the clear so the default limits are not refit to the old children; it
+    % deletes the title, the labels and the secondary labels too.
     reset(ax);
-    resetAxesTextObjects(ax);
   end
   % With two y-axes, each side starts cycling from its own ruler colour: the
   % left side from the first ColorOrder entry, the right side from the second.
@@ -42,7 +42,7 @@ function varargout = cla(varargin)
   if strcmp(get(ax, 'YYAxis'), 'on') && strcmp(get(ax, 'YAxisLocation'), 'right')
     baseColorIndex = 2;
   end
-  __series_cycle__(ax, baseColorIndex);
+  nelson.graphics.internal.seriesCycle(ax, baseColorIndex);
   if nargout == 1
     varargout{1} = ax;
   else

@@ -136,5 +136,21 @@ GOGObjectsProperty::toWideString()
     return text;
 }
 //=============================================================================
+ArrayOf
+GOGObjectsOrEmptyProperty::get()
+{
+    std::vector<int64> alive;
+    alive.reserve(_data.size());
+    for (int64 handle : _data) {
+        if (findGraphicsObject(handle, false) != nullptr) {
+            alive.push_back(handle);
+        }
+    }
+    if (alive.size() != _data.size()) {
+        _data = alive;
+    }
+    return _data.empty() ? ArrayOf::empty() : GOGObjectsProperty::get();
+}
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

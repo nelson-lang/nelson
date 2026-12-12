@@ -179,14 +179,17 @@ end
 function h = createPolarLine(ax, theta, radius, lineSpec, propertiesList)
   lineProperties = propertiesFromLineSpec(lineSpec, propertiesList);
   color = getColorAndUpdateIndex(ax);
-  lineStyle = getLineStyleAndUpdateIndex(ax);
+  [lineStyle, marker] = getLineStyleAndUpdateIndex(ax);
   if ~any(strcmp(lineProperties, 'LineStyle'))
+    if ~any(strcmp(lineProperties, 'Marker'))
+      lineProperties = [lineProperties, {'Marker', marker}];
+    end
     lineProperties = [lineProperties, {'LineStyle', lineStyle}];
   end
   if ~any(strcmp(lineProperties, 'Visible'))
     lineProperties = [lineProperties, {'Visible', 'on'}];
   end
-  h = __line__('Parent', ax, 'XData', [], 'YData', [], ...
+  h = nelson.graphics.internal.line('Parent', ax, 'XData', [], 'YData', [], ...
     'ThetaData', theta, 'RData', radius, 'Color', color, ...
     lineProperties{:});
 end
@@ -202,6 +205,10 @@ function properties = propertiesFromLineSpec(lineSpec, propertiesList)
   end
   if isempty(ps)
     ps = 'none';
+  end
+  % a line specification without a marker draws none
+  if isempty(ms)
+    ms = 'none';
   end
   if strcmp(cs, '')
     properties = {'Marker', ms, 'LineStyle', ps, propertiesList{:}};

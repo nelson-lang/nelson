@@ -7,7 +7,15 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { memo, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+} from 'react';
 import type { MenuNode, TreeNode, UIControl } from '../rpc/types';
 import { ContextMenuPopup } from './FigureMenuBar';
 import { buttonIconUrl } from './buttonIcon';
@@ -309,6 +317,133 @@ function cssColorToHex(css: string): string {
   return (
     '#' +
     [m[1], m[2], m[3]].map((v) => Math.min(255, Number(v)).toString(16).padStart(2, '0')).join('')
+  );
+}
+//=============================================================================
+function cssPixels(value: string): number {
+  return parseFloat(value) || 0;
+}
+//=============================================================================
+// Room a number box keeps right of its text for its spin buttons, shown or not. Engines
+// differ, so it is measured: the scroll width of a number box over a text box, same text.
+const spinRoomByFont = new Map<string, number>();
+function spinButtonRoom(style: CSSStyleDeclaration): number {
+  const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  const known = spinRoomByFont.get(font);
+  if (known !== undefined) return known;
+  const scrollWidth = (type: string) => {
+    const probe = document.createElement('input');
+    probe.type = type;
+    probe.value = '8'.repeat(40);
+    probe.style.cssText = 'position:absolute;left:0;top:0;width:40px;visibility:hidden';
+    probe.style.font = font;
+    document.body.appendChild(probe);
+    const width = probe.scrollWidth;
+    probe.remove();
+    return width;
+  };
+  const room = Math.max(0, scrollWidth('number') - scrollWidth('text'));
+  spinRoomByFont.set(font, room);
+  return room;
+}
+//=============================================================================
+// uispinner (a number box with its spin buttons) and numeric uieditfield (a text box, no
+// steppers). Out of focus, the text printed by ValueDisplayFormat lies over the box; in focus,
+// the box holds the full Value. Nothing is sent while the entry is unchanged, so the display
+// rounding never reaches Value.
+function NumericFieldControl({
+  c,
+  box,
+  onAction,
+}: {
+  c: UIControl;
+  box: CSSProperties;
+  onAction: ActionHandler;
+}): JSX.Element {
+  const [editing, setEditing] = useState(false);
+  const editText = c.data?.editText ?? c.text;
+  // the entry when the box took the focus, then the last one sent
+  const start = useRef(editText);
+  const field = useRef<HTMLInputElement>(null);
+  const steppers = c.style === 'spinner';
+  // the displayed text lies in the text area of the box, left of the spin buttons if any
+  const [inset, setInset] = useState({ left: 4, right: 4 });
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (!element) return;
+    const style = getComputedStyle(element);
+    const left = cssPixels(style.paddingLeft) + cssPixels(style.borderLeftWidth);
+    const right =
+      cssPixels(style.paddingRight) +
+      cssPixels(style.borderRightWidth) +
+      (steppers ? spinButtonRoom(style) : 0);
+    setInset((last) => (last.left === left && last.right === right ? last : { left, right }));
+  }, [steppers, c.fontSize, c.fontFamily, c.w, c.h]);
+  const commit = (text: string) => {
+    flushValueChanging(c.handle);
+    if (text === start.current) return;
+    start.current = text;
+    onAction(c, 0, text);
+  };
+  const align = c.hAlign || 'right';
+  return (
+    <>
+      <input
+        ref={field}
+        data-control-handle={c.handle}
+        title={c.tooltip || undefined}
+        disabled={!c.enabled}
+        tabIndex={c.inactive ? -1 : undefined}
+        className="figure-uicontrol"
+        style={{ ...box, textAlign: textAlign(align), color: editing ? box.color : 'transparent' }}
+        type={steppers ? 'number' : 'text'}
+        inputMode={steppers ? undefined : 'decimal'}
+        readOnly={c.readOnly}
+        defaultValue={editText}
+        placeholder={c.data?.placeholder}
+        min={steppers && Number.isFinite(c.min) ? c.min : undefined}
+        max={steppers && Number.isFinite(c.max) ? c.max : undefined}
+        onFocus={(e) => {
+          e.currentTarget.value = editText;
+          start.current = editText;
+          setEditing(true);
+        }}
+        onChange={(e) => {
+          const live = Number(e.target.value);
+          if (e.target.value.trim() !== '' && Number.isFinite(live)) {
+            valueChanging(c, live, onAction);
+          }
+        }}
+        onBlur={(e) => {
+          setEditing(false);
+          commit(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit(e.currentTarget.value);
+        }}
+      />
+      {editing ? null : (
+        <span
+          aria-hidden
+          className="figure-uicontrol figure-uicontrol--label"
+          style={{
+            ...box,
+            background: 'transparent',
+            color: c.enabled ? box.color : 'GrayText',
+            pointerEvents: 'none',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: flexAlign(align),
+            paddingLeft: inset.left,
+            paddingRight: inset.right,
+            overflow: 'hidden',
+            whiteSpace: 'pre',
+          }}
+        >
+          {c.text}
+        </span>
+      )}
+    </>
   );
 }
 //=============================================================================
@@ -909,84 +1044,34 @@ function SwitchControl({
   const on = c.value >= 1;
   const offLabel = c.items?.[0] ?? 'Off';
   const onLabel = c.items?.[1] ?? 'On';
-  const vertical = c.data?.vertical ?? false;
-
-  // Rocker switches use a vertical authored rectangle. The SVG face is the same as
-  // the figure export, so the live control has the native geometry and stays a real
-  // accessible element.
-  if (vertical) {
-    return (
-      <svg
-        key={c.handle}
-        className="figure-uicontrol"
-        role="button"
-        aria-label={`${offLabel}/${onLabel}`}
-        aria-pressed={on}
-        tabIndex={c.enabled ? 0 : -1}
-        style={{
-          ...box,
-          background: undefined,
-          overflow: 'visible',
-          cursor: c.enabled ? 'pointer' : 'default',
-        }}
-        viewBox={`0 0 ${c.w} ${c.h}`}
-        onClick={() => {
-          if (c.enabled) onAction(c, on ? 0 : 1, c.text);
-        }}
-        onKeyDown={(e) => {
-          if (c.enabled && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault();
-            onAction(c, on ? 0 : 1, c.text);
-          }
-        }}
-        dangerouslySetInnerHTML={{ __html: controlToSvg({ ...c, x: 0, y: 0 }) }}
-      />
-    );
-  }
-
+  // One SVG face for the three styles, the same as the figure export: the live control has the
+  // reference geometry and stays a real accessible element.
   return (
-    <div
+    <svg
       key={c.handle}
-      title={c.tooltip || undefined}
       className="figure-uicontrol"
-      style={{ ...box, display: 'flex', alignItems: 'center', gap: 6, background: undefined }}
-    >
-      <span style={{ position: 'absolute', right: 'calc(100% + 4px)', whiteSpace: 'nowrap' }}>
-        {offLabel}
-      </span>
-      <button
-        type="button"
-        disabled={!c.enabled}
-        onClick={() => onAction(c, on ? 0 : 1, c.text)}
-        style={{
-          position: 'relative',
-          width: c.w,
-          height: 20,
-          flex: '0 0 auto',
-          padding: 0,
-          borderRadius: 10,
-          border: '1px solid #8f8f8f',
-          background: on ? '#0a84ff' : '#cccccc',
-          cursor: c.enabled ? 'pointer' : 'default',
-        }}
-      >
-        <span
-          style={{
-            position: 'absolute',
-            top: 1,
-            left: on ? c.w - 19 : 1,
-            width: 16,
-            height: 16,
-            borderRadius: '50%',
-            background: '#ffffff',
-            transition: 'left 0.12s',
-          }}
-        />
-      </button>
-      <span style={{ position: 'absolute', left: 'calc(100% + 4px)', whiteSpace: 'nowrap' }}>
-        {onLabel}
-      </span>
-    </div>
+      role="button"
+      aria-label={`${offLabel}/${onLabel}`}
+      aria-pressed={on}
+      tabIndex={c.enabled ? 0 : -1}
+      style={{
+        ...box,
+        background: undefined,
+        overflow: 'visible',
+        cursor: c.enabled ? 'pointer' : 'default',
+      }}
+      viewBox={`0 0 ${c.w} ${c.h}`}
+      onClick={() => {
+        if (c.enabled) onAction(c, on ? 0 : 1, c.text);
+      }}
+      onKeyDown={(e) => {
+        if (c.enabled && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          onAction(c, on ? 0 : 1, c.text);
+        }
+      }}
+      dangerouslySetInnerHTML={{ __html: controlToSvg({ ...c, x: 0, y: 0 }) }}
+    />
   );
 }
 //=============================================================================
@@ -1186,32 +1271,8 @@ function FigureControlsImpl({
               />
             );
           case 'spinner':
-            return (
-              <input
-                {...common}
-                type="number"
-                readOnly={c.readOnly}
-                defaultValue={c.text}
-                placeholder={c.data?.placeholder}
-                min={Number.isFinite(c.min) ? c.min : undefined}
-                max={Number.isFinite(c.max) ? c.max : undefined}
-                onChange={(e) => {
-                  const live = Number(e.target.value);
-                  if (e.target.value.trim() !== '' && Number.isFinite(live)) {
-                    valueChanging(c, live, onAction);
-                  }
-                }}
-                onBlur={(e) => {
-                  flushValueChanging(c.handle);
-                  onAction(c, 0, e.target.value);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter') return;
-                  flushValueChanging(c.handle);
-                  onAction(c, 0, e.currentTarget.value);
-                }}
-              />
-            );
+          case 'numeric':
+            return <NumericFieldControl key={c.handle} c={c} box={box} onAction={onAction} />;
           case 'checkbox':
           case 'radiobutton':
             return (

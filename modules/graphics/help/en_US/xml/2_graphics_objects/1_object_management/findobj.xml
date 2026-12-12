@@ -46,6 +46,7 @@
       <b>findobj</b> searches the graphics object hierarchy from the root object or from the supplied graphics objects. Objects whose <b>HandleVisibility</b> property is <b>
         &apos;off&apos;
       </b>, and their descendants, are not returned.</p>
+    <p>Objects are listed level by level: each object comes before the children of the objects listed before it, siblings keep the order of the <b>Children</b> property, and several starting objects are searched together.</p>
     <p>Property predicates can be combined with <b>
         &apos;-and&apos;
       </b>, <b>

@@ -12,6 +12,7 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOScalarDoubleProperty.hpp"
+#include "GOScalarLogicalProperty.hpp"
 #include "GOStringProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOGObjectsProperty.hpp"
@@ -67,7 +68,8 @@ GOProgressDialog::constructProperties()
     registerProperty(new GOOnOffProperty, L"Cancelable");
     registerProperty(new GOStringProperty, L"CancelText");
     registerProperty(new GOStringProperty, L"Interpreter");
-    registerProperty(new GOOnOffProperty, L"CancelRequested");
+    // logical, set when the dialog is cancelled
+    registerProperty(new GOScalarLogicalProperty(false), L"CancelRequested");
     sortProperties();
 }
 //=============================================================================
@@ -86,7 +88,6 @@ GOProgressDialog::setupDefaults()
     setRestrictedStringDefault(L"Cancelable", GO_PROPERTY_VALUE_OFF_STR);
     setStringDefault(L"CancelText", L"Cancel");
     setStringDefault(L"Interpreter", L"none");
-    setRestrictedStringDefault(L"CancelRequested", GO_PROPERTY_VALUE_OFF_STR);
 }
 //=============================================================================
 void

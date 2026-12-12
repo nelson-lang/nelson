@@ -9,6 +9,8 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <string>
+#include <vector>
 #include "GOGroup.hpp"
 #include "nlsGraphics_exports.h"
 //=============================================================================
@@ -28,6 +30,14 @@ public:
     {
         return GO_CLASS_NAME_HEATMAP_STR;
     }
+
+private:
+    // the categories shown when XLimits / YLimits were last checked
+    std::vector<std::wstring> m_xShown;
+    std::vector<std::wstring> m_yShown;
+    void
+    syncLimits(const wchar_t* dataName, const wchar_t* displayName, const wchar_t* limitsName,
+        std::vector<std::wstring>& shown);
 };
 //=============================================================================
 } // namespace Nelson

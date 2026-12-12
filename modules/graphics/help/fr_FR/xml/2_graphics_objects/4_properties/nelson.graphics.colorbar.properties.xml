@@ -160,7 +160,7 @@
       <tr>
         <td><b>ContextMenu</b></td>
         <td>attache le menu utilisé par les actions de clic contextuel.</td>
-        <td>Type: graphics object handle scalar. Valeurs prises en charge: [] ou handle uicontextmenu.</td>
+        <td>Type: graphics object handle scalar. Valeurs prises en charge: [] ou handle uicontextmenu. Par defaut : un menu sans parent (Tag <b>defaultContextMenu</b>, HandleVisibility off) avec Delete, Location, Standard Colormaps et Open Property Inspector ; Interactive Colormap Shift et Open Colormap Editor sont affiches inactifs.</td>
       </tr>
       <tr>
         <td><b>BusyAction</b></td>

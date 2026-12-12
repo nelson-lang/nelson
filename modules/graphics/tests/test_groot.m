@@ -102,7 +102,7 @@ g.Units = 'normalized';
 asserts.isequal(g.ScreenSize, [0 0 1 1]);
 asserts.isequal(g.MonitorPositions, [0 0 1 1]);
 g.Units = 'characters';
-expectedCharacters = [0 0 screenWidthPixels / (28 / 3) screenHeightPixels / 20];
+expectedCharacters = [0 0 screenWidthPixels / (112 / 15) screenHeightPixels / 20];
 asserts.isapprox(g.ScreenSize, expectedCharacters, 1e-12);
 asserts.isapprox(g.MonitorPositions, expectedCharacters, 1e-12);
 g.Units = 'pixels';

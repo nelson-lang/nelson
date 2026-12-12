@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GOToolbarButton.hpp"
+#include "GOAxesToolbar.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOCallbackProperty.hpp"
 #include "GOCommonProperties.hpp"
@@ -111,16 +112,7 @@ GOToolbarButton::setupDefaults()
 void
 GOToolbarButton::onUserClick()
 {
-    // the event data names the axes of the toolbar
-    ArrayOf axes = GOGObjectsProperty().get();
-    GraphicsObject* toolbar
-        = findGraphicsObject(findGoProperty(GO_PARENT_PROPERTY_NAME_STR), false);
-    GraphicsObject* axis = toolbar
-        ? findGraphicsObject(toolbar->findGoProperty(GO_PARENT_PROPERTY_NAME_STR), false)
-        : nullptr;
-    if (axis != nullptr) {
-        axes = graphicsObjectHandle(findGraphicsObjectHandle(axis));
-    }
+    const ArrayOf axes = toolbarAxes();
     if (!stateButton) {
         auto* pushed = static_cast<GOCallbackProperty*>(
             findProperty(GO_BUTTON_PUSHED_FCN_PROPERTY_NAME_STR, false));
@@ -129,6 +121,7 @@ GOToolbarButton::onUserClick()
             values.push_back(axes);
             pushed->pushEvent(this, L"ButtonPushedEventData", L"ButtonPushed", { L"Axes" }, values);
         }
+        onUserSelect();
         return;
     }
     const bool previous = stringCheck(GO_VALUE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
@@ -146,6 +139,38 @@ GOToolbarButton::onUserClick()
         changed->pushEvent(this, L"ValueChangedEventData", L"ValueChanged",
             { L"Axes", L"Value", L"PreviousValue" }, values);
     }
+    onUserSelect();
+}
+//=============================================================================
+void
+GOToolbarButton::onUserSelect()
+{
+    if (GOAxesToolbar* toolbar = axesToolbar()) {
+        toolbar->onUserSelect(findGraphicsObjectHandle(this), toolbarAxes());
+    }
+}
+//=============================================================================
+// the axes toolbar of the button, directly or through its export dropdown
+GOAxesToolbar*
+GOToolbarButton::axesToolbar()
+{
+    GraphicsObject* parent = findGraphicsObject(findGoProperty(GO_PARENT_PROPERTY_NAME_STR), false);
+    if (parent != nullptr && dynamic_cast<GOAxesToolbar*>(parent) == nullptr) {
+        parent = findGraphicsObject(parent->findGoProperty(GO_PARENT_PROPERTY_NAME_STR), false);
+    }
+    return dynamic_cast<GOAxesToolbar*>(parent);
+}
+//=============================================================================
+// the axes of the toolbar, for the event data
+ArrayOf
+GOToolbarButton::toolbarAxes()
+{
+    GOAxesToolbar* toolbar = axesToolbar();
+    GraphicsObject* axis = toolbar
+        ? findGraphicsObject(toolbar->findGoProperty(GO_PARENT_PROPERTY_NAME_STR), false)
+        : nullptr;
+    return axis != nullptr ? graphicsObjectHandle(findGraphicsObjectHandle(axis))
+                           : GOGObjectsProperty().get();
 }
 //=============================================================================
 } // namespace Nelson

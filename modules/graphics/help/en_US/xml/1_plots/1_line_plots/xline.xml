@@ -52,11 +52,14 @@
   <description>
     <p><b>xline(xvalue)</b> draws a vertical line at the value <b>xvalue</b> on
     the current axes. The line spans the full height of the axes.</p>
+    <p><b>Label</b> takes a text, a character matrix, a cell or string array (one line per element), or numbers: 5 gives '5', [1 2] the lines '1' and '2'.</p>
     <p>Use a <b>LineSpec</b> to set the line style and color, and a <b>label</b>
     to annotate the line.</p>
     <p>When <b>xvalue</b> is a vector, one vertical line is created for each
     value.</p>
     <p>The line is drawn with its <b>Alpha</b> transparency (0.7 by default).</p>
+    <p>The label sits inside the axes: <b>LabelVerticalAlignment</b> places it at the top, middle or bottom of the line, <b>LabelHorizontalAlignment</b> to the left of, on, or to the right of it ('right' by default). With <b>LabelOrientation</b> 'aligned' (default) the text runs up the line; with 'horizontal' it stays level. A label set on the line ('center') breaks the line around it.</p>
+    <p>While <b>LabelColorMode</b> is 'auto', <b>LabelColor</b> follows <b>Color</b>; setting <b>LabelColor</b> (or <b>Color</b>) sets its mode to 'manual'.</p>
   </description>
   <used_function />
   <bibliography />

@@ -34,19 +34,9 @@ function camorbit(varargin)
   if (numel(args) >= 4)
     direction = camDirection(args{4});
   end
-  [aspect, ~, tgt, offset, up] = camScaledFrame(ax);
-  if (strcmp(coordsys, 'camera'))
-    turnAxis = camOrthoUnit(up, offset);
-  else
-    turnAxis = direction ./ aspect;
-  end
-  offset = camRotateVector(offset, turnAxis, dtheta);
-  up = camRotateVector(up, turnAxis, dtheta);
-  right = cross(-offset, up);
-  offset = camRotateVector(offset, right, -dphi);
-  up = camRotateVector(up, right, -dphi);
-  set(ax, 'CameraPosition', tgt + offset .* aspect, ...
-    'CameraUpVector', camOrthoUnit(up, offset) .* aspect);
+  [position, up] = cameraRotation(get(ax, 'CameraPosition'), get(ax, 'CameraTarget'), ...
+    camScaledFrame(ax), get(ax, 'CameraUpVector'), dtheta, dphi, coordsys, direction);
+  set(ax, 'CameraPosition', position, 'CameraUpVector', up);
 end
 %=============================================================================
 function tf = isCamAngle(v)

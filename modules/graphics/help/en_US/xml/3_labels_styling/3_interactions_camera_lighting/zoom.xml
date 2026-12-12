@@ -123,7 +123,7 @@
     <p
     >Around each zoom gesture in the figure window, <b>ActionPreCallback</b> runs at the press and <b>ActionPostCallback</b> at the release, as <b>callback(fig, event)</b> where <b>event.Axes</b> is the axes. A <b>ButtonDownFilter</b> runs first as <b>tf = filter(obj, [])</b>, <b>obj</b> being the object under the press: when it returns true, the mode leaves the press to that object, whose <b>ButtonDownFcn</b> runs, and the gesture does nothing. A cell array gives extra arguments after the first two.</p>
     <p
-    >A right click in zoom mode zooms out when <b>RightClickAction</b> is &apos;InverseZoom&apos;. Otherwise it opens the <b>ContextMenu</b> of the mode object when one is set, else the menu of the mode: Zoom out, Restore view, and the Zoom Options that set <b>Motion</b>.</p>
+    >A right click in zoom mode zooms out when <b>RightClickAction</b> is &apos;InverseZoom&apos;. Otherwise it opens the <b>ContextMenu</b> of the mode object when one is set, else the menu of the mode: Zoom out, Restore view, and the Zoom Options that set <b>Motion</b>. <b>ContextMenu</b> is a context menu or []; <b>UIContextMenu</b> is a hidden older name for it.</p>
     <p
     >A zoom in stops at a range of 99 eps of the largest limit, centred where the zoom would have put it; past that, limits would stop being distinct.</p>
     <p>A pinch zooms the axes under it: two fingers on a touch screen, or a trackpad pinch, which zooms the figure and not the application.</p>

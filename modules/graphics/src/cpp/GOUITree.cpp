@@ -55,7 +55,7 @@ void
 GOUITree::constructProperties()
 {
     registerUIComponentCommonProperties(true, true, true);
-    registerProperty(new GOGObjectsProperty, GO_SELECTED_NODES_PROPERTY_NAME_STR);
+    registerProperty(new GOGObjectsOrEmptyProperty, GO_SELECTED_NODES_PROPERTY_NAME_STR);
     if (checkboxStyle) {
         registerProperty(new GOGObjectsProperty, GO_CHECKED_NODES_PROPERTY_NAME_STR);
         registerProperty(new GOCallbackProperty, GO_CHECKED_NODES_CHANGED_FCN_PROPERTY_NAME_STR);

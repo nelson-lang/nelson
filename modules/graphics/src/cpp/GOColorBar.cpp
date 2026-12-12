@@ -54,6 +54,7 @@
 #include "LatexMathLayout.hpp"
 #include "UnitsConversionHelpers.hpp"
 #include "i18n.hpp"
+#include "GODefaultContextMenu.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -217,7 +218,7 @@ GOColorBar::constructProperties()
     registerProperty(new GOFontAngleProperty, GO_FONT_ANGLE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_FONT_NAME_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_FONT_SIZE_PROPERTY_NAME_STR);
-    registerProperty(new GOAutoManualProperty, GO_FONT_SIZE_MODE_PROPERTY_NAME_STR);
+    registerProperty(new GOAutoManualProperty, GO_FONT_SIZE_MODE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOFontWeightProperty, GO_FONT_WEIGHT_PROPERTY_NAME_STR);
     registerProperty(new GOTwoVectorProperty, GO_LIMITS_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_LIMITS_MODE_PROPERTY_NAME_STR);
@@ -239,7 +240,8 @@ GOColorBar::constructProperties()
     registerProperty(new GOOnOffProperty, GO_VISIBLE_PROPERTY_NAME_STR);
     registerProperty(new GOHandleVisibilityProperty, GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR);
     registerProperty(new GOCallbackProperty, GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR);
-    registerProperty(new GOGObjectsProperty, GO_CONTEXT_MENU_PROPERTY_NAME_STR);
+    registerProperty(new GODefaultContextMenuProperty(this, GO_PROPERTY_VALUE_COLORBAR_STR),
+        GO_CONTEXT_MENU_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_TAG_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_SELECTED_PROPERTY_NAME_STR);
     registerProperty(new GOOnOffProperty, GO_SELECTION_HIGHLIGHT_PROPERTY_NAME_STR);
@@ -933,7 +935,7 @@ GOColorBar::drawSelectionHighlight(RenderInterface& gc, const std::vector<double
     mark.width = 2.0;
     mark.sides = false;
     mark.handle = findGraphicsObjectHandle(this);
-    figure->selectionMarks().push_back(mark);
+    figure->addSelectionMark(mark, gc);
 }
 //=============================================================================
 void

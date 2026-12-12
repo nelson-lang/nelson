@@ -29,7 +29,10 @@ function camlookat(varargin)
       target = h;
     end
   end
-  b = camObjectBounds(target);
+  b = dataBounds(target);
+  if isempty(b)
+    error('Nelson:graphics:camlookatNoData', 'Object has no data to look at.');
+  end
   % in the space scaled by DataAspectRatio the camera keeps its direction and
   % backs off until the sphere around the bounds fits the view angle, which
   % it then holds

@@ -9,16 +9,25 @@
 //=============================================================================
 #pragma once
 //=============================================================================
-#include "GORestrictedStringVectorProperty.hpp"
+#include <string>
+#include "GOStringVectorProperty.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
-class GOLineStyleOrderProperty : public GORestrictedStringVectorProperty
+// LineStyleOrder: each entry is a line style, a marker, or a line style then a marker
+// ('-', 'o', '--*'). A color or 'none' is refused.
+class GOLineStyleOrderProperty : public GOStringVectorProperty
 {
 public:
-    GOLineStyleOrderProperty();
+    GOLineStyleOrderProperty() = default;
     ~GOLineStyleOrderProperty() override = default;
+    void set(ArrayOf) override;
 };
+//=============================================================================
+// Splits an entry into its line style and its marker ('' when absent); false when the
+// entry is not valid.
+bool
+splitLineStyleOrderEntry(const std::wstring& entry, std::wstring& style, std::wstring& marker);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

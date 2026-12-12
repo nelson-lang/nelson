@@ -112,8 +112,9 @@ static bool
 rootShowsHiddenHandles();
 //=============================================================================
 static void
-collectFindObj(int64 handle, int depth, const std::shared_ptr<FindObjNode>& expression,
-    bool includeHiddenHandles, bool isExplicitRoot, std::vector<int64>& matches);
+collectFindObj(const std::vector<int64>& roots, int depth,
+    const std::shared_ptr<FindObjNode>& expression, bool includeHiddenHandles,
+    std::vector<int64>& matches);
 //=============================================================================
 static ArrayOf
 handlesToGraphicsArray(const std::vector<int64>& handles);
@@ -177,9 +178,7 @@ FindObj(const ArrayOfVector& argIn, bool includeHiddenHandles)
     includeHiddenHandles = includeHiddenHandles || rootShowsHiddenHandles();
 
     std::vector<int64> matches;
-    for (int64 root : roots) {
-        collectFindObj(root, depth, expression, includeHiddenHandles, true, matches);
-    }
+    collectFindObj(roots, depth, expression, includeHiddenHandles, matches);
 
     return handlesToGraphicsArray(matches);
 }
@@ -578,35 +577,40 @@ rootShowsHiddenHandles()
 }
 //=============================================================================
 void
-collectFindObj(int64 handle, int depth, const std::shared_ptr<FindObjNode>& expression,
-    bool includeHiddenHandles, bool isExplicitRoot, std::vector<int64>& matches)
+collectFindObj(const std::vector<int64>& roots, int depth,
+    const std::shared_ptr<FindObjNode>& expression, bool includeHiddenHandles,
+    std::vector<int64>& matches)
 {
-    GraphicsObject* fp = graphicsObjectFromHandle(handle, false);
-    if (!fp) {
-        return;
-    }
-    // A handle passed explicitly to findobj is always searched, regardless of
-    // its own HandleVisibility. A hidden descendant (and its subtree) is skipped
-    // unless hidden handles are requested (findall / ShowHiddenHandles).
-    bool visible = includeHiddenHandles || isExplicitRoot || isHandleVisible(fp);
-    if (!visible) {
-        return;
-    }
-    if (evaluateNode(fp, expression)) {
-        matches.push_back(handle);
-    }
-    if (depth == 0) {
-        return;
-    }
-    // Descends in the order the children are reported, so a search lists them the
-    // same way the Children property does.
-    std::vector<int64> childHandles = reportedChildren(fp);
-    if (childHandles.empty()) {
-        return;
-    }
-    int nextDepth = depth < 0 ? depth : depth - 1;
-    for (int64 child : childHandles) {
-        collectFindObj(child, nextDepth, expression, includeHiddenHandles, false, matches);
+    // Level by level over all the roots: an object comes before the children of the
+    // objects listed before it, and siblings keep the order of the Children property.
+    std::vector<int64> level = roots;
+    bool explicitLevel = true;
+    int remainingDepth = depth;
+    while (!level.empty()) {
+        std::vector<int64> nextLevel;
+        for (int64 current : level) {
+            GraphicsObject* fp = graphicsObjectFromHandle(current, false);
+            if (!fp) {
+                continue;
+            }
+            // A handle passed explicitly to findobj is always searched; a hidden
+            // descendant (and its subtree) only with findall or ShowHiddenHandles.
+            if (!includeHiddenHandles && !explicitLevel && !isHandleVisible(fp)) {
+                continue;
+            }
+            if (evaluateNode(fp, expression)) {
+                matches.push_back(current);
+            }
+            if (remainingDepth != 0) {
+                std::vector<int64> childHandles = reportedChildren(fp);
+                nextLevel.insert(nextLevel.end(), childHandles.begin(), childHandles.end());
+            }
+        }
+        if (remainingDepth > 0) {
+            remainingDepth--;
+        }
+        explicitLevel = false;
+        level.swap(nextLevel);
     }
 }
 //=============================================================================

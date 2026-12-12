@@ -28,8 +28,12 @@ public:
     }
     void
     paintMe(RenderInterface& gc) override;
+    // A click on one of its buttons in the figure window: SelectionChangedFcn.
+    void
+    onUserSelect(int64 button, const ArrayOf& axes);
 
 private:
+    int64 lastSelection = -1;
     void
     constructProperties();
     void

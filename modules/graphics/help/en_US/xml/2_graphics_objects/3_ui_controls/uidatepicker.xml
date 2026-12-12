@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>d = uidatepicker</b> creates a date picker whose <b>Value</b> is a datetime scalar (NaT when empty). Properties: <b>DisplayFormat</b> (LDML), <b>Limits</b>, <b>DisabledDates</b>, <b>DisabledDaysOfWeek</b>, <b>Editable</b>, <b>ValueChangedFcn</b>.</p>
+    <p><b>Limits</b> is an increasing 1-by-2 datetime array, from 01-Jan-0000 to 31-Dec-9999 by default; <b>Value</b> must be NaT or a date within <b>Limits</b>. <b>DisabledDates</b> is a datetime array, empty by default (setting [] removes the dates). The dates are shown with the format 'dd-MMM-uuuu'.</p>
   </description>
   <used_function />
   <bibliography />

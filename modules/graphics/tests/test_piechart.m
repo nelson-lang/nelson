@@ -62,6 +62,6 @@ function names = reference_piechart_properties()
     'ShowOthers'; 'Proportions'; 'CategoryCounts'; 'WedgeDisplayData';
     'WedgeDisplayNames'; 'DataMode'; 'FontSizeMode'; 'LabelsMode'; 'LabelStyleMode';
     'NamesMode'; 'Parent'; 'Visible'; 'HandleVisibility'; 'Units'; 'OuterPosition';
-    'InnerPosition'; 'Position'; 'PositionConstraint'; 'Layout'; 'SourceTable'; 'Type'};
+    'InnerPosition'; 'Position'; 'PositionConstraint'; 'Layout'; 'SourceTable'};
 end
 %=============================================================================

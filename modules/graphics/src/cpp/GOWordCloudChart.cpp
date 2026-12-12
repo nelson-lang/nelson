@@ -21,6 +21,7 @@
 #include "GOScalarDoubleProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOStringVectorProperty.hpp"
 #include "GOUnitsProperty.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
@@ -189,8 +190,8 @@ GOWordCloudChart::GOWordCloudChart()
         GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR);
     addProperty(this, new GOLayoutOptionsProperty, GO_LAYOUT_PROPERTY_NAME_STR);
     addProperty(this, new GOSourceTableProperty, GO_SOURCE_TABLE_PROPERTY_NAME_STR);
-    addProperty(this, new GOStringProperty, GO_WORD_VARIABLE_PROPERTY_NAME_STR);
-    addProperty(this, new GOStringProperty, GO_SIZE_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(this, new GOVariableProperty, GO_WORD_VARIABLE_PROPERTY_NAME_STR);
+    addProperty(this, new GOVariableProperty, GO_SIZE_VARIABLE_PROPERTY_NAME_STR);
     addProperty(this, new GOOnOffProperty, GO_BOX_PROPERTY_NAME_STR);
     addProperty(this, new GOGObjectsProperty, GO_CHILDREN_PROPERTY_NAME_STR, false);
     addProperty(this, new GOGObjectsProperty, GO_PARENT_PROPERTY_NAME_STR);

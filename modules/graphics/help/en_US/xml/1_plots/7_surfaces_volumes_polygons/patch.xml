@@ -74,6 +74,7 @@
     <p>A face can be concave. When its outline crosses itself, a point is filled if a ray from it crosses the outline an odd number of times (even-odd rule): the center of a five-pointed star drawn in one stroke stays empty. NaN vertices split a face into separate outlines.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.patch.properties">patch properties</link> for the complete property list.</p>
     <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>
+    <p><b>FaceAlpha</b> and <b>EdgeAlpha</b> set to 'flat' or 'interp' read <b>FaceVertexAlphaData</b> (one value, one per face or one per vertex): 'flat' gives each face one value (that of the face, else of its first vertex), 'interp' blends the values of the vertices. The values go through <b>AlphaDataMapping</b>: 'none' takes them as opacities, 'direct' as indices into the alphamap, 'scaled' (default) maps the axes <b>ALim</b> onto the alphamap; scaled alpha data sets the automatic <b>ALim</b>. A solid <b>FaceColor</b> or <b>EdgeColor</b> keeps its color.</p>
   </description>
   <used_function />
   <bibliography />

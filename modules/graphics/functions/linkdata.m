@@ -30,7 +30,7 @@ function varargout = linkdata(varargin)
     case 'off'
       linkDataEnable(fig, false);
     case 'toggle'
-      linkDataEnable(fig, ~linkDataEnabled(fig));
+      linkDataEnable(fig, ~nelson.graphics.internal.linkDataEnabled(fig));
     case 'showdialog'
       % the reference shows a dialog of the links; the sources stay as they are
   end

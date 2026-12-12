@@ -47,14 +47,13 @@ function setAxisCLim(ax, lengthX)
   end
 end
 %=============================================================================
-function align = determineAlignment(xt)
-  if xt > 0
-    align = 'left';
-  elseif xt < 0
-    align = 'right';
-  else
-    align = 'center';
-  end
+function [horizontal, vertical] = determineAlignment(xt, yt)
+  % the label leans away from the pie: one choice per octant of its angle
+  octant = mod(floor((mod(atan2d(yt, xt), 360) + 22.5) / 45), 8) + 1;
+  horizontals = {'left', 'left', 'center', 'right', 'right', 'right', 'center', 'left'};
+  verticals = {'middle', 'bottom', 'bottom', 'bottom', 'middle', 'top', 'top', 'top'};
+  horizontal = horizontals{octant};
+  vertical = verticals{octant};
 end
 %=============================================================================
 function [XP, YP] = calculatePatchCoordinates(xoff, yoff, xn)
@@ -136,12 +135,12 @@ function p = drawSliceOfPie(ax, xphi, i, refinement, explode, labels)
   [xn, xn2] = getXn(xphi, i, refinement);
   [xoff, yoff] = calculateOffset(explode, xn, xn2, i);
   [xt, yt] = calculateTextPosition(xn2);
-  align = determineAlignment(xt);
+  [horizontal, vertical] = determineAlignment(xt, yt);
   [XP, YP] = calculatePatchCoordinates(xoff, yoff, xn);
   defaultColor = graphicsDefaultEdgeColor();
   p = [patch(ax, XP, YP, i, 'EdgeColor', defaultColor, 'Visible', 'off'), ...
     text(xt, yt, labels{i}, 'Parent', ax, 'Color', defaultColor, ...
-    'HorizontalAlignment', align, 'Visible', 'off')];
+    'HorizontalAlignment', horizontal, 'VerticalAlignment', vertical, 'Visible', 'off')];
 end
 %=============================================================================
 function [ax, X, labels, explode, normalize] = checkPieInputArguments(inputArguments)

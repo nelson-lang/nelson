@@ -16,6 +16,7 @@
 #include <fmt/xchar.h>
 #include "nlsBuildConfig.h"
 #include "GraphicsObject.hpp"
+#include "DataTipModel.hpp"
 #include "GOChartDecorators.hpp"
 #include "GOScalarDoubleProperty.hpp"
 #include "GOReferenceSurfaceMask.hpp"
@@ -165,6 +166,7 @@ GraphicsObject::GraphicsObject() { ref_count = 1; }
 //=============================================================================
 GraphicsObject::~GraphicsObject()
 {
+    forgetSharedDataTipPoints(this);
     forgetHeldDefaultProperties(this);
     forgetThemeColors(this);
     GOGObjectsProperty* hp = nullptr;
@@ -550,6 +552,22 @@ GraphicsObject::unregisterProperty(const std::wstring& name)
 }
 //=============================================================================
 void
+GraphicsObject::setPropertyVisible(const std::wstring& name, bool visible)
+{
+    auto found = m_properties_visible.find(name);
+    if (found == m_properties_visible.end() || found->second == visible) {
+        return;
+    }
+    found->second = visible;
+    m_visible_property_names_order.clear();
+    for (const auto& propertyName : m_property_names_order) {
+        if (m_properties_visible[propertyName]) {
+            m_visible_property_names_order.push_back(propertyName);
+        }
+    }
+}
+//=============================================================================
+void
 GraphicsObject::sortProperties()
 {
     // A base class constructor sorts as its own type: the hidden names it added and the
@@ -697,9 +715,8 @@ GraphicsObject::setRestrictedStringDefault(const std::wstring& name, const std::
 void
 GraphicsObject::setRestrictedStringSetDefault(const std::wstring& name, const wstringVector& values)
 {
-    GORestrictedStringVectorProperty* hp
-        = static_cast<GORestrictedStringVectorProperty*>(findProperty(name));
-    ((GOStringVectorProperty*)hp)->data(values);
+    // LineStyleOrder is a string vector property with its own rules
+    static_cast<GOStringVectorProperty*>(findProperty(name))->data(values);
 }
 //=============================================================================
 void

@@ -17,6 +17,7 @@
 #include "GOPropertyValueRules.hpp"
 #include "GraphicsObject.hpp"
 #include "GOPropertyNames.hpp"
+#include "GOPropertyValues.hpp"
 #include "GOHelpers.hpp"
 #include "FileSystemWrapper.hpp"
 #include "StringHelpers.hpp"
@@ -51,6 +52,7 @@ namespace {
         NO_NUMERIC_EMPTY = 1u << 17, // [] refused
         TEXT_OK = 1u << 18, // a text value skips the numeric checks (an enumeration checks it)
         NO_NUMERIC = 1u << 19, // numeric and logical values refused
+        NO_EMPTY_MATRIX = 1u << 20, // [] (0x0) refused, 1x0 and 0x1 accepted
     };
     //=============================================================================
     enum class Check
@@ -93,7 +95,6 @@ namespace {
         CATEGORICAL_TICKS,
         ANGLE,
         SERIES_INDEX,
-        SCALAR_OR_PAIR,
         CHILDREN,
     };
     //=============================================================================
@@ -218,9 +219,10 @@ namespace {
         { L"ZLocation", nullptr, TEXT_OK | NO_LOGICAL | NO_NAN, Check::NONE, nullptr },
         // numeric arrays
         { L"AlphaData", nullptr, MATRIX, Check::NONE, nullptr },
-        { L"Alphamap", nullptr, NON_EMPTY | VECTOR, Check::NONE, nullptr },
+        { L"Alphamap", nullptr, NO_EMPTY_MATRIX | VECTOR, Check::NONE, nullptr },
         { L"BinCounts", nullptr, NON_EMPTY, Check::NONE, nullptr },
-        { L"BinWidths", nullptr, NO_LOGICAL | POSITIVE | NO_NAN, Check::SCALAR_OR_PAIR, nullptr },
+        // scatterhistogram: 2-by-1, or 2-by-n with groups (checked by the property)
+        { L"BinWidths", nullptr, NO_LOGICAL | POSITIVE | NO_NAN, Check::NONE, nullptr },
         { L"CData", L"surface", NUMERIC | EMPTY_TEXT_OK | NO_LOGICAL, Check::NONE, nullptr },
         { L"ColorData", L"heatmap", NUMERIC | EMPTY_TEXT_OK | NO_LOGICAL | MATRIX, Check::NONE,
             nullptr },
@@ -522,7 +524,8 @@ namespace {
     }
     //=============================================================================
     void
-    checkVariableNames(GraphicsObject* go, const ArrayOf& value, bool strict)
+    checkVariableNames(
+        GraphicsObject* go, const std::wstring& name, const ArrayOf& value, bool strict)
     {
         bool emptyValue = value.isEmpty() && (isNumericOrLogical(value) || isText(value));
         bool hasTable = false;
@@ -531,9 +534,20 @@ namespace {
         if ((emptyValue && !strict) || (value.isCell() && value.isEmpty())) {
             return;
         }
-        if (!hasTable) {
+        // a chart made from arrays keeps a variable as given, unless the data of that axis
+        // were given; the variables that choose what is shown need a table
+        if (!hasTable && strict) {
             Error(L"Nelson:graphics:noSourceTable",
                 L"A table variable can be named only for a chart made from a table.");
+        }
+        if (!hasTable) {
+            const std::wstring modeName = name.substr(0, 1) + L"DataMode";
+            if ((name == L"XVariable" || name == L"YVariable" || name == L"ZVariable")
+                && go->findProperty(modeName, false) != nullptr && !go->isAuto(modeName)) {
+                Error(L"Nelson:graphics:variableWithManualData",
+                    L"%s cannot be set while %s is 'manual'.", name, modeName);
+            }
+            return;
         }
         if (emptyValue) {
             Error(L"Nelson:graphics:unknownTableVariable",
@@ -743,7 +757,9 @@ namespace {
     {
         if (isText(value)) {
             std::wstring name = value.asWideString();
-            if (listContains(L"none|export|brush|datacursor|rotate|pan|zoomin|zoomout|restoreview",
+            if (listContains(
+                    L"none|export|brush|datacursor|rotate|pan|zoomin|zoomout|restoreview|saveas|"
+                    L"copyimage|copyvector",
                     name, true)
                 || FileSystemWrapper::Path::is_regular_file(name)) {
                 return;
@@ -870,6 +886,10 @@ namespace {
         if ((flags & MATRIX) && value.nDims() > 2) {
             Error(L"Nelson:validators:mustBeMatrix", L"%s must be a 2-D matrix.", L"Value");
         }
+        if ((flags & NO_EMPTY_MATRIX) && value.isEmpty() && value.nDims() == 2 && value.rows() == 0
+            && value.columns() == 0) {
+            Error(L"Nelson:validators:mustBeVector", L"%s must be a vector.", L"Value");
+        }
         if ((flags & VECTOR) && !value.isEmpty() && !value.isVector()) {
             Error(L"Nelson:validators:mustBeVector", L"%s must be a vector.", L"Value");
         }
@@ -912,10 +932,10 @@ namespace {
             }
         } break;
         case Check::VARIABLE:
-            checkVariableNames(go, value, false);
+            checkVariableNames(go, rule.name, value, false);
             break;
         case Check::VARIABLE_STRICT:
-            checkVariableNames(go, value, true);
+            checkVariableNames(go, rule.name, value, true);
             break;
         case Check::SAME_COUNT_TEXT: {
             // the count is set by the first labels given
@@ -1180,17 +1200,27 @@ namespace {
                 }
             }
             break;
-        case Check::SCALAR_OR_PAIR:
-            if (value.elementCount() > 2) {
-                Error(L"Nelson:graphics:expectedScalarOrPair",
-                    L"Value must have one or two elements.");
-            }
-            break;
         case Check::CHILDREN: {
-            // Children only reorders: '' or [] cannot take the children away.
-            bool emptyNumeric = value.isEmpty() && (isNumericOrLogical(value) || isText(value));
-            bool hasChildren = !currentValue(go, GO_CHILDREN_PROPERTY_NAME_STR).isEmpty();
-            if (!value.isGraphicsObject() && !(emptyNumeric && !hasChildren)) {
+            // Children only reorders: '', [] or {} cannot take the children away, and an object
+            // that never has children takes none.
+            if (value.isGraphicsObject()) {
+                const bool childless = go->isType(GO_PROPERTY_VALUE_BAR_STR)
+                    || go->isType(GO_PROPERTY_VALUE_HISTOGRAM_STR)
+                    || go->isType(GO_PROPERTY_VALUE_STEM_STR)
+                    || go->isType(GO_PROPERTY_VALUE_LIGHT_STR);
+                if (childless && !value.isEmpty()) {
+                    Error(L"Nelson:graphics:invalidChildren",
+                        L"Children can only be set to a reordering of the current children.");
+                }
+                break;
+            }
+            const bool emptyList
+                = value.isEmpty() && (isNumericOrLogical(value) || isText(value) || value.isCell());
+            if (!emptyList) {
+                Error(
+                    L"Nelson:graphics:invalidChildrenType", L"Children must be graphics objects.");
+            }
+            if (!currentValue(go, GO_CHILDREN_PROPERTY_NAME_STR).isEmpty()) {
                 Error(L"Nelson:graphics:invalidChildren",
                     L"Children can only be set to a reordering of the current children.");
             }

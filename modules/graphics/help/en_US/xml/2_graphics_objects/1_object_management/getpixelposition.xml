@@ -29,7 +29,7 @@
     <p><b>position = getpixelposition(h, true)</b> returns the position relative to the figure that holds <b>h</b>: for every container between <b>h</b> and the figure, its left and bottom values (counted from 1) and the thickness of its border and title are added.</p>
     <p>For a figure, the position is relative to the screen.</p>
     <p>An object that has no four element <b>Position</b> expressed in <b>Units</b> (a line, a text, the root) and an empty input return [0 0 0 0].</p>
-    <p>The <b>'characters'</b> unit is a cell of 7 by 15 points (28/3 by 20 pixels), whatever the font of the object.</p>
+    <p>The <b>'characters'</b> unit is a cell of 5.6 by 15 points (112/15 by 20 pixels), whatever the font of the object.</p>
   </description>
   <used_function />
   <bibliography />

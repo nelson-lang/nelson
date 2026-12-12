@@ -28,6 +28,17 @@ function exportapp(varargin)
       'Second argument must be a filename as a character vector or string scalar.');
   end
 
+  [~, ~, extension] = fileparts(filename);
+  format = lower(strrep(extension, '.', ''));
+  if ~any(strcmp(format, {'jpg', 'jpeg', 'png', 'tif', 'tiff', 'pdf'}))
+    error('Nelson:exportapp:invalidFormat', 'File format ''%s'' is not supported by exportapp.', format);
+  end
+  if strcmp(format, 'pdf')
+    % a page of the size of the figure, 0.75 point a pixel, holding its picture drawn at twice
+    % that resolution
+    nelson.graphics.internal.webExportGraphics(fig, filename, 2, 'pdf', 'FigurePage', true);
+    return
+  end
   frame = getframe(fig);
   imwrite(frame.cdata, filename);
 end

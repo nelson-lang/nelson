@@ -25,6 +25,7 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOSymbolProperty.hpp"
 #include "GOVectorProperty.hpp"
 //=============================================================================
@@ -42,13 +43,13 @@ GOStem::GOStem()
     addStemProperty(this, new GOVectorProperty, GO_X_DATA_PROPERTY_NAME_STR);
     registerBrushDataProperty(this);
     addStemProperty(this, new GOAutoManualProperty, GO_X_DATA_MODE_PROPERTY_NAME_STR);
-    addStemProperty(this, new GOStringProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
+    addStemProperty(this, new GOVariableProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
     addStemProperty(this, new GOVectorProperty, GO_Y_DATA_PROPERTY_NAME_STR);
     addStemProperty(this, new GOAutoManualProperty, GO_Y_DATA_MODE_PROPERTY_NAME_STR);
-    addStemProperty(this, new GOStringProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
+    addStemProperty(this, new GOVariableProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
     addStemProperty(this, new GOVectorProperty, GO_Z_DATA_PROPERTY_NAME_STR);
     addStemProperty(this, new GOAutoManualProperty, GO_Z_DATA_MODE_PROPERTY_NAME_STR);
-    addStemProperty(this, new GOStringProperty, GO_Z_VARIABLE_PROPERTY_NAME_STR);
+    addStemProperty(this, new GOVariableProperty, GO_Z_VARIABLE_PROPERTY_NAME_STR);
     addStemProperty(this, new GOStringProperty, GO_X_DATA_SOURCE_PROPERTY_NAME_STR);
     addStemProperty(this, new GOStringProperty, GO_Y_DATA_SOURCE_PROPERTY_NAME_STR);
     addStemProperty(this, new GOStringProperty, GO_Z_DATA_SOURCE_PROPERTY_NAME_STR);

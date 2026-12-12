@@ -13,6 +13,8 @@
   </syntax>
   <description>
     <p><b>trisurf</b> plots a 3-D triangular surface from a triangle connectivity matrix or a triangulation object.</p>
+    <p>The surface is a patch with one color value per vertex, <b>z</b> by default or <b>c</b> when given, mapped through the colormap. Each face takes the color of its first vertex (<b>FaceColor</b> 'flat'); use 'interp' to blend the vertex colors.</p>
+    <p>Unless the axes is held, the view is set to 3-D and the grid is shown.</p>
   </description>
   <examples>
     <example_item>

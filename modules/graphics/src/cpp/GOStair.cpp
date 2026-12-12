@@ -24,6 +24,7 @@
 #include "GOLineStyleProperty.hpp"
 #include "GOScalarDoubleProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringAutoManualProperty.hpp"
 #include "GOAutoFlatColorProperty.hpp"
@@ -97,10 +98,10 @@ GOStair::constructProperties()
     // polyline is built at paint time.
     registerProperty(new GOVectorProperty, GO_X_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_X_DATA_MODE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_Y_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_Y_DATA_MODE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_X_DATA_SOURCE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_Y_DATA_SOURCE_PROPERTY_NAME_STR);
 

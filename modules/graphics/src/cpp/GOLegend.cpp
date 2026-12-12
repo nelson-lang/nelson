@@ -52,6 +52,7 @@
 #include "LatexMathLayout.hpp"
 #include "UnitsConversionHelpers.hpp"
 #include "i18n.hpp"
+#include "GODefaultContextMenu.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -215,7 +216,7 @@ GOLegend::constructProperties()
     registerProperty(new GOColorProperty, GO_EDGE_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_FONT_NAME_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_FONT_SIZE_PROPERTY_NAME_STR);
-    registerProperty(new GOAutoManualProperty, GO_FONT_SIZE_MODE_PROPERTY_NAME_STR);
+    registerProperty(new GOAutoManualProperty, GO_FONT_SIZE_MODE_PROPERTY_NAME_STR, true, false);
     registerProperty(new GOFontAngleProperty, GO_FONT_ANGLE_PROPERTY_NAME_STR);
     registerProperty(new GOFontWeightProperty, GO_FONT_WEIGHT_PROPERTY_NAME_STR);
     registerProperty(new GOTextInterpreterProperty, GO_INTERPRETER_PROPERTY_NAME_STR);
@@ -229,7 +230,8 @@ GOLegend::constructProperties()
     registerProperty(
         new GOScalarPositiveIntegerValueProperty, GO_ICON_COLUMN_WIDTH_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_ICON_COLUMN_WIDTH_MODE_PROPERTY_NAME_STR);
-    registerProperty(new GOLegendTokenSizeProperty, GO_ITEM_TOKEN_SIZE_PROPERTY_NAME_STR);
+    registerProperty(
+        new GOLegendTokenSizeProperty, GO_ITEM_TOKEN_SIZE_PROPERTY_NAME_STR, true, false);
     registerProperty(
         new GOLegendLowerStringProperty(LEGEND_DIRECTION_DICT), GO_DIRECTION_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_DIRECTION_MODE_PROPERTY_NAME_STR);
@@ -239,7 +241,8 @@ GOLegend::constructProperties()
     registerProperty(new GOUnitsProperty, GO_UNITS_PROPERTY_NAME_STR);
     registerProperty(new GOHandleVisibilityProperty, GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR);
     registerProperty(new GOCallbackProperty, GO_BUTTON_DOWN_FCN_PROPERTY_NAME_STR);
-    registerProperty(new GOGObjectsProperty, GO_CONTEXT_MENU_PROPERTY_NAME_STR);
+    registerProperty(new GODefaultContextMenuProperty(this, GO_PROPERTY_VALUE_LEGEND_STR),
+        GO_CONTEXT_MENU_PROPERTY_NAME_STR);
     registerBaseProperties(this);
     registerStandardContainerProperties(this);
     registerProperty(new GOOnOffProperty, GO_SELECTED_PROPERTY_NAME_STR);

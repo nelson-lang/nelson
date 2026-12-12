@@ -33,6 +33,7 @@
   <description>
     <p><b>light</b> crée une lumière qui agit sur les surfaces et les patchs du même axe lorsque leur éclairage est actif.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.light.properties">proprietes de light</link> pour la liste complète des propriétés.</p>
+    <p>La propriete <b>Children</b> d'un objet light est toujours vide : elle ne peut recevoir qu'une valeur vide, comme <b>[]</b>, <b>{}</b> ou <b>gobjects(0)</b>.</p>
   </description>
   <examples>
     <example_item>

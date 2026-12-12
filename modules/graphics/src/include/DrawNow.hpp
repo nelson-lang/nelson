@@ -21,6 +21,10 @@ enum class DrawNowMode
 //=============================================================================
 NLSGRAPHICS_IMPEXP void
 drawNow(DrawNowMode mode = DrawNowMode::Immediate);
+// Computes the flagged axes of every figure, so the events they raise run with the
+// pending callbacks.
+NLSGRAPHICS_IMPEXP void
+settleDirtyAxesOfFigures();
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

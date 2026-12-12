@@ -46,6 +46,7 @@
       <b>findobj</b> parcourt la hiérarchie graphique depuis l&apos;objet racine ou depuis les objets graphiques fournis. Les objets dont <b>HandleVisibility</b> vaut <b>
         &apos;off&apos;
       </b>, ainsi que leurs descendants, ne sont pas retournés.</p>
+    <p>Les objets sont listes niveau par niveau : chaque objet vient avant les enfants des objets listes avant lui, les objets freres gardent l&apos;ordre de la propriete <b>Children</b>, et plusieurs objets de depart sont parcourus ensemble.</p>
     <p>Les prédicats de propriétés peuvent être combinés avec <b>
         &apos;-and&apos;
       </b>, <b>

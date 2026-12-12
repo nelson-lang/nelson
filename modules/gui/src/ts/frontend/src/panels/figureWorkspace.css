@@ -202,6 +202,18 @@
   background: var(--bg);
   white-space: nowrap;
 }
+.nelson-shell .figure-rotate-box {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.nelson-shell .figure-rotate-box line {
+  stroke: #000;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
 .nelson-shell .figure-inspector h3 {
   margin: 0 0 14px;
   font-size: 13px;
@@ -319,6 +331,10 @@
   border-radius: 8px;
   box-shadow: 0 8px 25px #0002;
   z-index: 10;
+  /* the toolbar measures the room below the menu; past it, the menu scrolls */
+  max-height: var(--figure-menu-room, none);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .nelson-shell .figure-workspace-menu > button {
   justify-content: flex-start;
@@ -481,8 +497,7 @@
 .nelson-shell .figure-insert-gallery {
   width: 372px;
   gap: 10px;
-  max-height: min(70vh, 560px);
-  overflow-y: auto;
+  max-height: min(70vh, 560px, var(--figure-menu-room, 100vh));
 }
 .nelson-shell .figure-insert-section h4 {
   margin: 0 0 5px;

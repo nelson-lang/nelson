@@ -43,7 +43,9 @@ export async function setWasmFigureView(
     };
     if (host.busy) {
       client.queueCommand(
-        `__web_figure_deferred_action__(${handle}, ${host.text(JSON.stringify(request))});`
+        `nelson.graphics.internal.webFigureDeferredAction(${handle}, ${host.text(
+          JSON.stringify(request)
+        )});`
       );
       return host.current();
     }
@@ -61,7 +63,9 @@ export async function setWasmFigureView(
       compactView,
     };
     client.queueCommand(
-      `__web_figure_deferred_action__(${handle}, ${host.text(JSON.stringify(request))});`
+      `nelson.graphics.internal.webFigureDeferredAction(${handle}, ${host.text(
+        JSON.stringify(request)
+      )});`
     );
     return host.accept({ ...host.current(), view: [azimuth, elevation] });
   }

@@ -42,5 +42,14 @@ uiDisplayMajorTicks(double minimum, double maximum, bool majorAuto,
     double pixelExtent, double divisor, std::vector<double>& outTicks,
     std::vector<std::wstring>& outLabels);
 //=============================================================================
+// The ticks a slider or knob labels when MajorTicks is auto: the most ticks whose labels stay
+// readable over pixelExtent, from the lower limit, with the upper limit as the last tick (same
+// choices as the reference in most cases). With manual MajorTicks, those are returned as-is.
+NLSGRAPHICS_IMPEXP void
+uiReadableMajorTicks(double minimum, double maximum, bool majorAuto,
+    const std::vector<double>& majorProperty, const std::vector<std::wstring>& majorLabelProperty,
+    double pixelExtent, double fontSize, std::vector<double>& outTicks,
+    std::vector<std::wstring>& outLabels);
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

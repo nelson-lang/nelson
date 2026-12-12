@@ -159,8 +159,8 @@
       </tr>
       <tr>
         <td><b>Type</b></td>
-        <td>valeur calculée par Nelson; les opérations graphiques la mettent à jour.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: nom de type en lecture seule, par exemple 'figure', 'axes', 'line' ou 'scatter'.</td>
+        <td>type de l'objet, en lecture seule.</td>
+        <td>Type: vecteur ligne de caracteres. Valeurs prises en charge: 'stackedplot'.</td>
       </tr>
       <tr>
         <td><b>UserData</b></td>

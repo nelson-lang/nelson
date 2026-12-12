@@ -47,12 +47,14 @@ a.XTick = 1:4;
 a.XTickLabel = {'1', '2', '$\frac{1}{2}$', '4'};
 fr = getframe(f);
 dark = all(fr.cdata < 128, 3);
-rulerRow = round(300 * (1 - 0.3));
-below = dark(rulerRow + 3:end, :);
-columnsFrac = round(560 * (0.1 + 0.85 * 2 / 3)) + (-12:12);
-columnsTwo = round(560 * (0.1 + 0.85 / 3)) + (-12:12);
+% the picture is larger than the figure on a scaled screen
+scale = size(fr.cdata, 1) / 300;
+rulerRow = round(300 * scale * (1 - 0.3));
+below = dark(rulerRow + round(3 * scale):end, :);
+columnsFrac = round(560 * scale * (0.1 + 0.85 * 2 / 3)) + round((-12:12) * scale);
+columnsTwo = round(560 * scale * (0.1 + 0.85 / 3)) + round((-12:12) * scale);
 depthFrac = find(any(below(:, columnsFrac), 2), 1, 'last');
 depthTwo = find(any(below(:, columnsTwo), 2), 1, 'last');
-asserts.istrue(depthFrac > depthTwo + 8);
+asserts.istrue(depthFrac > depthTwo + 8 * scale);
 close(f);
 %=============================================================================

@@ -18,6 +18,7 @@ import type {
 import { inspectorList } from '../rpc/figureTypes';
 import { FigureInspectorResize } from './FigureInspectorResize';
 import { t, tf } from '../i18n';
+import { figureHistoryGroup } from './figureHistory';
 //=============================================================================
 export function parseFigureProperty(
   text: string,
@@ -157,27 +158,52 @@ function Select({
   );
 }
 //=============================================================================
+// The figure follows the thumb while it is dragged: one request at a time, the latest
+// value first, and the whole drag makes one undo step.
 function Angle({
   label,
   value,
   min,
   max,
-  onCommit,
+  onChange,
 }: {
   label: string;
   value: number;
   min: number;
   max: number;
-  onCommit: (value: number) => void;
+  onChange: (value: number, historyGroup: string) => Promise<unknown> | void;
 }) {
   const [draft, setDraft] = useState(value);
   const active = useRef(false);
+  const group = useRef<string | null>(null);
+  const pending = useRef<{ value: number; group: string } | null>(null);
+  const inFlight = useRef(false);
+  const lastSent = useRef<number | null>(null);
   useEffect(() => {
     if (!active.current) setDraft(value);
   }, [value]);
+  const send = () => {
+    if (inFlight.current || !pending.current) return;
+    const next = pending.current;
+    pending.current = null;
+    inFlight.current = true;
+    void Promise.resolve(onChange(next.value, next.group))
+      .catch(() => undefined)
+      .finally(() => {
+        inFlight.current = false;
+        send();
+      });
+  };
+  const push = (next: number) => {
+    if (!group.current) group.current = figureHistoryGroup();
+    pending.current = { value: next, group: group.current };
+    lastSent.current = next;
+    send();
+  };
   const commit = () => {
     active.current = false;
-    if (draft !== value) onCommit(draft);
+    if (group.current ? draft !== lastSent.current : draft !== value) push(draft);
+    group.current = null;
   };
   return (
     <label className="figure-property-field">
@@ -197,7 +223,9 @@ function Angle({
         }}
         onChange={(event) => {
           active.current = true;
-          setDraft(Number(event.target.value));
+          const next = Number(event.target.value);
+          setDraft(next);
+          push(next);
         }}
         onPointerUp={commit}
         onKeyUp={commit}
@@ -212,7 +240,7 @@ function ViewControls({
   action,
 }: {
   axes: FigureAxesState;
-  action: (request: Record<string, unknown>) => void;
+  action: (request: Record<string, unknown>) => Promise<unknown> | void;
 }) {
   return (
     <details open>
@@ -222,14 +250,18 @@ function ViewControls({
         value={axes.View[0]}
         min={-180}
         max={180}
-        onCommit={(value) => action({ action: 'view', azimuth: value, elevation: axes.View[1] })}
+        onChange={(value, historyGroup) =>
+          action({ action: 'view', azimuth: value, elevation: axes.View[1], historyGroup })
+        }
       />
       <Angle
         label={t('Elevation')}
         value={axes.View[1]}
         min={-90}
         max={90}
-        onCommit={(value) => action({ action: 'view', azimuth: axes.View[0], elevation: value })}
+        onChange={(value, historyGroup) =>
+          action({ action: 'view', azimuth: axes.View[0], elevation: value, historyGroup })
+        }
       />
       {axes.CameraPositionMode === 'manual' && (
         <p className="figure-workspace-muted">
@@ -345,7 +377,7 @@ interface Props {
   tree: InspectorTreeNode | null;
   selectedObject: number;
   selectObject: (handle: number) => void;
-  action: (request: Record<string, unknown>) => void;
+  action: (request: Record<string, unknown>) => Promise<unknown> | void;
   width?: number;
   onWidthChange?: (width: number) => void;
 }
@@ -374,6 +406,7 @@ export function FigureInspector({
       action: 'properties',
       objectHandle: model?.handle ?? selectedObject,
       properties: { [name]: value },
+      inspect: true,
     });
   const needle = filter.trim().toLowerCase();
   const properties = inspectorList(model?.properties).filter(

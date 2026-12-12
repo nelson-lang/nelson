@@ -108,5 +108,20 @@ describe('reuseStableDisplayListParts', () => {
 
     expect(reused.controls).toBe(nextControls);
   });
+
+  it('keeps the default menus of the figure when compact frames omit them', () => {
+    const defaultMenuTree = [{ handle: 40, tag: 'figMenuFile', text: '&File' }];
+    const reused = reuseStableDisplayListParts(
+      displayList({ menus: [{ handle: 22, text: 'Run' }], defaultMenus: true, defaultMenuTree }),
+      (() => {
+        const next = displayList({ displaySignature: 'new-pixels' });
+        delete next.controls;
+        return next;
+      })()
+    );
+
+    expect(reused.defaultMenus).toBe(true);
+    expect(reused.defaultMenuTree).toBe(defaultMenuTree);
+  });
 });
 //=============================================================================

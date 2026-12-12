@@ -8,6 +8,9 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #define _CRT_SECURE_NO_WARNINGS
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
+#include <fmt/xchar.h>
 #include <limits>
 #include <map>
 #include <cmath>
@@ -44,6 +47,7 @@
 #include "GOUIHyperlink.h"
 #include "GOUIImage.h"
 #include "UITicksHelpers.h"
+#include "GOValueFormat.hpp"
 #include "GOUIComponentUnits.hpp"
 #include "GOUIWebChildren.hpp"
 #include "GOUIComponentWebGeometry.hpp"
@@ -63,6 +67,7 @@
 #include "characters_encoding.hpp"
 #include "GOTexLayout.hpp"
 #include "LatexMathLayout.hpp"
+#include "GOUIHtmlLayout.hpp"
 #include "FontMetrics.hpp"
 #include <nlohmann/json.hpp>
 //=============================================================================
@@ -74,6 +79,10 @@ static bool
 emitWebValueChanging(GOUIComponent* component, const std::string& text);
 static nlohmann::json
 uiMathLayout(const std::wstring& text, bool latex, const WebUIControl& control);
+static nlohmann::json
+uiHtmlLayout(const std::wstring& text, const std::wstring& fontName, const WebUIControl& control);
+static void
+syncDecoratedOuterPosition(GOUIComponent* component);
 //=============================================================================
 void
 setUIComponentBindingFactory(UIComponentBindingFactory factory)
@@ -115,6 +124,7 @@ GOUIComponent::updateState()
     if (!binding || !binding->exists()) {
         onUnitsChanged(isNewWidget);
         syncSimplePositionTriplet(this);
+        syncDecoratedOuterPosition(this);
         warnSizeChangedFcnDisabled(this);
         clearAllChanged();
         // No widget reports the geometry of a web container: compare its pixel size here.
@@ -128,6 +138,7 @@ GOUIComponent::updateState()
         onUnitsChanged(isNewWidget);
         binding->applyCommonProperties(isNewWidget);
         binding->applyState(isNewWidget);
+        syncDecoratedOuterPosition(this);
         warnSizeChangedFcnDisabled(this);
         clearAllChanged();
     }
@@ -270,8 +281,8 @@ uiComponentScalarOf(GOGenericProperty* property, double fallback)
 // use a denser "nice" scale sized to the widget; MajorTicks stays coarser.
 // pixelExtent and divisor set the density per kind.
 static void
-uiComponentAddTickData(
-    GraphicsObject* object, nlohmann::json& extra, double pixelExtent, double divisor)
+uiComponentAddTickData(GraphicsObject* object, nlohmann::json& extra, double pixelExtent,
+    double divisor, bool readable = false)
 {
     std::vector<double> limits(object->findVectorDoubleProperty(GO_LIMITS_PROPERTY_NAME_STR));
     const double minimum = (limits.size() == 2) ? limits[0] : 0.0;
@@ -280,10 +291,21 @@ uiComponentAddTickData(
         = object->stringCheck(GO_MAJOR_TICKS_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
     std::vector<double> ticks;
     wstringVector labelsWide;
-    uiDisplayMajorTicks(minimum, maximum, majorAuto,
-        object->findVectorDoubleProperty(GO_MAJOR_TICKS_PROPERTY_NAME_STR),
-        object->findStringVectorProperty(GO_MAJOR_TICK_LABELS_PROPERTY_NAME_STR), pixelExtent,
-        divisor, ticks, labelsWide);
+    if (readable) {
+        double fontSize = 12.0;
+        if (object->haveProperty(GO_FONT_SIZE_PROPERTY_NAME_STR)) {
+            fontSize = object->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR);
+        }
+        uiReadableMajorTicks(minimum, maximum, majorAuto,
+            object->findVectorDoubleProperty(GO_MAJOR_TICKS_PROPERTY_NAME_STR),
+            object->findStringVectorProperty(GO_MAJOR_TICK_LABELS_PROPERTY_NAME_STR), pixelExtent,
+            fontSize, ticks, labelsWide);
+    } else {
+        uiDisplayMajorTicks(minimum, maximum, majorAuto,
+            object->findVectorDoubleProperty(GO_MAJOR_TICKS_PROPERTY_NAME_STR),
+            object->findStringVectorProperty(GO_MAJOR_TICK_LABELS_PROPERTY_NAME_STR), pixelExtent,
+            divisor, ticks, labelsWide);
+    }
     extra["major"] = ticks;
     extra["minor"] = object->findVectorDoubleProperty(GO_MINOR_TICKS_PROPERTY_NAME_STR);
     std::vector<std::string> labels;
@@ -306,12 +328,36 @@ uiComponentValueAsText(const ArrayOf& value)
         ArrayOf tmp(value);
         tmp.promoteType(NLS_DOUBLE);
         double d = static_cast<const double*>(tmp.dataPointer())[0];
-        wchar_t buffer[64];
-        swprintf(buffer, 64, L"%g", d);
-        return std::wstring(buffer);
+        return fmt::format(L"{:g}", d);
     } catch (...) {
         return std::wstring();
     }
+}
+//=============================================================================
+// uispinner and numeric uieditfield: Value as ValueDisplayFormat prints it. editText
+// receives the shortest text that reads back as the same Value.
+static std::wstring
+uiNumericFieldText(GraphicsObject* object, std::wstring& editText)
+{
+    editText.clear();
+    ArrayOf value(object->findArrayOfProperty(GO_VALUE_PROPERTY_NAME_STR));
+    if (value.isEmpty() || !(value.isNumeric() || value.isLogical())) {
+        return uiComponentValueAsText(value);
+    }
+    double d = 0.0;
+    try {
+        ArrayOf tmp(value);
+        tmp.promoteType(NLS_DOUBLE);
+        d = static_cast<const double*>(tmp.dataPointer())[0];
+    } catch (...) {
+        return std::wstring();
+    }
+    editText = fmt::format(L"{}", d);
+    std::wstring format;
+    if (object->haveProperty(GO_VALUE_DISPLAY_FORMAT_PROPERTY_NAME_STR)) {
+        format = object->findStringProperty(GO_VALUE_DISPLAY_FORMAT_PROPERTY_NAME_STR);
+    }
+    return formatValueDisplay(format, d);
 }
 //=============================================================================
 // A uidatepicker SerialValue is a datenum; adding JULIAN_DAY_OFFSET gives a
@@ -352,7 +398,6 @@ uiComponentSerialToText(double serial, const std::wstring& format)
         L"June", L"July", L"August", L"September", L"October", L"November", L"December" };
     long long monthIndex = (month >= 1 && month <= 12) ? month - 1 : 0;
     std::wstring out;
-    wchar_t buffer[16];
     size_t i = 0;
     while (i < fmt.size()) {
         wchar_t c = fmt[i];
@@ -363,24 +408,22 @@ uiComponentSerialToText(double serial, const std::wstring& format)
             }
             size_t count = j - i;
             if (c == L'd') {
-                swprintf(buffer, 16, count >= 2 ? L"%02lld" : L"%lld", day);
-                out += buffer;
+                out += count >= 2 ? ::fmt::format(L"{:02}", day) : ::fmt::format(L"{}", day);
             } else if (c == L'M') {
                 if (count >= 4) {
                     out += longMonths[monthIndex];
                 } else if (count == 3) {
                     out += shortMonths[monthIndex];
                 } else {
-                    swprintf(buffer, 16, count == 2 ? L"%02lld" : L"%lld", month);
-                    out += buffer;
+                    out += count == 2 ? ::fmt::format(L"{:02}", month)
+                                      : ::fmt::format(L"{}", month);
                 }
             } else {
                 if (count == 2) {
-                    swprintf(buffer, 16, L"%02lld", ((year % 100) + 100) % 100);
+                    out += ::fmt::format(L"{:02}", ((year % 100) + 100) % 100);
                 } else {
-                    swprintf(buffer, 16, L"%04lld", year);
+                    out += ::fmt::format(L"{:04}", year);
                 }
-                out += buffer;
             }
             i = j;
         } else {
@@ -411,7 +454,7 @@ uiComponentMakeDatetime(double serialValue)
     wstringVector fieldnames = { L"SerialValue", L"FormatValue", L"TimeZoneValue" };
     ArrayOfVector fieldvalues;
     fieldvalues.push_back(ArrayOf::doubleScalar(serialValue));
-    fieldvalues.push_back(ArrayOf::characterArray(std::wstring(L"dd-MMM-yyyy")));
+    fieldvalues.push_back(ArrayOf::characterArray(std::wstring(L"dd-MMM-uuuu")));
     fieldvalues.push_back(ArrayOf::characterArray(std::wstring(L"")));
     return ArrayOf::classArray(L"datetime", fieldnames, fieldvalues);
 }
@@ -847,11 +890,15 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
             uiComponentValueAsText(findArrayOfProperty(GO_VALUE_PROPERTY_NAME_STR)));
     } else if (type == GO_PROPERTY_VALUE_UISPINNER_STR
         || type == GO_PROPERTY_VALUE_UINUMERICEDITFIELD_STR) {
-        // A numeric field (spinner has steppers); Limits bound it (often
-        // +/-Inf, which serialize to null and mean "no bound").
-        control.style = "spinner";
-        control.text = wstring_to_utf8(
-            uiComponentValueAsText(findArrayOfProperty(GO_VALUE_PROPERTY_NAME_STR)));
+        // A numeric field: a spinner has steppers, a numeric edit field has none. Limits bound
+        // it (often +/-Inf, which serialize to null and mean "no bound").
+        control.style = (type == GO_PROPERTY_VALUE_UISPINNER_STR) ? "spinner" : "numeric";
+        // the box shows Value as ValueDisplayFormat prints it, and is edited from the full Value
+        std::wstring editText;
+        control.text = wstring_to_utf8(uiNumericFieldText(this, editText));
+        control.extraJson = nlohmann::json { { "editText", wstring_to_utf8(editText) } }.dump();
+        control.horizontalAlignment
+            = wstring_to_utf8(findStringProperty(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR));
         std::vector<double> limits(findVectorDoubleProperty(GO_LIMITS_PROPERTY_NAME_STR));
         if (limits.size() == 2) {
             control.minimum = limits[0];
@@ -889,9 +936,12 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
             && stringCheck(GO_ORIENTATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_VERTICAL_STR);
         if (type == GO_PROPERTY_VALUE_UIKNOB_STR) {
             extra["discrete"] = false;
-            uiComponentAddTickData(this, extra, std::min(control.w, control.h), 8.0);
+            // the labels of a knob spread like those of a slider 2.4 times its size, plus 56
+            // pixels, long (the reference densities from 30 to 200 pixels)
+            uiComponentAddTickData(
+                this, extra, std::min(control.w, control.h) * 2.4 + 56.0, 0.0, true);
         } else {
-            uiComponentAddTickData(this, extra, sliderVertical ? control.h : control.w, 30.0);
+            uiComponentAddTickData(this, extra, sliderVertical ? control.h : control.w, 0.0, true);
         }
         if (haveProperty(GO_ORIENTATION_PROPERTY_NAME_STR)) {
             extra["vertical"] = sliderVertical;
@@ -917,12 +967,16 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
         int index = uiItemsIndexOfValue(findArrayOfProperty(GO_VALUE_PROPERTY_NAME_STR), items,
             findArrayOfProperty(GO_ITEMS_DATA_PROPERTY_NAME_STR));
         control.value = (index >= 2) ? 1.0 : 0.0;
+        // the face: a slider track, a toggle lever or a rocker body
+        nlohmann::json extra;
+        extra["kind"] = type == GO_PROPERTY_VALUE_UITOGGLESWITCH_STR ? "toggle"
+            : type == GO_PROPERTY_VALUE_UIROCKERSWITCH_STR           ? "rocker"
+                                                                     : "slider";
         if (haveProperty(GO_ORIENTATION_PROPERTY_NAME_STR)) {
-            control.extraJson = nlohmann::json {
-                { "vertical",
-                    stringCheck(GO_ORIENTATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_VERTICAL_STR) }
-            }.dump();
+            extra["vertical"]
+                = stringCheck(GO_ORIENTATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_VERTICAL_STR);
         }
+        control.extraJson = extra.dump();
     } else if (type == GO_PROPERTY_VALUE_UIDATEPICKER_STR) {
         control.style = "date";
         control.text = wstring_to_utf8(uiComponentSerialToText(
@@ -1169,10 +1223,14 @@ GOUIComponent::describeForWeb(RenderWeb& renderer, const std::vector<double>& po
                 : nlohmann::json::parse(control.extraJson, nullptr, false);
             if (extra.is_object()) {
                 extra["interpreter"] = wstring_to_utf8(interpreter);
-                // the picture of the figure draws the math from this layout; an 'html'
-                // text is markup the page reads
+                // the picture of the figure draws the math, or the styled runs of an 'html'
+                // text, from this layout; the page reads the markup itself
                 const nlohmann::json math = interpreter == L"html"
-                    ? nlohmann::json()
+                    ? uiHtmlLayout(utf8_to_wstring(control.text),
+                          haveProperty(GO_FONT_NAME_PROPERTY_NAME_STR)
+                              ? findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR)
+                              : L"Helvetica",
+                          control)
                     : uiMathLayout(utf8_to_wstring(control.text), interpreter == L"latex", control);
                 if (!math.is_null()) {
                     extra["math"] = math;
@@ -1754,6 +1812,79 @@ uiMathLayout(const std::wstring& text, bool latex, const WebUIControl& control)
         layout = buildTexBlockLayout(texToRuns(text), font);
     }
     return texBlockLayoutJson(layout);
+}
+//=============================================================================
+nlohmann::json
+uiHtmlLayout(const std::wstring& text, const std::wstring& fontName, const WebUIControl& control)
+{
+    FontSpec font;
+    font.family = fontName;
+    font.pixelSize = control.fontSize;
+    font.setWeight(control.bold ? FontSpec::WeightBold : FontSpec::WeightNormal);
+    font.italic = control.italic;
+    TexBlockLayout layout;
+    if (!buildUiHtmlLayout(text, font, layout)) {
+        return nullptr;
+    }
+    return texBlockLayoutJson(layout);
+}
+//=============================================================================
+// The OuterPosition of a slider, knob or switch also holds its ticks, tick labels and state
+// labels: the Position grown by fixed margins of the reference, in pixels.
+static void
+syncDecoratedOuterPosition(GOUIComponent* component)
+{
+    const std::wstring type = component->getType();
+    const bool vertical = component->haveProperty(GO_ORIENTATION_PROPERTY_NAME_STR)
+        && component->stringCheck(GO_ORIENTATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_VERTICAL_STR);
+    // x, y, width and height added to the Position
+    double grow[4] = { 0, 0, 0, 0 };
+    auto margins = [&grow](double x, double y, double w, double h) {
+        grow[0] = x;
+        grow[1] = y;
+        grow[2] = w;
+        grow[3] = h;
+    };
+    if (type == GO_PROPERTY_VALUE_UISLIDER_STR || type == GO_PROPERTY_VALUE_UIRANGESLIDER_STR) {
+        if (vertical) {
+            margins(-7, -30, 36, 16);
+        } else {
+            margins(-7, -30, 16, 36);
+        }
+    } else if (type == GO_PROPERTY_VALUE_UIKNOB_STR) {
+        margins(-26, -19, 54, 43);
+    } else if (type == GO_PROPERTY_VALUE_UIDISCRETEKNOB_STR) {
+        margins(-27, 0, 67, 18);
+    } else if (type == GO_PROPERTY_VALUE_UISWITCH_STR) {
+        if (vertical) {
+            margins(-1, -20, 2, 40);
+        } else {
+            margins(-21, 0, 43, 0);
+        }
+    } else if (type == GO_PROPERTY_VALUE_UITOGGLESWITCH_STR
+        || type == GO_PROPERTY_VALUE_UIROCKERSWITCH_STR) {
+        if (vertical) {
+            margins(0, -21, 0, 42);
+        } else {
+            margins(-20, -1, 40, 1);
+        }
+    } else {
+        return;
+    }
+    if (!component->stringCheck(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PIXELS_STR)) {
+        return;
+    }
+    auto* position = dynamic_cast<GOFourVectorProperty*>(
+        component->findProperty(GO_POSITION_PROPERTY_NAME_STR, false));
+    auto* outer = dynamic_cast<GOFourVectorProperty*>(
+        component->findProperty(GO_OUTER_POSITION_PROPERTY_NAME_STR, false));
+    if (position == nullptr || outer == nullptr) {
+        return;
+    }
+    // both are stored with the zero-based pixel origin
+    for (int k = 0; k < 4; ++k) {
+        outer->at(k) = position->at(k) + grow[k];
+    }
 }
 //=============================================================================
 } // namespace Nelson

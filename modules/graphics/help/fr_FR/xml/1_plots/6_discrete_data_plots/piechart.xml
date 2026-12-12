@@ -43,7 +43,9 @@
     <p><b>piechart(data)</b> crée un objet graphique en secteurs dans la figure courante.</p>
     <p>L'objet expose les propriétés de données, étiquettes, couleurs, traits, police, légende, visibilité, disposition et ordre d'affichage. Les valeurs affichées sont recalculées quand les données ou les propriétés d'affichage changent.</p>
     <p><b>FaceColor</b> peut valoir <b>flat</b>, <b>none</b> ou une couleur RGB. <b>FaceAlpha</b>, <b>EdgeColor</b> et <b>LineWidth</b> modifient le rendu des secteurs. <b>Proportions</b>, <b>CategoryCounts</b>, <b>WedgeDisplayData</b> et <b>WedgeDisplayNames</b> sont des propriétés dérivées en lecture seule.</p>
+    <p>Sans parent, le graphique prend la place des axes courants de la figure courante, comme une case de <b>subplot</b> : ces axes sont supprimes, le graphique garde leur <b>Position</b> et devient les axes courants ; <b>subplot</b> sur cette case selectionne de nouveau le graphique. Des axes en <b>hold on</b> ne peuvent pas recevoir de piechart.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.piechart.properties">proprietes de piechart</link> pour la liste complète des propriétés.</p>
+    <p>Le parent peut etre une figure, un conteneur ui (<b>uipanel</b>, <b>uitab</b>, <b>uibuttongroup</b>) ou un tiledlayout. Dans un tiledlayout, le graphique prend la tuile des axes courants du tiledlayout, qui sont supprimes, sinon la tuile vide suivante.</p>
   </description>
   <used_function />
   <bibliography />

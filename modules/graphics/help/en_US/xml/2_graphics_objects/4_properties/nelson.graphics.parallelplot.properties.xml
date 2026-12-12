@@ -49,8 +49,8 @@
       </tr>
       <tr>
         <td><b>CoordinateData</b></td>
-        <td>stores the numeric coordinate data displayed by the chart.</td>
-        <td>Type: numeric matrix. Supported values: [] or a finite numeric matrix.</td>
+        <td>indices of the columns of Data drawn as coordinates, in the order given. Left out, every column is drawn. Set for a numeric matrix, the coordinate tick labels become the indices.</td>
+        <td>Type: numeric vector. Supported values: positive integers not greater than the number of columns of Data.</td>
       </tr>
       <tr>
         <td><b>CoordinateLabel</b></td>

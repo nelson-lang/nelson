@@ -107,6 +107,25 @@ GOAxis::restoreToolbar(int64 axisHandle)
     setGoProperty(GO_TOOLBAR_PROPERTY_NAME_STR, m_toolbarHandle);
 }
 //=============================================================================
+int64
+GOAxis::replaceToolbar(int64 axisHandle)
+{
+    auto* property
+        = static_cast<GOGObjectsProperty*>(findProperty(GO_TOOLBAR_PROPERTY_NAME_STR, false));
+    std::vector<int64> old = property ? property->data() : std::vector<int64>();
+    if (m_toolbarHandle >= HANDLE_OFFSET_OBJECT) {
+        old.push_back(m_toolbarHandle);
+    }
+    for (int64 handle : old) {
+        if (handle >= HANDLE_OFFSET_OBJECT && !isDeletedGraphicsObject(handle)) {
+            deleteGraphicsObject(handle, false, false);
+        }
+    }
+    m_toolbarHandle = 0;
+    restoreToolbar(axisHandle);
+    return m_toolbarHandle;
+}
+//=============================================================================
 void
 GOAxis::loadParulaColorMap()
 {

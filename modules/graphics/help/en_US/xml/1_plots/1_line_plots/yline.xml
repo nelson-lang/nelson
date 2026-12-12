@@ -57,6 +57,8 @@
     <p>When <b>yvalue</b> is a vector, one horizontal line is created for each
     value.</p>
     <p>The line is drawn with its <b>Alpha</b> transparency (0.7 by default).</p>
+    <p>The label sits inside the axes: <b>LabelHorizontalAlignment</b> places it at the left, center or right of the line ('right' by default), <b>LabelVerticalAlignment</b> above, on, or below it ('top' by default). The text stays level. A label set on the line ('middle') breaks the line around it.</p>
+    <p>While <b>LabelColorMode</b> is 'auto', <b>LabelColor</b> follows <b>Color</b>; setting <b>LabelColor</b> (or <b>Color</b>) sets its mode to 'manual'.</p>
   </description>
   <used_function />
   <bibliography />

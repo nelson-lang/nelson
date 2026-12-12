@@ -14,11 +14,12 @@
     <syntax_item>h = bubblecloud(...)</syntax_item>
   </syntax>
   <description>
-    <p><b>bubblecloud</b> creates a <b>bubblecloud</b> chart object from numeric bubble sizes. Labels and groups can be supplied as vectors with the same number of elements as the size data.</p>
+    <p><b>bubblecloud</b> creates a <b>bubblecloud</b> chart object from numeric bubble sizes. Labels and groups can be supplied as vectors with the same number of elements as the size data; without labels the bubbles have no text.</p>
     <p>Table input can be used by naming the size, label, and group variables.</p>
     <p>The returned object exposes the chart data through <b>SizeData</b>, <b>LabelData</b>, and <b>GroupData</b>. Supported appearance properties include <b>Title</b>, <b>LegendTitle</b>, <b>FaceColor</b>, <b>FaceAlpha</b>, <b>EdgeColor</b>, <b>ColorOrder</b>, <b>FontColor</b>, <b>FontName</b>, <b>FontSize</b>, <b>LegendVisible</b>, and <b>MaxDisplayBubbles</b>. Setting one of them redraws the cloud.</p>
     <p>Bubbles are filled with their group color at <b>FaceAlpha</b> 0.6 over a white background, inside a frame drawn at <b>Position</b>. Grouped bubbles show a legend by default. When <b>MaxDisplayBubbles</b> is smaller than the number of bubbles, only the largest ones are drawn.</p>
     <p>The <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.bubblecloud.properties">bubblecloud properties</link> page lists the supported object properties.</p>
+    <p>Without a parent, the cloud takes the place of the current axes of the current figure, such as a <b>subplot</b> cell: that axes is deleted and the cloud keeps its <b>Position</b>; a held axes cannot receive a cloud. The parent can also be a ui container or a tiled layout, where the cloud takes the tile of the current axes of the layout. With <b>EdgeColor</b> 'flat', each bubble edge takes the <b>ColorOrder</b> color of its group, whatever <b>FaceColor</b> is.</p>
   </description>
   <examples>
     <example_item>

@@ -39,9 +39,9 @@ function zoomAxesByFactor(fig, ax, factor)
     ax = gca();
   end
   % an axes kept out of zoom by setAllowAxesZoom keeps its limits
-  options = __interaction_mode__(fig, 'AxesOptions', ax);
+  options = nelson.graphics.internal.interactionMode(fig, 'AxesOptions', ax);
   if options.ZoomAllowed
-    modes = __interaction_mode__(fig);
+    modes = nelson.graphics.internal.interactionMode(fig);
     zoomByFactor(ax, factor, modes.ZoomMotion);
   end
 end
@@ -49,22 +49,22 @@ end
 function applyOption(fig, ax, option)
   switch option
     case {'on', 'off', 'toggle'}
-      __interaction_mode__(fig, 'zoom', option);
+      nelson.graphics.internal.interactionMode(fig, 'zoom', option);
     case {'xon', 'yon'}
       motions = struct('xon', 'horizontal', 'yon', 'vertical');
-      __interaction_mode__(fig, 'ZoomMotion', motions.(option));
-      __interaction_mode__(fig, 'zoom', 'on');
+      nelson.graphics.internal.interactionMode(fig, 'ZoomMotion', motions.(option));
+      nelson.graphics.internal.interactionMode(fig, 'zoom', 'on');
     case {'inmode', 'outmode'}
-      __interaction_mode__(fig, 'ZoomDirection', option(1:end - 4));
-      __interaction_mode__(fig, 'zoom', 'on');
+      nelson.graphics.internal.interactionMode(fig, 'ZoomDirection', option(1:end - 4));
+      nelson.graphics.internal.interactionMode(fig, 'zoom', 'on');
     case 'reset'
       % the current view becomes the one zoom out returns to
       if isgraphics(ax, 'axes')
-        web_figure_reference_view(ax, 'reference');
+        nelson.graphics.internal.webFigureReferenceView(ax, 'reference');
       end
     case 'out'
       if isgraphics(ax, 'axes')
-        web_figure_reference_view(ax, 'restore');
+        nelson.graphics.internal.webFigureReferenceView(ax, 'restore');
       end
   end
 end

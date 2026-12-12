@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>sw = uiswitch(parent, style)</b> crée un interrupteur à deux états : styles <b>'slider'</b> (défaut), <b>'rocker'</b>, <b>'toggle'</b>. <b>Items</b> contient les deux libellés ; <b>Value</b>/<b>ValueIndex</b>/<b>ItemsData</b> suivent les règles habituelles ; <b>ValueChangedFcn</b> signale les changements.</p>
+    <p>Un interrupteur garde sa forme 45 x 20 (20 x 45 en vertical) : une <b>Position</b> ou <b>InnerPosition</b> en pixels prend la plus grande forme de ce rapport contenue dans la taille donnee, et une nouvelle <b>Orientation</b> echange largeur et hauteur. <b>OuterPosition</b>, en lecture seule, contient aussi les libelles d'etat : 21 pixels a gauche et 22 a droite d'un interrupteur a glissiere horizontal, 20 au-dessus et en dessous d'un vertical ; 21 au-dessus et en dessous d'un interrupteur a levier ou a bascule vertical, 20 de chaque cote d'un horizontal.</p>
   </description>
   <used_function />
   <bibliography />

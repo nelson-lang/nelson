@@ -19,12 +19,14 @@
 #include "GOScalarDoubleProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOTextInterpreterProperty.hpp"
 #include <algorithm>
 #include <limits>
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
+#include "Warning.hpp"
 #include <sstream>
 #include "GOUnitsProperty.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
@@ -224,6 +226,21 @@ categoryTexts(const ArrayOf& value)
     return texts;
 }
 //=============================================================================
+// XData, YData, XDisplayData, YDisplayData: a vector is kept as a column.
+class GOHeatmapColumnProperty : public GOArrayOfProperty
+{
+public:
+    void
+    set(ArrayOf arg) override
+    {
+        if (!arg.isEmpty() && arg.isRowVector()) {
+            Dimensions column(arg.elementCount(), 1);
+            arg.reshape(column);
+        }
+        GOArrayOfProperty::set(arg);
+    }
+};
+//=============================================================================
 // XLimits / YLimits: two categories of the displayed data, in display order. They are
 // stored as a 1x2 cell of text.
 class GOHeatmapLimitsProperty : public GOArrayOfProperty
@@ -283,24 +300,24 @@ GOHeatmapChart::GOHeatmapChart() : GOGroup()
 {
     registerProperty(new GOArrayOfProperty, GO_COLOR_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOHeatmapColormapProperty, GO_COLOR_MAP_PROPERTY_NAME_STR);
-    registerProperty(new GOArrayOfProperty, GO_X_DATA_PROPERTY_NAME_STR);
-    registerProperty(new GOArrayOfProperty, GO_Y_DATA_PROPERTY_NAME_STR);
+    registerProperty(new GOHeatmapColumnProperty, GO_X_DATA_PROPERTY_NAME_STR);
+    registerProperty(new GOHeatmapColumnProperty, GO_Y_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOHeatmapDisplayLabelsProperty(
                          this, GO_X_DISPLAY_DATA_PROPERTY_NAME_STR, GO_X_DATA_PROPERTY_NAME_STR),
         GO_X_DISPLAY_LABELS_PROPERTY_NAME_STR);
     registerProperty(new GOHeatmapDisplayLabelsProperty(
                          this, GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR, GO_Y_DATA_PROPERTY_NAME_STR),
         GO_Y_DISPLAY_LABELS_PROPERTY_NAME_STR);
-    registerProperty(new GOArrayOfProperty, GO_X_DISPLAY_DATA_PROPERTY_NAME_STR);
-    registerProperty(new GOArrayOfProperty, GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR);
+    registerProperty(new GOHeatmapColumnProperty, GO_X_DISPLAY_DATA_PROPERTY_NAME_STR);
+    registerProperty(new GOHeatmapColumnProperty, GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_COLOR_DISPLAY_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOSourceTableProperty, GO_SOURCE_TABLE_PROPERTY_NAME_STR);
     registerProperty(new GOHeatmapLabelProperty, GO_TITLE_PROPERTY_NAME_STR);
     registerProperty(new GOHeatmapLabelProperty, GO_X_LABEL_PROPERTY_NAME_STR);
     registerProperty(new GOHeatmapLabelProperty, GO_Y_LABEL_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_COLOR_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_COLOR_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GORestrictedStringProperty(
                          { L"none", L"count", L"mean", L"median", L"sum", L"min", L"max" }),
         GO_COLOR_METHOD_PROPERTY_NAME_STR);
@@ -475,29 +492,14 @@ void
 GOHeatmapChart::updateState()
 {
     syncChartPositionUnits(this);
-    // The limits go back to the whole displayed range when the displayed data change.
     const bool xDisplayChanged = hasChanged(GO_X_DATA_PROPERTY_NAME_STR)
         || hasChanged(GO_X_DISPLAY_DATA_PROPERTY_NAME_STR);
     const bool yDisplayChanged = hasChanged(GO_Y_DATA_PROPERTY_NAME_STR)
         || hasChanged(GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR);
-    if (xDisplayChanged || !hasChanged(GO_X_LIMITS_PROPERTY_NAME_STR)) {
-        ArrayOf display(findArrayOfProperty(GO_X_DISPLAY_DATA_PROPERTY_NAME_STR));
-        if (xDisplayChanged || findArrayOfProperty(GO_X_LIMITS_PROPERTY_NAME_STR).isEmpty()) {
-            findProperty(GO_X_LIMITS_PROPERTY_NAME_STR)
-                ->set(firstLastCell(display.isEmpty()
-                        ? findProperty(GO_X_DATA_PROPERTY_NAME_STR)->get()
-                        : display));
-        }
-    }
-    if (yDisplayChanged || !hasChanged(GO_Y_LIMITS_PROPERTY_NAME_STR)) {
-        ArrayOf display(findArrayOfProperty(GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR));
-        if (yDisplayChanged || findArrayOfProperty(GO_Y_LIMITS_PROPERTY_NAME_STR).isEmpty()) {
-            findProperty(GO_Y_LIMITS_PROPERTY_NAME_STR)
-                ->set(firstLastCell(display.isEmpty()
-                        ? findProperty(GO_Y_DATA_PROPERTY_NAME_STR)->get()
-                        : display));
-        }
-    }
+    syncLimits(GO_X_DATA_PROPERTY_NAME_STR, GO_X_DISPLAY_DATA_PROPERTY_NAME_STR,
+        GO_X_LIMITS_PROPERTY_NAME_STR, m_xShown);
+    syncLimits(GO_Y_DATA_PROPERTY_NAME_STR, GO_Y_DISPLAY_DATA_PROPERTY_NAME_STR,
+        GO_Y_LIMITS_PROPERTY_NAME_STR, m_yShown);
     if (xDisplayChanged || yDisplayChanged || hasChanged(GO_COLOR_DATA_PROPERTY_NAME_STR)) {
         findProperty(GO_COLOR_DISPLAY_DATA_PROPERTY_NAME_STR)->set(colorDisplayData(this));
     }
@@ -513,6 +515,50 @@ GOHeatmapChart::updateState()
         clearChanged(name);
     }
     GOGroup::updateState();
+}
+//=============================================================================
+// New data show all their categories in their order. Limits that covered all the shown
+// categories cover all the new ones; limits that still name two shown categories in order
+// stay; others go back to the whole range, with a warning.
+void
+GOHeatmapChart::syncLimits(const wchar_t* dataName, const wchar_t* displayName,
+    const wchar_t* limitsName, std::vector<std::wstring>& shown)
+{
+    if (hasChanged(dataName) && !hasChanged(displayName)) {
+        const std::vector<std::wstring> texts = categoryTexts(findArrayOfProperty(dataName));
+        ArrayOf* cells
+            = static_cast<ArrayOf*>(ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, texts.size()));
+        for (size_t k = 0; k < texts.size(); ++k) {
+            cells[k] = ArrayOf::characterArray(texts[k]);
+        }
+        findProperty(displayName)->set(ArrayOf(NLS_CELL_ARRAY, Dimensions(texts.size(), 1), cells));
+    }
+    ArrayOf display(findArrayOfProperty(displayName));
+    std::vector<std::wstring> now
+        = categoryTexts(display.isEmpty() ? findArrayOfProperty(dataName) : display);
+    const std::vector<std::wstring> limits = categoryTexts(findArrayOfProperty(limitsName));
+    const bool wasWhole = limits.empty()
+        || (!shown.empty() && limits.size() == 2 && limits[0] == shown.front()
+            && limits[1] == shown.back());
+    if (now != shown && !now.empty()) {
+        auto first = limits.size() == 2 ? std::find(now.begin(), now.end(), limits[0]) : now.end();
+        auto last = limits.size() == 2 ? std::find(now.begin(), now.end(), limits[1]) : now.end();
+        const bool fits = first != now.end() && last != now.end() && first <= last;
+        if (wasWhole || !fits) {
+            if (!wasWhole) {
+                RaiseWarning(L"Nelson:heatmap:limitsReset",
+                    std::wstring(limitsName) == GO_X_LIMITS_PROPERTY_NAME_STR
+                        ? _W("XLimits do not fit the new XDisplayData: they now cover all of it.")
+                        : _W("YLimits do not fit the new YDisplayData: they now cover all of it."));
+            }
+            findProperty(limitsName)
+                ->set(firstLastCell(display.isEmpty() ? findArrayOfProperty(dataName) : display));
+        }
+    } else if (limits.empty() && !now.empty()) {
+        findProperty(limitsName)
+            ->set(firstLastCell(display.isEmpty() ? findArrayOfProperty(dataName) : display));
+    }
+    shown = now;
 }
 //=============================================================================
 } // namespace Nelson

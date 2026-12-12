@@ -14,6 +14,8 @@ function varargout = imshow(varargin)
   truecolor = false;
   usedColormap = [];
   inputArguments = varargin;
+  filename = '';
+  reduce = false;
 
   if (ischar(inputArguments{1}) || isStringScalar(inputArguments{1}))
     filename = convertStringsToChars(inputArguments{1});
@@ -100,7 +102,11 @@ function varargout = imshow(varargin)
           end
           inputArguments = inputArguments(3:end);
         case 'reduce'
-          warning('Nelson:imshow:reduceNotImplemented', 'reduce option not yet implement.');
+          reduce = inputArguments{2};
+          if ~(isnumeric(reduce) || islogical(reduce)) || ~isscalar(reduce)
+            error('Nelson:imshow:invalidReduce', 'Reduce must be a logical or numeric scalar.');
+          end
+          reduce = logical(reduce);
           inputArguments = inputArguments(3:end);
         case 'xdata'
           XData = inputArguments{2};
@@ -122,6 +128,9 @@ function varargout = imshow(varargin)
     end
   end
 
+  if reduce
+    [im, XData, YData] = reduceImage(im, filename, XData, YData);
+  end
   if (~isreal(im))
     warning('Nelson:imshow:complexInputRealPart', 'Displaying real part of complex input.');
     im = real(im);
@@ -205,6 +214,39 @@ function varargout = imshow(varargin)
   else
     varargout = {};
   end
+end
+%=============================================================================
+function [im, XData, YData] = reduceImage(im, filename, XData, YData)
+  % a TIFF file too large for the screen is shown one pixel out of every 'step', the kept
+  % pixels centered in the image and placed at their coordinates in the full image
+  if isempty(filename)
+    error('Nelson:imshow:reduceNeedsFilename', 'Reduce applies only to an image given by its file name.');
+  end
+  [~, ~, extension] = fileparts(filename);
+  if ~any(strcmpi(extension, {'.tif', '.tiff'}))
+    error('Nelson:imshow:reduceNeedsTiff', 'Reduce applies only to TIFF files.');
+  end
+  screenSize = groot().ScreenSize;
+  rows = size(im, 1);
+  cols = size(im, 2);
+  step = ceil(max(rows / (screenSize(4) - 141), cols / (screenSize(3) - 168)));
+  if (step <= 1)
+    return
+  end
+  rowStart = round((rows - (floor((rows - 1) / step) - 1) * step) / 2);
+  colStart = round((cols - (floor((cols - 1) / step) - 1) * step) / 2);
+  keptRows = rowStart:step:rows;
+  keptCols = colStart:step:cols;
+  keptRows = keptRows(1:floor((rows - 1) / step));
+  keptCols = keptCols(1:floor((cols - 1) / step));
+  im = im(keptRows, keptCols, :);
+  if isempty(XData)
+    XData = [keptCols(1), keptCols(end)];
+  end
+  if isempty(YData)
+    YData = [keptRows(1), keptRows(end)];
+  end
+  warning('Nelson:imshow:reducingImage', 'The image is shown subsampled, at %d%% of its size.', round(100 / step));
 end
 %=============================================================================
 function imshowResetAxes(parent)

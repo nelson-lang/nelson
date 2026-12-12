@@ -34,6 +34,7 @@
 #include "GOCommonProperties.hpp"
 #include "GOHelpers.hpp"
 #include "GOBrushData.hpp"
+#include "GOVariableProperty.hpp"
 #include <cmath>
 //=============================================================================
 namespace Nelson {
@@ -41,7 +42,7 @@ namespace Nelson {
 // Read the ThetaZeroLocation / ThetaDir convention from the parent polar axes.
 // A polar-flagged plain axes may not carry these, so every read is guarded and
 // falls back to the default (zero to the right, counterclockwise).
-static void
+void
 polarAngleConvention(GraphicsObject* go, double& zeroOffset, double& dirSign)
 {
     constexpr double pi = 3.141592653589793238462643383279502884;
@@ -72,7 +73,7 @@ polarAngleConvention(GraphicsObject* go, double& zeroOffset, double& dirSign)
 // Read the RDir convention from the parent polar axes. 'reverse' mirrors each
 // radius about the RLim span, so r=RLim(1) sits at the outer edge. Guarded: a
 // polar-flagged plain axes may carry neither RDir nor RLim.
-static void
+void
 polarRadialConvention(GraphicsObject* go, bool& reverse, double& rSpanSum)
 {
     reverse = false;
@@ -213,9 +214,9 @@ GOLineSeries::constructProperties()
     registerProperty(new GOStringProperty, GO_X_DATA_SOURCE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_Y_DATA_SOURCE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_Z_DATA_SOURCE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_Z_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_X_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_Y_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_Z_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_THETA_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_THETA_DATA_MODE_PROPERTY_NAME_STR);
     registerProperty(new GOVectorProperty, GO_R_DATA_PROPERTY_NAME_STR);
@@ -292,7 +293,7 @@ void
 GOLineSeries::updateState()
 {
     refreshFloorProjection(this);
-    // A color (line style) set without its mode leaves the axes order cycle.
+    // A color (line style, marker) set without its mode leaves the axes order cycle.
     if (hasChanged(GO_COLOR_PROPERTY_NAME_STR) && !hasChanged(GO_COLOR_MODE_PROPERTY_NAME_STR)
         && findProperty(GO_COLOR_MODE_PROPERTY_NAME_STR, false)) {
         toManual(GO_COLOR_MODE_PROPERTY_NAME_STR);
@@ -302,53 +303,47 @@ GOLineSeries::updateState()
         && findProperty(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR, false)) {
         toManual(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR);
     }
+    if (hasChanged(GO_MARKER_PROPERTY_NAME_STR) && !hasChanged(GO_MARKER_MODE_PROPERTY_NAME_STR)
+        && findProperty(GO_MARKER_MODE_PROPERTY_NAME_STR, false)) {
+        toManual(GO_MARKER_MODE_PROPERTY_NAME_STR);
+    }
     for (const wchar_t* name : { GO_COLOR_PROPERTY_NAME_STR, GO_COLOR_MODE_PROPERTY_NAME_STR,
-             GO_LINE_STYLE_PROPERTY_NAME_STR, GO_LINE_STYLE_MODE_PROPERTY_NAME_STR }) {
+             GO_LINE_STYLE_PROPERTY_NAME_STR, GO_LINE_STYLE_MODE_PROPERTY_NAME_STR,
+             GO_MARKER_PROPERTY_NAME_STR, GO_MARKER_MODE_PROPERTY_NAME_STR }) {
         if (findProperty(name, false)) {
             clearChanged(name);
         }
     }
-    bool xDataChanged = hasChanged(GO_X_DATA_PROPERTY_NAME_STR);
-    bool yDataChanged = hasChanged(GO_Y_DATA_PROPERTY_NAME_STR);
-    bool zDataChanged = hasChanged(GO_Z_DATA_PROPERTY_NAME_STR);
-    bool thetaDataChanged = hasChanged(GO_THETA_DATA_PROPERTY_NAME_STR);
-    bool rDataChanged = hasChanged(GO_R_DATA_PROPERTY_NAME_STR);
+    // the data flags are not cleared here (derived series read them after this update): a
+    // flag counts only while some vector data changed since the last update, so a pan or a
+    // zoom does not scan the data again
+    const bool dataMoved = vectorPropertyRevision() != seenDataRevision;
+    bool xDataChanged = dataMoved && hasChanged(GO_X_DATA_PROPERTY_NAME_STR);
+    bool yDataChanged = dataMoved && hasChanged(GO_Y_DATA_PROPERTY_NAME_STR);
+    bool zDataChanged = dataMoved && hasChanged(GO_Z_DATA_PROPERTY_NAME_STR);
+    bool thetaDataChanged = dataMoved && hasChanged(GO_THETA_DATA_PROPERTY_NAME_STR);
+    bool rDataChanged = dataMoved && hasChanged(GO_R_DATA_PROPERTY_NAME_STR);
 
     if (xDataChanged || yDataChanged || zDataChanged || thetaDataChanged || rDataChanged) {
         limitsDirty = true;
     }
 
-    std::vector<double> xs(findVectorDoubleProperty(GO_X_DATA_PROPERTY_NAME_STR));
-    std::vector<double> ys(findVectorDoubleProperty(GO_Y_DATA_PROPERTY_NAME_STR));
-    std::vector<double> zs(findVectorDoubleProperty(GO_Z_DATA_PROPERTY_NAME_STR));
-
-    // If X is in auto mode, generate X = 1..N only when we have Y values.
+    // the data are read in place: copies of a large line cost more than the rest of the update
+    const size_t count = static_cast<GOVectorProperty*>(findProperty(GO_Y_DATA_PROPERTY_NAME_STR))
+                             ->values()
+                             .size();
+    // X in auto mode is 1..N, rebuilt only when the number of points or the data changed
     if (isAuto(GO_X_DATA_MODE_PROPERTY_NAME_STR)) {
-        if (!ys.empty()) {
-            xs.clear();
-            xs.resize(ys.size());
-            OMP_PARALLEL_FOR_LOOP(ys.size())
-            for (ompIndexType i = 0; i < (ompIndexType)ys.size(); ++i) {
-                xs[i] = (static_cast<double>(i) + 1.0);
-            }
-        } else {
-            xs.clear();
-        }
-    }
-
-    bool zsEmpty = zs.empty();
-
-    if (xDataChanged || isAuto(GO_X_DATA_MODE_PROPERTY_NAME_STR) || yDataChanged) {
         GOVectorProperty* sp
             = static_cast<GOVectorProperty*>(findProperty(GO_X_DATA_PROPERTY_NAME_STR));
-        sp->data(xs);
-    }
-
-    // An explicit change (including a clear) writes Z. Otherwise an empty Z is left alone.
-    if (zDataChanged || !zsEmpty) {
-        GOVectorProperty* spz
-            = static_cast<GOVectorProperty*>(findProperty(GO_Z_DATA_PROPERTY_NAME_STR));
-        spz->data(zs);
+        if (xDataChanged || yDataChanged || hasChanged(GO_X_DATA_MODE_PROPERTY_NAME_STR)
+            || sp->values().size() != count) {
+            std::vector<double> xs(count);
+            for (size_t i = 0; i < count; ++i) {
+                xs[i] = (static_cast<double>(i) + 1.0);
+            }
+            sp->data(xs);
+        }
     }
     // MarkerIndices follows the number of points until it is set
     auto* markerIndices = dynamic_cast<GOArrayOfProperty*>(
@@ -358,7 +353,6 @@ GOLineSeries::updateState()
             markerIndicesManual = true;
             clearChanged(GO_MARKER_INDICES_PROPERTY_NAME_STR);
         }
-        size_t count = ys.size();
         if (!markerIndicesManual && markerIndices->data().elementCount() != count) {
             double* values = static_cast<double*>(
                 ArrayOf::allocateArrayOf(NLS_DOUBLE, count, stringVector(), false));
@@ -369,6 +363,7 @@ GOLineSeries::updateState()
             clearChanged(GO_MARKER_INDICES_PROPERTY_NAME_STR);
         }
     }
+    seenDataRevision = vectorPropertyRevision();
 }
 //=============================================================================
 void
@@ -380,35 +375,49 @@ GOLineSeries::paintMe(RenderInterface& gc)
     double width(findScalarDoubleProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR));
     gc.lineWidth(width);
     GOColorProperty* lc = (GOColorProperty*)findProperty(GO_COLOR_PROPERTY_NAME_STR);
-    std::vector<double> xs(findVectorDoubleProperty(GO_X_DATA_PROPERTY_NAME_STR));
-    std::vector<double> ys(findVectorDoubleProperty(GO_Y_DATA_PROPERTY_NAME_STR));
-    std::vector<double> zs(findVectorDoubleProperty(GO_Z_DATA_PROPERTY_NAME_STR));
-    buildPolarLineData(this, xs, ys);
-    if (zs.size() == 0) {
-        zs.resize(ys.size());
-        OMP_PARALLEL_FOR_LOOP(ys.size())
-        for (ompIndexType i = 0; i < (ompIndexType)ys.size(); i++) {
-            zs[i] = 0.0;
-        }
-    }
-    if (!((xs.size() == ys.size()) && (ys.size() == zs.size()))) {
+    // the data are read in place; only polar data are converted to a copy, and no Z reads 0
+    std::vector<double> polarXs;
+    std::vector<double> polarYs;
+    const bool polar = buildPolarLineData(this, polarXs, polarYs);
+    const std::vector<double>& xs = polar
+        ? polarXs
+        : static_cast<GOVectorProperty*>(findProperty(GO_X_DATA_PROPERTY_NAME_STR))->values();
+    const std::vector<double>& ys = polar
+        ? polarYs
+        : static_cast<GOVectorProperty*>(findProperty(GO_Y_DATA_PROPERTY_NAME_STR))->values();
+    const std::vector<double>& zs
+        = static_cast<GOVectorProperty*>(findProperty(GO_Z_DATA_PROPERTY_NAME_STR))->values();
+    if (xs.size() != ys.size() || (!zs.empty() && zs.size() != ys.size())) {
         return;
     }
+    std::wstring lineStyle = findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR);
+    RenderInterface::SymbolType typ
+        = StringToSymbol(findStringProperty(GO_MARKER_PROPERTY_NAME_STR));
+    // brushed points are drawn over the line and its markers
+    const std::vector<bool> brushed = brushedPoints(this, xs.size());
     std::vector<double> mxs, mys, mzs;
     GOAxis* parent = static_cast<GOAxis*>(getParentAxis());
     if (parent) {
-        parent->reMap(xs, ys, zs, mxs, mys, mzs);
+        // a clipped plain curve with sorted x only maps the points that can be seen
+        size_t first = 0;
+        size_t last = xs.size();
+        if (!polar && typ == RenderInterface::None && brushed.empty() && parent->is2D()
+            && stringCheck(GO_CLIPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+            const std::vector<double> xlim
+                = parent->findVectorDoubleProperty(GO_X_LIM_PROPERTY_NAME_STR);
+            if (xlim.size() == 2 && !sortedVisibleWindow(xs, xlim[0], xlim[1], first, last)) {
+                first = 0;
+                last = xs.size();
+            }
+        }
+        parent->reMap(xs.data() + first, ys.data() + first,
+            zs.empty() ? nullptr : zs.data() + first, last - first, mxs, mys, mzs);
         GOStringProperty* align = dynamic_cast<GOStringProperty*>(
             findProperty(GO_ALIGN_VERTEX_CENTERS_PROPERTY_NAME_STR, false));
         if (align && align->isEqual(GO_PROPERTY_VALUE_ON_STR) && parent->is2D()) {
             AlignVerticesToPixelCenters(gc, mxs, mys, mzs);
         }
     }
-    std::wstring lineStyle = findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR);
-    RenderInterface::SymbolType typ
-        = StringToSymbol(findStringProperty(GO_MARKER_PROPERTY_NAME_STR));
-    // brushed points are drawn over the line and its markers
-    const std::vector<bool> brushed = brushedPoints(this, mxs.size());
     if (!brushed.empty()) {
         if (!lc->isNone() && lineStyle != GO_PROPERTY_VALUE_NONE_STR) {
             gc.color(lc->data());
@@ -470,13 +479,21 @@ GOLineSeries::getLimits()
     if (!limitsDirty) {
         return limits;
     }
-    std::vector<double> xs(findVectorDoubleProperty(GO_X_DATA_PROPERTY_NAME_STR));
-    std::vector<double> ys(findVectorDoubleProperty(GO_Y_DATA_PROPERTY_NAME_STR));
-    std::vector<double> zs(findVectorDoubleProperty(GO_Z_DATA_PROPERTY_NAME_STR));
-    buildPolarLineData(this, xs, ys);
+    const std::vector<double>& zs
+        = static_cast<GOVectorProperty*>(findProperty(GO_Z_DATA_PROPERTY_NAME_STR))->values();
     limits.resize(0);
     limits.reserve(12);
-    appendPointsExtent(limits, xs, ys, zs);
+    // the data are read in place; only polar data are converted to a copy
+    std::vector<double> xs;
+    std::vector<double> ys;
+    if (buildPolarLineData(this, xs, ys)) {
+        appendPointsExtent(limits, xs, ys, zs);
+    } else {
+        appendPointsExtent(limits,
+            static_cast<GOVectorProperty*>(findProperty(GO_X_DATA_PROPERTY_NAME_STR))->values(),
+            static_cast<GOVectorProperty*>(findProperty(GO_Y_DATA_PROPERTY_NAME_STR))->values(),
+            zs);
+    }
     limits.push_back(0);
     limits.push_back(0);
     limits.push_back(0);
@@ -492,13 +509,20 @@ GOLineSeries::getLimitsInRange(const std::vector<double>& box, const std::array<
     if (full.empty()) {
         return full;
     }
-    std::vector<double> xs(findVectorDoubleProperty(GO_X_DATA_PROPERTY_NAME_STR));
-    std::vector<double> ys(findVectorDoubleProperty(GO_Y_DATA_PROPERTY_NAME_STR));
-    std::vector<double> zs(findVectorDoubleProperty(GO_Z_DATA_PROPERTY_NAME_STR));
-    buildPolarLineData(this, xs, ys);
+    const std::vector<double>& zs
+        = static_cast<GOVectorProperty*>(findProperty(GO_Z_DATA_PROPERTY_NAME_STR))->values();
     LimitsRange range(box, logScale);
     LimitsInRangeAccumulator visible(range);
-    visible.addPolyline(xs, ys, zs);
+    std::vector<double> xs;
+    std::vector<double> ys;
+    if (buildPolarLineData(this, xs, ys)) {
+        visible.addPolyline(xs, ys, zs);
+    } else {
+        visible.addPolyline(
+            static_cast<GOVectorProperty*>(findProperty(GO_X_DATA_PROPERTY_NAME_STR))->values(),
+            static_cast<GOVectorProperty*>(findProperty(GO_Y_DATA_PROPERTY_NAME_STR))->values(),
+            zs);
+    }
     return visible.result(full);
 }
 //=============================================================================

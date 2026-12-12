@@ -45,7 +45,7 @@ asserts.istrue(isfile(file_gcf));
 rmfile(file_gcf);
 %=============================================================================
 % Error: unsupported device.
-assert_checkerror('print(gcf(), tempname(), ''-deps'')', getString(message('Nelson:print:unsupportedDevice', '-deps')), ...
+assert_checkerror('print(gcf(), tempname(), ''-dhpgl'')', getString(message('Nelson:print:unsupportedDevice', '-dhpgl')), ...
   'Nelson:print:unsupportedDevice');
 %=============================================================================
 % Error: filename required.

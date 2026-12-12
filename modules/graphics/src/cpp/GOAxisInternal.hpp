@@ -140,6 +140,19 @@ inline constexpr double POLAR_THETA_LABEL_GAP_EM = 0.24;
 // middled within this angle of the horizontal one (degrees).
 inline constexpr double POLAR_LABEL_CENTRE_DEGREES = 11.25;
 inline constexpr double POLAR_LABEL_MIDDLE_DEGREES = 22.5;
+// Labels of the RAxis and ThetaAxis of a polar axes (pixels at 96 dpi, measured on the
+// reference): the gap past the widest r tick label of a label turned along a nearly vertical
+// radial axis, the gap past the height of a tick label of one lying across it, and the gaps
+// past the theta tick labels where theta is zero.
+inline constexpr double POLAR_RULER_LABEL_FONT_MULTIPLIER = 1.2;
+inline constexpr double POLAR_R_LABEL_ACROSS_BASE = 6.66;
+inline constexpr double POLAR_R_LABEL_ACROSS_EM = 0.196;
+inline constexpr double POLAR_R_LABEL_ALONG_BASE = 4.0;
+inline constexpr double POLAR_R_LABEL_ALONG_EM = 0.197;
+inline constexpr double POLAR_R_LABEL_TURN_DEGREES = 77.5;
+inline constexpr double POLAR_THETA_RULER_LABEL_SIDE_GAP = 2.66;
+inline constexpr double POLAR_THETA_RULER_LABEL_TOP_GAP = 1.6;
+inline constexpr double POLAR_THETA_RULER_LABEL_BOTTOM_GAP = 0.35;
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

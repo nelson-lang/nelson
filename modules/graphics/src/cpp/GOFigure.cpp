@@ -55,6 +55,7 @@
 #include "UnitsConversionHelpers.hpp"
 #include "GOPositionHelpers.hpp"
 #include "ErrorID.hpp"
+#include "GODefaultFigureMenus.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -71,6 +72,8 @@ static const wchar_t* FIGURE_HANDLE_VISIBILITY_DICT[4]
 // Figure whose paintMe is folding pending object state in before drawing. A repaint that
 // state settling asks for is drawn by that same pass, so it must not queue another frame.
 static thread_local GOFigure* figureSettlingForPaint = nullptr;
+static void
+copyAlphamapToAxes(GraphicsObject* parent, const ArrayOf& alphamap);
 //=============================================================================
 std::vector<double>
 defaultFigurePosition()
@@ -399,12 +402,25 @@ updateFigureLegends(GOFigure* fig)
     GOGObjectsProperty* children
         = static_cast<GOGObjectsProperty*>(fig->findProperty(GO_CHILDREN_PROPERTY_NAME_STR));
     std::vector<int64> handles(children->data());
+    std::vector<GOLegend*> legends;
     for (int64 handle : handles) {
-        GraphicsObject* fp = findGraphicsObject(handle, false);
-        GOLegend* legend = dynamic_cast<GOLegend*>(fp);
+        GOLegend* legend = dynamic_cast<GOLegend*>(findGraphicsObject(handle, false));
         if (legend) {
-            legend->updateState();
+            legends.push_back(legend);
         }
+    }
+    if (legends.empty()) {
+        return;
+    }
+    // a legend is placed around the box of its axes, which an edit may have left to compute
+    for (int64 handle : handles) {
+        GOAxis* axis = dynamic_cast<GOAxis*>(findGraphicsObject(handle, false));
+        if (axis) {
+            axis->updateStateIfDirty();
+        }
+    }
+    for (GOLegend* legend : legends) {
+        legend->updateState();
     }
 }
 //=============================================================================
@@ -412,6 +428,34 @@ void
 GOFigure::repaint()
 {
     repaintInternal(false);
+}
+//=============================================================================
+static void
+settleDirtyAxesIn(GraphicsObject* container)
+{
+    GOGObjectsProperty* children = dynamic_cast<GOGObjectsProperty*>(
+        container->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+    if (children == nullptr) {
+        return;
+    }
+    const std::vector<int64> handles(children->data());
+    for (int64 handle : handles) {
+        GraphicsObject* child = findGraphicsObject(handle, false);
+        if (child == nullptr) {
+            continue;
+        }
+        if (GOAxis* axis = dynamic_cast<GOAxis*>(child)) {
+            axis->updateStateIfDirty();
+        } else {
+            settleDirtyAxesIn(child);
+        }
+    }
+}
+//=============================================================================
+void
+GOFigure::settleDirtyAxes()
+{
+    settleDirtyAxesIn(this);
 }
 //=============================================================================
 void
@@ -610,6 +654,9 @@ GOFigure::updateState(bool forceUpdate)
         || hasChanged(GO_INNER_POSITION_PROPERTY_NAME_STR)
         || hasChanged(GO_OUTER_POSITION_PROPERTY_NAME_STR);
     warnSizeChangedFcnDisabled(this);
+    if (hasChanged(GO_MENU_BAR_PROPERTY_NAME_STR)) {
+        syncDefaultFigureMenus(this);
+    }
     // units first: the host reads Position in the current Units.
     syncFigureUnitsIfChanged(this);
     m_win->updateHostState(forceUpdate);
@@ -652,6 +699,12 @@ GOFigure::updateState(bool forceUpdate)
         }
         clearChanged(GO_COLOR_MAP_PROPERTY_NAME_STR);
     }
+    if (hasChanged(GO_ALPHA_MAP_PROPERTY_NAME_STR)) {
+        // every axes of the figure, nested ones too, takes its alphamap
+        copyAlphamapToAxes(this, findProperty(GO_ALPHA_MAP_PROPERTY_NAME_STR)->get());
+        clearChanged(GO_ALPHA_MAP_PROPERTY_NAME_STR);
+    }
+    refreshPaperProperties();
     refreshPositionProperties(forceUpdate);
     if (positionChanged) {
         // A headless (web) figure renders at a size it adopts from Position; keep
@@ -722,9 +775,6 @@ GOFigure::paintMe(RenderInterface& gc)
         gc.clear(color->data());
         GOGObjectsProperty* children
             = static_cast<GOGObjectsProperty*>(findProperty(GO_CHILDREN_PROPERTY_NAME_STR));
-        GOGObjectsProperty* currentAxes
-            = static_cast<GOGObjectsProperty*>(findProperty(GO_CURRENT_AXES_PROPERTY_NAME_STR));
-        std::vector<int64> handlesCurrentAxes(currentAxes->data());
         std::vector<int64> handlesChildren(children->data());
         std::vector<GraphicsObject*> colorBarObjects;
         std::vector<GraphicsObject*> legendObjects;
@@ -794,62 +844,31 @@ GOFigure::paintMe(RenderInterface& gc)
         };
         beginScroll();
 
-        for (ompIndexType i = 0; i < (ompIndexType)handlesChildren.size(); i++) {
-            if (handlesCurrentAxes.empty()) {
-                GraphicsObject* fp = findGraphicsObject(handlesChildren[i], false);
-                if (fp) {
-                    if (fp->getType() == GO_PROPERTY_VALUE_UICONTROL_STR
-                        || dynamic_cast<GOUIComponent*>(fp) != nullptr) {
-                        uiControlObjects.push_back(fp);
-                    } else if (dynamic_cast<GOAnnotation*>(fp)) {
-                        annotationObjects.push_back(fp);
-                    } else if (fp->getType() == GO_PROPERTY_VALUE_COLORBAR_STR) {
-                        colorBarObjects.push_back(fp);
-                    } else if (fp->getType() == GO_PROPERTY_VALUE_LEGEND_STR
-                        || fp->getType() == GO_PROPERTY_VALUE_BUBBLE_LEGEND_STR) {
-                        legendObjects.push_back(fp);
-                    } else {
-                        fp->paintMe(gc);
-                    }
-                }
-            } else if (handlesChildren[i] != handlesCurrentAxes[0]) {
-                GraphicsObject* fp = findGraphicsObject(handlesChildren[i], false);
-                if (fp) {
-                    if (fp->getType() == GO_PROPERTY_VALUE_UICONTROL_STR
-                        || dynamic_cast<GOUIComponent*>(fp) != nullptr) {
-                        uiControlObjects.push_back(fp);
-                    } else if (dynamic_cast<GOAnnotation*>(fp)) {
-                        annotationObjects.push_back(fp);
-                    } else if (fp->getType() == GO_PROPERTY_VALUE_COLORBAR_STR) {
-                        colorBarObjects.push_back(fp);
-                    } else if (fp->getType() == GO_PROPERTY_VALUE_LEGEND_STR
-                        || fp->getType() == GO_PROPERTY_VALUE_BUBBLE_LEGEND_STR) {
-                        legendObjects.push_back(fp);
-                    } else {
-                        fp->paintMe(gc);
-                        GOStringProperty* ft = static_cast<GOStringProperty*>(
-                            fp->findProperty(GO_TAG_PROPERTY_NAME_STR, false));
-                        GOOnOffProperty* fv = static_cast<GOOnOffProperty*>(
-                            fp->findProperty(GO_VISIBLE_PROPERTY_NAME_STR, false));
-                        if (ft && fv) {
-                            if (ft->data() == L"legend" && fv->data() == GO_PROPERTY_VALUE_ON_STR) {
-                                legendObjects.push_back(fp);
-                            }
-                        }
-                    }
-                }
+        // children are painted bottom to top: the stacking order alone says what lands on top
+        for (int64 childHandle : handlesChildren) {
+            GraphicsObject* fp = findGraphicsObject(childHandle, false);
+            if (!fp) {
+                continue;
             }
-        }
-        // The current axes is painted last so it lands on top, but only when the
-        // figure holds it. An axes inside a uipanel or a uitab is painted by that
-        // container in its own coordinates; painting it here too laid a second copy
-        // over the whole figure.
-        if (!handlesCurrentAxes.empty()
-            && std::find(handlesChildren.begin(), handlesChildren.end(), handlesCurrentAxes[0])
-                != handlesChildren.end()) {
-            GraphicsObject* fp = findGraphicsObject(handlesCurrentAxes[0], false);
-            if (fp) {
+            if (fp->getType() == GO_PROPERTY_VALUE_UICONTROL_STR
+                || dynamic_cast<GOUIComponent*>(fp) != nullptr) {
+                uiControlObjects.push_back(fp);
+            } else if (dynamic_cast<GOAnnotation*>(fp)) {
+                annotationObjects.push_back(fp);
+            } else if (fp->getType() == GO_PROPERTY_VALUE_COLORBAR_STR) {
+                colorBarObjects.push_back(fp);
+            } else if (fp->getType() == GO_PROPERTY_VALUE_LEGEND_STR
+                || fp->getType() == GO_PROPERTY_VALUE_BUBBLE_LEGEND_STR) {
+                legendObjects.push_back(fp);
+            } else {
                 fp->paintMe(gc);
+                GOStringProperty* ft = static_cast<GOStringProperty*>(
+                    fp->findProperty(GO_TAG_PROPERTY_NAME_STR, false));
+                GOOnOffProperty* fv = static_cast<GOOnOffProperty*>(
+                    fp->findProperty(GO_VISIBLE_PROPERTY_NAME_STR, false));
+                if (ft && fv && ft->data() == L"legend" && fv->data() == GO_PROPERTY_VALUE_ON_STR) {
+                    legendObjects.push_back(fp);
+                }
             }
         }
         if (!colorBarObjects.empty()) {
@@ -874,9 +893,10 @@ GOFigure::paintMe(RenderInterface& gc)
                 }
             }
         }
-        GODataTip::paintWindowPanelOf(this, gc);
+        // the panel of DisplayStyle 'window' belongs to the window: getframe shows it, an
+        // export or a copy leaves it out
         if (m_hardcopyPaint == 0) {
-            GOAxis::paintSelectionMarks(this, gc);
+            GODataTip::paintWindowPanelOf(this, gc);
             paintInputRectangles(gc);
         }
         beginScroll();
@@ -888,10 +908,31 @@ GOFigure::paintMe(RenderInterface& gc)
             }
         }
         endScroll();
+        // over everything, the axes of the ui containers included
+        if (m_hardcopyPaint == 0) {
+            GOAxis::paintSelectionMarks(this, gc);
+        }
 
         _resized = false;
         setRenderingStateInvalid(false);
     }
+}
+//=============================================================================
+void
+GOFigure::addSelectionMark(GOSelectionMark mark, RenderInterface& gc)
+{
+    double x = 0;
+    double y = 0;
+    double visible[4];
+    if (gc.regionInFrame(x, y, visible)) {
+        mark.x0 += x;
+        mark.y0 += y;
+        mark.x1 += x;
+        mark.y1 += y;
+        mark.clipped = true;
+        std::copy(visible, visible + 4, mark.clip);
+    }
+    m_selectionMarks.push_back(mark);
 }
 //=============================================================================
 // The rectangles rbbox and dragrect track: dotted black outlines over the figure.
@@ -1271,6 +1312,28 @@ GOFigure::setExposedPositionOverride(const std::vector<double>& position,
     clearChanged({ GO_POSITION_PROPERTY_NAME_STR, GO_INNER_POSITION_PROPERTY_NAME_STR,
         GO_OUTER_POSITION_PROPERTY_NAME_STR });
     refreshPositionProperties(false);
+}
+//=============================================================================
+static void
+copyAlphamapToAxes(GraphicsObject* parent, const ArrayOf& alphamap)
+{
+    auto* children = static_cast<GOGObjectsProperty*>(
+        parent->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+    if (!children) {
+        return;
+    }
+    for (int64 handle : children->data()) {
+        GraphicsObject* child = findGraphicsObject(handle, false);
+        if (!child) {
+            continue;
+        }
+        if (dynamic_cast<GOAxis*>(child)) {
+            child->findProperty(GO_ALPHA_MAP_PROPERTY_NAME_STR)->set(alphamap);
+            child->updateState();
+        } else {
+            copyAlphamapToAxes(child, alphamap);
+        }
+    }
 }
 //=============================================================================
 } // namespace Nelson

@@ -25,7 +25,7 @@ classdef DataCursorObject < handle
   methods (Static)
     function obj = forFigure(fig)
       % the manager of a figure, created the first time it is asked for
-      obj = figureModeObject(fig, 'DataCursorObject', @DataCursorObject);
+      obj = nelson.graphics.internal.figureModeObject(fig, 'DataCursorObject', @DataCursorObject);
     end
   end
   methods
@@ -58,12 +58,13 @@ classdef DataCursorObject < handle
       % the text of every tip of the figure follows the new function
       obj.UpdateFcn = value;
       if ~isempty(obj.Figure) && isgraphics(obj.Figure, 'figure')
-        applyDataTipUpdateFcn(obj.Figure);
+        nelson.graphics.internal.applyDataTipUpdateFcn(obj.Figure);
       end
     end
     %=========================================================================
     function set.Enable(obj, value)
-      __interaction_mode__(obj.Figure, 'datacursor', char(interactionOptionsOnOff(value, 'Enable')));
+      nelson.graphics.internal.interactionMode(obj.Figure, 'datacursor', char(interactionOptionsOnOff(value, ...
+        'Enable')));
     end
     %=========================================================================
     function info = getCursorInfo(obj)
@@ -111,7 +112,7 @@ classdef DataCursorObject < handle
         error('Nelson:datacursormode:invalidTarget', _('A chart of the figure is expected.'));
       end
       tip = datatip(target, 'SnapToDataVertex', obj.SnapToDataVertex);
-      markModeDataTip(tip);
+      nelson.graphics.internal.markModeDataTip(tip);
     end
   end
 end
@@ -134,7 +135,7 @@ end
 function dataCursorModeOption(fig, name, value)
   % the page and the renderer read the options of the mode on the figure
   if ~isempty(fig) && isgraphics(fig, 'figure')
-    __interaction_mode__(fig, name, value);
+    nelson.graphics.internal.interactionMode(fig, name, value);
   end
 end
 %=============================================================================

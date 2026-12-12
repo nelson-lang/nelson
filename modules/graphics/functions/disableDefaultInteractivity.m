@@ -11,9 +11,9 @@ function disableDefaultInteractivity(ax)
   % disableDefaultInteractivity(ax)
   % turns off the built-in axes interactions (drag to pan, scroll to zoom)
   narginchk(1, 1);
-  if (~isscalar(ax) || ~isgraphics(ax, 'axes'))
+  if (~isscalar(ax) || ~(isgraphics(ax, 'axes') || isgraphics(ax, 'polaraxes')))
     error('Nelson:graphics:interaction:InvalidInputAxes', 'Input must be an axes handle.');
   end
-  __default_interactivity__(ax, 'off');
+  nelson.graphics.internal.defaultInteractivity(ax, 'off');
 end
 %=============================================================================

@@ -19,7 +19,7 @@
       </tr>
       <tr>
         <td><b>AlphaData</b></td>
-        <td>replaces data and recomputes automatic limits that depend on it.</td>
+        <td>transparency data, one value per vertex or per face, used when FaceAlpha is 'flat' or 'interp' through AlphaDataMapping, ALim and Alphamap. It keeps the shape it is given: a matrix stays a matrix. Replacing it recomputes the automatic limits that depend on it. Default: 1.</td>
         <td>Type: numeric, logical, categorical, string, vector, matrix, or table-derived data. Supported values: [] or data with dimensions compatible with the rendered object.</td>
       </tr>
       <tr>
@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>CDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -294,7 +294,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -309,7 +309,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -319,7 +319,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
     </table>

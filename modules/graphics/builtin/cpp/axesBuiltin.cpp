@@ -64,10 +64,6 @@ static void
 addAxesToParentChildren(const ResolvedAxesParent& parent, int64 axesHandle);
 static void
 attachGridLayoutOptions(GraphicsObject* axes, int64 axesHandle);
-static void
-moveAxesToFront(GraphicsObject* parent, int64 handle);
-static bool
-isUiComponentHandle(int64 handle);
 static ArrayOfVector
 buildReturnValue(int nLhs, int64 handle);
 static ArrayOfVector
@@ -331,6 +327,12 @@ copyColorMapFromFigureToAxes(GOFigure* fig, GraphicsObject* axes)
     if (colormapFigure && colormapAxes) {
         colormapAxes->data(colormapFigure->data());
     }
+    // the alphamap too: a new axes takes that of its figure
+    GOGenericProperty* alphamapFigure = fig->findProperty(GO_ALPHA_MAP_PROPERTY_NAME_STR, false);
+    GOGenericProperty* alphamapAxes = axes->findProperty(GO_ALPHA_MAP_PROPERTY_NAME_STR, false);
+    if (alphamapFigure && alphamapAxes) {
+        alphamapAxes->set(alphamapFigure->get());
+    }
 }
 //=============================================================================
 void
@@ -343,7 +345,7 @@ addAxesToParentChildren(const ResolvedAxesParent& parent, int64 axesHandle)
         return;
     }
     if (!parent.parentIsGridLayout) {
-        moveAxesToFront(parentObject, axesHandle);
+        raiseAxesAmongChildren(parentObject, axesHandle);
         return;
     }
     // Grid layout cells follow creation order: keep appending.
@@ -363,36 +365,6 @@ attachGridLayoutOptions(GraphicsObject* axes, int64 axesHandle)
     int64 optionsHandle = assignGraphicsObject(options);
     options->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, axesHandle);
     axes->setGoProperty(GO_LAYOUT_PROPERTY_NAME_STR, optionsHandle);
-}
-//=============================================================================
-void
-moveAxesToFront(GraphicsObject* parent, int64 handle)
-{
-    if (!parent) {
-        return;
-    }
-    GOGObjectsProperty* cp
-        = (GOGObjectsProperty*)parent->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false);
-    if (!cp) {
-        return;
-    }
-    std::vector<int64> children(cp->data());
-    children.erase(std::remove(children.begin(), children.end(), handle), children.end());
-    // Stored bottom-to-top: put the axes on top of other axes but under UI components.
-    size_t position = children.size();
-    while (position > 0 && isUiComponentHandle(children[position - 1])) {
-        position--;
-    }
-    children.insert(children.begin() + position, handle);
-    cp->data(children);
-}
-//=============================================================================
-bool
-isUiComponentHandle(int64 handle)
-{
-    GraphicsObject* object = findGraphicsObject(handle, false);
-    return dynamic_cast<GOUIComponent*>(object) != nullptr
-        || dynamic_cast<GOUIControl*>(object) != nullptr;
 }
 //=============================================================================
 ArrayOfVector
@@ -449,7 +421,8 @@ activateOrCreateAxesFromHandle(int nLhs, const ArrayOfVector& argIn)
     GOGObjectsProperty* parentProp
         = (GOGObjectsProperty*)hp->findProperty(GO_PARENT_PROPERTY_NAME_STR, false);
     int64 parentId = (parentProp && !parentProp->data().empty()) ? parentProp->data()[0] : -1;
-    moveAxesToFront(parentId == -1 ? fig : getGraphicsObjectFromGraphicHandle(parentId), handle);
+    raiseAxesAmongChildren(
+        parentId == -1 ? fig : getGraphicsObjectFromGraphicHandle(parentId), handle);
     fig->setRenderingStateInvalid(true);
     if (!fig->isDrawLater()) {
         fig->repaint();

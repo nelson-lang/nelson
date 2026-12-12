@@ -10,6 +10,7 @@
 #include <cmath>
 #include <limits>
 #include <algorithm>
+#include "GOTextLinesProperty.hpp"
 #include "GOConstantLine.hpp"
 #include "GOAxis.hpp"
 #include "GOPropertyNames.hpp"
@@ -37,6 +38,35 @@ namespace Nelson {
 //=============================================================================
 // Dark grey (33/255) shared with the default line/label colour.
 static constexpr double CONSTANT_LINE_GREY = 0.129411764705882;
+// pixels between the label and the axes edge (along the line) or the line (across it)
+static constexpr double LABEL_PAD = 4.0;
+static constexpr double LABEL_GAP = 3.0;
+//=============================================================================
+namespace {
+    struct ConstantLineLabel
+    {
+        std::wstring text;
+        FontSpec font;
+        std::vector<double> color;
+        double x = 0.;
+        double y = 0.;
+        double rotation = 0.;
+        RenderInterface::AlignmentFlag xFlag = RenderInterface::Min;
+        RenderInterface::AlignmentFlag yFlag = RenderInterface::Min;
+        // a label on the line hides the line over [gapStart, gapEnd] (pixels along it)
+        bool breaksLine = false;
+        double gapStart = 0.;
+        double gapEnd = 0.;
+    };
+}
+//=============================================================================
+static bool
+layoutConstantLineLabel(GOConstantLine* line, GOAxis* axis, RenderInterface& gc, bool vertical,
+    const std::vector<double>& xLimits, const std::vector<double>& yLimits,
+    ConstantLineLabel& label);
+static void
+drawLineWithGap(RenderInterface& gc, bool vertical, const std::vector<double>& mxs,
+    const std::vector<double>& mys, const std::vector<double>& mzs, const ConstantLineLabel& label);
 //=============================================================================
 GOConstantLine::GOConstantLine()
 {
@@ -59,7 +89,7 @@ GOConstantLine::constructProperties()
     registerProperty(new GORestrictedStringProperty(std::vector<std::wstring> {
                          GO_PROPERTY_VALUE_X_STR, GO_PROPERTY_VALUE_Y_STR }),
         GO_INTERCEPT_AXIS_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_LABEL_PROPERTY_NAME_STR);
+    registerProperty(new GOTextLinesProperty, GO_LABEL_PROPERTY_NAME_STR);
     registerProperty(new GOFontAngleProperty, GO_FONT_ANGLE_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_FONT_SIZE_PROPERTY_NAME_STR);
     registerProperty(new GOStringProperty, GO_FONT_NAME_PROPERTY_NAME_STR);
@@ -164,6 +194,34 @@ GOConstantLine::getLimits()
 }
 //=============================================================================
 void
+GOConstantLine::updateState()
+{
+    // a color of its own leaves the automatic mode
+    if (hasChanged(GO_COLOR_PROPERTY_NAME_STR) && !hasChanged(GO_COLOR_MODE_PROPERTY_NAME_STR)) {
+        toManual(GO_COLOR_MODE_PROPERTY_NAME_STR);
+    }
+    if (hasChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR)
+        && !hasChanged(GO_LABEL_COLOR_MODE_PROPERTY_NAME_STR)) {
+        toManual(GO_LABEL_COLOR_MODE_PROPERTY_NAME_STR);
+    }
+    clearChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR);
+    clearChanged(GO_LABEL_COLOR_MODE_PROPERTY_NAME_STR);
+    clearChanged(GO_COLOR_MODE_PROPERTY_NAME_STR);
+    // the label takes the color of the line while LabelColorMode is auto
+    if (hasChanged(GO_COLOR_PROPERTY_NAME_STR)
+        && stringCheck(GO_LABEL_COLOR_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR)) {
+        GOColorProperty* color
+            = static_cast<GOColorProperty*>(findProperty(GO_COLOR_PROPERTY_NAME_STR));
+        std::vector<double> rgb = color->data();
+        if (!color->isNone() && rgb.size() >= 3) {
+            setThreeVectorDefault(GO_LABEL_COLOR_PROPERTY_NAME_STR, rgb[0], rgb[1], rgb[2]);
+            clearChanged(GO_LABEL_COLOR_PROPERTY_NAME_STR);
+        }
+    }
+    clearChanged(GO_COLOR_PROPERTY_NAME_STR);
+}
+//=============================================================================
+void
 GOConstantLine::paintMe(RenderInterface& gc)
 {
     if (stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
@@ -206,6 +264,9 @@ GOConstantLine::paintMe(RenderInterface& gc)
     std::vector<double> mys;
     std::vector<double> mzs;
     parent->reMap(xs, ys, zs, mxs, mys, mzs);
+    ConstantLineLabel label;
+    const bool hasLabel
+        = layoutConstantLineLabel(this, parent, gc, vertical, xLimits, yLimits, label);
 
     std::wstring lineStyle(findStringProperty(GO_LINE_STYLE_PROPERTY_NAME_STR));
     GOColorProperty* colorProperty
@@ -218,87 +279,155 @@ GOConstantLine::paintMe(RenderInterface& gc)
         color.push_back(std::clamp(findScalarDoubleProperty(GO_ALPHA_PROPERTY_NAME_STR), 0., 1.));
         gc.color(color);
         gc.setLineStyle(lineStyle);
-        gc.lineSeries(mxs, mys, mzs);
+        if (hasLabel && label.breaksLine) {
+            drawLineWithGap(gc, vertical, mxs, mys, mzs, label);
+        } else {
+            gc.lineSeries(mxs, mys, mzs);
+        }
     }
-    paintLabel(
-        gc, vertical, mxs.empty() ? 0. : mxs[0], mys.empty() ? 0. : mys[0], xLimits, yLimits);
+    if (hasLabel) {
+        gc.setupDirectDraw();
+        gc.putText(label.x, label.y, label.text, label.color, label.xFlag, label.yFlag, label.font,
+            label.rotation);
+        gc.releaseDirectDraw();
+    }
 }
 //=============================================================================
-void
-GOConstantLine::paintLabel(RenderInterface& gc, bool vertical, double mappedX, double mappedY,
-    const std::vector<double>& xLimits, const std::vector<double>& yLimits)
+// The label sits inside the axes: along an xline at its top, middle or bottom
+// (LabelVerticalAlignment) and to the left of, on or to the right of the line
+// (LabelHorizontalAlignment), turned along it when LabelOrientation is 'aligned'; along a
+// yline the roles swap and the text stays horizontal. A label on the line breaks it.
+static bool
+layoutConstantLineLabel(GOConstantLine* line, GOAxis* axis, RenderInterface& gc, bool vertical,
+    const std::vector<double>& xLimits, const std::vector<double>& yLimits,
+    ConstantLineLabel& label)
 {
-    std::wstring label(findStringProperty(GO_LABEL_PROPERTY_NAME_STR));
-    if (label.empty()) {
-        return;
+    label.text = line->findStringProperty(GO_LABEL_PROPERTY_NAME_STR);
+    GOColorProperty* labelColor
+        = static_cast<GOColorProperty*>(line->findProperty(GO_LABEL_COLOR_PROPERTY_NAME_STR));
+    if (label.text.empty() || labelColor->isNone()) {
+        return false;
     }
-    GOColorProperty* labelColorProperty
-        = static_cast<GOColorProperty*>(findProperty(GO_LABEL_COLOR_PROPERTY_NAME_STR));
-    if (labelColorProperty->isNone()) {
-        return;
+    label.color = labelColor->data();
+    if (line->findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_TEX_STR) {
+        label.text = texToUnicode(label.text);
     }
-    GOAxis* parent = static_cast<GOAxis*>(getParentAxis());
-    if (!parent) {
-        return;
+    label.font.family = line->findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR);
+    label.font.pointSizeF = line->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR);
+    if (line->findStringProperty(GO_FONT_WEIGHT_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_BOLD_STR) {
+        label.font.setWeight(FontSpec::WeightBold);
     }
-    const double value = findScalarDoubleProperty(GO_VALUE_PROPERTY_NAME_STR);
+    std::wstring angle(line->findStringProperty(GO_FONT_ANGLE_PROPERTY_NAME_STR));
+    label.font.italic
+        = angle == GO_PROPERTY_VALUE_ITALIC_STR || angle == GO_PROPERTY_VALUE_OBLIQUE_STR;
+    label.font.antialias = true;
 
-    // Anchor the label at the corner selected by the alignment properties: along
-    // the line the vertical alignment picks an end, across it the horizontal one.
-    std::wstring vAlign(findStringProperty(GO_LABEL_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR));
-    std::wstring hAlign(findStringProperty(GO_LABEL_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR));
-    std::vector<double> anchorX(1);
-    std::vector<double> anchorY(1);
-    std::vector<double> anchorZ(1, 0.);
+    // the axes box and the line, in pixels
+    const double value = line->findScalarDoubleProperty(GO_VALUE_PROPERTY_NAME_STR);
+    std::vector<double> xs = { xLimits[0], xLimits[1], vertical ? value : xLimits[0] };
+    std::vector<double> ys = { yLimits[0], yLimits[1], vertical ? yLimits[0] : value };
+    std::vector<double> zs(3, 0.);
+    std::vector<double> mx, my, mz;
+    axis->reMap(xs, ys, zs, mx, my, mz);
+    if (mx.size() < 3) {
+        return false;
+    }
+    double px[3], py[3];
+    for (int k = 0; k < 3; ++k) {
+        gc.toPixels(mx[k], my[k], mz[k], px[k], py[k]);
+    }
+    const double left = std::min(px[0], px[1]);
+    const double right = std::max(px[0], px[1]);
+    const double bottom = std::min(py[0], py[1]);
+    const double top = std::max(py[0], py[1]);
+    const double at = vertical ? px[2] : py[2];
+
+    int width = 0, height = 0, xOffset = 0, yOffset = 0;
+    gc.measureText(label.text, label.font, RenderInterface::Min, RenderInterface::Min, width,
+        height, xOffset, yOffset);
+    const std::wstring vAlign(
+        line->findStringProperty(GO_LABEL_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR));
+    const std::wstring hAlign(
+        line->findStringProperty(GO_LABEL_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR));
+    const bool vTop = vAlign == GO_PROPERTY_VALUE_TOP_STR;
+    const bool vBottom = vAlign == GO_PROPERTY_VALUE_BOTTOM_STR;
+    const bool hLeft = hAlign == GO_PROPERTY_VALUE_LEFT_STR;
+    const bool hRight = hAlign == GO_PROPERTY_VALUE_RIGHT_STR;
     if (vertical) {
-        anchorX[0] = value;
-        anchorY[0] = (vAlign == GO_PROPERTY_VALUE_BOTTOM_STR)
-            ? yLimits[0]
-            : ((vAlign == GO_PROPERTY_VALUE_MIDDLE_STR) ? (yLimits[0] + yLimits[1]) / 2.
-                                                        : yLimits[1]);
+        const bool aligned = line->findStringProperty(GO_LABEL_ORIENTATION_PROPERTY_NAME_STR)
+            == GO_PROPERTY_VALUE_ALIGNED_STR;
+        const double extent = aligned ? width : height;
+        label.y = vTop ? top - LABEL_PAD : (vBottom ? bottom + LABEL_PAD : (top + bottom) / 2.);
+        const double start = vTop ? label.y - extent : (vBottom ? label.y : label.y - extent / 2.);
+        label.x = hRight ? at + LABEL_GAP : (hLeft ? at - LABEL_GAP : at);
+        if (aligned) {
+            // turned a quarter: the text runs up the line, its top toward the left
+            label.rotation = 90.;
+            label.xFlag = vTop ? RenderInterface::Max
+                               : (vBottom ? RenderInterface::Min : RenderInterface::Mean);
+            label.yFlag = hRight ? RenderInterface::Max
+                                 : (hLeft ? RenderInterface::Min : RenderInterface::Mean);
+        } else {
+            label.yFlag = vTop ? RenderInterface::Max
+                               : (vBottom ? RenderInterface::Min : RenderInterface::Mean);
+            label.xFlag = hRight ? RenderInterface::Min
+                                 : (hLeft ? RenderInterface::Max : RenderInterface::Mean);
+        }
+        label.breaksLine = !hLeft && !hRight;
+        label.gapStart = start - LABEL_PAD;
+        label.gapEnd = start + extent + LABEL_PAD;
     } else {
-        anchorY[0] = value;
-        anchorX[0] = (hAlign == GO_PROPERTY_VALUE_LEFT_STR)
-            ? xLimits[0]
-            : ((hAlign == GO_PROPERTY_VALUE_CENTER_STR) ? (xLimits[0] + xLimits[1]) / 2.
-                                                        : xLimits[1]);
+        label.x = hLeft ? left + LABEL_PAD : (hRight ? right - LABEL_PAD : (left + right) / 2.);
+        label.xFlag = hLeft ? RenderInterface::Min
+                            : (hRight ? RenderInterface::Max : RenderInterface::Mean);
+        label.y = vTop ? at + LABEL_GAP : (vBottom ? at - LABEL_GAP : at);
+        label.yFlag = vTop ? RenderInterface::Min
+                           : (vBottom ? RenderInterface::Max : RenderInterface::Mean);
+        const double start = hLeft ? label.x : (hRight ? label.x - width : label.x - width / 2.);
+        label.breaksLine = !vTop && !vBottom;
+        label.gapStart = start - LABEL_PAD;
+        label.gapEnd = start + width + LABEL_PAD;
     }
-    std::vector<double> mx;
-    std::vector<double> my;
-    std::vector<double> mz;
-    parent->reMap(anchorX, anchorY, anchorZ, mx, my, mz);
-    if (mx.empty()) {
+    return true;
+}
+//=============================================================================
+// the line in two pieces, around the label set on it
+static void
+drawLineWithGap(RenderInterface& gc, bool vertical, const std::vector<double>& mxs,
+    const std::vector<double>& mys, const std::vector<double>& mzs, const ConstantLineLabel& label)
+{
+    if (mxs.size() != 2 || mys.size() != 2 || mzs.size() != 2) {
+        gc.lineSeries(mxs, mys, mzs);
         return;
     }
-    double px = 0.;
-    double py = 0.;
-    gc.toPixels(mx[0], my[0], mz[0], px, py);
-
-    FontSpec font;
-    font.family = findStringProperty(GO_FONT_NAME_PROPERTY_NAME_STR);
-    font.pointSizeF = findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR);
-    if (findStringProperty(GO_FONT_WEIGHT_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_BOLD_STR) {
-        font.setWeight(FontSpec::WeightBold);
+    double x0 = 0., y0 = 0., x1 = 0., y1 = 0.;
+    gc.toPixels(mxs[0], mys[0], mzs[0], x0, y0);
+    gc.toPixels(mxs[1], mys[1], mzs[1], x1, y1);
+    const double a0 = vertical ? y0 : x0;
+    const double length = (vertical ? y1 : x1) - a0;
+    if (std::fabs(length) < 1e-9) {
+        gc.lineSeries(mxs, mys, mzs);
+        return;
     }
-    std::wstring angle(findStringProperty(GO_FONT_ANGLE_PROPERTY_NAME_STR));
-    font.italic = angle == GO_PROPERTY_VALUE_ITALIC_STR || angle == GO_PROPERTY_VALUE_OBLIQUE_STR;
-    font.antialias = true;
-
-    std::wstring text(label);
-    if (findStringProperty(GO_INTERPRETER_PROPERTY_NAME_STR) == GO_PROPERTY_VALUE_TEX_STR) {
-        text = texToUnicode(text);
+    double f0 = std::clamp((label.gapStart - a0) / length, 0., 1.);
+    double f1 = std::clamp((label.gapEnd - a0) / length, 0., 1.);
+    if (f0 > f1) {
+        std::swap(f0, f1);
     }
-
-    RenderInterface::AlignmentFlag xFlag = (hAlign == GO_PROPERTY_VALUE_LEFT_STR)
-        ? RenderInterface::Min
-        : ((hAlign == GO_PROPERTY_VALUE_CENTER_STR) ? RenderInterface::Mean : RenderInterface::Max);
-    RenderInterface::AlignmentFlag yFlag = (vAlign == GO_PROPERTY_VALUE_BOTTOM_STR)
-        ? RenderInterface::Max
-        : ((vAlign == GO_PROPERTY_VALUE_MIDDLE_STR) ? RenderInterface::Mean : RenderInterface::Min);
-
-    gc.setupDirectDraw();
-    gc.putText(px, py, text, labelColorProperty->data(), xFlag, yFlag, font, 0.);
-    gc.releaseDirectDraw();
+    auto piece = [&](double from, double to) {
+        if (to - from <= 1e-9) {
+            return;
+        }
+        std::vector<double> px, py, pz;
+        for (double f : { from, to }) {
+            px.push_back(mxs[0] + f * (mxs[1] - mxs[0]));
+            py.push_back(mys[0] + f * (mys[1] - mys[0]));
+            pz.push_back(mzs[0] + f * (mzs[1] - mzs[0]));
+        }
+        gc.lineSeries(px, py, pz);
+    };
+    piece(0., f0);
+    piece(f1, 1.);
 }
 //=============================================================================
 } // namespace Nelson

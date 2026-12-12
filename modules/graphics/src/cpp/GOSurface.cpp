@@ -393,7 +393,8 @@ GOSurface::constructProperties()
     registerBaseProperties(this);
     registerStandardContainerProperties(this);
     registerBrushDataProperty(this);
-    registerProperty(new GOVectorProperty, GO_ALPHA_DATA_PROPERTY_NAME_STR);
+    // kept as given: a matrix stays a matrix
+    registerProperty(new GOArrayOfProperty, GO_ALPHA_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOMappingModeProperty, GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR);
     registerProperty(new GOScalarProperty, GO_AMBIENT_STRENGTH_PROPERTY_NAME_STR);
     registerProperty(new GOBackFaceLightingProperty, GO_BACK_FACE_LIGHTING_PROPERTY_NAME_STR);
@@ -431,10 +432,8 @@ void
 GOSurface::setupDefaults()
 {
     setRestrictedStringDefault(GO_BEING_DELETED_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
-    GOVectorProperty* hp = (GOVectorProperty*)findProperty(GO_ALPHA_DATA_PROPERTY_NAME_STR);
-    std::vector<double> gp;
-    gp.push_back(1.0);
-    hp->data(gp);
+    static_cast<GOArrayOfProperty*>(findProperty(GO_ALPHA_DATA_PROPERTY_NAME_STR))
+        ->data(ArrayOf::doubleScalar(1.0));
     setRestrictedStringDefault(
         GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_SCALED_STR);
     setScalarDoubleDefault(GO_AMBIENT_STRENGTH_PROPERTY_NAME_STR, 0.3);
@@ -999,14 +998,20 @@ GOSurface::updateState()
     }
     bool updateImage = hasChanged(GO_C_DATA_PROPERTY_NAME_STR)
         || hasChanged(GO_C_DATA_MAPPING_PROPERTY_NAME_STR)
-        || hasChanged(GO_ALPHA_DATA_PROPERTY_NAME_STR);
+        || hasChanged(GO_ALPHA_DATA_PROPERTY_NAME_STR)
+        || hasChanged(GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR)
+        || hasChanged(GO_FACE_ALPHA_PROPERTY_NAME_STR)
+        || hasChanged(GO_EDGE_ALPHA_PROPERTY_NAME_STR);
     if (ax) {
         updateImage = updateImage || ax->hasChanged(GO_C_LIM_PROPERTY_NAME_STR)
             || ax->hasChanged(GO_COLOR_SCALE_PROPERTY_NAME_STR)
-            || ax->hasChanged(GO_COLOR_MAP_PROPERTY_NAME_STR);
+            || ax->hasChanged(GO_COLOR_MAP_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_A_LIM_PROPERTY_NAME_STR)
+            || ax->hasChanged(GO_ALPHA_MAP_PROPERTY_NAME_STR);
     }
     if (fig) {
-        updateImage = updateImage || fig->hasChanged(GO_COLOR_MAP_PROPERTY_NAME_STR);
+        updateImage = updateImage || fig->hasChanged(GO_COLOR_MAP_PROPERTY_NAME_STR)
+            || fig->hasChanged(GO_ALPHA_MAP_PROPERTY_NAME_STR);
     }
     // Auto CLim is published through setTwoVectorDefault, which leaves the CLim
     // changed flag down. ax->hasChanged() cannot catch a CLim widened by a sibling
@@ -1458,6 +1463,20 @@ GOSurface::invalidateGeometry()
     m_geometryToken = nextGeometryToken();
 }
 //=============================================================================
+bool
+GOSurface::usesUnitAlpha()
+{
+    auto* faceAlpha = static_cast<GORestrictedStringScalarProperty*>(
+        findProperty(GO_FACE_ALPHA_PROPERTY_NAME_STR));
+    auto* edgeAlpha = static_cast<GORestrictedStringScalarProperty*>(
+        findProperty(GO_EDGE_ALPHA_PROPERTY_NAME_STR));
+    if (faceAlpha->isEqual(GO_PROPERTY_VALUE_SCALAR_STR)
+        && edgeAlpha->isEqual(GO_PROPERTY_VALUE_SCALAR_STR)) {
+        return true;
+    }
+    return GOImage::usesUnitAlpha();
+}
+//=============================================================================
 std::vector<double>
 GOSurface::getLimits()
 {
@@ -1487,9 +1506,9 @@ GOSurface::getLimits()
     appendSurfaceExtent(limits, xdata, ydata, zdata);
     limits.push_back(ArrayOfMin(cdata));
     limits.push_back(ArrayOfMax(cdata));
-    std::vector<double> alphadata(findVectorDoubleProperty(GO_ALPHA_DATA_PROPERTY_NAME_STR));
-    limits.push_back(findVectorMin(alphadata));
-    limits.push_back(findVectorMax(alphadata));
+    ArrayOf alphadata(findArrayOfProperty(GO_ALPHA_DATA_PROPERTY_NAME_STR));
+    limits.push_back(ArrayOfMin(alphadata));
+    limits.push_back(ArrayOfMax(alphadata));
     return limits;
 }
 //=============================================================================

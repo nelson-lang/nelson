@@ -25,6 +25,7 @@
 #include "GOStringAutoManualProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include "GOUnitsProperty.hpp"
 #include "GOVectorFourDoubleProperty.hpp"
 #include "GraphicsObject.hpp"
@@ -184,8 +185,8 @@ GOPieChart::constructProperties()
 {
     registerProperty(new GOArrayOfProperty, GO_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_NAMES_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_DATA_VARIABLE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_NAMES_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_DATA_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_NAMES_VARIABLE_PROPERTY_NAME_STR);
     registerProperty(new GOArrayOfProperty, GO_LABELS_PROPERTY_NAME_STR);
     registerProperty(
         new GORestrictedStringProperty(LABEL_STYLE_DICT), GO_LABEL_STYLE_PROPERTY_NAME_STR);
@@ -231,7 +232,7 @@ GOPieChart::constructProperties()
         GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR);
     registerProperty(new GOLayoutOptionsProperty, GO_LAYOUT_PROPERTY_NAME_STR);
     registerProperty(new GOSourceTableProperty, GO_SOURCE_TABLE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_TYPE_PROPERTY_NAME_STR, false);
+    registerProperty(new GOStringProperty, GO_TYPE_PROPERTY_NAME_STR, false, false);
     registerExtraProperties();
     sortProperties();
 }
@@ -279,6 +280,8 @@ GOPieChart::setupDefaults()
     setFourVectorDefault(GO_INNER_POSITION_PROPERTY_NAME_STR, 0.13, 0.11, 0.775, 0.815);
     setFourVectorDefault(GO_POSITION_PROPERTY_NAME_STR, 0.13, 0.11, 0.775, 0.815);
     setStringDefault(GO_POSITION_CONSTRAINT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OUTERPOSITION_STR);
+    static_cast<GOArrayOfProperty*>(findProperty(GO_EXPLODED_WEDGES_PROPERTY_NAME_STR))
+        ->data(ArrayOf(NLS_DOUBLE, Dimensions(1, 0), nullptr));
     setupExtraDefaults();
     updateDerivedProperties();
     clearAllChanged();
@@ -455,7 +458,7 @@ GOPieChart::updateDerivedProperties()
     static_cast<GOArrayOfProperty*>(findProperty(GO_PROPORTIONS_PROPERTY_NAME_STR))
         ->data(ArrayOf::doubleRowVector(proportions));
     static_cast<GOArrayOfProperty*>(findProperty(GO_CATEGORY_COUNTS_PROPERTY_NAME_STR))
-        ->data(ArrayOf::empty());
+        ->data(ArrayOf(NLS_DOUBLE, Dimensions(1, 0), nullptr));
     static_cast<GOArrayOfProperty*>(findProperty(GO_WEDGE_DISPLAY_DATA_PROPERTY_NAME_STR))
         ->data(ArrayOf::doubleRowVector(displayData));
     static_cast<GOArrayOfProperty*>(findProperty(GO_WEDGE_DISPLAY_NAMES_PROPERTY_NAME_STR))
@@ -546,7 +549,8 @@ GOPieChart::paintMe(RenderInterface& gc)
         }) != exploded.end();
         double offset = isExploded ? radius * 0.08 : 0.0;
         double wedgeX = centerX + offset * std::sin(mid * M_PI / 180.0);
-        double wedgeY = centerYTop - offset * std::cos(mid * M_PI / 180.0);
+        // direct drawing counts y up from the bottom, as for the labels
+        double wedgeY = centerYBottom + offset * std::cos(mid * M_PI / 180.0);
         double qStart = 90.0 - angle;
         double qSpan = clockwise ? -span : span;
         std::vector<double> faceColor = face->isEqual(GO_PROPERTY_VALUE_NONE_STR)
@@ -597,7 +601,7 @@ GOPieChart::paintMe(RenderInterface& gc)
         }
         for (size_t k = 0; k < m_wedges.size(); ++k) {
             std::vector<double> c = withAlpha(colorFromOrder(colorOrder, k), alpha);
-            gc.drawPieSlice(lx + 6, ly + 6, 6, 0, 0, 360, c,
+            gc.drawPieSlice(lx + 6, gc.height() - (ly + 6), 6, 0, 0, 360, c,
                 flatEdges ? colorFromOrder(colorOrder, k) : edgeSpec, 0.5);
             gc.putText(lx + 18, gc.height() - (ly + 6), m_wedges[k].name,
                 findVectorDoubleProperty(GO_FONT_COLOR_PROPERTY_NAME_STR), RenderInterface::Min,

@@ -124,8 +124,8 @@
       </tr>
       <tr>
         <td><b>LabelFormat</b></td>
-        <td>changes how numeric chart labels are formatted.</td>
-        <td>Type: text value. Supported values: character row vector or string scalar containing a numeric format, or empty text.</td>
+        <td>changes how the level labels are formatted; the default @string writes string(level).</td>
+        <td>Type: function handle or text value. Supported values: @string (default), a function handle that returns the label text, or a character row vector or string scalar containing a numeric format.</td>
       </tr>
       <tr>
         <td><b>LabelSpacing</b></td>
@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>TextStep</b></td>
-        <td>recomputes geometry, limits, or layout.</td>
+        <td>sets the step between labelled levels; in automatic mode it follows LevelStep.</td>
         <td>Type: finite numeric scalar. Supported values: finite scalar value.</td>
       </tr>
       <tr>
@@ -244,7 +244,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -259,7 +259,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stores the workspace expression of the data; kept for compatibility, it has no effect (data linking is not supported).</td>
+        <td>names the workspace expression of the data: refreshdata, and linkdata while it is on, evaluate it and set the data.</td>
         <td>Type: text scalar or character row vector. Supported values: empty text or a workspace/table variable name.</td>
       </tr>
       <tr>

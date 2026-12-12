@@ -9,14 +9,34 @@
 //=============================================================================
 #include "nlsBuildConfig.h"
 #include "omp_for_loop.hpp"
+#include <algorithm>
 #include <limits>
 #include "GOVectorProperty.hpp"
+#include "GOFixedVectorProperty.hpp"
 #include "GOPropertyValidators.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+static uint64_t revisionCounter = 0;
+//=============================================================================
+uint64_t
+vectorPropertyRevision()
+{
+    return revisionCounter;
+}
+//=============================================================================
+// Data vectors count; the fixed-size ones (positions, colors, scalars) change much more
+// often and hold no data.
+static void
+bumpRevision(GOVectorProperty* property)
+{
+    if (dynamic_cast<GOFixedVectorProperty*>(property) == nullptr) {
+        ++revisionCounter;
+    }
+}
 //=============================================================================
 GOVectorProperty::GOVectorProperty(bool finiteOnly) { _finiteOnly = finiteOnly; }
 //=============================================================================
@@ -34,46 +54,39 @@ GOVectorProperty::get()
     }
     ArrayOf ret(ArrayOf::doubleRowVector(_data.size()));
     double* dp = (double*)ret.readWriteDataPointer();
-    OMP_PARALLEL_FOR_LOOP(_data.size())
-    for (ompIndexType i = 0; i < (ompIndexType)_data.size(); i++) {
-        dp[i] = _data[i];
-    }
+    // a plain copy: one thread reaches the memory bandwidth
+    std::copy(_data.begin(), _data.end(), dp);
     return ret;
 }
 //=============================================================================
 void
 GOVectorProperty::set(ArrayOf num)
 {
+    bumpRevision(this);
     checkRealNumericPropertyValue(num);
     if (_finiteOnly) {
         ArrayOf asDouble(num);
         asDouble.promoteType(NLS_DOUBLE);
-        std::vector<double> values;
-        values.reserve(asDouble.elementCount());
         const double* dp = (const double*)asDouble.dataPointer();
         for (indexType i = 0; i < asDouble.elementCount(); i++) {
             if (!std::isfinite(dp[i])) {
                 Error(L"Nelson:graphics:expectedFinite", L"Finite value expected.");
             }
-            values.push_back(dp[i]);
         }
-        _data = values;
+        _data.assign(dp, dp + asDouble.elementCount());
         GOGenericProperty::set(num);
     } else {
         GOGenericProperty::set(num);
         num.promoteType(NLS_DOUBLE);
         const double* dp = (const double*)num.dataPointer();
-        _data.clear();
-        _data.reserve(num.elementCount());
-        for (indexType i = 0; i < num.elementCount(); i++) {
-            _data.push_back(dp[i]);
-        }
+        _data.assign(dp, dp + num.elementCount());
     }
 }
 //=============================================================================
 double&
 GOVectorProperty::at(int ndx)
 {
+    bumpRevision(this);
     if (_data.size() <= ndx) {
         _data.resize(ndx + 1);
         _data[ndx] = 0.;
@@ -96,6 +109,7 @@ GOVectorProperty::data()
 void
 GOVectorProperty::data(const std::vector<double>& m)
 {
+    bumpRevision(this);
     if (_finiteOnly) {
         for (auto v : m) {
             if (!std::isfinite(v)) {

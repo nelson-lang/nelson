@@ -25,7 +25,7 @@
       <tr>
         <td><b>BinWidths</b></td>
         <td>stocke les largeurs de classes des histogrammes.</td>
-        <td>Type: vecteur ligne numérique. Valeurs prises en charge: deux valeurs finies positives [xWidth yWidth].</td>
+        <td>Type: matrice numerique. Valeurs prises en charge: un scalaire positif (donne aux deux histogrammes), un vecteur 2x1 [xWidth; yWidth], ou une matrice 2xn avec une colonne par groupe. Par defaut: les largeurs choisies par le decoupage automatique, une colonne par groupe.</td>
       </tr>
       <tr>
         <td><b>BusyAction</b></td>
@@ -70,7 +70,7 @@
       <tr>
         <td><b>FontName</b></td>
         <td>définit la famille de police du texte.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: noms de polices installées ou ''.</td>
+        <td>Type: vecteur ligne de caracteres. Valeurs prises en charge: noms de polices installees. Par defaut: 'Helvetica'.</td>
       </tr>
       <tr>
         <td><b>FontSize</b></td>
@@ -85,7 +85,7 @@
       <tr>
         <td><b>GroupVariable</b></td>
         <td>stocke la variable de table utilisée pour le groupement. Sans SourceTable elle est sans effet.</td>
-        <td>Type: texte, numérique ou sélecteur de table. Valeurs prises en charge: [] ou sélecteur de variable de la table source.</td>
+        <td>Type: vecteur ligne de caracteres. Valeurs prises en charge: '' (par defaut) ou le nom d'une variable de la table source.</td>
       </tr>
       <tr>
         <td><b>HandleVisibility</b></td>
@@ -125,12 +125,12 @@
       <tr>
         <td><b>LegendVisible</b></td>
         <td>contrôle l&apos;affichage de la légende de groupes.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+        <td>Type: vecteur ligne de caracteres. Valeurs prises en charge: 'on', 'off'. Par defaut: 'on' avec des groupes, 'off' sans.</td>
       </tr>
       <tr>
         <td><b>LineStyle</b></td>
-        <td>définit le style de ligne du nuage.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: '-', '--', ':', '-.', 'none'.</td>
+        <td>definit le style de ligne des histogrammes, un style par groupe.</td>
+        <td>Type: tableau de chaines (vecteurs de caracteres et tableaux de cellules acceptes). Valeurs prises en charge: '-' (par defaut), '--', ':', '-.', 'none'.</td>
       </tr>
       <tr>
         <td><b>LineWidth</b></td>
@@ -145,7 +145,7 @@
       <tr>
         <td><b>MarkerFilled</b></td>
         <td>contrôle si les marqueurs sont remplis.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'on', 'off'.</td>
+        <td>Type: vecteur ligne de caracteres. Valeurs prises en charge: 'on' (par defaut), 'off'.</td>
       </tr>
       <tr>
         <td><b>MarkerSize</b></td>
@@ -155,7 +155,7 @@
       <tr>
         <td><b>MarkerStyle</b></td>
         <td>définit le style des marqueurs.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'o', '+', '*', '.', 'x', 'square' et autres symboles.</td>
+        <td>Type: tableau de chaines, un marqueur par groupe (vecteurs de caracteres et tableaux de cellules acceptes). Valeurs prises en charge: 'o' (par defaut), '+', '*', '.', 'x', 'square' et autres symboles.</td>
       </tr>
       <tr>
         <td><b>NumBins</b></td>
@@ -265,7 +265,7 @@
       <tr>
         <td><b>XVariable</b></td>
         <td>stocke la variable de table utilisée pour les données x. Sans SourceTable elle est sans effet.</td>
-        <td>Type: texte, numérique ou sélecteur de table. Valeurs prises en charge: [] ou sélecteur de variable de la table source.</td>
+        <td>Type: vecteur ligne de caracteres. Valeurs prises en charge: '' (par defaut) ou le nom d'une variable de la table source.</td>
       </tr>
       <tr>
         <td><b>YData</b></td>
@@ -290,7 +290,7 @@
       <tr>
         <td><b>YVariable</b></td>
         <td>stocke la variable de table utilisée pour les données y. Sans SourceTable elle est sans effet.</td>
-        <td>Type: texte, numérique ou sélecteur de table. Valeurs prises en charge: [] ou sélecteur de variable de la table source.</td>
+        <td>Type: vecteur ligne de caracteres. Valeurs prises en charge: '' (par defaut) ou le nom d'une variable de la table source.</td>
       </tr>
     </table>
   </description>

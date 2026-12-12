@@ -159,8 +159,8 @@
       </tr>
       <tr>
         <td><b>Type</b></td>
-        <td>Nelson computes this value; graphics operations update it.</td>
-        <td>Type: text scalar or character row vector. Supported values: read-only object type name, for example 'figure', 'axes', 'line', or 'scatter'.</td>
+        <td>type of the object, read-only.</td>
+        <td>Type: character row vector. Supported values: 'stackedplot'.</td>
       </tr>
       <tr>
         <td><b>UserData</b></td>

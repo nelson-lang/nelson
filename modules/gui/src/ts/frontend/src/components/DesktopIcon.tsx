@@ -70,6 +70,37 @@ const iconUrls = {
   down: new URL('../../../../../../../resources/action-down.svg', import.meta.url).href,
   dock: new URL('../../../../../../../resources/dock-window.svg', import.meta.url).href,
   undock: new URL('../../../../../../../resources/undock-window.svg', import.meta.url).href,
+  // camera toolbar (cameratoolbar)
+  'camera-orbit': new URL('../../../../../../../resources/camera-orbit.svg', import.meta.url).href,
+  'camera-orbitscenelight': new URL(
+    '../../../../../../../resources/camera-orbitscenelight.svg',
+    import.meta.url
+  ).href,
+  'camera-pan': new URL('../../../../../../../resources/camera-pan.svg', import.meta.url).href,
+  'camera-dollyhv': new URL('../../../../../../../resources/camera-dollyhv.svg', import.meta.url)
+    .href,
+  'camera-dollyfb': new URL('../../../../../../../resources/camera-dollyfb.svg', import.meta.url)
+    .href,
+  'camera-zoom': new URL('../../../../../../../resources/camera-zoom.svg', import.meta.url).href,
+  'camera-roll': new URL('../../../../../../../resources/camera-roll.svg', import.meta.url).href,
+  'camera-x': new URL('../../../../../../../resources/camera-x.svg', import.meta.url).href,
+  'camera-y': new URL('../../../../../../../resources/camera-y.svg', import.meta.url).href,
+  'camera-z': new URL('../../../../../../../resources/camera-z.svg', import.meta.url).href,
+  'camera-none': new URL('../../../../../../../resources/camera-none.svg', import.meta.url).href,
+  'camera-scenelight': new URL(
+    '../../../../../../../resources/camera-scenelight.svg',
+    import.meta.url
+  ).href,
+  'camera-orthographic': new URL(
+    '../../../../../../../resources/camera-orthographic.svg',
+    import.meta.url
+  ).href,
+  'camera-perspective': new URL(
+    '../../../../../../../resources/camera-perspective.svg',
+    import.meta.url
+  ).href,
+  'camera-reset': new URL('../../../../../../../resources/camera-reset.svg', import.meta.url).href,
+  'camera-stop': new URL('../../../../../../../resources/camera-stop.svg', import.meta.url).href,
 } as const;
 //=============================================================================
 export type DesktopIconName = keyof typeof iconUrls;
@@ -86,6 +117,10 @@ export function DesktopIcon({
     height: `${size}px`,
   } as CSSProperties;
   return <span className="desktop-icon" style={style} aria-hidden="true" />;
+}
+//=============================================================================
+export function isDesktopIconName(name: string | undefined): name is DesktopIconName {
+  return name !== undefined && Object.prototype.hasOwnProperty.call(iconUrls, name);
 }
 //=============================================================================
 export function desktopIconUrl(name: DesktopIconName): string {

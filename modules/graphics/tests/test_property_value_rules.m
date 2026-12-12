@@ -125,9 +125,10 @@ function test_property_value_rules()
   assert_istrue(refused(b, 'Icon', ones(3, 3)));
   assert_isfalse(refused(b, 'Icon', uint8(ones(3, 3, 3))));
   %---------------------------------------------------------------------------
-  % table variables: a chart made from a matrix has none
+  % table variables: a chart made from arrays refuses one for the data it was given
   assert_istrue(refused(s, 'XVariable', 'zzz'));
   assert_isfalse(refused(s, 'XVariable', ''));
+  assert_isfalse(refused(s, 'ZVariable', 'zzz'));
   %---------------------------------------------------------------------------
   % Children only reorders
   assert_istrue(refused(f, 'Children', []));

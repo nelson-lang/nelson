@@ -24,7 +24,7 @@ protected:
     uint64_t imageResourceKey = 0;
     uint64_t imageRevision = 0;
     bool imageOpaque = false;
-    bool
+    virtual bool
     usesUnitAlpha();
     void
     prepareTrueColorRGBA(const double* dp, indexType rows, indexType cols,

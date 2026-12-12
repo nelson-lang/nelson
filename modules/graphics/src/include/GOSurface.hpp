@@ -96,6 +96,9 @@ public:
     paintMe(RenderInterface& gc) override;
     std::vector<double>
     getLimits() override;
+    // A face and an edge alpha given as numbers leave the transparency data unused.
+    bool
+    usesUnitAlpha() override;
     // Grid data replaced without a changed flag: the cached geometry is built again.
     void
     invalidateGeometry();

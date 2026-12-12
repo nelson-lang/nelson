@@ -51,6 +51,7 @@ assert_isapprox(b.EdgeColor, [0.1294 0.1294 0.1294], 1e-4);
 b.EdgeColor = 'flat';
 assert_isequal(b.EdgeColor, 'flat');
 % each bubble edge takes the color of its group, its face being that color shown through FaceAlpha
+% (the bubbles are drawn again when EdgeColor changes)
 bubbles = findall(b.Children, 'Type', 'patch');
 assert_isfalse(isempty(bubbles));
 for k = 1:numel(bubbles)
@@ -58,6 +59,7 @@ for k = 1:numel(bubbles)
   assert_isapprox(double(bubbles(k).FaceAlpha), double(b.FaceAlpha), 1e-12);
 end
 b.EdgeColor = 'none';
+bubbles = findall(b.Children, 'Type', 'patch');
 assert_isequal(bubbles(1).EdgeColor, 'none');
 c = bubblecloud(figure('Visible', 'off'), [1 2 3], 'EdgeColor', 'flat');
 assert_isequal(c.EdgeColor, 'flat');

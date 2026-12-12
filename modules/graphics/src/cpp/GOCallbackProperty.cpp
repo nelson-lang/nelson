@@ -24,6 +24,10 @@
 //=============================================================================
 static Nelson::ArrayOf
 modifierRowCell(const Nelson::wstringVector& modifiers);
+static bool
+callbackInterruptible(Nelson::GraphicsObject* go);
+static Nelson::BUSY_ACTION
+callbackBusyAction(Nelson::GraphicsObject* go);
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -95,11 +99,7 @@ GOCallbackProperty::buildGraphicCallback(GraphicsObject* go, const std::wstring&
         Error("Nelson:graphics:caseNotManaged", "Case not yet managed.");
     }
     GraphicCallback graphicCallback(
-        go->stringCheck(GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR),
-        go->stringCheck(GO_BUSY_ACTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_QUEUE_STR)
-            ? BUSY_ACTION::QUEUE
-            : BUSY_ACTION::CANCEL,
-        callbackAsArrayOf, sourceHandle);
+        callbackInterruptible(go), callbackBusyAction(go), callbackAsArrayOf, sourceHandle);
     return graphicCallback;
 }
 //=============================================================================
@@ -144,11 +144,7 @@ GOCallbackProperty::buildGraphicCallback(
     }
 
     GraphicCallback graphicCallback(
-        go->stringCheck(GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR),
-        go->stringCheck(GO_BUSY_ACTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_QUEUE_STR)
-            ? BUSY_ACTION::QUEUE
-            : BUSY_ACTION::CANCEL,
-        callbackAsArrayOf, sourceHandle);
+        callbackInterruptible(go), callbackBusyAction(go), callbackAsArrayOf, sourceHandle);
     return graphicCallback;
 }
 //=============================================================================
@@ -195,11 +191,7 @@ GOCallbackProperty::buildGraphicCallback(GraphicsObject* go, const std::wstring&
         Error("Nelson:graphics:caseNotManaged", "Case not yet managed.");
     }
     GraphicCallback graphicCallback(
-        go->stringCheck(GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR),
-        go->stringCheck(GO_BUSY_ACTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_QUEUE_STR)
-            ? BUSY_ACTION::QUEUE
-            : BUSY_ACTION::CANCEL,
-        callbackAsArrayOf, sourceHandle);
+        callbackInterruptible(go), callbackBusyAction(go), callbackAsArrayOf, sourceHandle);
     return graphicCallback;
 }
 //=============================================================================
@@ -233,11 +225,7 @@ GOCallbackProperty::buildGraphicCallback(GraphicsObject* go)
             = ArrayOf(NLS_CELL_ARRAY, Dimensions(1, _data.elementCount() + 2), elements);
     }
     GraphicCallback graphicCallback(
-        go->stringCheck(GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR),
-        go->stringCheck(GO_BUSY_ACTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_QUEUE_STR)
-            ? BUSY_ACTION::QUEUE
-            : BUSY_ACTION::CANCEL,
-        callbackAsArrayOf, sourceHandle);
+        callbackInterruptible(go), callbackBusyAction(go), callbackAsArrayOf, sourceHandle);
     return graphicCallback;
 }
 //=============================================================================
@@ -368,5 +356,24 @@ modifierRowCell(const Nelson::wstringVector& modifiers)
         elements[k] = ArrayOf::characterArray(modifiers[k]);
     }
     return ArrayOf(NLS_CELL_ARRAY, Dimensions(1, modifiers.size()), elements);
+}
+//=============================================================================
+// An object without Interruptible or BusyAction (a ruler) runs its callbacks with the
+// defaults: interruptible and queued.
+static bool
+callbackInterruptible(Nelson::GraphicsObject* go)
+{
+    return go->findProperty(GO_INTERRUPTIBLE_PROPERTY_NAME_STR, false) == nullptr
+        || go->stringCheck(GO_INTERRUPTIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+}
+//=============================================================================
+static Nelson::BUSY_ACTION
+callbackBusyAction(Nelson::GraphicsObject* go)
+{
+    if (go->findProperty(GO_BUSY_ACTION_PROPERTY_NAME_STR, false) == nullptr
+        || go->stringCheck(GO_BUSY_ACTION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_QUEUE_STR)) {
+        return Nelson::BUSY_ACTION::QUEUE;
+    }
+    return Nelson::BUSY_ACTION::CANCEL;
 }
 //=============================================================================

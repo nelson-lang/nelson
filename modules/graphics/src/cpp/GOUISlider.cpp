@@ -26,6 +26,9 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+static void
+followOrientation(GOUISlider* slider);
+//=============================================================================
 GOUISlider::GOUISlider(bool isRangeSlider) : rangeStyle(isRangeSlider)
 {
     constructProperties();
@@ -35,6 +38,7 @@ GOUISlider::GOUISlider(bool isRangeSlider) : rangeStyle(isRangeSlider)
 void
 GOUISlider::updateState()
 {
+    followOrientation(this);
     enforceFixedThickness();
     if (uiTicksSyncModes(this)) {
         updateAutoTicks();
@@ -179,6 +183,29 @@ GOUISlider::onUserValueChanged(double value, double highValue)
     fieldValues << previousValue;
     emitCallbackEvent(GO_VALUE_CHANGED_FCN_PROPERTY_NAME_STR, L"ValueChangedData", L"ValueChanged",
         fieldNames, fieldValues);
+}
+//=============================================================================
+// A new orientation turns the slider: its width and height are swapped, unless the size
+// already fits the orientation (a thickness of 3 pixels across the track).
+static void
+followOrientation(GOUISlider* slider)
+{
+    if (!slider->hasChanged(GO_ORIENTATION_PROPERTY_NAME_STR)) {
+        return;
+    }
+    std::vector<double> position(slider->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR));
+    if (position.size() != 4) {
+        return;
+    }
+    const bool vertical
+        = slider->stringCheck(GO_ORIENTATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_VERTICAL_STR);
+    const double thickness = vertical ? position[2] : position[3];
+    if (std::fabs(thickness - 3.0) < 1e-9) {
+        return;
+    }
+    slider->setFourVectorDefault(
+        GO_POSITION_PROPERTY_NAME_STR, position[0], position[1], position[3], position[2]);
+    slider->findProperty(GO_POSITION_PROPERTY_NAME_STR)->setModified(true);
 }
 //=============================================================================
 } // namespace Nelson

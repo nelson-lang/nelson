@@ -25,6 +25,7 @@
 #include "GraphicsObject.hpp"
 #include "GraphicsObjectFactory.hpp"
 #include "UIControlBuilder.hpp"
+#include "GODefaultFigureMenus.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -188,7 +189,8 @@ serializeChildren(GraphicsObject* object, std::set<int64>& active)
     ArrayOfVector values;
     if (children) {
         for (int64 child : children->data()) {
-            if (!isDeletedGraphicsObject(child)) {
+            // the default menus come with each new figure
+            if (!isDeletedGraphicsObject(child) && !isDefaultFigureMenu(child)) {
                 values.push_back(serializeObject(child, active));
             }
         }

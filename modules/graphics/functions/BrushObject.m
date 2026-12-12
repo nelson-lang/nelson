@@ -25,7 +25,7 @@ classdef BrushObject < handle
   methods (Static)
     function obj = forFigure(fig)
       % the brush of a figure, created the first time it is asked for
-      obj = figureModeObject(fig, 'BrushObject', @BrushObject);
+      obj = nelson.graphics.internal.figureModeObject(fig, 'BrushObject', @BrushObject);
     end
   end
   methods
@@ -44,7 +44,8 @@ classdef BrushObject < handle
     end
     %=========================================================================
     function set.Enable(obj, value)
-      __interaction_mode__(obj.FigureHandle, 'brush', char(interactionOptionsOnOff(value, 'Enable')));
+      nelson.graphics.internal.interactionMode(obj.FigureHandle, 'brush', char(interactionOptionsOnOff(value, ...
+        'Enable')));
     end
     %=========================================================================
     function obj = set.UseLegacyExplorationModes(obj, value)

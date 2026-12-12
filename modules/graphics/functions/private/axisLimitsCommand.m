@@ -70,12 +70,23 @@ function value = checkedDatetimeLimits(ax, axisName, value)
   if ~strcmp(ax.([axisName, 'AxisScaleKind']), 'datetime')
     error('Nelson:graphics:datetimeLimitsOnNumericAxis', 'Datetime limits need an axis that displays datetime values.');
   end
+  % one serial conversion settles the usual case; a time zone or close values use the exact checks
+  serial = datenum(value);
+  if isPlainIncreasingPair(serial) && isempty(value.TimeZone)
+    if ~isrow(serial)
+      value = reshape(value, 1, 2);
+    end
+    return
+  end
   if numel(value) ~= 2 || any(isnat(value(:))) || ~(value(1) < value(2))
     error('Nelson:graphics:invalidDatetimeLimits', 'Limits must be two increasing datetime values.');
   end
   value = reshape(value, 1, 2);
 end
 %=============================================================================
+function tf = isPlainIncreasingPair(serial)
+  tf = numel(serial) == 2 && ~any(isnan(serial)) && serial(1) < serial(2);
+end
 function tf = isKeyword(value)
   tf = any(strcmp(value, {'mode', 'method', 'auto', 'manual'})) || isLimitMethod(value);
 end

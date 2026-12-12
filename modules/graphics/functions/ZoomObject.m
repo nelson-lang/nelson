@@ -26,10 +26,14 @@ classdef ZoomObject < handle
     Motion
     Direction
   end
+  properties (Dependent, Hidden)
+    % older name of ContextMenu
+    UIContextMenu
+  end
   methods (Static)
     function obj = forFigure(fig)
       % the mode object of a figure, created the first time it is asked for
-      obj = figureModeObject(fig, 'ZoomObject', @ZoomObject);
+      obj = nelson.graphics.internal.figureModeObject(fig, 'ZoomObject', @ZoomObject);
     end
   end
   methods
@@ -39,12 +43,25 @@ classdef ZoomObject < handle
       end
     end
     %=========================================================================
+    function set.ContextMenu(obj, value)
+      obj.ContextMenu = modeContextMenuValue(value);
+    end
+    %=========================================================================
+    function value = get.UIContextMenu(obj)
+      value = obj.ContextMenu;
+    end
+    %=========================================================================
+    function set.UIContextMenu(obj, value)
+      obj.ContextMenu = value;
+    end
+    %=========================================================================
     function value = get.Enable(obj)
       value = interactionModeEnable(obj.FigureHandle, 'zoom');
     end
     %=========================================================================
     function set.Enable(obj, value)
-      __interaction_mode__(obj.FigureHandle, 'zoom', char(interactionOptionsOnOff(value, 'Enable')));
+      nelson.graphics.internal.interactionMode(obj.FigureHandle, 'zoom', char(interactionOptionsOnOff(value, ...
+        'Enable')));
     end
     %=========================================================================
     function set.UseLegacyExplorationModes(obj, value)
@@ -52,7 +69,7 @@ classdef ZoomObject < handle
     end
     %=========================================================================
     function value = get.Motion(obj)
-      modes = __interaction_mode__(obj.FigureHandle);
+      modes = nelson.graphics.internal.interactionMode(obj.FigureHandle);
       value = modes.ZoomMotion;
     end
     %=========================================================================
@@ -61,11 +78,11 @@ classdef ZoomObject < handle
           ~any(strcmp(char(value), {'horizontal', 'vertical', 'both'}))
         error('Nelson:graphics:invalidModeMotion', 'Motion must be ''horizontal'', ''vertical'' or ''both''.');
       end
-      __interaction_mode__(obj.FigureHandle, 'ZoomMotion', char(value));
+      nelson.graphics.internal.interactionMode(obj.FigureHandle, 'ZoomMotion', char(value));
     end
     %=========================================================================
     function value = get.Direction(obj)
-      modes = __interaction_mode__(obj.FigureHandle);
+      modes = nelson.graphics.internal.interactionMode(obj.FigureHandle);
       value = modes.ZoomDirection;
     end
     %=========================================================================
@@ -74,7 +91,7 @@ classdef ZoomObject < handle
           ~any(strcmp(char(value), {'in', 'out'}))
         error('Nelson:graphics:invalidZoomDirection', 'Direction must be ''in'' or ''out''.');
       end
-      __interaction_mode__(obj.FigureHandle, 'ZoomDirection', char(value));
+      nelson.graphics.internal.interactionMode(obj.FigureHandle, 'ZoomDirection', char(value));
     end
     %=========================================================================
     function setAxes3DPanAndZoomStyle(obj, ax, style)

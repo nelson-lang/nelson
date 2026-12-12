@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>CurrentAxes</b></td>
-        <td>changes the figure target used by plotting commands that operate on the current axes.</td>
+        <td>changes the figure target used by plotting commands that operate on the current axes. Setting it puts that axes on top of the other axes of its parent.</td>
         <td>Type: axes graphics handle. Supported values: an axes or polar axes child of the figure, or an empty graphics handle.</td>
       </tr>
       <tr>
@@ -175,7 +175,7 @@
       <tr>
         <td><b>MenuBar</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'none', 'figure', 'auto'.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'none', 'figure', 'auto'. With 'figure', the menus File, Edit, View, Insert, Tools and Help are uimenu children of the figure with HandleVisibility 'off' (Tags <b>figMenuFile</b>, <b>figMenuEdit</b>, <b>figMenuView</b>, <b>figMenuInsert</b>, <b>figMenuTools</b>, <b>figMenuHelp</b> and the Tags of their items): <b>findall</b> finds them, and a change of their Text, Visible, Enable, Separator, Checked or MenuSelectedFcn shows in the window. They are not saved by <b>savefig</b>; 'none' removes them.</td>
       </tr>
       <tr>
         <td><b>Name</b></td>

@@ -100,7 +100,7 @@
       <tr>
         <td><b>MaxRenderedResolution</b></td>
         <td>conservee pour compatibilite; elle est sans effet: les donnees sont dessinees en pleine resolution.</td>
-        <td>Type: integer scalar or numeric vector. Valeurs prises en charge: entier fini, valeur numérique finie ou vecteur requis par la propriété.</td>
+        <td>Type: 'none' ou entier positif. Valeurs prises en charge: 'none' (par defaut) ou un nombre de pixels de 1 ou plus; la partie fractionnaire est ignoree (2.5 donne 2).</td>
       </tr>
       <tr>
         <td><b>Parent</b></td>

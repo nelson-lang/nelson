@@ -18,7 +18,7 @@ asserts.isequal(c.Units, 'normalized');
 asserts.isapprox(getpixelposition(c), [51 81 250 100], 1e-9);
 c.Units = 'characters';
 setpixelposition(c, [20 30 100 50]);
-asserts.isapprox(c.Position, [19 / (28 / 3), 29 / 20, 100 / (28 / 3), 2.5], 1e-9);
+asserts.isapprox(c.Position, [19 / (112 / 15), 29 / 20, 100 / (112 / 15), 2.5], 1e-9);
 asserts.isequal(c.Units, 'characters');
 asserts.isapprox(getpixelposition(c), [20 30 100 50], 1e-9);
 % a column vector is accepted

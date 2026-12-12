@@ -85,6 +85,8 @@ interface Props {
   action: (request: Record<string, unknown>) => void;
   // a click on a button object of the engine: it runs its callback
   buttonClick: (handle: number) => void;
+  // a builtin button whose toolbar has a SelectionChangedFcn
+  buttonSelect: (handle: number) => void;
   // the figure height in pixels
   figureHeight: number;
   exportFigure: (format: string) => void;
@@ -113,6 +115,7 @@ export function FigureAxesToolbar(props: Props): JSX.Element {
       if (item.entry) props.buttonClick(item.entry.handle);
       return;
     }
+    if (item.entry?.selection) props.buttonSelect(item.entry.handle);
     if (button === 'export') {
       setMenu(menu === axesHandle ? null : axesHandle);
       return;

@@ -124,8 +124,8 @@
       </tr>
       <tr>
         <td><b>LabelFormat</b></td>
-        <td>change le formatage des libellés numériques du graphique.</td>
-        <td>Type: valeur texte. Valeurs prises en charge: vecteur ligne de caractères ou chaîne scalaire contenant un format numérique, ou texte vide.</td>
+        <td>change le formatage des libelles des niveaux ; la valeur par defaut @string ecrit string(niveau).</td>
+        <td>Type: handle de fonction ou valeur texte. Valeurs prises en charge: @string (par defaut), un handle de fonction qui renvoie le texte du libelle, ou un vecteur ligne de caracteres ou une chaine scalaire contenant un format numerique.</td>
       </tr>
       <tr>
         <td><b>LabelSpacing</b></td>
@@ -209,7 +209,7 @@
       </tr>
       <tr>
         <td><b>TextStep</b></td>
-        <td>recalcule la géométrie, les limites ou la disposition.</td>
+        <td>fixe le pas entre niveaux annotes ; en mode automatique il suit LevelStep.</td>
         <td>Type: scalaire numérique fini. Valeurs prises en charge: valeur scalaire finie.</td>
       </tr>
       <tr>
@@ -244,7 +244,7 @@
       </tr>
       <tr>
         <td><b>XDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -259,7 +259,7 @@
       </tr>
       <tr>
         <td><b>YDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>
@@ -269,7 +269,7 @@
       </tr>
       <tr>
         <td><b>ZDataSource</b></td>
-        <td>stocke l'expression de l'espace de travail des donnees; conservee pour compatibilite, elle est sans effet (la liaison de donnees n'est pas prise en charge).</td>
+        <td>nomme l'expression de l'espace de travail des donnees : refreshdata, et linkdata tant qu'il est actif, l'evaluent et mettent a jour les donnees.</td>
         <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: texte vide ou nom de variable d&apos;espace de travail/table.</td>
       </tr>
       <tr>

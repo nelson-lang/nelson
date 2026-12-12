@@ -8,6 +8,9 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #define _USE_MATH_DEFINES
+#define FMT_HEADER_ONLY
+#include <fmt/format.h>
+#include <fmt/xchar.h>
 #include <algorithm>
 #include <array>
 #include <limits>
@@ -60,6 +63,7 @@
 #include "GOFontUnitsProperty.hpp"
 #include "GORestrictedStringProperty.hpp"
 #include "GOFontAngleProperty.hpp"
+#include "GOScalarAlphaProperty.hpp"
 #include "GOScalarDoubleProperty.hpp"
 #include "GOStringProperty.hpp"
 #include "GOStringOnOffProperty.hpp"
@@ -124,6 +128,9 @@ static double
 datetimeDayOrigin(GraphicsObject* axis, int index, const std::vector<double>& dataLimits);
 static void
 padCategoricalLimits(double low, double high, double& start, double& stop);
+// Empties the transparency range of child limits whose data does not reach the axes ALim.
+static void
+leaveOutUnscaledAlpha(GraphicsObject* child, std::vector<double>& limits);
 // Data extent [low, high] along a ruler with the room bars leave past their edges taken off.
 static void
 trimBarMargins(GOAxis* axis, bool yRuler, double& low, double& high);
@@ -758,6 +765,18 @@ polarDiscRadius(GOAxis* axis, const std::vector<double>& limits);
 //=============================================================================
 static double
 polarPixelsPerDataUnit(GOAxis* axis, const std::vector<double>& limits);
+static double
+polarPointsToPixels(double points);
+static void
+polarTickLabelExtents(GOAxis* axis, const FontSpec& font, double radius, double& rWidest,
+    double& thetaWidest, double& height);
+static double
+polarScreenDegrees(GOAxis* axis, double thetaDegrees);
+static bool
+polarPropertyIs(GOAxis* axis, const std::wstring& name, const std::wstring& value);
+static void
+placePolarRulerLabel(GOAxis* axis, const std::wstring& labelName, double xPixels, double yPixels,
+    double scale, double rotation, const std::wstring& verticalAlignment);
 //=============================================================================
 static bool
 isPolarGridText(GraphicsObject* object);
@@ -903,6 +922,54 @@ createAxisTextSubObject(GOAxis* axis, int64 axisHandle, const std::wstring& prop
     return true;
 }
 //=============================================================================
+// The secondary label of a ruler: an empty, visible text, hidden from the handle lists. Once
+// given a string, it is written past the end of the ruler in place of the tick exponent.
+static void
+createSecondaryLabelText(GOAxis* axis, int64 axisHandle, const std::wstring& propertyName,
+    const std::wstring& horizontal, const std::wstring& vertical, const std::vector<double>& color)
+{
+    auto* property = static_cast<GOGObjectsProperty*>(axis->findProperty(propertyName, false));
+    if (!property || !property->data().empty()) {
+        return;
+    }
+    GOText* text = new GOText;
+    int64 textHandle = assignGraphicsObject(text);
+    text->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, axisHandle);
+    text->setStringDefault(GO_STRING_PROPERTY_NAME_STR, L"");
+    text->setRestrictedStringDefault(GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR, horizontal);
+    text->setRestrictedStringDefault(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR, vertical);
+    text->setRestrictedStringDefault(
+        GO_HANDLE_VISIBILITY_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR);
+    text->setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR,
+        axis->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR));
+    if (color.size() == 3) {
+        text->setThreeVectorDefault(GO_COLOR_PROPERTY_NAME_STR, color[0], color[1], color[2]);
+    }
+    text->updateState();
+    property->data(std::vector<int64>(1, textHandle));
+}
+//=============================================================================
+// What a ruler shows past its end when its secondary label is set: the string, or nothing
+// when the label is hidden. The bool is false when the label leaves the end to the ruler.
+static bool
+userSecondaryLabel(GOAxis* axis, int axisKind, std::wstring& label, std::vector<double>& color)
+{
+    const wchar_t* name = axisKind == RULER_AXIS_X ? GO_X_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR
+        : axisKind == RULER_AXIS_Y                 ? GO_Y_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR
+                                   : GO_Z_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR;
+    GOText* text = axisTextObject(axis, name);
+    if (!text) {
+        return false;
+    }
+    if (!text->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
+        label.clear();
+        return true;
+    }
+    label = text->findStringProperty(GO_STRING_PROPERTY_NAME_STR);
+    color = text->findVectorDoubleProperty(GO_COLOR_PROPERTY_NAME_STR);
+    return !label.empty();
+}
+//=============================================================================
 void
 GOAxis::ensureTextSubObjects()
 {
@@ -920,6 +987,17 @@ GOAxis::ensureTextSubObjects()
         findVectorDoubleProperty(GO_Y_COLOR_PROPERTY_NAME_STR));
     created |= createAxisTextSubObject(this, axisHandle, GO_Z_LABEL_PROPERTY_NAME_STR,
         findVectorDoubleProperty(GO_Z_COLOR_PROPERTY_NAME_STR));
+    createSecondaryLabelText(this, axisHandle, GO_X_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+        GO_PROPERTY_VALUE_RIGHT_STR, GO_PROPERTY_VALUE_TOP_STR, ink);
+    createSecondaryLabelText(this, axisHandle, GO_Y_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+        GO_PROPERTY_VALUE_LEFT_STR, GO_PROPERTY_VALUE_BOTTOM_STR, ink);
+    createSecondaryLabelText(this, axisHandle, GO_Z_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+        GO_PROPERTY_VALUE_LEFT_STR, GO_PROPERTY_VALUE_BOTTOM_STR, ink);
+    if (isDualYAxis()) {
+        createSecondaryLabelText(this, axisHandle,
+            GO_Y_SECONDARY_LABEL_SECONDARY_INTERNAL_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LEFT_STR,
+            GO_PROPERTY_VALUE_BOTTOM_STR, ink);
+    }
     if (created) {
         // Font units given with the axes: its size is converted before the texts take it.
         convertAxisFontUnits(this);
@@ -1192,6 +1270,75 @@ GOAxis::syncTitleTextLayout()
 }
 //=============================================================================
 void
+GOAxis::syncPolarRulerLabelLayout()
+{
+    std::vector<double> xLimits(findVectorDoubleProperty(GO_X_LIM_PROPERTY_NAME_STR));
+    std::vector<double> yLimits(findVectorDoubleProperty(GO_Y_LIM_PROPERTY_NAME_STR));
+    if (!isPolarAxes() || xLimits.size() < 2 || yLimits.size() < 2) {
+        return;
+    }
+    const std::vector<double> limits = { xLimits[0], xLimits[1], yLimits[0], yLimits[1] };
+    const double radius = polarDiscRadius(this, limits);
+    const double scale = polarPixelsPerDataUnit(this, limits);
+    const double fontPixels = polarPointsToPixels(fontSizeInPoints(this));
+    if (!(radius > 0.) || !(scale > 0.) || !std::isfinite(fontPixels)) {
+        return;
+    }
+    double rWidest = 0.;
+    double thetaWidest = 0.;
+    double height = 0.;
+    polarTickLabelExtents(this, m_font, radius, rWidest, thetaWidest, height);
+    const double rim = radius * scale;
+    const double thetaGap = POLAR_THETA_LABEL_GAP_BASE + POLAR_THETA_LABEL_GAP_EM * fontPixels;
+    const double across
+        = rWidest + POLAR_R_LABEL_ACROSS_BASE + POLAR_R_LABEL_ACROSS_EM * fontPixels;
+    const double along = height + POLAR_R_LABEL_ALONG_BASE + POLAR_R_LABEL_ALONG_EM * fontPixels;
+    // the ThetaAxis label lies past the theta tick labels where theta is zero, along the disc
+    const double zero = polarScreenDegrees(this, 0.) * M_PI / 180.;
+    if (std::fabs(std::cos(zero)) > 0.5) {
+        const double side = std::cos(zero) > 0 ? 1. : -1.;
+        placePolarRulerLabel(this, GO_Y_LABEL_PROPERTY_NAME_STR,
+            side * (rim + thetaGap + thetaWidest + POLAR_THETA_RULER_LABEL_SIDE_GAP), 0., scale,
+            90., side > 0 ? GO_PROPERTY_VALUE_TOP_STR : GO_PROPERTY_VALUE_BOTTOM_STR);
+    } else {
+        const bool top = std::sin(zero) > 0;
+        const double gap
+            = top ? POLAR_THETA_RULER_LABEL_TOP_GAP : POLAR_THETA_RULER_LABEL_BOTTOM_GAP;
+        placePolarRulerLabel(this, GO_Y_LABEL_PROPERTY_NAME_STR, 0.,
+            (top ? 1. : -1.) * (rim + thetaGap + height + gap), scale, 0.,
+            top ? GO_PROPERTY_VALUE_BOTTOM_STR : GO_PROPERTY_VALUE_TOP_STR);
+    }
+    // the RAxis label stands at the middle of the radial axis: upright beside a nearly
+    // vertical one, else level, across the horizontal through the centre
+    // a polar plain axes has no RAxisLocation: the axis stands at its default 80 degrees
+    double location = findProperty(GO_R_AXIS_LOCATION_PROPERTY_NAME_STR, false)
+        ? findScalarDoubleProperty(GO_R_AXIS_LOCATION_PROPERTY_NAME_STR)
+        : 80.;
+    if (polarPropertyIs(this, GO_THETA_AXIS_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_RADIANS_STR)
+        && findProperty(GO_R_AXIS_LOCATION_PROPERTY_NAME_STR, false)) {
+        location *= 180. / M_PI;
+    }
+    const double angle = polarScreenDegrees(this, location) * M_PI / 180.;
+    const double c = std::cos(angle);
+    const double s = std::sin(angle);
+    const double eps = 1e-9;
+    if (std::fabs(s) > std::sin(POLAR_R_LABEL_TURN_DEGREES * M_PI / 180.)) {
+        const bool left = std::fabs(c) < eps;
+        placePolarRulerLabel(this, GO_X_LABEL_PROPERTY_NAME_STR, left ? -across : across,
+            rim / 2. * s, scale, 90.,
+            left ? GO_PROPERTY_VALUE_BOTTOM_STR : GO_PROPERTY_VALUE_TOP_STR);
+    } else if (std::fabs(s) < eps && c > 0) {
+        placePolarRulerLabel(this, GO_X_LABEL_PROPERTY_NAME_STR, rim / 2. * c, -(rim + along),
+            scale, 0., GO_PROPERTY_VALUE_TOP_STR);
+    } else {
+        const bool below = std::fabs(s) < eps || s * c > 0;
+        placePolarRulerLabel(this, GO_X_LABEL_PROPERTY_NAME_STR, rim / 2. * c,
+            below ? -along : along, scale, 0.,
+            below ? GO_PROPERTY_VALUE_TOP_STR : GO_PROPERTY_VALUE_BOTTOM_STR);
+    }
+}
+//=============================================================================
+void
 GOAxis::syncPolarTitleVisibility()
 {
     if (!isPolarAxes()) {
@@ -1231,8 +1378,11 @@ syncAxisLabelText(GOAxis* axis, const std::wstring& propertyName, AxisTextFontSy
         sync.size = sync.size && is3D;
         sync.autoSize = is3D;
     }
-    double fontSize = axis->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR)
-        * axis->findScalarDoubleProperty(GO_LABEL_FONT_SIZE_MULTIPLIER_PROPERTY_NAME_STR);
+    // the labels of the rulers of a polar axes are a fixed 1.2 times its font
+    const double multiplier = axis->isPolarAxes()
+        ? POLAR_RULER_LABEL_FONT_MULTIPLIER
+        : axis->findScalarDoubleProperty(GO_LABEL_FONT_SIZE_MULTIPLIER_PROPERTY_NAME_STR);
+    double fontSize = axis->findScalarDoubleProperty(GO_FONT_SIZE_PROPERTY_NAME_STR) * multiplier;
     syncAxisTextFont(
         axis, text, sync, fontSize, axis->findStringProperty(GO_FONT_WEIGHT_PROPERTY_NAME_STR));
 }
@@ -1347,6 +1497,10 @@ inPlaneLabelOrientationFromScreen(
 static void
 applyAutoAxisLabelOrientation(GOAxis* axis)
 {
+    // the ruler labels of a polar axes are placed by syncPolarRulerLabelLayout
+    if (axis->isPolarAxes()) {
+        return;
+    }
     GOText* xText = axisTextObject(axis, GO_X_LABEL_PROPERTY_NAME_STR);
     GOText* yText = axisTextObject(axis, GO_Y_LABEL_PROPERTY_NAME_STR);
     GOText* zText = axisTextObject(axis, GO_Z_LABEL_PROPERTY_NAME_STR);
@@ -1654,7 +1808,9 @@ applySeriesCycleOrders(GraphicsObject* parent, const std::vector<double>& colorO
         }
         if (!child->isType(GO_PROPERTY_VALUE_LINE_STR)
             && !child->isType(GO_PROPERTY_VALUE_ERRORBAR_STR)
-            && !child->isType(GO_PROPERTY_VALUE_QUIVER_STR)) {
+            && !child->isType(GO_PROPERTY_VALUE_QUIVER_STR)
+            && !child->isType(GO_PROPERTY_VALUE_FUNCTION_LINE_STR)
+            && !child->isType(GO_PROPERTY_VALUE_PARAMETERIZED_FUNCTION_LINE_STR)) {
             continue;
         }
         auto* seriesIndex = dynamic_cast<GOSeriesIndexProperty*>(
@@ -1684,13 +1840,24 @@ applySeriesCycleOrders(GraphicsObject* parent, const std::vector<double>& colorO
             || !child->isAuto(GO_LINE_STYLE_MODE_PROPERTY_NAME_STR)) {
             continue;
         }
-        // An order entry may carry a marker ('-o'): only a plain line style is applied.
-        const std::wstring& style = lineStyleOrder[styleSlot];
-        if (style == L"-" || style == L"--" || style == L":" || style == L"-."
-            || style == GO_PROPERTY_VALUE_NONE_STR) {
-            child->setRestrictedStringDefault(GO_LINE_STYLE_PROPERTY_NAME_STR, style);
-            // the order sets the style: it does not make it a user choice
-            child->clearChanged(GO_LINE_STYLE_PROPERTY_NAME_STR);
+        // an entry may carry a marker ('-o'): a marker alone draws no line, and an
+        // entry without one takes the marker away when the series lets the order choose
+        std::wstring style;
+        std::wstring marker;
+        if (!splitLineStyleOrderEntry(lineStyleOrder[styleSlot], style, marker)) {
+            continue;
+        }
+        child->setRestrictedStringDefault(
+            GO_LINE_STYLE_PROPERTY_NAME_STR, style.empty() ? GO_PROPERTY_VALUE_NONE_STR : style);
+        // the order sets the style: it does not make it a user choice
+        child->clearChanged(GO_LINE_STYLE_PROPERTY_NAME_STR);
+        if (child->findProperty(GO_MARKER_MODE_PROPERTY_NAME_STR, false)
+            && child->isAuto(GO_MARKER_MODE_PROPERTY_NAME_STR)) {
+            // set() stores the full name of a short marker ('s' is 'square')
+            child->findProperty(GO_MARKER_PROPERTY_NAME_STR)
+                ->set(ArrayOf::characterArray(
+                    marker.empty() ? std::wstring(GO_PROPERTY_VALUE_NONE_STR) : marker));
+            child->clearChanged(GO_MARKER_PROPERTY_NAME_STR);
         }
     }
 }
@@ -2661,6 +2828,12 @@ GOAxis::constructProperties()
     registerProperty(
         new GOAutoManualProperty, GO_Y_TICK_LABEL_MODE_SECONDARY_PROPERTY_NAME_STR, false, false);
     registerProperty(new GOGObjectsProperty, GO_Y_LABEL_SECONDARY_PROPERTY_NAME_STR, false, false);
+    for (const wchar_t* name : { GO_X_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+             GO_Y_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR,
+             GO_Y_SECONDARY_LABEL_SECONDARY_INTERNAL_PROPERTY_NAME_STR,
+             GO_Z_SECONDARY_LABEL_INTERNAL_PROPERTY_NAME_STR }) {
+        registerProperty(new GOGObjectsProperty, name, false, false);
+    }
     registerProperty(new GOGObjectsProperty, GO_CHILDREN_SECONDARY_PROPERTY_NAME_STR, false, false);
     registerProperty(new GOScalarPositiveIntegerValueProperty,
         GO_COLOR_ORDER_INDEX_SECONDARY_PROPERTY_NAME_STR, false, false);
@@ -4315,6 +4488,14 @@ GOAxis::recalculateTicks()
             && !applyDatetimeTickLabelFormat(RULER_AXIS_X, labelTicks, xlabels)) {
             applyCustomTickLabelFormat(
                 GO_X_TICK_LABEL_FORMAT_PROPERTY_NAME_STR, labelTicks, xlabels);
+            if (axes2D && !xLogScale && axisPixelPosition.size() >= 4
+                && isAuto(GO_X_TICK_MODE_PROPERTY_NAME_STR)
+                && (!findProperty(rulerScaleKindProperty(RULER_AXIS_X), false)
+                    || stringCheck(
+                        rulerScaleKindProperty(RULER_AXIS_X), GO_PROPERTY_VALUE_NUMERIC_STR))) {
+                blankCrowdedTickLabels(labelTicks, limits[0], limits[1],
+                    wholePixelLength(axisPixelPosition[0], axisPixelPosition[2]), xlabels);
+            }
         }
         qp->data(xlabels);
         clearChanged(GO_X_TICK_LABEL_PROPERTY_NAME_STR);
@@ -5900,6 +6081,49 @@ GOAxis::formatRulerTickLabels(int axisKind, const std::vector<double>& ticks, bo
     clearChanged(exponentName);
 }
 //=============================================================================
+// The ticks keep their count, set by the length of the ruler alone; when the widest label
+// is wider than the room between two ticks, only the labels on the multiples of k steps
+// stay, k the fewest steps that label fits in (1.0000000004 shown, 1.0000000002 blank).
+void
+GOAxis::blankCrowdedTickLabels(const std::vector<double>& ticks, double low, double high,
+    double pixelLength, std::vector<std::wstring>& labels)
+{
+    if (ticks.size() < 2 || labels.size() != ticks.size() || !(pixelLength > 0.) || !(high > low)) {
+        return;
+    }
+    const double step = (ticks.back() - ticks.front()) / static_cast<double>(ticks.size() - 1);
+    if (!(step > 0.) || !std::isfinite(step)) {
+        return;
+    }
+    // a step a few units in the last place of the ticks wide is told apart from rounding
+    const double largest = std::max(std::fabs(ticks.front()), std::fabs(ticks.back()));
+    const double tolerance
+        = std::max(1e-6 * step, 8. * std::numeric_limits<double>::epsilon() * largest);
+    for (size_t k = 1; k < ticks.size(); ++k) {
+        if (std::fabs(ticks[k] - ticks[k - 1] - step) > tolerance) {
+            return;
+        }
+    }
+    const double fontPixels = fontSpecPixelSize(m_font);
+    double widest = 0.;
+    for (const std::wstring& label : labels) {
+        widest = std::max(widest,
+            FontMetrics::textWidthPixels(
+                label, m_font.family, fontPixels, m_font.bold, m_font.italic));
+    }
+    const double spacing = step * pixelLength / (high - low);
+    if (!(spacing > 0.) || widest <= spacing) {
+        return;
+    }
+    const long long every = static_cast<long long>(std::ceil(widest / spacing));
+    // the first label stays, then one every so many ticks
+    for (size_t k = 0; k < ticks.size(); ++k) {
+        if (static_cast<long long>(k) % every != 0) {
+            labels[k].clear();
+        }
+    }
+}
+//=============================================================================
 // A chart panel (stackedplot) leaves blank the y-tick labels closer to the top or bottom of
 // its box than half a font height, so they do not cross into the next panel; the common
 // exponent then follows the labels shown.
@@ -5948,6 +6172,11 @@ GOAxis::blankChartPanelEdgeLabels(const std::vector<double>& ticks, double low, 
 bool
 GOAxis::rulerHasEndText(int axisKind)
 {
+    std::wstring secondary;
+    std::vector<double> secondaryColor;
+    if (userSecondaryLabel(this, axisKind, secondary, secondaryColor)) {
+        return !secondary.empty();
+    }
     if (rulerTickExponent(axisKind) != 0) {
         return true;
     }
@@ -6475,7 +6704,6 @@ GOAxis::updateLimits(bool x, bool y, bool z, bool a, bool c)
     std::vector<int64> handles(children->data());
 
     std::vector<double> clim(findVectorDoubleProperty(GO_C_LIM_PROPERTY_NAME_STR));
-    std::vector<double> alim(findVectorDoubleProperty(GO_A_LIM_PROPERTY_NAME_STR));
 
     // CLim auto-scaling is tracked independently of the X/Y/Z extents: only
     // children carrying color-mapped data (a non-degenerate CData range) drive
@@ -6581,12 +6809,14 @@ GOAxis::updateLimits(bool x, bool y, bool z, bool a, bool c)
         }
         foldClim(child, full);
         if (rangeBox.empty()) {
+            leaveOutUnscaledAlpha(child, full);
             return full;
         }
         std::vector<double> visible(child->getLimitsInRange(rangeBox, rangeLog));
         if (visible.empty()) {
             anyOutside = true;
         }
+        leaveOutUnscaledAlpha(child, visible);
         return visible;
     };
 
@@ -6617,8 +6847,6 @@ GOAxis::updateLimits(bool x, bool y, bool z, bool a, bool c)
                         if (hp->getType() == GO_PROPERTY_VALUE_PATCH_STR) {
                             limits[6] = std::min(limits[6], clim[0]);
                             limits[7] = std::max(limits[7], clim[1]);
-                            limits[8] = std::min(limits[8], alim[0]);
-                            limits[9] = std::max(limits[9], alim[1]);
                         }
                         first = false;
                     } else {
@@ -6639,8 +6867,6 @@ GOAxis::updateLimits(bool x, bool y, bool z, bool a, bool c)
                     if (goType == GO_PROPERTY_VALUE_PATCH_STR) {
                         limits[6] = std::min(limits[6], clim[0]);
                         limits[7] = std::max(limits[7], clim[1]);
-                        limits[8] = std::min(limits[8], alim[0]);
-                        limits[9] = std::max(limits[9], alim[1]);
                     }
                     first = false;
                 } else {
@@ -6723,8 +6949,15 @@ GOAxis::updateLimits(bool x, bool y, bool z, bool a, bool c)
         // No colour-mapped child is left: CLim falls back to its default.
         applyAutoClim(0., 1.);
     }
-    if (a && limits[8] <= limits[9]) {
-        setTwoVectorDefault(GO_A_LIM_PROPERTY_NAME_STR, limits[8], limits[9]);
+    if (a) {
+        // no scaled transparency data gives the default range; a single value is widened by one
+        if (limits.size() < 10 || !(limits[8] <= limits[9])) {
+            setTwoVectorDefault(GO_A_LIM_PROPERTY_NAME_STR, 0., 1.);
+        } else if (limits[8] == limits[9]) {
+            setTwoVectorDefault(GO_A_LIM_PROPERTY_NAME_STR, limits[8] - 1., limits[9] + 1.);
+        } else {
+            setTwoVectorDefault(GO_A_LIM_PROPERTY_NAME_STR, limits[8], limits[9]);
+        }
     }
 }
 //=============================================================================
@@ -6828,6 +7061,7 @@ GOAxis::copyAxesStateToRuler(GORuler* ruler, int axisKind, int side)
         copyOne(rp);
     }
     copyOne(GO_LABEL_PROPERTY_NAME_STR);
+    copyOne(GO_SECONDARY_LABEL_PROPERTY_NAME_STR);
     // a numeric ruler shows the automatic format of the axes as '%g'
     if (ruler->getValueKind() == RULER_VALUE_NUMERIC
         && ruler->findStringProperty(GO_TICK_LABEL_FORMAT_PROPERTY_NAME_STR).empty()) {
@@ -7074,13 +7308,18 @@ GOAxis::handlePlotBoxFlags()
                 setThreeVectorDefault(GO_DATA_ASPECT_RATIO_PROPERTY_NAME_STR, dx / minrange,
                     dy / minrange, dz / minrange);
             }
-            // the box as drawn, between whole pixels: 343 / 434, not 342.3 / 434
+            // the box as drawn, between whole pixels: 343 / 434, not 342.3 / 434; a uiaxes
+            // reads the plot box inside its outer box as it is
+            const bool uiAxes = usesUiAxesLayout();
             std::vector<double> position(getPropertyVectorAsPixels(GO_POSITION_PROPERTY_NAME_STR));
+            if (uiAxes) {
+                position = uiAxesInnerPositionFromOuter(position, uiAxesInsets(this));
+            }
             const double width = (position.size() >= 4 && position[2] > 0)
-                ? std::max(1.0, wholePixelLength(position[0], position[2]))
+                ? std::max(1.0, uiAxes ? position[2] : wholePixelLength(position[0], position[2]))
                 : 1.0;
             const double height = (position.size() >= 4 && position[3] > 0)
-                ? std::max(1.0, wholePixelLength(position[1], position[3]))
+                ? std::max(1.0, uiAxes ? position[3] : wholePixelLength(position[1], position[3]))
                 : 1.0;
             // a view angle set by hand stops the box stretching to fill the axes
             if (!isAuto(GO_CAMERA_VIEW_ANGLE_MODE_PROPERTY_NAME_STR)) {
@@ -7917,14 +8156,12 @@ GOAxis::applyDurationTickLabelFormat(
     labels.reserve(tickValues.size());
     for (double value : tickValues) {
         double seconds = value * storageSeconds;
-        wchar_t buffer[64];
         if (!clock) {
             double shown = seconds / secondsPerUnit(fmt);
             if (std::fabs(shown) < 1e-12) {
                 shown = 0.0;
             }
-            std::swprintf(buffer, 64, L"%.6g", shown);
-            labels.push_back(buffer);
+            labels.push_back(::fmt::format(L"{:.6g}", shown));
             continue;
         }
         const wchar_t* sign = (seconds < 0) ? L"-" : L"";
@@ -7932,16 +8169,15 @@ GOAxis::applyDurationTickLabelFormat(
         long long ss = total % 60;
         long long mm = (total / 60) % 60;
         if (fmt == L"mm:ss") {
-            std::swprintf(buffer, 64, L"%ls%02lld:%02lld", sign, total / 60, ss);
+            labels.push_back(::fmt::format(L"{}{:02}:{:02}", sign, total / 60, ss));
         } else if (fmt == L"hh:mm") {
-            std::swprintf(buffer, 64, L"%ls%02lld:%02lld", sign, total / 3600, mm);
+            labels.push_back(::fmt::format(L"{}{:02}:{:02}", sign, total / 3600, mm));
         } else if (fmt == L"dd:hh:mm:ss") {
-            std::swprintf(buffer, 64, L"%ls%02lld:%02lld:%02lld:%02lld", sign, total / 86400,
-                (total / 3600) % 24, mm, ss);
+            labels.push_back(::fmt::format(
+                L"{}{:02}:{:02}:{:02}:{:02}", sign, total / 86400, (total / 3600) % 24, mm, ss));
         } else {
-            std::swprintf(buffer, 64, L"%ls%02lld:%02lld:%02lld", sign, total / 3600, mm, ss);
+            labels.push_back(::fmt::format(L"{}{:02}:{:02}:{:02}", sign, total / 3600, mm, ss));
         }
-        labels.push_back(buffer);
     }
     return true;
 }
@@ -7971,9 +8207,7 @@ namespace {
                 = std::chrono::duration_cast<std::chrono::nanoseconds>(now - m_last).count()
                 / 1.0e6;
             m_last = now;
-            char buffer[64];
-            std::snprintf(buffer, sizeof(buffer), " %s=%.3f", name, ms);
-            m_line += buffer;
+            m_line += fmt::format(" {}={:.3f}", name, ms);
         }
         ~AxisPaintProfiler()
         {
@@ -8747,8 +8981,13 @@ GOAxis::drawTickLabels(RenderInterface& gc, const std::vector<double>& color,
 void
 GOAxis::drawAxisLabels(RenderInterface& gc)
 {
-    bool hasXLabel = xvisible && axisTextHasString(this, GO_X_LABEL_PROPERTY_NAME_STR);
-    bool hasYLabel = yvisible && axisTextHasString(this, GO_Y_LABEL_PROPERTY_NAME_STR);
+    // a hidden polar axes keeps its title, not the labels of its rulers
+    const bool rulerLabels
+        = !isPolarAxes() || stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR);
+    bool hasXLabel
+        = rulerLabels && xvisible && axisTextHasString(this, GO_X_LABEL_PROPERTY_NAME_STR);
+    bool hasYLabel
+        = rulerLabels && yvisible && axisTextHasString(this, GO_Y_LABEL_PROPERTY_NAME_STR);
     bool hasZLabel = zvisible && axisTextHasString(this, GO_Z_LABEL_PROPERTY_NAME_STR);
     bool hasTitle = axisTextHasString(this, GO_TITLE_PROPERTY_NAME_STR);
     bool hasSubtitle = axisTextHasString(this, GO_SUBTITLE_PROPERTY_NAME_STR);
@@ -8897,7 +9136,10 @@ GOAxis::drawTickMarks(RenderInterface& gc)
         longest = std::max(longest, edgeLength);
         ticlen = longest * ticklen[1];
     }
-    ticlen = std::max(1., ticlen);
+    // in 2D a tick shorter than half a pixel is not drawn; in 3D a nonzero one takes a pixel
+    if (!is2D()) {
+        ticlen = ticklen[1] > 0 ? std::max(1., ticlen) : 0.;
+    }
     // Direction and length of the ticks of a ruler: its own direction once set on the ruler,
     // else the axes one.
     auto tickStyle = [&](int axisKind, double& dir, double& len, bool& both) {
@@ -9000,7 +9242,12 @@ GOAxis::drawTickMarks(RenderInterface& gc)
                 unit = datetimeSecondaryLabel(RULER_AXIS_X);
                 inset = DATETIME_SECONDARY_INSET_EM * fontSpecPixelSize(m_font);
             }
-            if (unit.empty()) {
+            std::wstring secondary;
+            std::vector<double> secondaryColor;
+            if (userSecondaryLabel(this, RULER_AXIS_X, secondary, secondaryColor)) {
+                draw2DRulerEndText(gc, true, tickLabelsAsDrawn(xTextFormat, secondary),
+                    secondaryColor, limits, m_font, 0., xAtTop);
+            } else if (unit.empty()) {
                 draw2DTickExponent(
                     gc, true, xCommonExponent, xTextFormat, labelColor, limits, m_font, xAtTop);
             } else {
@@ -9042,7 +9289,12 @@ GOAxis::drawTickMarks(RenderInterface& gc)
             if (unit.empty()) {
                 unit = datetimeSecondaryLabel(RULER_AXIS_Y);
             }
-            if (unit.empty()) {
+            std::wstring secondary;
+            std::vector<double> secondaryColor;
+            if (userSecondaryLabel(this, RULER_AXIS_Y, secondary, secondaryColor)) {
+                draw2DRulerEndText(gc, false, tickLabelsAsDrawn(yTextFormat, secondary),
+                    secondaryColor, limits, m_font);
+            } else if (unit.empty()) {
                 draw2DTickExponent(
                     gc, false, yCommonExponent, yTextFormat, labelColor, limits, m_font, false);
             } else {
@@ -9340,6 +9592,42 @@ expandSurfaceGrid(GraphicsObject* object, std::vector<double>& x, std::vector<do
     y.swap(gy);
 }
 //=============================================================================
+// A surface has a marker at the first, middle and last rows and columns of its grid,
+// nine at most.
+static bool
+surfaceSelectionPoints(GraphicsObject* object, const std::vector<double>& x,
+    const std::vector<double>& y, const std::vector<double>& z, std::vector<double>& xs,
+    std::vector<double>& ys, std::vector<double>& zs)
+{
+    auto* zProperty = dynamic_cast<GOArrayOfProperty*>(
+        object->findProperty(GO_Z_DATA_PROPERTY_NAME_STR, false));
+    const size_t rows = zProperty ? zProperty->data().rows() : 0;
+    const size_t columns = rows ? z.size() / rows : 0;
+    if (!rows || !columns || x.size() != z.size() || y.size() != z.size()) {
+        return false;
+    }
+    auto picks = [](size_t count) {
+        std::vector<size_t> result = { 0 };
+        for (size_t pick : { count / 2, count - 1 }) {
+            if (pick != result.back()) {
+                result.push_back(pick);
+            }
+        }
+        return result;
+    };
+    for (size_t r : picks(rows)) {
+        for (size_t c : picks(columns)) {
+            const size_t k = c * rows + r;
+            if (std::isfinite(x[k]) && std::isfinite(y[k]) && std::isfinite(z[k])) {
+                xs.push_back(x[k]);
+                ys.push_back(y[k]);
+                zs.push_back(z[k]);
+            }
+        }
+    }
+    return true;
+}
+//=============================================================================
 // One marker at the top and one at the base of each bar.
 static void
 barSelectionPoints(GraphicsObject* object, std::vector<double>& xs, std::vector<double>& ys,
@@ -9404,6 +9692,9 @@ selectionMarkerPoints(GraphicsObject* object, std::vector<double>& xs, std::vect
     std::vector<double> z = selectionData(object, GO_Z_DATA_PROPERTY_NAME_STR);
     if (object->isType(GO_PROPERTY_VALUE_SURFACE_STR) && !z.empty()) {
         expandSurfaceGrid(object, x, y, z);
+        if (surfaceSelectionPoints(object, x, y, z, xs, ys, zs)) {
+            return;
+        }
     }
     if (x.empty() && !y.empty()) {
         for (size_t k = 0; k < y.size(); k++) {
@@ -9497,7 +9788,7 @@ drawSelectionHandles(GOAxis* axis, RenderInterface& gc, GraphicsObject* object)
         mark.y1 = box[3];
         mark.handle = findGraphicsObjectHandle(object);
         mark.resizable = false;
-        figure->selectionMarks().push_back(mark);
+        figure->addSelectionMark(mark, gc);
         return;
     }
     std::vector<double> xs, ys, zs;
@@ -9524,14 +9815,15 @@ drawSelectionHandles(GOAxis* axis, RenderInterface& gc, GraphicsObject* object)
         bool clipped = false;
         gc.toPixels(mx[i], my[i], mz[i], mark.x0, mark.y0, clipped);
         if (std::isfinite(mark.x0) && std::isfinite(mark.y0)) {
-            figure->selectionMarks().push_back(mark);
+            figure->addSelectionMark(mark, gc);
         }
     }
 }
 //=============================================================================
 // A selected axes: a frame around its Position box with eight handles.
 static void
-markAxesSelection(GOFigure* figure, GOAxis* axis, const std::vector<double>& box)
+markAxesSelection(
+    GOFigure* figure, GOAxis* axis, const std::vector<double>& box, RenderInterface& gc)
 {
     if (figure == nullptr || box.size() != 4) {
         return;
@@ -9544,7 +9836,23 @@ markAxesSelection(GOFigure* figure, GOAxis* axis, const std::vector<double>& box
     mark.x1 = box[0] + box[2];
     mark.y1 = box[1] + box[3];
     mark.width = 2.0;
-    figure->selectionMarks().push_back(mark);
+    figure->addSelectionMark(mark, gc);
+}
+//=============================================================================
+// One mark, in pixels of the frame moved by (dx, dy).
+static void
+paintSelectionMark(RenderInterface& gc, const GOSelectionMark& mark, double dx, double dy)
+{
+    if (mark.frame) {
+        drawSelectionFrame(
+            gc, mark.x0 - dx, mark.y0 - dy, mark.x1 - dx, mark.y1 - dy, mark.width, mark.sides);
+        return;
+    }
+    gc.lineWidth(1.5);
+    gc.color(SELECTION_MARKER_GRAY, SELECTION_MARKER_GRAY, SELECTION_MARKER_GRAY);
+    gc.circleFill(mark.x0 - dx, mark.y0 - dy, SELECTION_MARKER_RADIUS);
+    gc.color(0.0, 0.0, 0.0);
+    gc.circle(mark.x0 - dx, mark.y0 - dy, SELECTION_MARKER_RADIUS);
 }
 //=============================================================================
 void
@@ -9558,17 +9866,23 @@ GOAxis::paintSelectionMarks(GOFigure* figure, RenderInterface& gc)
     gc.beginTopLayer();
     gc.setLineStyle(L"-");
     for (const GOSelectionMark& mark : figure->selectionMarks()) {
-        if (mark.frame) {
-            drawSelectionFrame(gc, mark.x0, mark.y0, mark.x1, mark.y1, mark.width, mark.sides);
-            continue;
+        if (!mark.clipped) {
+            paintSelectionMark(gc, mark, 0., 0.);
         }
-        gc.lineWidth(1.5);
-        gc.color(SELECTION_MARKER_GRAY, SELECTION_MARKER_GRAY, SELECTION_MARKER_GRAY);
-        gc.circleFill(mark.x0, mark.y0, SELECTION_MARKER_RADIUS);
-        gc.color(0.0, 0.0, 0.0);
-        gc.circle(mark.x0, mark.y0, SELECTION_MARKER_RADIUS);
     }
     gc.releaseDirectDraw();
+    // the marks of the objects of a ui container, cut to what the container shows
+    for (const GOSelectionMark& mark : figure->selectionMarks()) {
+        if (!mark.clipped
+            || !gc.pushRegion(mark.clip[0], mark.clip[1], mark.clip[2], mark.clip[3])) {
+            continue;
+        }
+        gc.setupDirectDraw();
+        gc.setLineStyle(L"-");
+        paintSelectionMark(gc, mark, mark.clip[0], mark.clip[1]);
+        gc.releaseDirectDraw();
+        gc.popRegion();
+    }
 }
 //=============================================================================
 void
@@ -9613,6 +9927,19 @@ GOAxis::drawChildren(RenderInterface& gc)
             handles[i] = ordered[i].second;
         }
     }
+    // the regions (xregion, yregion, polar regions) on the bottom layer are painted
+    // under the data, but over the lines of the polar grid, as the axes grid
+    auto firstPainted = std::stable_partition(handles.begin(), handles.end(), [](int64 h) {
+        GraphicsObject* fp = findGraphicsObject(h, false);
+        return fp && fp->isType(GO_PROPERTY_VALUE_LINE_STR) && isPolarGridObject(fp);
+    });
+    std::stable_partition(firstPainted, handles.end(), [](int64 h) {
+        GraphicsObject* fp = findGraphicsObject(h, false);
+        return fp
+            && (fp->isType(GO_PROPERTY_VALUE_CONSTANTREGION_STR)
+                || fp->isType(GO_PROPERTY_VALUE_POLARREGION_STR))
+            && fp->stringCheck(GO_LAYER_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BOTTOM_STR);
+    });
     RenderLightingScene lightingScene;
     lightingScene.ambientLightColor
         = findVectorDoubleProperty(GO_AMBIENT_LIGHT_COLOR_PROPERTY_NAME_STR);
@@ -10139,6 +10466,7 @@ GOAxis::updateState()
             }
         }
         fitPolarBoxToThetaLabels();
+        syncPolarRulerLabelLayout();
         handlePlotBoxFlags();
         updateCamera();
         updateChildrenState();
@@ -10318,8 +10646,25 @@ GOAxis::syncUiAxesInnerPosition()
     }
     std::vector<double> outerPosition
         = axisPropertyVectorAsPixels(this, GO_POSITION_PROPERTY_NAME_STR);
-    setAxisPropertyVectorFromPixels(this, GO_INNER_POSITION_PROPERTY_NAME_STR,
-        uiAxesInnerPositionFromOuter(outerPosition, uiAxesInsets(this)));
+    const std::vector<double> innerPosition
+        = uiAxesInnerPositionFromOuter(outerPosition, uiAxesInsets(this));
+    setAxisPropertyVectorFromPixels(this, GO_INNER_POSITION_PROPERTY_NAME_STR, innerPosition);
+    // an automatic 2D box reads the shape of the plot box once its texts are measured
+    if (innerPosition.size() == 4 && innerPosition[2] > 0 && innerPosition[3] > 0 && is2D()
+        && isAuto(GO_DATA_ASPECT_RATIO_MODE_PROPERTY_NAME_STR)
+        && isAuto(GO_PLOT_BOX_ASPECT_RATIO_MODE_PROPERTY_NAME_STR)
+        && isAuto(GO_CAMERA_VIEW_ANGLE_MODE_PROPERTY_NAME_STR)) {
+        const double width = innerPosition[2];
+        const double height = innerPosition[3];
+        if (width >= height) {
+            setThreeVectorDefault(
+                GO_PLOT_BOX_ASPECT_RATIO_PROPERTY_NAME_STR, 1, height / width, height / width);
+        } else {
+            setThreeVectorDefault(
+                GO_PLOT_BOX_ASPECT_RATIO_PROPERTY_NAME_STR, width / height, 1, width / height);
+        }
+        clearChanged(GO_PLOT_BOX_ASPECT_RATIO_PROPERTY_NAME_STR);
+    }
 }
 //=============================================================================
 void
@@ -10472,6 +10817,7 @@ GOAxis::paintMe(RenderInterface& gc)
         drawChildren(gc);
         // The title/subtitle follow the current size and theta labels; their own Visible decides.
         syncTitleTextLayout();
+        syncPolarRulerLabelLayout();
         drawAxisLabels(gc);
         drawDataTips(gc);
         m_box = getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR);
@@ -10612,7 +10958,7 @@ GOAxis::paintMe(RenderInterface& gc)
     m_box = getPropertyVectorAsPixels(gc, GO_POSITION_PROPERTY_NAME_STR);
     if (stringCheck(GO_SELECTED_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)
         && highlightsSelection(this)) {
-        markAxesSelection(getParentFigure(), this, m_box);
+        markAxesSelection(getParentFigure(), this, m_box, gc);
     }
     syncUiAxesInnerPosition();
     settleShownLabelFonts();
@@ -12242,6 +12588,139 @@ labelsOfVisibleTicks(const std::vector<double>& ticks, double lowerLimit, double
         }
     }
     return shown;
+}
+//=============================================================================
+// Widest r and theta tick labels of a polar axes and the height of a label line, in pixels.
+static void
+polarTickLabelExtents(GOAxis* axis, const FontSpec& font, double radius, double& rWidest,
+    double& thetaWidest, double& height)
+{
+    const TEXT_INTERPRETER_FORMAT format = static_cast<GOTextInterpreterProperty*>(
+        axis->findProperty(GO_TICK_LABEL_INTERPRETER_PROPERTY_NAME_STR))
+                                               ->getAsEnum();
+    height = goLayoutLineHeight(font);
+    auto* children = static_cast<GOGObjectsProperty*>(
+        axis->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
+    if (!children) {
+        return;
+    }
+    for (int64 handle : children->data()) {
+        GraphicsObject* child = findGraphicsObject(handle, false);
+        if (!isPolarGridText(child)
+            || child->stringCheck(GO_VISIBLE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_OFF_STR)) {
+            continue;
+        }
+        const std::wstring label = child->findStringProperty(GO_STRING_PROPERTY_NAME_STR);
+        if (label.empty()) {
+            continue;
+        }
+        double w = 0.;
+        double h = 0.;
+        polarLabelSize(label, format, font, w, h);
+        if (isPolarThetaLabel(child, radius)) {
+            thetaWidest = std::max(thetaWidest, w);
+        } else {
+            rWidest = std::max(rWidest, w);
+        }
+    }
+}
+//=============================================================================
+// Screen angle, in degrees counterclockwise from the right, of a theta value in degrees.
+static double
+polarScreenDegrees(GOAxis* axis, double thetaDegrees)
+{
+    double zero = 0.;
+    if (polarPropertyIs(
+            axis, GO_THETA_ZERO_LOCATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_TOP_STR)) {
+        zero = 90.;
+    } else if (polarPropertyIs(
+                   axis, GO_THETA_ZERO_LOCATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_LEFT_STR)) {
+        zero = 180.;
+    } else if (polarPropertyIs(
+                   axis, GO_THETA_ZERO_LOCATION_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_BOTTOM_STR)) {
+        zero = 270.;
+    }
+    const double sign
+        = polarPropertyIs(axis, GO_THETA_DIR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_CLOCKWISE_STR)
+        ? -1.
+        : 1.;
+    return zero + sign * thetaDegrees;
+}
+//=============================================================================
+// False when the axes does not have the property: a polar plain axes lacks the grid ones.
+static bool
+polarPropertyIs(GOAxis* axis, const std::wstring& name, const std::wstring& value)
+{
+    return axis->findProperty(name, false) != nullptr && axis->stringCheck(name, value);
+}
+//=============================================================================
+// Places a ruler label of a polar axes at an offset in pixels from the centre of the disc,
+// unless its position or rotation was given.
+static void
+placePolarRulerLabel(GOAxis* axis, const std::wstring& labelName, double xPixels, double yPixels,
+    double scale, double rotation, const std::wstring& verticalAlignment)
+{
+    GOText* text = axisTextObject(axis, labelName);
+    if (!text) {
+        return;
+    }
+    if (text->isAuto(GO_ROTATION_MODE_PROPERTY_NAME_STR)
+        && text->findScalarDoubleProperty(GO_ROTATION_PROPERTY_NAME_STR) != rotation) {
+        text->setScalarDoubleDefault(GO_ROTATION_PROPERTY_NAME_STR, rotation);
+    }
+    if (!text->isAuto(GO_POSITION_MODE_PROPERTY_NAME_STR)) {
+        return;
+    }
+    text->setRestrictedStringDefault(GO_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_DATA_STR);
+    const std::vector<double> position
+        = text->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
+    const double x = xPixels / scale;
+    const double y = yPixels / scale;
+    if (position.size() < 3 || position[0] != x || position[1] != y || position[2] != 0.) {
+        text->setThreeVectorDefault(GO_POSITION_PROPERTY_NAME_STR, x, y, 0.);
+    }
+    if (!text->stringCheck(
+            GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_CENTER_STR)) {
+        text->setRestrictedStringDefault(
+            GO_HORIZONTAL_ALIGNMENT_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_CENTER_STR);
+    }
+    if (!text->stringCheck(GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR, verticalAlignment)) {
+        text->setRestrictedStringDefault(
+            GO_VERTICAL_ALIGNMENT_PROPERTY_NAME_STR, verticalAlignment);
+    }
+}
+//=============================================================================
+// Only scaled transparency data sets ALim; a scatter uses it only when an alpha is 'flat'.
+static void
+leaveOutUnscaledAlpha(GraphicsObject* child, std::vector<double>& limits)
+{
+    if (limits.size() < 10) {
+        return;
+    }
+    bool counts = false;
+    if (child->haveProperty(GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR)
+        && child->stringCheck(
+            GO_ALPHA_DATA_MAPPING_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_SCALED_STR)) {
+        const std::wstring type = child->getType();
+        if (type == GO_PROPERTY_VALUE_SURFACE_STR || type == GO_PROPERTY_VALUE_IMAGE_STR) {
+            counts = !child->findArrayOfProperty(GO_ALPHA_DATA_PROPERTY_NAME_STR).isEmpty();
+        } else if (type == GO_PROPERTY_VALUE_PATCH_STR) {
+            counts = !child->findArrayOfProperty(GO_FACE_VERTEX_ALPHA_DATA_PROPERTY_NAME_STR)
+                          .isEmpty();
+        } else if (type == GO_PROPERTY_VALUE_SCATTER_STR) {
+            auto* faceAlpha = static_cast<GOScalarAlphaProperty*>(
+                child->findProperty(GO_MARKER_FACE_ALPHA_PROPERTY_NAME_STR, false));
+            auto* edgeAlpha = static_cast<GOScalarAlphaProperty*>(
+                child->findProperty(GO_MARKER_EDGE_ALPHA_PROPERTY_NAME_STR, false));
+            counts = !child->findVectorDoubleProperty(GO_ALPHA_DATA_PROPERTY_NAME_STR).empty()
+                && ((faceAlpha != nullptr && faceAlpha->isFlat())
+                    || (edgeAlpha != nullptr && edgeAlpha->isFlat()));
+        }
+    }
+    if (!counts) {
+        limits[8] = std::numeric_limits<double>::infinity();
+        limits[9] = -std::numeric_limits<double>::infinity();
+    }
 }
 //=============================================================================
 } // namespace Nelson

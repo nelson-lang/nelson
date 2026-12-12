@@ -39,13 +39,12 @@ function bubblecloudDraw(h, ax)
 end
 %=============================================================================
 function values = cellColumn(values, n)
-  if isstring(values) || ischar(values)
-    values = cellstr(values);
-  end
-  if ~iscell(values) || isempty(values)
+  % the labels or groups as a column of text, '' when there are none
+  if isempty(values) || numel(values) ~= n
     values = repmat({''}, n, 1);
+  else
+    values = graphicsLabelsFromValue(values, n);
   end
-  values = values(:);
 end
 %=============================================================================
 function [sizes, labels, groups] = largestBubbles(sizes, labels, groups, maxCount)
@@ -67,14 +66,15 @@ function [x, y, radii, bubbleHandles] = drawBubbleCloud(parent, sizes, labels, g
   radii = bubbleRadii(sizes);
   [x, y] = cloudPositions(radii, groups, groupLevels);
   colors = groupColors(opts.ColorOrder, groups, groupLevels, opts.FaceColor);
+  % 'flat' edges take the ColorOrder color of their group, whatever FaceColor is
+  edgeColors = groupColors(opts.ColorOrder, groups, groupLevels, 'flat');
   bubbleHandles = [];
   for k = 1:n
     displayName = legendDisplayName(groups, k);
     [circleX, circleY] = circleData(x(k), y(k), radii(k));
     edgeColor = opts.EdgeColor;
     if ischar(edgeColor) && strcmp(edgeColor, 'flat')
-      % 'flat' edges take the color of their face, shown without FaceAlpha
-      edgeColor = colors(k, :);
+      edgeColor = edgeColors(k, :);
     end
     bubbleHandles = [bubbleHandles, patch('Parent', parent, 'XData', circleX, 'YData', circleY, ...
       'FaceColor', colors(k, :), 'FaceAlpha', opts.FaceAlpha, 'EdgeColor', edgeColor, ...

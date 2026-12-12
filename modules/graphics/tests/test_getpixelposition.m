@@ -34,10 +34,10 @@ delete(p);
 %=============================================================================
 % the character cell is 7 x 15 points
 c = uicontrol(f, 'Style', 'pushbutton', 'Units', 'characters', 'Position', [10 10 10 10]);
-asserts.isapprox(getpixelposition(c), [10 * 28 / 3 + 1, 201, 10 * 28 / 3, 200], 1e-9);
+asserts.isapprox(getpixelposition(c), [10 * 112 / 15 + 1, 201, 10 * 112 / 15, 200], 1e-9);
 delete(c);
 f.Units = 'characters';
-asserts.isapprox(f.Position, [99 / (28 / 3), 99 / 20, 500 / (28 / 3), 20], 1e-9);
+asserts.isapprox(f.Position, [99 / (112 / 15), 99 / 20, 500 / (112 / 15), 20], 1e-9);
 f.Units = 'pixels';
 % every unit gives what Position reports once Units is 'pixels'
 units = {'inches', 'centimeters', 'points', 'characters'};

@@ -161,3 +161,77 @@ it('hides the navigation tools and the details bar toggle when the figure ToolBa
   vi.unstubAllGlobals();
 });
 //=============================================================================
+it('keeps an open menu above the bottom of a small figure panel', () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  // the panel ends at panelBottom, the menu starts 50 pixels down the window
+  let panelBottom = 260;
+  const box = (top: number, bottom: number) =>
+    ({
+      top,
+      bottom,
+      left: 0,
+      right: 420,
+      width: 420,
+      height: bottom - top,
+      x: 0,
+      y: top,
+    } as DOMRect);
+  const rects = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('figure-panel')) return box(0, panelBottom);
+      if (this.classList.contains('figure-workspace-menu')) return box(50, 400);
+      return box(0, 0);
+    });
+  const host = document.createElement('div');
+  host.className = 'figure-panel';
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const noop = () => undefined;
+  try {
+    act(() =>
+      root.render(
+        <FigureToolbar
+          is3d={false}
+          detailsVisible={false}
+          toggleDetails={noop}
+          inspectorOpen={false}
+          toggleInspector={noop}
+          maximized={false}
+          onAction={noop}
+          exportFigure={noop}
+          exporting={false}
+          saveAs={noop}
+          print={noop}
+          copyFigure={noop}
+          refresh={noop}
+          detach={noop}
+          detachLabel="Undock"
+        />
+      )
+    );
+    const header = host.querySelector<HTMLElement>('.figure-workspace-header')!;
+    act(() => host.querySelector<HTMLButtonElement>('.figure-export-primary')!.click());
+    expect(host.querySelector('[aria-label="Export figure"]')).not.toBeNull();
+    // 260 - 50 - 8
+    expect(header.style.getPropertyValue('--figure-menu-room')).toBe('202px');
+    // the padding and border of the menu come off its max-height
+    act(() => host.querySelector<HTMLButtonElement>('.figure-export-primary')!.click());
+    const style = document.createElement('style');
+    style.textContent = '.figure-workspace-menu { padding: 14px; border: 1px solid; }';
+    document.head.appendChild(style);
+    act(() => host.querySelector<HTMLButtonElement>('.figure-export-primary')!.click());
+    expect(header.style.getPropertyValue('--figure-menu-room')).toBe('172px');
+    style.remove();
+    panelBottom = 100;
+    act(() => window.dispatchEvent(new Event('resize')));
+    // never below 80 pixels
+    expect(header.style.getPropertyValue('--figure-menu-room')).toBe('80px');
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+    rects.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+//=============================================================================

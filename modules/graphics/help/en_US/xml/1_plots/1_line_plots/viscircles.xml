@@ -9,6 +9,8 @@
     <syntax_item>viscircles(ax, centers, radii)</syntax_item>
     <syntax_item>viscircles(..., 'Color', c)</syntax_item>
     <syntax_item>viscircles(..., 'LineWidth', w)</syntax_item>
+    <syntax_item>viscircles(..., 'LineStyle', s)</syntax_item>
+    <syntax_item>viscircles(..., 'EnhanceVisibility', tf)</syntax_item>
     <syntax_item>h = viscircles(...)</syntax_item>
   </syntax>
   <param_input>
@@ -18,7 +20,7 @@
     </param_input_item>
     <param_input_item>
       <param_name>radii</param_name>
-      <param_description>a scalar or an N-element vector of circle radii.</param_description>
+      <param_description>a scalar or an N-element vector of nonnegative circle radii.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>ax</param_name>
@@ -28,13 +30,17 @@
   <param_output>
     <param_output_item>
       <param_name>h</param_name>
-      <param_description>the group object containing the drawn circles.</param_description>
+      <param_description>the group object containing the drawn circles, or [] when there are no circles.</param_description>
     </param_output_item>
   </param_output>
   <description>
     <p><b>viscircles</b> draws circles with the given <b>centers</b> and
-      <b>radii</b> on the axes. The colour (default red) and line width are set
-      with the <b>'Color'</b> and <b>'LineWidth'</b> name-value arguments.</p>
+      <b>radii</b> on the axes, without clearing them. The colour (default red),
+      line width (default 2) and line style are set with the <b>'Color'</b>,
+      <b>'LineWidth'</b> and <b>'LineStyle'</b> name-value arguments.</p>
+    <p>All circles are one line object, each circle drawn with 181 points two degrees apart and
+      separated from the next by NaN. With <b>'EnhanceVisibility'</b> true (the default), a white
+      line one point wider is drawn under them so that they stay visible on an image.</p>
   </description>
   <used_function />
   <bibliography />

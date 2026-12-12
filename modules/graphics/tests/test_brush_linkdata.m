@@ -16,6 +16,7 @@ function test_brush_linkdata()
   checkExtendToggles();
   checkThreeDBox();
   checkExport();
+  checkCopy();
   checkRefreshdata();
   checkLinkdata();
   checkLinkedBrushing();
@@ -40,15 +41,16 @@ function checkThreeDBox()
   set(h, 'ZData', 1:10);
   set(ax, 'ZLim', [0 10]);
   view(ax, 3);
-  [px, py] = __data_to_figure_pixels__(ax, h.XData, h.YData, h.ZData);
+  [px, py] = nelson.graphics.internal.dataToFigurePixels(ax, h.XData, h.YData, h.ZData);
   assert_istrue(all(isfinite([px, py])));
   % a box around the drawn points 3 to 5, whatever their depth
   box = [min(px(3:5)) - 1, max(px(3:5)) + 1, min(py(3:5)) - 1, max(py(3:5)) + 1];
   inside = find(px >= box(1) & px <= box(2) & py >= box(3) & py <= box(4));
   request = struct('action', 'brush', 'mode', 'region', ...
-    'axesHandle', __web_graphics_handle__(ax, 'number'), ...
+    'axesHandle', nelson.graphics.internal.webGraphicsHandle(ax, 'number'), ...
     'regionXFrac', [0 1], 'regionYFrac', [0 1], 'regionPx', box, 'extend', false);
-  __web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+  nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(request));
   assert_isequal(find(h.BrushData), inside);
   assert_istrue(all(ismember(3:5, inside)));
   close(f);
@@ -65,6 +67,35 @@ function checkExport()
   assert_isequal(evalin('base', 'brushedData1'), [2 20; 3 30]);
   evalin('base', 'clear brushedData brushedData1');
   close(f);
+end
+%=============================================================================
+function checkCopy()
+  % the text the page puts in the clipboard: a row per brushed point, tab separated
+  [f, h] = brushFigure();
+  h.BrushData = uint8([0 1 1 0 0 0 0 0 0 0]);
+  assert_isequal(brushCopy(f), sprintf('2\t20\n3\t30'));
+  % 15 significant digits; a z column for a 3-D line
+  h2 = line(h.Parent, [pi 2 3], [1e-5 0 -2.5e-12], [0.5 0.25 1]);
+  h2.BrushData = uint8([1 1 0]);
+  set(f, 'CurrentObject', h2);
+  assert_isequal(brushCopy(f), sprintf('3.14159265358979\t1e-05\t0.5\n2\t0\t0.25'));
+  set(f, 'CurrentObject', h);
+  assert_isequal(brushCopy(f), sprintf('2\t20\n3\t30'));
+  % a surface: X, Y and Z on the rows and columns of the brushed points
+  clf(f);
+  s = surf(axes(f), 11:13, 21:23, magic(3));
+  s.BrushData = uint8([1 0 0; 0 0 0; 0 1 0]);
+  assert_isequal(brushCopy(f), sprintf('11\t12\n11\t12\n21\t21\n23\t23\n8\t1\n4\t9'));
+  % nothing brushed: nothing to copy
+  s.BrushData = uint8(zeros(3));
+  assert_isequal(brushCopy(f), '');
+  close(f);
+end
+%=============================================================================
+function text = brushCopy(f)
+  reply = nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(struct('action', 'brushcopy')));
+  text = jsondecode(reply).clipboard;
 end
 %=============================================================================
 function checkRefreshdata()
@@ -153,14 +184,16 @@ end
 function brushBox(f, xFraction, yFraction, extend)
   ax = get(f, 'CurrentAxes');
   request = struct('action', 'brush', 'mode', 'region', ...
-    'axesHandle', __web_graphics_handle__(ax, 'number'), ...
+    'axesHandle', nelson.graphics.internal.webGraphicsHandle(ax, 'number'), ...
     'regionXFrac', xFraction, 'regionYFrac', yFraction, 'extend', extend);
-  __web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+  nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(request));
 end
 %=============================================================================
 function brushMenu(f, mode)
   request = struct('action', 'brush', 'mode', mode);
-  __web_figure_action__(__web_graphics_handle__(f, 'number'), jsonencode(request));
+  nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
+    jsonencode(request));
 end
 %=============================================================================
 function waitFor(condition)

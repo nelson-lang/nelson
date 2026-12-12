@@ -238,9 +238,12 @@ function h = stairsPlotVector(parent, x, y, lineProperties, xAuto)
   else
     ax = parent;
   end
-  lineStyle = getLineStyleAndUpdateIndex(ax);
+  [lineStyle, marker] = getLineStyleAndUpdateIndex(ax);
   color = getColorAndUpdateIndex(ax);
   if (~any(strcmp(lineProperties, 'LineStyle')))
+    if ~any(strcmp(lineProperties, 'Marker'))
+      lineProperties = [lineProperties, {'Marker', marker}];
+    end
     lineProperties = [lineProperties, {'LineStyle', lineStyle}];
   end
   % XDataMode is 'auto' only when X is the auto sample index (single-argument
@@ -250,7 +253,7 @@ function h = stairsPlotVector(parent, x, y, lineProperties, xAuto)
   else
     xMode = 'manual';
   end
-  h = __stair__('Parent', parent, 'XData', x, 'YData', y, 'Color', color, ...
+  h = nelson.graphics.internal.stair('Parent', parent, 'XData', x, 'YData', y, 'Color', color, ...
     'XDataMode', xMode, 'YDataMode', 'manual', 'Visible', 'off', lineProperties{:});
 end
 %=============================================================================

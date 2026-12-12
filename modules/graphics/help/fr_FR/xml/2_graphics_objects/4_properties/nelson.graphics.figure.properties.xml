@@ -74,7 +74,7 @@
       </tr>
       <tr>
         <td><b>CurrentAxes</b></td>
-        <td>change la cible de figure utilisée par les commandes de trace qui opèrent sur les axes courants.</td>
+        <td>change la cible de figure utilisée par les commandes de trace qui opèrent sur les axes courants. La fixer place cet axes au-dessus des autres axes de son parent.</td>
         <td>Type: handle graphique d&apos;axes. Valeurs prises en charge: axes ou axes polaires enfant de la figure, ou handle graphique vide.</td>
       </tr>
       <tr>
@@ -175,7 +175,7 @@
       <tr>
         <td><b>MenuBar</b></td>
         <td>met à jour le rendu au prochain rafraîchissement graphique.</td>
-        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'none', 'figure', 'auto'.</td>
+        <td>Type: chaîne scalaire ou vecteur ligne de caractères. Valeurs prises en charge: 'none', 'figure', 'auto'. Avec 'figure', les menus File, Edit, View, Insert, Tools et Help sont des enfants uimenu de la figure avec HandleVisibility 'off' (Tags <b>figMenuFile</b>, <b>figMenuEdit</b>, <b>figMenuView</b>, <b>figMenuInsert</b>, <b>figMenuTools</b>, <b>figMenuHelp</b> et les Tags de leurs entrees) : <b>findall</b> les trouve, et un changement de leur Text, Visible, Enable, Separator, Checked ou MenuSelectedFcn se voit dans la fenetre. <b>savefig</b> ne les enregistre pas ; 'none' les retire.</td>
       </tr>
       <tr>
         <td><b>Name</b></td>

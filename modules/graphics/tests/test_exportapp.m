@@ -36,6 +36,26 @@ pngName3 = [tempname(), '.png'];
 exportapp(fig, string(pngName3));
 assert_istrue(isfile(pngName3));
 rmfile(pngName3);
+%=============================================================================
+% a PDF file is a page of the size of the figure, 0.75 point a pixel, holding its picture
+% drawn at twice that resolution
+%=============================================================================
+pdfName = [tempname(), '.pdf'];
+exportapp(fig, pdfName);
+fid = fopen(pdfName, 'rb');
+pdf = fread(fid, Inf, 'uint8=>char')';
+fclose(fid);
+pdf(pdf == char(0)) = char(1);
+assert_istrue(startsWith(pdf, '%PDF-'));
+assert_istrue(contains(pdf, '/MediaBox [0 0 300 225]'));
+assert_istrue(contains(pdf, '/Width 800 /Height 600'));
+rmfile(pdfName);
+% the extension decides the format, whatever its case
+jpgName = [tempname(), '.JPG'];
+exportapp(fig, jpgName);
+img = imread(jpgName);
+assert_isequal(size(img, 1), 300);
+rmfile(jpgName);
 delete(fig);
 %=============================================================================
 % error paths
@@ -45,6 +65,8 @@ assert_checkerror('exportapp(42, ''out.png'')', getString(message('Nelson:export
 fig2 = uifigure('Visible', 'off');
 assert_checkerror('exportapp(fig2)', getString(message('Nelson:narginchk:notEnoughInputs')));
 assert_checkerror('exportapp(fig2, 42)', getString(message('Nelson:exportapp:invalidFilename')));
+msg = sprintf(getString(message('Nelson:exportapp:invalidFormat')), 'svg');
+assert_checkerror('exportapp(fig2, [tempname(), ''.svg''])', msg, 'Nelson:exportapp:invalidFormat');
 delete(fig2);
 close all
 %=============================================================================

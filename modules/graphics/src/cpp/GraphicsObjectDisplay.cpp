@@ -171,6 +171,9 @@ getDisplayObjectType(GraphicsObject* fp)
     if (fp->isType(GO_PROPERTY_VALUE_TOOLBAR_STATE_BUTTON_STR)) {
         return L"ToolbarStateButton";
     }
+    if (fp->isType(GO_PROPERTY_VALUE_TOOLBAR_DROPDOWN_STR)) {
+        return L"ToolbarDropdown";
+    }
     return getObjectType(fp);
 }
 //=============================================================================

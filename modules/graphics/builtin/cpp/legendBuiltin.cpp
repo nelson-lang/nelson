@@ -452,6 +452,13 @@ createOrUpdateLegend(int64 peerHandle, std::vector<int64> plotHandles,
         legend->setGoProperty(GO_PARENT_PROPERTY_NAME_STR, holderHandle);
         legend->createTitle(legendHandle);
         legend->createLayoutOptions(legendHandle, L"");
+        // the legend of a polar axes stands outside, on its right
+        auto* axis = dynamic_cast<GOAxis*>(peer);
+        if (axis && axis->isPolarAxes()) {
+            GOGenericProperty* location = legend->findProperty(GO_LOCATION_PROPERTY_NAME_STR);
+            location->set(ArrayOf::characterArray(GO_PROPERTY_VALUE_EASTOUTSIDE_STR));
+            location->clearModified();
+        }
         appendChildHandle(holder, legendHandle);
         setAxesLegend(peer, legendHandle);
         isNewLegend = true;

@@ -19,6 +19,10 @@ class GraphicsObject;
 //=============================================================================
 NLSGRAPHICS_IMPEXP bool
 syncSimplePositionTriplet(GraphicsObject* object);
+// A component of fixed shape (width / height = ratio) fits the size given in pixels to
+// Position or InnerPosition; swap exchanges width and height first (a new orientation).
+NLSGRAPHICS_IMPEXP void
+fitPositionToShape(GraphicsObject* object, double ratio, bool swap);
 NLSGRAPHICS_IMPEXP bool
 syncInnerDrivenPositionTriplet(GraphicsObject* object);
 NLSGRAPHICS_IMPEXP bool

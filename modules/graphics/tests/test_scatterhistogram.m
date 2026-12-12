@@ -22,7 +22,7 @@ asserts.isequal(h.Parent, f);
 asserts.isequal(h.XData(:), x(:));
 asserts.isequal(h.YData(:), y(:));
 asserts.isequal(h.NumBins, [3; 3]);
-asserts.isequal(h.MarkerStyle, 's');
+asserts.isequal(h.MarkerStyle, "s");
 asserts.isequal(h.MarkerSize, 25);
 asserts.isapprox(h.Color, [0.066 0.443 0.745], 1e-12);
 asserts.isequal(h.HistogramDisplayStyle, 'stairs');

@@ -28,6 +28,8 @@
   <description>
     <p><b>sld = uislider</b> crée un curseur ; <b>uislider(parent, 'range')</b> crée un curseur de plage dont la <b>Value</b> est un vecteur à deux éléments. Propriétés : <b>Value</b>, <b>Limits</b>, <b>Orientation</b>, <b>MajorTicks</b>/<b>MinorTicks</b>/<b>MajorTickLabels</b> avec modes auto/manuel, <b>Step</b>/<b>StepMode</b>, <b>ValueChangedFcn</b>, <b>ValueChangingFcn</b>.</p>
     <p>Pendant que l'utilisateur fait glisser le curseur, <b>ValueChangingFcn</b> s'execute avec la valeur sous le pointeur dans le champ <b>Value</b> de ses donnees d'evenement, sans changer <b>Value</b> du curseur ; au relachement, <b>Value</b> prend la nouvelle valeur et <b>ValueChangedFcn</b> s'execute.</p>
+    <p><b>OuterPosition</b>, en lecture seule, contient aussi le curseur, les graduations et leurs libelles : <b>Position</b> deplacee de 7 pixels vers la gauche et de 30 vers le bas, 16 pixels plus longue et 36 pixels plus epaisse pour un curseur horizontal (36 plus large et 16 plus haute pour un curseur vertical).</p>
+    <p>Avec des <b>MajorTicks</b> automatiques, le curseur libelle plus de graduations que la propriete n'en contient quand sa longueur le permet : le plus de graduations dont les libelles ne se chevauchent pas, avec un pas de peu de chiffres depuis la limite basse et la limite haute en dernier. Un curseur de 400 pixels de 0 a 100 libelle tous les 5, alors que <b>MajorTicks</b> reste 0:20:100.</p>
   </description>
   <used_function />
   <bibliography />

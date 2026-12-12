@@ -14,6 +14,7 @@
 #include "nlsGraphics_exports.h"
 //=============================================================================
 namespace Nelson {
+class GraphicsObject;
 //=============================================================================
 NLSGRAPHICS_IMPEXP go_handle
 ContextMenuBuilder(const ArrayOfVector& argIn);
@@ -23,6 +24,10 @@ MenuBuilder(const ArrayOfVector& argIn);
 //=============================================================================
 NLSGRAPHICS_IMPEXP void
 setGraphicsMenuParent(go_handle childHandle, go_handle parentHandle);
+//=============================================================================
+// the menus of a parent in the order of their Position, highest reported first
+NLSGRAPHICS_IMPEXP void
+sortMenuChildren(GraphicsObject* parent);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

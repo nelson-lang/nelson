@@ -65,5 +65,11 @@ private:
     bool hasData = false;
 };
 //=============================================================================
+// Indices [first, last) of the points of xs that can reach [lower, upper], one point past
+// each end; false when xs is not sorted ascending (NaN included) or too short to gain.
+bool
+sortedVisibleWindow(
+    const std::vector<double>& xs, double lower, double upper, size_t& first, size_t& last);
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

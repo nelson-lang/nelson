@@ -11,6 +11,7 @@
 #include <cmath>
 #include <limits>
 #include "GOMenu.hpp"
+#include "GOMenuBuilder.hpp"
 #include "GOCommonProperties.hpp"
 #include "GOArrayOfProperty.hpp"
 #include "GOBusyActionProperty.hpp"
@@ -108,16 +109,6 @@ GOMenu::paintMe(RenderInterface& gc)
 {
 }
 //=============================================================================
-static double
-menuPosition(int64 handle)
-{
-    GraphicsObject* object = graphicsObjectFromHandle(handle, false);
-    if (!object || !object->isType(GO_PROPERTY_VALUE_UIMENU_STR)) {
-        return std::numeric_limits<double>::infinity();
-    }
-    return object->findScalarDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
-}
-//=============================================================================
 void
 GOMenu::reorderParentChildren()
 {
@@ -130,15 +121,7 @@ GOMenu::reorderParentChildren()
     if (!parent) {
         return;
     }
-    GOGObjectsProperty* children = static_cast<GOGObjectsProperty*>(
-        parent->findProperty(GO_CHILDREN_PROPERTY_NAME_STR, false));
-    if (!children) {
-        return;
-    }
-    std::vector<int64> values(children->data());
-    std::stable_sort(values.begin(), values.end(),
-        [](int64 a, int64 b) { return menuPosition(a) > menuPosition(b); });
-    children->data(values);
+    sortMenuChildren(parent);
 }
 //=============================================================================
 void

@@ -35,7 +35,7 @@ asserts.isequal(lgd.BusyAction, 'cancel');
 lgd.ButtonDownFcn = 'disp(1)';
 asserts.isequal(lgd.ButtonDownFcn, 'disp(1)');
 asserts.isequal(length(lgd.Children), 0);
-asserts.isequal(lgd.ContextMenu, gobjects(0, 0));
+asserts.isequal(lgd.ContextMenu.Tag, 'defaultlegendcontextmenu');
 lgd.CreateFcn = [];
 asserts.isequal(lgd.CreateFcn, '');
 lgd.DeleteFcn = [];

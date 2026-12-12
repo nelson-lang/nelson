@@ -181,43 +181,43 @@ h = line(ax, 1:10, (1:10) .^ 2);
 hold(ax, 'on');
 s = scatter(ax, 1:10, 50 * ones(1, 10));
 drawnow();
-handle = __web_graphics_handle__(f, 'number');
-axesHandle = __web_graphics_handle__(ax, 'number');
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+axesHandle = nelson.graphics.internal.webGraphicsHandle(ax, 'number');
 request = struct('action', 'brush', 'axesHandle', axesHandle, 'mode', 'region', ...
   'regionXFrac', [0.25 0.45], 'regionYFrac', [0.75 1]);
-response = jsondecode(__web_figure_action__(handle, jsonencode(request)));
+response = jsondecode(nelson.graphics.internal.webFigureAction(handle, jsonencode(request)));
 assert_istrue(isfield(response, 'displayList'));
 assert_isequal(h.BrushData, uint8([0 0 1 1 0 0 0 0 0 0]));
 assert_isequal(s.BrushData, []);
 request.regionXFrac = [0.75 0.95];
 request.regionYFrac = [0 0.6];
 request.extend = true;
-__web_figure_action__(handle, jsonencode(request));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(request));
 assert_isequal(h.BrushData, uint8([0 0 1 1 0 0 0 1 1 0]));
 assert_isequal(s.BrushData, uint8([0 0 0 0 0 0 0 1 1 0]));
 % a new box without Shift replaces what is brushed
 request.extend = false;
 request.regionXFrac = [0 0.15];
 request.regionYFrac = [0.9 1];
-__web_figure_action__(handle, jsonencode(request));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(request));
 assert_isequal(h.BrushData, uint8([1 0 0 0 0 0 0 0 0 0]));
 assert_isequal(s.BrushData, []);
 % a click brushes the point under it: x = 5 is at 0.1 + 0.4 of the width
 pick = struct('action', 'brush', 'axesHandle', axesHandle, 'mode', 'point', ...
   'x', 40 + 0.5 * 320, 'y', 40 + 0.25 * 200, 'extend', false);
-__web_figure_action__(handle, jsonencode(pick));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(pick));
 assert_isequal(h.BrushData, uint8([0 0 0 0 1 0 0 0 0 0]));
 % the brush color of the figure goes with the marks
 brush(f, 'm');
-__web_figure_action__(handle, jsonencode(request));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(request));
 assert_isequal(get(h, 'BrushColor'), [1 0 1]);
 % the callbacks of the brush run around a gesture
 b = brush(f);
 b.ActionPostCallback = @(src, event) setappdata(src, 'brushedAxes', event.Axes);
-__web_figure_action__(handle, jsonencode(request));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(request));
 assert_isequal(getappdata(f, 'brushedAxes'), ax);
 % clear takes every mark away
-__web_figure_action__(handle, jsonencode(struct('action', 'brush', 'mode', 'clear')));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'brush', 'mode', 'clear')));
 assert_isequal(h.BrushData, []);
 close(f);
 %=============================================================================
@@ -225,39 +225,40 @@ close(f);
 f = figure('Visible', 'off');
 ax = axes(f);
 h = line(ax, 1:5, [10 20 30 40 50]);
-handle = __web_graphics_handle__(f, 'number');
+handle = nelson.graphics.internal.webGraphicsHandle(f, 'number');
 h.BrushData = uint8([0 1 1 0 0]);
-__web_figure_action__(handle, jsonencode(struct('action', 'brush', 'mode', 'remove')));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'brush', 'mode', 'remove')));
 assert_isequal(h.XData, [1 4 5]);
 assert_isequal(h.YData, [10 40 50]);
 assert_isequal(h.BrushData, []);
 h.BrushData = [1 0 1];
-__web_figure_action__(handle, jsonencode(struct('action', 'brush', 'mode', 'removeunbrushed')));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'brush', 'mode', 'removeunbrushed')));
 assert_isequal(h.XData, [1 5]);
 assert_isequal(h.YData, [10 50]);
 h.BrushData = [0 1];
-__web_figure_action__(handle, jsonencode(struct('action', 'brush', 'mode', 'nan')));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'brush', 'mode', 'nan')));
 assert_isequal(h.XData, [1 5]);
 assert_isequal(h.YData, [10 NaN]);
 cla(ax);
 % a scatter loses the size and the color of its removed points, not a shared color
 s = scatter(ax, 1:3, 4:6, [10 20 30], [0 0 1]);
 s.BrushData = [0 1 0];
-__web_figure_action__(handle, jsonencode(struct('action', 'brush', 'mode', 'remove')));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'brush', 'mode', 'remove')));
 assert_isequal(s.XData, [1 3]);
 assert_isequal(s.SizeData, [10 30]);
 assert_isequal(s.CData, [0 0 1]);
 s.CData = [1 0 0; 0 1 0];
 s.BrushData = [1 0];
-__web_figure_action__(handle, jsonencode(struct('action', 'brush', 'mode', 'remove')));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'brush', 'mode', 'remove')));
 assert_isequal(s.YData, 6);
 assert_isequal(s.CData, [0 1 0]);
 cla(ax);
 sf = surf(ax, magic(3));
 sf.BrushData = [1 0 0; 0 0 0; 0 0 1];
-__web_figure_action__(handle, jsonencode(struct('action', 'brush', 'mode', 'remove')));
+nelson.graphics.internal.webFigureAction(handle, jsonencode(struct('action', 'brush', 'mode', 'remove')));
 assert_isequal(sf.ZData, [NaN 1 6; 3 5 7; 4 9 NaN]);
-assert_checkerror('__web_figure_action__(handle, jsonencode(struct(''action'', ''brush'', ''mode'', ''paint'')));', ...
+assert_checkerror(['nelson.graphics.internal.webFigureAction(', ...
+  'handle, jsonencode(struct(''action'', ''brush'', ''mode'', ''paint'')));'], ...
   'Unknown brushing mode.');
 close(f);
 %=============================================================================

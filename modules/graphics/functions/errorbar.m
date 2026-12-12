@@ -23,7 +23,7 @@ function varargout = errorbar(varargin)
   end
   h = gobjects(1, numel(series));
   for k = 1:numel(series)
-    lineStyle = getLineStyleAndUpdateIndex(ax);
+    [lineStyle, marker] = getLineStyleAndUpdateIndex(ax);
     color = getColorAndUpdateIndex(ax);
     constructorArgs = {'Parent', target, 'Color', color, 'LineStyle', lineStyle, ...
       'XDataMode', series(k).XDataMode, 'XData', series(k).XData, 'YData', series(k).YData, ...
@@ -35,9 +35,12 @@ function varargout = errorbar(varargin)
     end
     if ~hasPropertyName([lineProperties, objectProperties], 'LineStyle')
       constructorArgs = [constructorArgs, {'LineStyleMode', 'auto'}];
+      if ~hasPropertyName([lineProperties, objectProperties], 'Marker')
+        constructorArgs = [constructorArgs, {'Marker', marker}];
+      end
     end
     constructorArgs = [constructorArgs, lineProperties, objectProperties];
-    h(k) = __errorbar__(constructorArgs{:});
+    h(k) = nelson.graphics.internal.errorbar(constructorArgs{:});
   end
   applyTypedAxes(target, typedAxes);
   if ~isempty(ax) && any(strcmp(nextPlot, {'replace', 'replaceall'}))

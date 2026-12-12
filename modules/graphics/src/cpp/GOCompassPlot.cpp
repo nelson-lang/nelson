@@ -15,6 +15,7 @@
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOStringProperty.hpp"
+#include "GOVariableProperty.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -90,8 +91,8 @@ finiteMinMax(const std::vector<double>& values, double& low, double& high)
 GOCompassPlot::GOCompassPlot() : GOLineSeries()
 {
     registerProperty(new GOSourceTableProperty, GO_SOURCE_TABLE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_THETA_VARIABLE_PROPERTY_NAME_STR);
-    registerProperty(new GOStringProperty, GO_R_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_THETA_VARIABLE_PROPERTY_NAME_STR);
+    registerProperty(new GOVariableProperty, GO_R_VARIABLE_PROPERTY_NAME_STR);
     setStringDefault(GO_TYPE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_COMPASS_PLOT_STR);
     findProperty(GO_SOURCE_TABLE_PROPERTY_NAME_STR)->set(ArrayOf::empty());
     setStringDefault(GO_THETA_VARIABLE_PROPERTY_NAME_STR, L"");

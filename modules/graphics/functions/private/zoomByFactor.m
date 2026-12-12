@@ -21,8 +21,8 @@ function zoomByFactor(ax, factor, motion)
   if ~isgraphics(ax, 'axes')
     return;
   end
-  web_figure_reference_view(ax, 'capture');
-  reference = __web_figure_reference__(ax, false);
+  nelson.graphics.internal.webFigureReferenceView(ax, 'capture');
+  reference = nelson.graphics.internal.webFigureReference(ax, false);
   dimensions = zoomDimensions(ax, motion);
   % all the limits are read before any is set: with a fixed aspect ratio, setting
   % one already moves the automatic others
@@ -34,7 +34,7 @@ function zoomByFactor(ax, factor, motion)
     end
   end
   for k = 1:numel(dimensions)
-    values{k} = keepZoomSpan(values{k});
+    values{k} = nelson.graphics.internal.keepZoomSpan(values{k});
   end
   arguments = [names; values];
   set(ax, arguments{:});

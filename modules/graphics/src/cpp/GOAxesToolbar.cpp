@@ -13,6 +13,7 @@
 #include "GOBusyActionProperty.hpp"
 #include "GOCallbackProperty.hpp"
 #include "GOGObjectsProperty.hpp"
+#include "GOHelpers.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOStringOnOffProperty.hpp"
@@ -65,6 +66,26 @@ GOAxesToolbar::setupDefaults()
 void
 GOAxesToolbar::paintMe(RenderInterface& /*gc*/)
 {
+}
+//=============================================================================
+void
+GOAxesToolbar::onUserSelect(int64 button, const ArrayOf& axes)
+{
+    const int64 previous = lastSelection;
+    lastSelection = button;
+    auto* callback = static_cast<GOCallbackProperty*>(
+        findProperty(GO_SELECTION_CHANGED_FCN_PROPERTY_NAME_STR, false));
+    if (callback == nullptr || callback->get().isEmpty()) {
+        return;
+    }
+    ArrayOfVector values;
+    values.push_back(axes);
+    values.push_back(graphicsObjectHandle(button));
+    values.push_back(previous >= 0 && !isDeletedGraphicsObject(previous)
+            ? graphicsObjectHandle(previous)
+            : GOGObjectsProperty().get());
+    callback->pushEvent(this, L"SelectionChangedEventData", L"SelectionChanged",
+        { L"Axes", L"Selection", L"PreviousSelection" }, values);
 }
 //=============================================================================
 } // namespace Nelson

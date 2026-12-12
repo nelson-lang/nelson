@@ -60,6 +60,7 @@ target_link_libraries(${module_library_name}
     nlsError_manager
     nlsI18n
     nlsEngine
+    nlsStream_manager
     nlsElementary_functions
     nlsNelson_manager
     nlsInterpreter
@@ -124,11 +125,13 @@ target_include_directories(${module_library_builtin_name}
     ${CMAKE_CURRENT_SOURCE_DIR}/../characters_encoding/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../display_format/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../i18n/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../font_metrics/src/include
 )
 
 target_link_libraries(${module_library_builtin_name}
   PRIVATE
     ${module_library_name}
+    nlsFontMetrics
     nlsCharacters_encoding
     nlsDisplay_format
     nlsError_manager

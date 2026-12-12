@@ -26,7 +26,9 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>bg = uibuttongroup</b> crée un conteneur gérant la sélection exclusive de boutons radio et boutons bascule. Propriétés principales : <b>Title</b>, <b>TitlePosition</b> ('lefttop' (defaut), 'centertop', 'righttop', 'leftbottom', 'centerbottom', 'rightbottom' ; avec une valeur bottom le titre reste dessine en haut a gauche, tandis que InnerPosition compte la bande de titre sur le bord bas), <b>SelectedObject</b>, <b>Buttons</b> (lecture seule), <b>SelectionChangedFcn</b> (event avec <b>OldValue</b> et <b>NewValue</b>), plus les propriétés de bordure et police du panneau.</p>
+    <p><b>bg = uibuttongroup</b> crée un conteneur gérant la sélection exclusive de boutons radio et boutons bascule. Propriétés principales : <b>Title</b>, <b>TitlePosition</b> ('lefttop' (defaut), 'centertop', 'righttop', 'leftbottom', 'centerbottom', 'rightbottom' ; avec une valeur bottom le titre reste dessine en haut a gauche, tandis que InnerPosition compte la bande de titre sur le bord bas), <b>SelectedObject</b>, <b>Buttons</b> (lecture seule, [] quand le groupe ne contient aucun bouton), <b>SelectionChangedFcn</b> (event avec <b>OldValue</b> et <b>NewValue</b>), plus les propriétés de bordure et police du panneau.</p>
+    <p><b>Title</b> accepte un texte, une matrice de caracteres, un cell ou un tableau de string, ou des nombres, comme le <b>Title</b> de <b>uipanel</b>.</p>
+    <p><b>BorderColor</b> et <b>HighlightColor</b> sont blancs dans une figure et gris ([125 125 125]/255) dans une uifigure ; <b>ShadowColor</b> ([0.7 0.7 0.7] par defaut) est gardee pour les anciens scripts et ne change pas le dessin.</p>
   </description>
   <used_function />
   <bibliography />

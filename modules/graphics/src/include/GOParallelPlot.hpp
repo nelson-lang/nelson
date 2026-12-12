@@ -34,6 +34,8 @@ private:
     syncLegendVisibility();
     void
     syncCoordinateTickLabels();
+    bool
+    hasSourceTableColumns();
     void
     syncLegendFontSize(double fontPoints);
     // figure size the Position was laid out for

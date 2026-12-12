@@ -45,7 +45,7 @@ static GORoot* _graphicsRootObject = nullptr;
 static constexpr double ROOT_PIXELS_PER_INCH = 96.0;
 static constexpr double ROOT_POINTS_PER_INCH = 72.0;
 static constexpr double ROOT_CM_PER_INCH = 2.54;
-static constexpr double ROOT_CHARACTER_WIDTH_PIXELS = 28.0 / 3.0;
+static constexpr double ROOT_CHARACTER_WIDTH_PIXELS = 112.0 / 15.0;
 static constexpr double ROOT_CHARACTER_HEIGHT_PIXELS = 20.0;
 static const std::wstring DEFAULT_FIGURE_POSITION_PROPERTY_NAME = L"DefaultFigurePosition";
 //=============================================================================

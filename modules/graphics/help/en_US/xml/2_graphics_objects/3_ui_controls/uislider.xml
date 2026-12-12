@@ -28,6 +28,8 @@
   <description>
     <p><b>sld = uislider</b> creates a slider; <b>uislider(parent, 'range')</b> creates a range slider whose <b>Value</b> is a two-element vector. Properties: <b>Value</b>, <b>Limits</b>, <b>Orientation</b>, <b>MajorTicks</b>/<b>MinorTicks</b>/<b>MajorTickLabels</b> with auto/manual modes, <b>Step</b>/<b>StepMode</b>, <b>ValueChangedFcn</b>, <b>ValueChangingFcn</b>.</p>
     <p>While the user drags the thumb, <b>ValueChangingFcn</b> runs with the value under the pointer in the <b>Value</b> field of its event data, <b>Value</b> of the slider being unchanged; when the thumb is let go, <b>Value</b> takes the new value and <b>ValueChangedFcn</b> runs.</p>
+    <p>The read-only <b>OuterPosition</b> also holds the thumb, the ticks and the tick labels: <b>Position</b> moved by 7 pixels to the left and 30 down, 16 pixels longer and 36 pixels thicker for a horizontal slider (36 wider and 16 taller for a vertical one).</p>
+    <p>With automatic <b>MajorTicks</b>, the slider labels more ticks than the property holds when its length allows: the most ticks whose labels do not overlap, with a step of few digits from the lower limit and the upper limit last. A 400 pixel slider from 0 to 100 labels every 5, while <b>MajorTicks</b> stays 0:20:100.</p>
   </description>
   <used_function />
   <bibliography />

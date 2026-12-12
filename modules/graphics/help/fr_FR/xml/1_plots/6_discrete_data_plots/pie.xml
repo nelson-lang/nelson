@@ -43,6 +43,7 @@
   <description>
     <p>
       <b>pie(X)</b> génère un graphique en secteurs (camembert) à partir des données du tableau<b>X</b>.</p>
+    <p>Chaque libelle se place a 1.1 fois le rayon, au milieu de sa part, et s'ecarte du camembert : ses HorizontalAlignment et VerticalAlignment suivent l'octant de son angle ('left' et 'middle' a droite, 'center' et 'bottom' en haut, 'right' et 'middle' a gauche, 'center' et 'top' en bas, et les valeurs de coin entre les deux).</p>
     <p>Si la somme des éléments de <b>X</b> est inférieure ou égale à 1, les valeurs de <b>X</b> représentent directement les aires proportionnelles des parts du camembert.</p>
     <p>Si la somme de <b>X</b> est inférieure à 1, le graphique affiche seulement une portion du camembert.</p>
     <p>Si la somme de <b>X</b> dépasse 1, la fonction normalise les valeurs en divisant chaque élément par la somme de <b>X</b>.</p>

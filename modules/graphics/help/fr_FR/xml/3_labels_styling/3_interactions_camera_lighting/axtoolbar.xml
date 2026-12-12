@@ -33,16 +33,16 @@
     </param_output_item>
     <param_output_item>
       <param_name>btns</param_name>
-      <param_description>Une colonne d'objets graphiques : les boutons crees, toolbarpushbutton pour export et restoreview, toolbarstatebutton pour les modes, dans l'ordre inverse de l'affichage.</param_description>
+      <param_description>Une colonne d'objets graphiques : les boutons crees, un ToolbarDropdown pour export, toolbarpushbutton pour restoreview, toolbarstatebutton pour les modes, dans l'ordre inverse de l'affichage.</param_description>
     </param_output_item>
   </param_output>
   <description>
     <p><b>axtoolbar</b> renvoie l'objet <b>Toolbar</b> d'un axes et lui applique les propriétés indiquées.</p>
     <p>Utilisez <b>axtoolbar('Visible', 'off')</b> pour masquer la barre d'outils des axes courants.</p>
-    <p>Un axes commence avec la barre par defaut, qui n'a pas d'enfants et ne prend aucun bouton. Un appel de <b>axtoolbar</b> avec la cible seule, ou avec des boutons, supprime les boutons de la barre et cree ceux choisis : chacun a le nom du bouton pour <b>Tag</b> et <b>Icon</b>, et une info-bulle. Ajoutez vos propres boutons avec <b>axtoolbarbtn</b> ; la barre dessine ses <b>Children</b> de gauche a droite, un nouveau bouton se place donc en premier.</p>
+    <p>Un axes commence avec la barre par defaut, qui n'a pas d'enfants et ne prend aucun bouton. Chaque appel de <b>axtoolbar</b> cree une nouvelle barre, qui remplace la <b>Toolbar</b> de la cible : la precedente est supprimee avec ses boutons et ses callbacks, et la nouvelle ne porte que les boutons choisis. Chaque bouton a le nom du bouton pour <b>Tag</b> et <b>Icon</b>, et une info-bulle. Export est un <b>ToolbarDropdown</b> (son <b>Type</b> est vide) qui porte trois enfants toolbarpushbutton : saveas, copyimage et copyvector. Ajoutez vos propres boutons avec <b>axtoolbarbtn</b> ; la barre dessine ses <b>Children</b> de gauche a droite, un nouveau bouton se place donc en premier.</p>
     <p>Un bouton cree par <b>axtoolbar</b> lance son mode dans la fenetre de figure tant que son callback est vide ; des qu'un <b>ValueChangedFcn</b> ou un <b>ButtonPushedFcn</b> est defini, un clic lance ce callback a la place.</p>
     <p>Dans une fenetre de figure, la barre apparait sur le coin superieur droit d'un axes seulement quand le pointeur est sur l'axes ou sur la barre. Elle porte les modes de la figure (brosse, etiquettes de donnees, rotation, deplacement, zoom avant), le bouton enfonce indiquant le mode courant ; les touches B, R, P, Z et Echap les choisissent aussi. La rotation n'apparait que sur un axes 3-D. Zoom arriere est le mode zoom tourne vers l'exterieur. Exporter enregistre la figure ou la telecharge en PNG, SVG ou PDF ; Restaurer la vue rend la vue de l'axes. Une barre masquee, ou une propriete <b>Toolbar</b> vide, n'affiche rien.</p>
-    <p>Si la propriété <b>Toolbar</b> de la cible a été mise à vide, appelez <b>reset</b> sur la cible pour la restaurer avant <b>axtoolbar</b>.</p>
+    <p>Le <b>SelectionChangedFcn</b> de la barre s'execute quand un bouton est clique dans la fenetre de figure, apres le callback du bouton ; ses donnees d'evenement ont les champs <b>Axes</b>, <b>Selection</b> (le bouton clique), <b>PreviousSelection</b> (le bouton clique avant, vide au depart), <b>Source</b> et <b>EventName</b> ('SelectionChanged').</p>
   </description>
   <used_function />
   <bibliography />

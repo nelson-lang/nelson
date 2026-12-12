@@ -14,6 +14,7 @@ function print(varargin)
   filename = '';
   device = '';
   resolution = '';
+  clipboard = false;
 
   for k = 1:nargin
     arg = varargin{k};
@@ -23,6 +24,8 @@ function print(varargin)
         device = lower(txt);
       elseif startsWith(txt, '-r')
         resolution = lower(txt);
+      elseif strcmpi(txt, '-clipboard')
+        clipboard = true;
       elseif startsWith(txt, '-')
         % other switches (e.g. '-loose', '-noui') are accepted and ignored.
       else
@@ -42,6 +45,10 @@ function print(varargin)
   end
   if ~isgraphics(fig, 'figure')
     error('Nelson:print:expectedFigure', 'Expected figure graphics object.');
+  end
+  if clipboard
+    printToClipboard(fig, filename, device);
+    return
   end
   if isempty(filename)
     error('Nelson:print:filenameExpected', 'A filename is required to print to a file.');
@@ -66,14 +73,15 @@ function print(varargin)
   if ~isempty(device)
     format = localDeviceToFormat(device);
   end
-  if ~isempty(dpi)
+  % an EPS or EMF file is written by saveas, at its own scale
+  if ~isempty(dpi) && ~any(strcmp(format, {'eps', 'epsc', 'meta'}))
     target = localTargetFile(filename, format);
     if ~isempty(target)
       scale = dpi / 96;
       if dpi == 0
         scale = localScreenScale(fig);
       end
-      __web_export_graphics__(fig, target, scale);
+      nelson.graphics.internal.webExportGraphics(fig, target, scale);
       return
     end
   end
@@ -143,8 +151,16 @@ function format = localDeviceToFormat(device)
       format = 'svg';
     case {'tiff', 'tiffn', 'tif'}
       format = 'tif';
-    case {'bmp', 'bmpmono'}
+    case {'bmp', 'bmpmono', 'bitmap'}
       format = 'bmp';
+    case {'eps', 'epsc'}
+      % 'eps' is black and white, 'epsc' in color
+      format = token;
+    case 'meta'
+      if ~ispc()
+        error('Nelson:print:metaWindowsOnly', 'The ''-dmeta'' option is supported only on Windows.');
+      end
+      format = 'meta';
     case 'gif'
       format = 'gif';
     case 'webp'
@@ -158,5 +174,22 @@ function format = localDeviceToFormat(device)
     otherwise
       error('Nelson:print:unsupportedDevice', 'Unsupported device option: %s', device);
   end
+end
+%=============================================================================
+% '-clipboard' copies the picture of the figure; it takes a driver ('-dbitmap', '-dmeta' or
+% '-dpdf') and no file name.
+function printToClipboard(fig, filename, device)
+  if ~isempty(filename)
+    error('Nelson:print:clipboardFilename', 'A file name cannot be given with ''-clipboard''.');
+  end
+  if isempty(device)
+    error('Nelson:print:clipboardDriverExpected', ...
+      'A driver (''-dbitmap'', ''-dmeta'' or ''-dpdf'') is expected with ''-clipboard''.');
+  end
+  if ~any(strcmp(device, {'-dbitmap', '-dmeta', '-dpdf'}))
+    error('Nelson:print:clipboardDriver', ...
+      'The ''-clipboard'' option takes the ''-dbitmap'', ''-dmeta'' or ''-dpdf'' driver.');
+  end
+  copygraphics(fig);
 end
 %=============================================================================

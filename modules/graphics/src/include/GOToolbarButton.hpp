@@ -13,6 +13,7 @@
 #include "nlsGraphics_exports.h"
 //=============================================================================
 namespace Nelson {
+class GOAxesToolbar;
 //=============================================================================
 // A button of an axes toolbar: a push button runs ButtonPushedFcn, a state button
 // flips Value and runs ValueChangedFcn. A button axtoolbar makes for a mode keeps the
@@ -36,9 +37,16 @@ public:
     // A click in the figure window.
     void
     onUserClick();
+    // A click on a button whose mode the figure window runs: only SelectionChangedFcn.
+    void
+    onUserSelect();
 
 private:
     bool stateButton;
+    GOAxesToolbar*
+    axesToolbar();
+    ArrayOf
+    toolbarAxes();
     void
     constructProperties();
     void

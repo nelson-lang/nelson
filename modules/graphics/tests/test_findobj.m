@@ -94,6 +94,26 @@ ax.HandleVisibility = 'on';
 h = findobj([f; ax], 'Type', 'line');
 asserts.isequal(sum(h == l1), 2);
 %=============================================================================
+% the search goes level by level, over all the handles given
+f = figure('Visible', 'off');
+a1 = subplot(1, 2, 1);
+plot(1:3);
+hold on
+plot(3:-1:1);
+a2 = subplot(1, 2, 2);
+bar(1:3);
+types = arrayfun(@(h) h.Type, findobj(f), 'UniformOutput', false);
+asserts.isequal(types(:)', {'figure', 'axes', 'axes', 'bar', 'line', 'line'});
+types = arrayfun(@(h) h.Type, findobj([a1 a2]), 'UniformOutput', false);
+asserts.isequal(types(:)', {'axes', 'axes', 'line', 'line', 'bar'});
+types = arrayfun(@(h) h.Type, findobj([a2 a1], '-depth', 1), 'UniformOutput', false);
+asserts.isequal(types(:)', {'axes', 'axes', 'bar', 'line', 'line'});
+g = hggroup(a2);
+line(g, 1:2, 1:2);
+types = arrayfun(@(h) h.Type, findobj(f), 'UniformOutput', false);
+asserts.isequal(types(:)', {'figure', 'axes', 'axes', 'hggroup', 'bar', 'line', 'line', 'line'});
+close(f);
+%=============================================================================
 asserts.checkerror('findobj(''Type'')', getString(message('Nelson:findobj:invalidExpression')));
 asserts.checkerror('findobj(gcf(), ''-depth'', -1)', getString(message('Nelson:findobj:invalidDepth')));
 %=============================================================================

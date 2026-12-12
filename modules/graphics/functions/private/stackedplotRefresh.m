@@ -11,7 +11,7 @@
 % LegendVisible or AxesProperties is dot-set. The C++ set builtin calls this with
 % the chart; after a figure resize, layoutOnly places the shown panel legends again.
 function stackedplotRefresh(s, layoutOnly)
-  if numel(s) ~= 1 || ~isgraphics(s) || ~strcmp(s.Type, 'StackedLineChart')
+  if numel(s) ~= 1 || ~isgraphics(s) || ~strcmp(s.Type, 'stackedplot')
     return
   end
   if nargin < 2

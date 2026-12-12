@@ -11,7 +11,7 @@
     <param_input_item>
       <param_name>ax</param_name>
       <param_description
-      >a scalar graphics object value: an axes.</param_description>
+      >a scalar graphics object value: an axes, a polar axes or a ui axes; a chart is refused.</param_description>
     </param_input_item>
   </param_input>
   <description>

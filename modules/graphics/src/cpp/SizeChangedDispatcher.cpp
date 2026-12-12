@@ -590,8 +590,8 @@ void
 queueDeferredRun()
 {
     deferredRunQueued = true;
-    CallbackQueue::getInstance()->add(GraphicCallback(
-        true, BUSY_ACTION::QUEUE, ArrayOf::characterArray(L"__size_changed_deferred__();")));
+    CallbackQueue::getInstance()->add(GraphicCallback(true, BUSY_ACTION::QUEUE,
+        ArrayOf::characterArray(L"nelson.graphics.internal.sizeChangedDeferred();")));
 }
 //=============================================================================
 void
@@ -605,8 +605,8 @@ queueChartRelayout(GraphicsObject* chart)
     }
     chartRelayouts.push_back(handle);
     if (chartRelayouts.size() == 1) {
-        CallbackQueue::getInstance()->add(GraphicCallback(
-            true, BUSY_ACTION::QUEUE, ArrayOf::characterArray(L"__chart_relayout__();")));
+        CallbackQueue::getInstance()->add(GraphicCallback(true, BUSY_ACTION::QUEUE,
+            ArrayOf::characterArray(L"nelson.graphics.internal.chartRelayout();")));
     }
 }
 //=============================================================================

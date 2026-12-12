@@ -7,7 +7,9 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function lineStyle = getLineStyleAndUpdateIndex(go)
+function [lineStyle, marker] = getLineStyleAndUpdateIndex(go)
+  % an order entry is a line style, a marker or both ('-o'): a marker alone draws no line
+  marker = 'none';
   lineStyleOrder = go.LineStyleOrder;
   if isempty(lineStyleOrder)
     lineStyle = '-';
@@ -24,6 +26,13 @@ function lineStyle = getLineStyleAndUpdateIndex(go)
   elseif (LineStyleOrderIndex < 0)
     LineStyleOrderIndex = 1;
   end
-  lineStyle = lineStyleOrder{LineStyleOrderIndex};
+  tokens = regexp(lineStyleOrder{LineStyleOrderIndex}, '^(--|-\.|-|:)?(.*)$', 'tokens', 'once');
+  lineStyle = tokens{1};
+  if isempty(lineStyle)
+    lineStyle = 'none';
+  end
+  if ~isempty(tokens{2})
+    marker = tokens{2};
+  end
 end
 %=============================================================================

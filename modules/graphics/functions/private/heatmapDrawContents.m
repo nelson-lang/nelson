@@ -22,14 +22,14 @@ function state = heatmapDrawContents(ax, group, colorData, xLabels, yLabels, opt
   % The chart draws its image, grid, missing-data overlay and cell labels as
   % internal primitives with HandleVisibility 'off', so findobj / Children do
   % not expose them while they still render and stay reachable through UserData.
-  imageHandle = __image__('Parent', group, 'CData', colorData, ...
+  imageHandle = nelson.graphics.internal.image('Parent', group, 'CData', colorData, ...
     'XData', [1, max(cols, 1)], 'YData', [1, max(rows, 1)], ...
     'CDataMapping', 'scaled', 'HandleVisibility', 'off', imageArgs{:});
   applyAxesState(ax, rows, cols, xLabels, yLabels, opts);
   missingHandles = drawMissingDataCells(group, colorData, opts);
   gridHandles = drawHeatmapGrid(group, rows, cols, opts);
   labelHandles = drawCellLabels(ax, group, colorData, opts);
-  colorbarHandle = createHeatmapColorbar(ax, opts);
+  colorbarHandle = createHeatmapColorbar(ax, group, opts);
   applyTextLabels(ax, opts);
 
   state = struct();
@@ -108,7 +108,7 @@ function handles = drawMissingDataCells(parent, colorData, opts)
   rgb(:, :, 1) = opts.MissingDataColor(1);
   rgb(:, :, 2) = opts.MissingDataColor(2);
   rgb(:, :, 3) = opts.MissingDataColor(3);
-  handles = __image__('Parent', parent, 'CData', rgb, ...
+  handles = nelson.graphics.internal.image('Parent', parent, 'CData', rgb, ...
     'XData', [1, max(cols, 1)], 'YData', [1, max(rows, 1)], ...
     'CDataMapping', 'direct', 'AlphaData', double(mask), 'AlphaDataMapping', 'none', ...
     'HandleVisibility', 'off');
@@ -153,7 +153,7 @@ function handles = drawCellLabels(ax, parent, colorData, opts)
         label = sprintf(opts.CellLabelFormat, value);
       end
       labelColor = cellLabelColor(colorData(i, j), opts);
-      collected{(i - 1) * cols + j} = __text__('Parent', parent, 'Position', [j i 0], ...
+      collected{(i - 1) * cols + j} = nelson.graphics.internal.text('Parent', parent, 'Position', [j i 0], ...
         'String', label, 'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle', ...
         'FontSize', opts.FontSize, 'Color', labelColor, 'HandleVisibility', 'off');
     end
@@ -227,11 +227,30 @@ function applyHeatmapColorScale(ax, opts)
   end
 end
 %=============================================================================
-function colorbarHandle = createHeatmapColorbar(ax, opts)
+function colorbarHandle = createHeatmapColorbar(ax, group, opts)
   colorbarHandle = [];
-  if strcmp(opts.ColorbarVisible, 'on')
-    colorbarHandle = colorbar(ax);
+  if ~strcmp(opts.ColorbarVisible, 'on')
+    return
   end
+  colorbarHandle = colorbar(ax);
+  if isprop(group, 'ColorScaling') && strcmp(get(group, 'ColorScaling'), 'log')
+    applyLogColorbarTicks(colorbarHandle, get(ax, 'CLim'));
+  end
+end
+%=============================================================================
+function applyLogColorbarTicks(cb, limits)
+  % with log scaling the colors stand for log(value): the ticks are the powers of
+  % ten within the limits, placed at their natural logarithm
+  if numel(limits) ~= 2 || ~all(isfinite(limits))
+    return
+  end
+  exponents = ceil(limits(1) / log(10) - 1e-9):floor(limits(2) / log(10) + 1e-9);
+  if isempty(exponents)
+    return
+  end
+  cb.Ticks = exponents * log(10);
+  cb.TickLabels = arrayfun(@(e) sprintf('10^{%d}', e), exponents, 'UniformOutput', false);
+  cb.TickLabelInterpreter = 'tex';
 end
 %=============================================================================
 function applyTextLabels(ax, opts)

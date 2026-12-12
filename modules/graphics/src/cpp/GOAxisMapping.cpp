@@ -15,7 +15,6 @@
 #include "GOVectorTwoDoubleProperty.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
-#include "omp_for_loop.hpp"
 //=============================================================================
 namespace Nelson {
 // Camera properties are already in scaled axes coordinates, as computed by
@@ -58,15 +57,25 @@ GOAxis::reMap(const std::vector<double>& xs, const std::vector<double>& ys,
     const std::vector<double>& zs, std::vector<double>& ax, std::vector<double>& ay,
     std::vector<double>& az)
 {
-    ax.resize(xs.size());
-    ay.resize(xs.size());
-    az.resize(xs.size());
+    // no Z data (a 2-D line) places every point at 0
+    reMap(
+        xs.data(), ys.data(), zs.size() >= xs.size() ? zs.data() : nullptr, xs.size(), ax, ay, az);
+}
+//=============================================================================
+void
+GOAxis::reMap(const double* xs, const double* ys, const double* zs, size_t count,
+    std::vector<double>& ax, std::vector<double>& ay, std::vector<double>& az)
+{
+    ax.resize(count);
+    ay.resize(count);
+    az.resize(count);
     const GOAxisDataMap dataMap(this);
-    OMP_PARALLEL_FOR_LOOP(xs.size())
-    for (ompIndexType i = 0; i < (ompIndexType)xs.size(); i++) {
+    // one pass over memory: threads woken here would keep spinning during the drawing that follows
+    const double z0 = dataMap.z(0.);
+    for (size_t i = 0; i < count; i++) {
         ax[i] = dataMap.x(xs[i]);
         ay[i] = dataMap.y(ys[i]);
-        az[i] = dataMap.z(zs[i]);
+        az[i] = zs ? dataMap.z(zs[i]) : z0;
     }
 }
 //=============================================================================

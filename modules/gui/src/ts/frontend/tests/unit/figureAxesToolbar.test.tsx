@@ -110,6 +110,8 @@ it('renders over the hovered axes, marks the mode and routes the buttons', () =>
           selectAxes={selectAxes}
           action={action}
           buttonClick={() => undefined}
+          buttonSelect={() => undefined}
+          buttonSelect={() => undefined}
           figureHeight={420}
           exportFigure={exportFigure}
           saveAs={() => undefined}
@@ -170,12 +172,19 @@ it('draws the buttons of the user and sends their clicks to the engine', () => {
   const root = createRoot(host);
   const setTool = vi.fn();
   const buttonClick = vi.fn();
+  const buttonSelect = vi.fn();
   const axis: RotatableAxes = {
     ...axes2d,
     toolbar: [
       entry(11, { kind: 'state', value: true, tooltip: 'Mine', iconName: 'brush' }),
       entry(12, { tooltip: 'Run', iconUrl: 'data:image/png;base64,AA==' }),
-      entry(13, { kind: 'state', builtin: 'pan', tooltip: 'Pan', iconName: 'pan' }),
+      entry(13, {
+        kind: 'state',
+        builtin: 'pan',
+        tooltip: 'Pan',
+        iconName: 'pan',
+        selection: true,
+      }),
     ],
   };
   act(() =>
@@ -189,6 +198,7 @@ it('draws the buttons of the user and sends their clicks to the engine', () => {
         selectAxes={() => undefined}
         action={() => undefined}
         buttonClick={buttonClick}
+        buttonSelect={buttonSelect}
         figureHeight={420}
         exportFigure={() => undefined}
         saveAs={() => undefined}
@@ -212,6 +222,8 @@ it('draws the buttons of the user and sends their clicks to the engine', () => {
   act(() => buttons[2].click());
   expect(setTool).toHaveBeenCalledWith('pan');
   expect(buttonClick).toHaveBeenCalledTimes(1);
+  // with a SelectionChangedFcn, the engine still hears of the click
+  expect(buttonSelect).toHaveBeenCalledWith(13);
   act(() => root.unmount());
 });
 //=============================================================================
@@ -232,6 +244,8 @@ it('greys the button of a mode the axes does not allow', () => {
           selectAxes={() => undefined}
           action={() => undefined}
           buttonClick={() => undefined}
+          buttonSelect={() => undefined}
+          buttonSelect={() => undefined}
           figureHeight={420}
           exportFigure={() => undefined}
           saveAs={() => undefined}

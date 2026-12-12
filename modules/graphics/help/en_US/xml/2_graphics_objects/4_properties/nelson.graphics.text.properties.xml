@@ -200,7 +200,7 @@
       <tr>
         <td><b>String</b></td>
         <td>updates displayed text content.</td>
-        <td>Type: text value. Supported values: character row vector, string scalar, string array, or cell array of character row vectors.</td>
+        <td>Type: text value. Supported values: character row vector, character matrix (one line per row, read back as given), string scalar, string array or cell array of character row vectors (read back as a cell column), or numbers: a number gives its text ('3.25'), a vector one line per element (read back as a character matrix), a numeric matrix no text.</td>
       </tr>
       <tr>
         <td><b>Tag</b></td>

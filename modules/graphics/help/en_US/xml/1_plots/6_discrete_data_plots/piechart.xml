@@ -42,7 +42,9 @@
   <description>
     <p><b>piechart(data)</b> creates one pie chart object in the current figure.</p>
     <p><b>FaceColor</b> can be <b>flat</b>, <b>none</b>, or an RGB color. <b>FaceAlpha</b>, <b>EdgeColor</b>, and <b>LineWidth</b> affect the rendered wedges. <b>Proportions</b>, <b>CategoryCounts</b>, <b>WedgeDisplayData</b>, and <b>WedgeDisplayNames</b> are read-only derived properties.</p>
+    <p>Without a parent, the chart takes the place of the current axes of the current figure, such as a <b>subplot</b> cell: that axes is deleted, the chart keeps its <b>Position</b> and becomes the current axes; <b>subplot</b> on that cell selects the chart again. A held axes (<b>hold on</b>) cannot receive a piechart.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.piechart.properties">piechart properties</link> for the complete property list.</p>
+    <p>The parent can be a figure, a ui container (<b>uipanel</b>, <b>uitab</b>, <b>uibuttongroup</b>) or a tiled layout. In a tiled layout, the chart takes the tile of the current axes of the layout, which is deleted, else the next empty tile.</p>
   </description>
   <used_function />
   <bibliography />

@@ -104,12 +104,15 @@ export function drawMathLayout(
       ? -m.descent
       : 0;
   c2d.textBaseline = 'alphabetic';
+  const textColor = c2d.fillStyle;
   for (const r of m.runs) {
     const weight = `${r.italic ? 'italic ' : ''}${r.bold ? 'bold ' : ''}`;
     c2d.font = `${weight}${r.size}px ${r.family}`;
     c2d.textAlign = r.centered ? 'center' : 'left';
+    c2d.fillStyle = r.color ?? textColor;
     c2d.fillText(r.t, left + r.x, base - r.y);
   }
+  c2d.fillStyle = textColor;
   for (const q of m.rules) {
     c2d.beginPath();
     for (let k = 0; k < 8; k += 2) {

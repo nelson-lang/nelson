@@ -14,6 +14,7 @@
 #include <vector>
 #include <map>
 #include <set>
+#include <utility>
 #include "nlsGraphics_exports.h"
 #include "Types.hpp"
 #include "GraphicsObject.hpp"
@@ -153,6 +154,17 @@ setLinkedPropertiesNotifier(LinkedPropertiesNotifier notifier);
 NLSGRAPHICS_IMPEXP void
 notifyLinkedPropertiesSet(int64 handle, const std::vector<std::wstring>& names);
 //=============================================================================
+// The other axes an enabled link ties to an axes, each with the limits they share
+// ('x', 'y' and 'z' letters): the page moves them with the axes it pans or zooms.
+using LinkedLimits = std::vector<std::pair<int64, std::wstring>>;
+using LinkedLimitsQuery = LinkedLimits (*)(int64 handle);
+//=============================================================================
+NLSGRAPHICS_IMPEXP void
+setLinkedLimitsQuery(LinkedLimitsQuery query);
+//=============================================================================
+NLSGRAPHICS_IMPEXP LinkedLimits
+linkedLimitsOf(int64 handle);
+//=============================================================================
 // A container that stacks its children draws them one over another, so the last
 // one added ends up on top. Nelson reports the children of
 // such a container newest first, which puts the object drawn on top at the head
@@ -221,6 +233,10 @@ axesDecorationHolder(GraphicsObject* peer, int64& holderHandle);
 //=============================================================================
 NLSGRAPHICS_IMPEXP void
 appendChildHandle(GraphicsObject* parent, int64 childHandle);
+//=============================================================================
+// Puts an axes on top of the other axes of its parent, under its UI components.
+NLSGRAPHICS_IMPEXP void
+raiseAxesAmongChildren(GraphicsObject* parent, int64 axesHandle);
 //=============================================================================
 // Legend/colorbar FontSize in auto mode: 0.9 x the peer axes FontSize. True if it changed.
 NLSGRAPHICS_IMPEXP bool

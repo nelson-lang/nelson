@@ -149,10 +149,13 @@ processProperties(GraphicsObject* fp, ArrayOfVector& t, bool& isAutoParent, bool
                         propname);
                 }
                 fp->findProperty(propname)->set(propvalue);
-                // A color or line style mode named at creation wins over the value set
-                // with it, even when it keeps its current value.
+                // A color, line style, marker or level mode named at creation wins over the
+                // value set with it, even when it keeps its current value.
                 if (propname == GO_COLOR_MODE_PROPERTY_NAME_STR
-                    || propname == GO_LINE_STYLE_MODE_PROPERTY_NAME_STR) {
+                    || propname == GO_LINE_STYLE_MODE_PROPERTY_NAME_STR
+                    || propname == GO_MARKER_MODE_PROPERTY_NAME_STR
+                    || propname == GO_LEVEL_LIST_MODE_PROPERTY_NAME_STR
+                    || propname == GO_LEVEL_STEP_MODE_PROPERTY_NAME_STR) {
                     fp->findProperty(propname)->setModified(true);
                 }
             } catch (const NelsonException& e) {

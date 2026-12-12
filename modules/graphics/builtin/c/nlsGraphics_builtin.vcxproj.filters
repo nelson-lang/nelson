@@ -15,142 +15,148 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\cpp\__animatedline__Builtin.cpp">
+    <ClCompile Include="..\cpp\animatedlineBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\AnimatedLinePointBuiltins.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__area__Builtin.cpp">
+    <ClCompile Include="..\cpp\areaBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__bar__Builtin.cpp">
+    <ClCompile Include="..\cpp\barBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__axis_categorical__Builtin.cpp">
+    <ClCompile Include="..\cpp\axis_categoricalBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__binscatter__Builtin.cpp">
+    <ClCompile Include="..\cpp\binscatterBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__boxchart__Builtin.cpp">
+    <ClCompile Include="..\cpp\boxchartBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__errorbar__Builtin.cpp">
+    <ClCompile Include="..\cpp\errorbarBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__fcontour__Builtin.cpp">
+    <ClCompile Include="..\cpp\fcontourBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__heatmapchart__Builtin.cpp">
+    <ClCompile Include="..\cpp\heatmapchartBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__histogram__Builtin.cpp">
+    <ClCompile Include="..\cpp\histogramBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__histogram2__Builtin.cpp">
+    <ClCompile Include="..\cpp\histogram2Builtin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__parallelplot__Builtin.cpp">
+    <ClCompile Include="..\cpp\parallelplotBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\PieChartBuiltins.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__quiver__Builtin.cpp">
+    <ClCompile Include="..\cpp\quiverBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__scatterhistogram__Builtin.cpp">
+    <ClCompile Include="..\cpp\scatterhistogramBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__stem__Builtin.cpp">
+    <ClCompile Include="..\cpp\stemBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__streamslice2d__Builtin.cpp">
+    <ClCompile Include="..\cpp\streamslice2dBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__subplottext__Builtin.cpp">
+    <ClCompile Include="..\cpp\subplottextBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__raincloudplot__Builtin.cpp">
+    <ClCompile Include="..\cpp\raincloudplotBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__violinplot__Builtin.cpp">
+    <ClCompile Include="..\cpp\violinplotBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__wordcloudchart__Builtin.cpp">
+    <ClCompile Include="..\cpp\wordcloudchartBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_display_list__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_display_listBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_figure_frame__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_figure_frameBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_graphics_handle__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_graphics_handleBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_uicontrol_action__Builtin.cpp">
+    <ClCompile Include="..\cpp\inspector_modelBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_figure_close__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_uicontrol_actionBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_figure_key_event__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_figure_closeBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_figure_pan__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_figure_key_eventBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_figure_size__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_figure_panBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_flush_callbacks__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_figure_sizeBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_figure_pick__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_flush_callbacksBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_context_menu__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_figure_pickBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__text_arrow_box__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_context_menuBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__axtoolbarbtn__Builtin.cpp">
+    <ClCompile Include="..\cpp\text_arrow_boxBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_figure_reference__Builtin.cpp">
+    <ClCompile Include="..\cpp\axtoolbarbtnBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_figure_snapshot__Builtin.cpp">
+    <ClCompile Include="..\cpp\newAxesToolbarBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_raster_png__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_figure_referenceBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__figure_mouse_event__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_figure_snapshotBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__uicomponent_event__Builtin.cpp">
+    <ClCompile Include="..\cpp\web_raster_pngBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__uitable_style_configurations__Builtin.cpp">
+    <ClCompile Include="..\cpp\figure_mouse_eventBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__figure_native_geometry__Builtin.cpp">
+    <ClCompile Include="..\cpp\uicomponent_eventBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__web_renderer_info__Builtin.cpp">
+    <ClCompile Include="..\cpp\uitable_style_configurationsBuiltin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\figure_native_geometryBuiltin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\cpp\web_renderer_infoBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\rendererinfoBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__native_screen_info__Builtin.cpp">
+    <ClCompile Include="..\cpp\native_screen_infoBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__uicontrol_key_event__Builtin.cpp">
+    <ClCompile Include="..\cpp\uicontrol_key_eventBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\allchildBuiltin.cpp">
@@ -180,13 +186,13 @@
     <ClCompile Include="..\cpp\savefigBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__graphics_payload__Builtin.cpp">
+    <ClCompile Include="..\cpp\graphics_payloadBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__graphics_from_payload__Builtin.cpp">
+    <ClCompile Include="..\cpp\graphics_from_payloadBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__getframe__Builtin.cpp">
+    <ClCompile Include="..\cpp\getframeBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\GOConstructorHelpers.cpp">
@@ -273,13 +279,16 @@
     <ClCompile Include="..\cpp\isgraphicsBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\listFontsBuiltin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\getpixelpositionBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__size_changed_deferred__Builtin.cpp">
+    <ClCompile Include="..\cpp\size_changed_deferredBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__chart_relayout__Builtin.cpp">
+    <ClCompile Include="..\cpp\chart_relayoutBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\isValidGraphicsPropertyBuiltin.cpp">
@@ -318,7 +327,7 @@
     <ClCompile Include="..\cpp\GraphicsLinks.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__graphics_link__Builtin.cpp">
+    <ClCompile Include="..\cpp\graphics_linkBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\waitforbuttonpressBuiltin.cpp">
@@ -333,88 +342,88 @@
     <ClCompile Include="..\cpp\dragrectBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__annotation__Builtin.cpp">
+    <ClCompile Include="..\cpp\annotationBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__compassplot__Builtin.cpp">
+    <ClCompile Include="..\cpp\compassplotBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__contour__Builtin.cpp">
+    <ClCompile Include="..\cpp\contourBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__contourc__Builtin.cpp">
+    <ClCompile Include="..\cpp\contourcBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__hggroup__Builtin.cpp">
+    <ClCompile Include="..\cpp\hggroupBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__isosurface__Builtin.cpp">
+    <ClCompile Include="..\cpp\isosurfaceBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__image__Builtin.cpp">
+    <ClCompile Include="..\cpp\imageBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__line__Builtin.cpp">
+    <ClCompile Include="..\cpp\lineBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__stair__Builtin.cpp">
+    <ClCompile Include="..\cpp\stairBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__functionline__Builtin.cpp">
+    <ClCompile Include="..\cpp\functionlineBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__parameterizedfunctionline__Builtin.cpp">
+    <ClCompile Include="..\cpp\parameterizedfunctionlineBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__parameterizedfunctionsurface__Builtin.cpp">
+    <ClCompile Include="..\cpp\parameterizedfunctionsurfaceBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__stackedplot__Builtin.cpp">
+    <ClCompile Include="..\cpp\stackedplotBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__stackedplot_render__Builtin.cpp">
+    <ClCompile Include="..\cpp\stackedplot_renderBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__default_interactivity__Builtin.cpp">
+    <ClCompile Include="..\cpp\default_interactivityBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__scrollable_extent__Builtin.cpp">
+    <ClCompile Include="..\cpp\scrollable_extentBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__series_cycle__Builtin.cpp">
+    <ClCompile Include="..\cpp\series_cycleBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__patch__Builtin.cpp">
+    <ClCompile Include="..\cpp\patchBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__bubblechart__Builtin.cpp">
+    <ClCompile Include="..\cpp\bubblechartBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__bubblecloud__Builtin.cpp">
+    <ClCompile Include="..\cpp\bubblecloudBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__scatter__Builtin.cpp">
+    <ClCompile Include="..\cpp\scatterBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__surf__Builtin.cpp">
+    <ClCompile Include="..\cpp\surfBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__fsurf__Builtin.cpp">
+    <ClCompile Include="..\cpp\fsurfBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__fimplicit__Builtin.cpp">
+    <ClCompile Include="..\cpp\fimplicitBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__fimplicit3__Builtin.cpp">
+    <ClCompile Include="..\cpp\fimplicit3Builtin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__fimplicit3_mesh__Builtin.cpp">
+    <ClCompile Include="..\cpp\fimplicit3_meshBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__light__Builtin.cpp">
+    <ClCompile Include="..\cpp\lightBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__text__Builtin.cpp">
+    <ClCompile Include="..\cpp\textBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\cpp\uibuttonBuiltin.cpp">
@@ -555,23 +564,23 @@
     <ClCompile Include="..\cpp\waitbarBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__view__Builtin.cpp">
+    <ClCompile Include="..\cpp\viewBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__interaction_mode__Builtin.cpp">
+    <ClCompile Include="..\cpp\interaction_modeBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__data_to_figure_pixels__Builtin.cpp">
+    <ClCompile Include="..\cpp\data_to_figure_pixelsBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\__figure_pointer_state__Builtin.cpp">
+    <ClCompile Include="..\cpp\figure_pointer_stateBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <Text Include="..\..\CMakeLists.txt" />
     <ClInclude Include="..\cpp\GOConstructorHelpers.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__animatedline__Builtin.hpp">
+    <ClInclude Include="..\include\animatedlineBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\addpointsBuiltin.hpp">
@@ -580,22 +589,22 @@
     <ClInclude Include="..\include\allchildBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__area__Builtin.hpp">
+    <ClInclude Include="..\include\areaBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\axesBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__bar__Builtin.hpp">
+    <ClInclude Include="..\include\barBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__axis_categorical__Builtin.hpp">
+    <ClInclude Include="..\include\axis_categoricalBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__binscatter__Builtin.hpp">
+    <ClInclude Include="..\include\binscatterBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__boxchart__Builtin.hpp">
+    <ClInclude Include="..\include\boxchartBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\closeBuiltin.hpp">
@@ -613,16 +622,16 @@
     <ClInclude Include="..\include\clearpointsBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__donutchart__Builtin.hpp">
+    <ClInclude Include="..\include\donutchartBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\drawnowBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__errorbar__Builtin.hpp">
+    <ClInclude Include="..\include\errorbarBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__fcontour__Builtin.hpp">
+    <ClInclude Include="..\include\fcontourBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\openfigBuiltin.hpp">
@@ -631,10 +640,10 @@
     <ClInclude Include="..\include\savefigBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__graphics_payload__Builtin.hpp">
+    <ClInclude Include="..\include\graphics_payloadBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__graphics_from_payload__Builtin.hpp">
+    <ClInclude Include="..\include\graphics_from_payloadBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\figureBuiltin.hpp">
@@ -673,16 +682,16 @@
     <ClInclude Include="..\include\gobjectsBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__getframe__Builtin.hpp">
+    <ClInclude Include="..\include\getframeBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__heatmapchart__Builtin.hpp">
+    <ClInclude Include="..\include\heatmapchartBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__histogram__Builtin.hpp">
+    <ClInclude Include="..\include\histogramBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__histogram2__Builtin.hpp">
+    <ClInclude Include="..\include\histogram2Builtin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\graphics_object_deleteBuiltin.hpp">
@@ -727,13 +736,16 @@
     <ClInclude Include="..\include\isgraphicsBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\listFontsBuiltin.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\getpixelpositionBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__size_changed_deferred__Builtin.hpp">
+    <ClInclude Include="..\include\size_changed_deferredBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__chart_relayout__Builtin.hpp">
+    <ClInclude Include="..\include\chart_relayoutBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\isValidGraphicsPropertyBuiltin.hpp">
@@ -772,7 +784,7 @@
     <ClInclude Include="..\include\GraphicsLinks.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__graphics_link__Builtin.hpp">
+    <ClInclude Include="..\include\graphics_linkBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\waitforbuttonpressBuiltin.hpp">
@@ -787,61 +799,61 @@
     <ClInclude Include="..\include\dragrectBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__annotation__Builtin.hpp">
+    <ClInclude Include="..\include\annotationBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__compassplot__Builtin.hpp">
+    <ClInclude Include="..\include\compassplotBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__contour__Builtin.hpp">
+    <ClInclude Include="..\include\contourBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__contourc__Builtin.hpp">
+    <ClInclude Include="..\include\contourcBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__hggroup__Builtin.hpp">
+    <ClInclude Include="..\include\hggroupBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__isosurface__Builtin.hpp">
+    <ClInclude Include="..\include\isosurfaceBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__image__Builtin.hpp">
+    <ClInclude Include="..\include\imageBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__line__Builtin.hpp">
+    <ClInclude Include="..\include\lineBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__stair__Builtin.hpp">
+    <ClInclude Include="..\include\stairBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__functionline__Builtin.hpp">
+    <ClInclude Include="..\include\functionlineBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__parameterizedfunctionline__Builtin.hpp">
+    <ClInclude Include="..\include\parameterizedfunctionlineBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__parameterizedfunctionsurface__Builtin.hpp">
+    <ClInclude Include="..\include\parameterizedfunctionsurfaceBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__parallelplot__Builtin.hpp">
+    <ClInclude Include="..\include\parallelplotBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__piechart__Builtin.hpp">
+    <ClInclude Include="..\include\piechartBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__quiver__Builtin.hpp">
+    <ClInclude Include="..\include\quiverBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__scatterhistogram__Builtin.hpp">
+    <ClInclude Include="..\include\scatterhistogramBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__stem__Builtin.hpp">
+    <ClInclude Include="..\include\stemBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__streamslice2d__Builtin.hpp">
+    <ClInclude Include="..\include\streamslice2dBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__subplottext__Builtin.hpp">
+    <ClInclude Include="..\include\subplottextBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\uicontextmenuBuiltin.hpp">
@@ -850,55 +862,55 @@
     <ClInclude Include="..\include\uimenuBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__stackedplot__Builtin.hpp">
+    <ClInclude Include="..\include\stackedplotBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__stackedplot_render__Builtin.hpp">
+    <ClInclude Include="..\include\stackedplot_renderBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\nlsGraphics_builtin_exports.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__default_interactivity__Builtin.hpp">
+    <ClInclude Include="..\include\default_interactivityBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__scrollable_extent__Builtin.hpp">
+    <ClInclude Include="..\include\scrollable_extentBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__series_cycle__Builtin.hpp">
+    <ClInclude Include="..\include\series_cycleBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__patch__Builtin.hpp">
+    <ClInclude Include="..\include\patchBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__bubblechart__Builtin.hpp">
+    <ClInclude Include="..\include\bubblechartBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__bubblecloud__Builtin.hpp">
+    <ClInclude Include="..\include\bubblecloudBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__scatter__Builtin.hpp">
+    <ClInclude Include="..\include\scatterBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__surf__Builtin.hpp">
+    <ClInclude Include="..\include\surfBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__fsurf__Builtin.hpp">
+    <ClInclude Include="..\include\fsurfBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__fimplicit__Builtin.hpp">
+    <ClInclude Include="..\include\fimplicitBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__fimplicit3__Builtin.hpp">
+    <ClInclude Include="..\include\fimplicit3Builtin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__fimplicit3_mesh__Builtin.hpp">
+    <ClInclude Include="..\include\fimplicit3_meshBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__light__Builtin.hpp">
+    <ClInclude Include="..\include\lightBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__text__Builtin.hpp">
+    <ClInclude Include="..\include\textBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\uibuttonBuiltin.hpp">
@@ -1033,73 +1045,79 @@
     <ClInclude Include="..\include\waitbarBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__view__Builtin.hpp">
+    <ClInclude Include="..\include\viewBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__raincloudplot__Builtin.hpp">
+    <ClInclude Include="..\include\raincloudplotBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__violinplot__Builtin.hpp">
+    <ClInclude Include="..\include\violinplotBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__wordcloudchart__Builtin.hpp">
+    <ClInclude Include="..\include\wordcloudchartBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__web_display_list__Builtin.hpp">
+    <ClInclude Include="..\include\web_display_listBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__web_figure_frame__Builtin.hpp">
+    <ClInclude Include="..\include\web_figure_frameBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__web_graphics_handle__Builtin.hpp">
+    <ClInclude Include="..\include\web_graphics_handleBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__web_uicontrol_action__Builtin.hpp">
+    <ClInclude Include="..\include\inspector_modelBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__web_figure_pick__Builtin.hpp">
+    <ClInclude Include="..\include\web_uicontrol_actionBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__web_context_menu__Builtin.hpp">
+    <ClInclude Include="..\include\web_figure_pickBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__text_arrow_box__Builtin.hpp">
+    <ClInclude Include="..\include\web_context_menuBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__axtoolbarbtn__Builtin.hpp">
+    <ClInclude Include="..\include\text_arrow_boxBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__figure_mouse_event__Builtin.hpp">
+    <ClInclude Include="..\include\axtoolbarbtnBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__uicomponent_event__Builtin.hpp">
+    <ClInclude Include="..\include\newAxesToolbarBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__uitable_style_configurations__Builtin.hpp">
+    <ClInclude Include="..\include\figure_mouse_eventBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__figure_native_geometry__Builtin.hpp">
+    <ClInclude Include="..\include\uicomponent_eventBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__web_renderer_info__Builtin.hpp">
+    <ClInclude Include="..\include\uitable_style_configurationsBuiltin.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\figure_native_geometryBuiltin.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\web_renderer_infoBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\rendererinfoBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__native_screen_info__Builtin.hpp">
+    <ClInclude Include="..\include\native_screen_infoBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__uicontrol_key_event__Builtin.hpp">
+    <ClInclude Include="..\include\uicontrol_key_eventBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__interaction_mode__Builtin.hpp">
+    <ClInclude Include="..\include\interaction_modeBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__data_to_figure_pixels__Builtin.hpp">
+    <ClInclude Include="..\include\data_to_figure_pixelsBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\__figure_pointer_state__Builtin.hpp">
+    <ClInclude Include="..\include\figure_pointer_stateBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <None Include="..\..\etc\finish.m" />

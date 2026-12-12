@@ -123,7 +123,7 @@
     <p
     >Autour de chaque geste de zoom dans la fenetre de la figure, <b>ActionPreCallback</b> s&apos;execute a l&apos;appui et <b>ActionPostCallback</b> au relachement, sous la forme <b>callback(fig, event)</b> ou <b>event.Axes</b> est l&apos;axes. Un <b>ButtonDownFilter</b> s&apos;execute d&apos;abord sous la forme <b>tf = filter(obj, [])</b>, <b>obj</b> etant l&apos;objet sous l&apos;appui : s&apos;il renvoie vrai, le mode laisse l&apos;appui a cet objet, dont le <b>ButtonDownFcn</b> s&apos;execute, et le geste ne fait rien. Un tableau de cellules donne des arguments en plus apres les deux premiers.</p>
     <p
-    >Un clic droit en mode zoom fait un zoom arriere quand <b>RightClickAction</b> vaut &apos;InverseZoom&apos;. Sinon il ouvre le <b>ContextMenu</b> de l&apos;objet mode s&apos;il est defini, a defaut le menu du mode : zoom arriere, restaurer la vue, et les options de zoom qui reglent <b>Motion</b>.</p>
+    >Un clic droit en mode zoom fait un zoom arriere quand <b>RightClickAction</b> vaut &apos;InverseZoom&apos;. Sinon il ouvre le <b>ContextMenu</b> de l&apos;objet mode s&apos;il est defini, a defaut le menu du mode : zoom arriere, restaurer la vue, et les options de zoom qui reglent <b>Motion</b>. <b>ContextMenu</b> est un menu contextuel ou [] ; <b>UIContextMenu</b> en est un ancien nom cache.</p>
     <p
     >Un zoom avant s&apos;arrete a une plage de 99 eps de la plus grande limite, centree la ou le zoom l&apos;aurait placee ; au-dela, les limites cesseraient d&apos;etre distinctes.</p>
     <p>Un pincement zoome les axes sous lui : deux doigts sur un ecran tactile, ou un pincement au pave tactile, qui zoome la figure et non l'application.</p>

@@ -38,7 +38,7 @@ asserts.isequal(char(lgd.Box), 'on');
 asserts.isequal(lgd.BusyAction, 'queue');
 asserts.isequal(lgd.ButtonDownFcn, '');
 asserts.isequal(lgd.Color, [1 1 1]);
-asserts.isequal(lgd.ContextMenu, gobjects(0, 0));
+asserts.isequal(lgd.ContextMenu.Tag, 'defaultlegendcontextmenu');
 asserts.isequal(lgd.CreateFcn, '');
 asserts.isequal(lgd.DeleteFcn, '');
 asserts.isequal(lgd.Direction, 'normal');

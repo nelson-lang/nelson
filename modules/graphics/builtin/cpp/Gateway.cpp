@@ -12,93 +12,97 @@
 #include "GraphicsObjectClassNameResolver.hpp"
 #include "GOHelpers.hpp"
 #include "GOPropertyValues.hpp"
-#include "__animatedline__Builtin.hpp"
-#include "__annotation__Builtin.hpp"
-#include "__axis_categorical__Builtin.hpp"
-#include "__errorbar__Builtin.hpp"
-#include "__functionline__Builtin.hpp"
-#include "__line__Builtin.hpp"
-#include "__stair__Builtin.hpp"
-#include "__parameterizedfunctionline__Builtin.hpp"
-#include "__parameterizedfunctionsurface__Builtin.hpp"
-#include "__scatter__Builtin.hpp"
-#include "__subplottext__Builtin.hpp"
-#include "__text__Builtin.hpp"
-#include "__surf__Builtin.hpp"
-#include "__fcontour__Builtin.hpp"
-#include "__fimplicit__Builtin.hpp"
-#include "__fimplicit3__Builtin.hpp"
-#include "__fimplicit3_mesh__Builtin.hpp"
-#include "__fsurf__Builtin.hpp"
-#include "__isosurface__Builtin.hpp"
-#include "__light__Builtin.hpp"
-#include "__image__Builtin.hpp"
-#include "__patch__Builtin.hpp"
-#include "__rectangle__Builtin.hpp"
-#include "__constantline__Builtin.hpp"
-#include "__datatip__Builtin.hpp"
-#include "__data_to_figure_pixels__Builtin.hpp"
-#include "__graphics_link__Builtin.hpp"
-#include "__area__Builtin.hpp"
-#include "__bar__Builtin.hpp"
-#include "__binscatter__Builtin.hpp"
-#include "__boxchart__Builtin.hpp"
-#include "__bubblechart__Builtin.hpp"
-#include "__bubblecloud__Builtin.hpp"
-#include "__histogram__Builtin.hpp"
-#include "__histogram2__Builtin.hpp"
-#include "__piechart__Builtin.hpp"
-#include "__donutchart__Builtin.hpp"
-#include "__quiver__Builtin.hpp"
-#include "__contour__Builtin.hpp"
-#include "__contourc__Builtin.hpp"
-#include "__compassplot__Builtin.hpp"
-#include "__view__Builtin.hpp"
-#include "__heatmapchart__Builtin.hpp"
-#include "__parallelplot__Builtin.hpp"
-#include "__scatterhistogram__Builtin.hpp"
-#include "__hggroup__Builtin.hpp"
-#include "__hgtransform__Builtin.hpp"
-#include "__stackedplot__Builtin.hpp"
-#include "__stackedplot_render__Builtin.hpp"
-#include "__stem__Builtin.hpp"
-#include "__streamslice2d__Builtin.hpp"
-#include "__raincloudplot__Builtin.hpp"
-#include "__violinplot__Builtin.hpp"
-#include "__wordcloudchart__Builtin.hpp"
-#include "__interaction_mode__Builtin.hpp"
-#include "__figure_pointer_state__Builtin.hpp"
-#include "__default_interactivity__Builtin.hpp"
-#include "__series_cycle__Builtin.hpp"
-#include "__scrollable_extent__Builtin.hpp"
-#include "__getframe__Builtin.hpp"
-#include "__web_display_list__Builtin.hpp"
-#include "__web_figure_scene__Builtin.hpp"
-#include "__web_figure_frame__Builtin.hpp"
-#include "__web_graphics_handle__Builtin.hpp"
-#include "__web_figure_snapshot__Builtin.hpp"
-#include "__web_figure_pick__Builtin.hpp"
-#include "__web_context_menu__Builtin.hpp"
-#include "__text_arrow_box__Builtin.hpp"
-#include "__axtoolbarbtn__Builtin.hpp"
-#include "__web_figure_close__Builtin.hpp"
-#include "__web_figure_key_event__Builtin.hpp"
-#include "__web_figure_pan__Builtin.hpp"
-#include "__web_figure_size__Builtin.hpp"
-#include "__size_changed_deferred__Builtin.hpp"
-#include "__chart_relayout__Builtin.hpp"
-#include "__web_flush_callbacks__Builtin.hpp"
-#include "__web_figure_reference__Builtin.hpp"
-#include "__web_raster_png__Builtin.hpp"
-#include "__web_uicontrol_action__Builtin.hpp"
-#include "__figure_mouse_event__Builtin.hpp"
-#include "__uicomponent_event__Builtin.hpp"
-#include "__uitable_style_configurations__Builtin.hpp"
-#include "__figure_native_geometry__Builtin.hpp"
-#include "__web_renderer_info__Builtin.hpp"
+#include "animatedlineBuiltin.hpp"
+#include "annotationBuiltin.hpp"
+#include "axis_categoricalBuiltin.hpp"
+#include "errorbarBuiltin.hpp"
+#include "functionlineBuiltin.hpp"
+#include "lineBuiltin.hpp"
+#include "stairBuiltin.hpp"
+#include "parameterizedfunctionlineBuiltin.hpp"
+#include "parameterizedfunctionsurfaceBuiltin.hpp"
+#include "scatterBuiltin.hpp"
+#include "subplottextBuiltin.hpp"
+#include "textBuiltin.hpp"
+#include "surfBuiltin.hpp"
+#include "fcontourBuiltin.hpp"
+#include "fimplicitBuiltin.hpp"
+#include "fimplicit3Builtin.hpp"
+#include "fimplicit3_meshBuiltin.hpp"
+#include "fsurfBuiltin.hpp"
+#include "isosurfaceBuiltin.hpp"
+#include "lightBuiltin.hpp"
+#include "imageBuiltin.hpp"
+#include "patchBuiltin.hpp"
+#include "rectangleBuiltin.hpp"
+#include "constantlineBuiltin.hpp"
+#include "constantRegionBuiltin.hpp"
+#include "polarRegionBuiltin.hpp"
+#include "datatipBuiltin.hpp"
+#include "data_to_figure_pixelsBuiltin.hpp"
+#include "graphics_linkBuiltin.hpp"
+#include "areaBuiltin.hpp"
+#include "barBuiltin.hpp"
+#include "binscatterBuiltin.hpp"
+#include "boxchartBuiltin.hpp"
+#include "bubblechartBuiltin.hpp"
+#include "bubblecloudBuiltin.hpp"
+#include "histogramBuiltin.hpp"
+#include "histogram2Builtin.hpp"
+#include "piechartBuiltin.hpp"
+#include "donutchartBuiltin.hpp"
+#include "quiverBuiltin.hpp"
+#include "contourBuiltin.hpp"
+#include "contourcBuiltin.hpp"
+#include "compassplotBuiltin.hpp"
+#include "viewBuiltin.hpp"
+#include "heatmapchartBuiltin.hpp"
+#include "parallelplotBuiltin.hpp"
+#include "scatterhistogramBuiltin.hpp"
+#include "hggroupBuiltin.hpp"
+#include "hgtransformBuiltin.hpp"
+#include "stackedplotBuiltin.hpp"
+#include "stackedplot_renderBuiltin.hpp"
+#include "stemBuiltin.hpp"
+#include "streamslice2dBuiltin.hpp"
+#include "raincloudplotBuiltin.hpp"
+#include "violinplotBuiltin.hpp"
+#include "wordcloudchartBuiltin.hpp"
+#include "interaction_modeBuiltin.hpp"
+#include "figure_pointer_stateBuiltin.hpp"
+#include "default_interactivityBuiltin.hpp"
+#include "series_cycleBuiltin.hpp"
+#include "scrollable_extentBuiltin.hpp"
+#include "getframeBuiltin.hpp"
+#include "web_display_listBuiltin.hpp"
+#include "web_figure_sceneBuiltin.hpp"
+#include "web_figure_frameBuiltin.hpp"
+#include "web_graphics_handleBuiltin.hpp"
+#include "inspector_modelBuiltin.hpp"
+#include "web_figure_snapshotBuiltin.hpp"
+#include "web_figure_pickBuiltin.hpp"
+#include "web_context_menuBuiltin.hpp"
+#include "text_arrow_boxBuiltin.hpp"
+#include "axtoolbarbtnBuiltin.hpp"
+#include "newAxesToolbarBuiltin.hpp"
+#include "web_figure_closeBuiltin.hpp"
+#include "web_figure_key_eventBuiltin.hpp"
+#include "web_figure_panBuiltin.hpp"
+#include "web_figure_sizeBuiltin.hpp"
+#include "size_changed_deferredBuiltin.hpp"
+#include "chart_relayoutBuiltin.hpp"
+#include "web_flush_callbacksBuiltin.hpp"
+#include "web_figure_referenceBuiltin.hpp"
+#include "web_raster_pngBuiltin.hpp"
+#include "web_uicontrol_actionBuiltin.hpp"
+#include "figure_mouse_eventBuiltin.hpp"
+#include "uicomponent_eventBuiltin.hpp"
+#include "uitable_style_configurationsBuiltin.hpp"
+#include "figure_native_geometryBuiltin.hpp"
+#include "web_renderer_infoBuiltin.hpp"
 #include "rendererinfoBuiltin.hpp"
-#include "__native_screen_info__Builtin.hpp"
-#include "__uicontrol_key_event__Builtin.hpp"
+#include "native_screen_infoBuiltin.hpp"
+#include "uicontrol_key_eventBuiltin.hpp"
 #include "collapseBuiltin.hpp"
 #include "expandBuiltin.hpp"
 #include "uibuttonBuiltin.hpp"
@@ -154,6 +158,7 @@
 #include "graphics_object_eqBuiltin.hpp"
 #include "graphics_object_deleteBuiltin.hpp"
 #include "isgraphicsBuiltin.hpp"
+#include "listFontsBuiltin.hpp"
 #include "getpixelpositionBuiltin.hpp"
 #include "grootBuiltin.hpp"
 #include "isValidGraphicsPropertyBuiltin.hpp"
@@ -198,206 +203,251 @@
 #include "getpointsBuiltin.hpp"
 #include "savefigBuiltin.hpp"
 #include "openfigBuiltin.hpp"
-#include "__graphics_payload__Builtin.hpp"
-#include "__graphics_from_payload__Builtin.hpp"
+#include "graphics_payloadBuiltin.hpp"
+#include "graphics_from_payloadBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
 const std::wstring gatewayName = L"graphics";
 //=============================================================================
 static const nlsGateway gateway[] = {
-    { "__animatedline__", (ptrBuiltin)Nelson::GraphicsGateway::__animatedline__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__annotation__", (ptrBuiltin)Nelson::GraphicsGateway::__annotation__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__axis_categorical__", (ptrBuiltin)Nelson::GraphicsGateway::__axis_categorical__Builtin, 0,
-        3, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__scatter__", (ptrBuiltin)Nelson::GraphicsGateway::__scatter__Builtin, -1, 1, CPP_BUILTIN,
+    { "nelson.graphics.internal.animatedline",
+        (ptrBuiltin)Nelson::GraphicsGateway::animatedlineBuiltin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__line__", (ptrBuiltin)Nelson::GraphicsGateway::__line__Builtin, -1, 1, CPP_BUILTIN,
+    { "nelson.graphics.internal.annotation", (ptrBuiltin)Nelson::GraphicsGateway::annotationBuiltin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.axisCategorical",
+        (ptrBuiltin)Nelson::GraphicsGateway::axis_categoricalBuiltin, 0, 3, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__stair__", (ptrBuiltin)Nelson::GraphicsGateway::__stair__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__functionline__", (ptrBuiltin)Nelson::GraphicsGateway::__functionline__Builtin, -1, 1,
+    { "nelson.graphics.internal.scatter", (ptrBuiltin)Nelson::GraphicsGateway::scatterBuiltin, -1,
+        1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.line", (ptrBuiltin)Nelson::GraphicsGateway::lineBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__parameterizedfunctionline__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__parameterizedfunctionline__Builtin, -1, 1,
+    { "nelson.graphics.internal.stair", (ptrBuiltin)Nelson::GraphicsGateway::stairBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__parameterizedfunctionsurface__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__parameterizedfunctionsurface__Builtin, -1, 1,
+    { "nelson.graphics.internal.functionline",
+        (ptrBuiltin)Nelson::GraphicsGateway::functionlineBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.parameterizedfunctionline",
+        (ptrBuiltin)Nelson::GraphicsGateway::parameterizedfunctionlineBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.parameterizedfunctionsurface",
+        (ptrBuiltin)Nelson::GraphicsGateway::parameterizedfunctionsurfaceBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__errorbar__", (ptrBuiltin)Nelson::GraphicsGateway::__errorbar__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__text__", (ptrBuiltin)Nelson::GraphicsGateway::__text__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__subplottext__", (ptrBuiltin)Nelson::GraphicsGateway::__subplottext__Builtin, -1, 1,
+    { "nelson.graphics.internal.errorbar", (ptrBuiltin)Nelson::GraphicsGateway::errorbarBuiltin, -1,
+        1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.text", (ptrBuiltin)Nelson::GraphicsGateway::textBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__surf__", (ptrBuiltin)Nelson::GraphicsGateway::__surf__Builtin, -1, 1, CPP_BUILTIN,
+    { "nelson.graphics.internal.subplottext",
+        (ptrBuiltin)Nelson::GraphicsGateway::subplottextBuiltin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__fsurf__", (ptrBuiltin)Nelson::GraphicsGateway::__fsurf__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__fcontour__", (ptrBuiltin)Nelson::GraphicsGateway::__fcontour__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__fimplicit__", (ptrBuiltin)Nelson::GraphicsGateway::__fimplicit__Builtin, -1, 1,
+    { "nelson.graphics.internal.surf", (ptrBuiltin)Nelson::GraphicsGateway::surfBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__fimplicit3__", (ptrBuiltin)Nelson::GraphicsGateway::__fimplicit3__Builtin, -1, 1,
+    { "nelson.graphics.internal.fsurf", (ptrBuiltin)Nelson::GraphicsGateway::fsurfBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__fimplicit3_mesh__", (ptrBuiltin)Nelson::GraphicsGateway::__fimplicit3_mesh__Builtin, 2, 3,
+    { "nelson.graphics.internal.fcontour", (ptrBuiltin)Nelson::GraphicsGateway::fcontourBuiltin, -1,
+        1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.fimplicit", (ptrBuiltin)Nelson::GraphicsGateway::fimplicitBuiltin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.fimplicit3", (ptrBuiltin)Nelson::GraphicsGateway::fimplicit3Builtin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.fimplicit3Mesh",
+        (ptrBuiltin)Nelson::GraphicsGateway::fimplicit3_meshBuiltin, 2, 3,
         CPP_BUILTIN_WITH_EVALUATOR, NLS_OVERLOAD_AUTO_OFF },
-    { "__isosurface__", (ptrBuiltin)Nelson::GraphicsGateway::__isosurface__Builtin, 2, 7,
+    { "nelson.graphics.internal.isosurface", (ptrBuiltin)Nelson::GraphicsGateway::isosurfaceBuiltin,
+        2, 7, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.light", (ptrBuiltin)Nelson::GraphicsGateway::lightBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__light__", (ptrBuiltin)Nelson::GraphicsGateway::__light__Builtin, -1, 1, CPP_BUILTIN,
+    { "nelson.graphics.internal.image", (ptrBuiltin)Nelson::GraphicsGateway::imageBuiltin, -1, 1,
+        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.heatmapchart",
+        (ptrBuiltin)Nelson::GraphicsGateway::heatmapchartBuiltin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__image__", (ptrBuiltin)Nelson::GraphicsGateway::__image__Builtin, -1, 1, CPP_BUILTIN,
+    { "nelson.graphics.internal.parallelplot",
+        (ptrBuiltin)Nelson::GraphicsGateway::parallelplotBuiltin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__heatmapchart__", (ptrBuiltin)Nelson::GraphicsGateway::__heatmapchart__Builtin, -1, 1,
+    { "nelson.graphics.internal.scatterhistogram",
+        (ptrBuiltin)Nelson::GraphicsGateway::scatterhistogramBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.stem", (ptrBuiltin)Nelson::GraphicsGateway::stemBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__parallelplot__", (ptrBuiltin)Nelson::GraphicsGateway::__parallelplot__Builtin, -1, 1,
+    { "nelson.graphics.internal.streamslice2d",
+        (ptrBuiltin)Nelson::GraphicsGateway::streamslice2dBuiltin, 2, 6, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.raincloudplot",
+        (ptrBuiltin)Nelson::GraphicsGateway::raincloudplotBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.violinplot", (ptrBuiltin)Nelson::GraphicsGateway::violinplotBuiltin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.wordcloudchart",
+        (ptrBuiltin)Nelson::GraphicsGateway::wordcloudchartBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.patch", (ptrBuiltin)Nelson::GraphicsGateway::patchBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__scatterhistogram__", (ptrBuiltin)Nelson::GraphicsGateway::__scatterhistogram__Builtin, -1,
+    { "nelson.graphics.internal.rectangle", (ptrBuiltin)Nelson::GraphicsGateway::rectangleBuiltin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.constantline",
+        (ptrBuiltin)Nelson::GraphicsGateway::constantlineBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.constantRegion",
+        (ptrBuiltin)Nelson::GraphicsGateway::constantRegionBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.polarRegion",
+        (ptrBuiltin)Nelson::GraphicsGateway::polarRegionBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.datatip", (ptrBuiltin)Nelson::GraphicsGateway::datatipBuiltin, -1,
         1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__stem__", (ptrBuiltin)Nelson::GraphicsGateway::__stem__Builtin, -1, 1, CPP_BUILTIN,
+    { "nelson.graphics.internal.dataToFigurePixels",
+        (ptrBuiltin)Nelson::GraphicsGateway::data_to_figure_pixelsBuiltin, 2, 4, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__streamslice2d__", (ptrBuiltin)Nelson::GraphicsGateway::__streamslice2d__Builtin, 2, 6,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__raincloudplot__", (ptrBuiltin)Nelson::GraphicsGateway::__raincloudplot__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__violinplot__", (ptrBuiltin)Nelson::GraphicsGateway::__violinplot__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__wordcloudchart__", (ptrBuiltin)Nelson::GraphicsGateway::__wordcloudchart__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__patch__", (ptrBuiltin)Nelson::GraphicsGateway::__patch__Builtin, -1, 1, CPP_BUILTIN,
+    { "nelson.graphics.internal.graphicsLink",
+        (ptrBuiltin)Nelson::GraphicsGateway::graphics_linkBuiltin, -1, 4, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__rectangle__", (ptrBuiltin)Nelson::GraphicsGateway::__rectangle__Builtin, -1, 1,
+    { "nelson.graphics.internal.area", (ptrBuiltin)Nelson::GraphicsGateway::areaBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__constantline__", (ptrBuiltin)Nelson::GraphicsGateway::__constantline__Builtin, -1, 1,
+    { "nelson.graphics.internal.bar", (ptrBuiltin)Nelson::GraphicsGateway::barBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__datatip__", (ptrBuiltin)Nelson::GraphicsGateway::__datatip__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__data_to_figure_pixels__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__data_to_figure_pixels__Builtin, 2, 4, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__graphics_link__", (ptrBuiltin)Nelson::GraphicsGateway::__graphics_link__Builtin, -1, 4,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__area__", (ptrBuiltin)Nelson::GraphicsGateway::__area__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__bar__", (ptrBuiltin)Nelson::GraphicsGateway::__bar__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__binscatter__", (ptrBuiltin)Nelson::GraphicsGateway::__binscatter__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__boxchart__", (ptrBuiltin)Nelson::GraphicsGateway::__boxchart__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__bubblechart__", (ptrBuiltin)Nelson::GraphicsGateway::__bubblechart__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__bubblecloud__", (ptrBuiltin)Nelson::GraphicsGateway::__bubblecloud__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__histogram__", (ptrBuiltin)Nelson::GraphicsGateway::__histogram__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__histogram2__", (ptrBuiltin)Nelson::GraphicsGateway::__histogram2__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__piechart__", (ptrBuiltin)Nelson::GraphicsGateway::__piechart__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__donutchart__", (ptrBuiltin)Nelson::GraphicsGateway::__donutchart__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__quiver__", (ptrBuiltin)Nelson::GraphicsGateway::__quiver__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__contour__", (ptrBuiltin)Nelson::GraphicsGateway::__contour__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__contourc__", (ptrBuiltin)Nelson::GraphicsGateway::__contourc__Builtin, 1, 4, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__compassplot__", (ptrBuiltin)Nelson::GraphicsGateway::__compassplot__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__hggroup__", (ptrBuiltin)Nelson::GraphicsGateway::__hggroup__Builtin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__hgtransform__", (ptrBuiltin)Nelson::GraphicsGateway::__hgtransform__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__stackedplot__", (ptrBuiltin)Nelson::GraphicsGateway::__stackedplot__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__stackedplot_render__", (ptrBuiltin)Nelson::GraphicsGateway::__stackedplot_render__Builtin,
-        -1, 3, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__view__", (ptrBuiltin)Nelson::GraphicsGateway::__view__Builtin, -1, 4, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__interaction_mode__", (ptrBuiltin)Nelson::GraphicsGateway::__interaction_mode__Builtin, -1,
-        -1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__figure_pointer_state__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__figure_pointer_state__Builtin, 1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__default_interactivity__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__default_interactivity__Builtin, 0, 2, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__series_cycle__", (ptrBuiltin)Nelson::GraphicsGateway::__series_cycle__Builtin, 1, 2,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__scrollable_extent__", (ptrBuiltin)Nelson::GraphicsGateway::__scrollable_extent__Builtin, 1,
-        1, CPP_BUILTIN },
-    { "__getframe__", (ptrBuiltin)Nelson::GraphicsGateway::__getframe__Builtin, -1, 2, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__web_display_list__", (ptrBuiltin)Nelson::GraphicsGateway::__web_display_list__Builtin, -1,
-        6, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__web_figure_scene__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_scene__Builtin, 0,
-        2, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__web_figure_frame__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_frame__Builtin, 1,
-        2, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__web_figure_state__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_state__Builtin, 1,
+    { "nelson.graphics.internal.binscatter", (ptrBuiltin)Nelson::GraphicsGateway::binscatterBuiltin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.boxchart", (ptrBuiltin)Nelson::GraphicsGateway::boxchartBuiltin, -1,
         1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__web_figure_snapshot__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_snapshot__Builtin, 1, 1, CPP_BUILTIN,
+    { "nelson.graphics.internal.bubblechart",
+        (ptrBuiltin)Nelson::GraphicsGateway::bubblechartBuiltin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__web_figure_history_data__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_history_data__Builtin, 1, 2, CPP_BUILTIN,
+    { "nelson.graphics.internal.bubblecloud",
+        (ptrBuiltin)Nelson::GraphicsGateway::bubblecloudBuiltin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__web_graphics_handle__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__web_graphics_handle__Builtin, 1, 2, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__web_figure_pick__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_pick__Builtin, 1, 5,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__web_context_menu__", (ptrBuiltin)Nelson::GraphicsGateway::__web_context_menu__Builtin, 1,
-        1, CPP_BUILTIN },
-    { "__text_arrow_box__", (ptrBuiltin)Nelson::GraphicsGateway::__text_arrow_box__Builtin, 1, 1,
-        CPP_BUILTIN },
-    { "__axtoolbarbtn__", (ptrBuiltin)Nelson::GraphicsGateway::__axtoolbarbtn__Builtin, 1, 2,
-        CPP_BUILTIN },
-    { "__web_figure_close__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_close__Builtin, 1,
+    { "nelson.graphics.internal.histogram", (ptrBuiltin)Nelson::GraphicsGateway::histogramBuiltin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.histogram2", (ptrBuiltin)Nelson::GraphicsGateway::histogram2Builtin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.piechart", (ptrBuiltin)Nelson::GraphicsGateway::piechartBuiltin, -1,
         1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__web_figure_key_event__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_key_event__Builtin, 1, 8, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__web_figure_pan__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_pan__Builtin, 1, 3,
+    { "nelson.graphics.internal.donutchart", (ptrBuiltin)Nelson::GraphicsGateway::donutchartBuiltin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.quiver", (ptrBuiltin)Nelson::GraphicsGateway::quiverBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__web_figure_reference__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_reference__Builtin, 1, 2, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__size_changed_deferred__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__size_changed_deferred__Builtin, 0, 0, CPP_BUILTIN },
-    { "__chart_relayout__", (ptrBuiltin)Nelson::GraphicsGateway::__chart_relayout__Builtin, 0, 0,
-        CPP_BUILTIN },
-    { "__web_figure_size__", (ptrBuiltin)Nelson::GraphicsGateway::__web_figure_size__Builtin, 1, 3,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__web_flush_callbacks__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__web_flush_callbacks__Builtin, 1, 0, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__web_raster_png__", (ptrBuiltin)Nelson::GraphicsGateway::__web_raster_png__Builtin, -1, 1,
-        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__web_uicontrol_action__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__web_uicontrol_action__Builtin, 1, 3, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__figure_mouse_event__", (ptrBuiltin)Nelson::GraphicsGateway::__figure_mouse_event__Builtin,
-        1, 4, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__uicomponent_event__", (ptrBuiltin)Nelson::GraphicsGateway::__uicomponent_event__Builtin, 1,
+    { "nelson.graphics.internal.contour", (ptrBuiltin)Nelson::GraphicsGateway::contourBuiltin, -1,
+        1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.contourc", (ptrBuiltin)Nelson::GraphicsGateway::contourcBuiltin, 1,
         4, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__uitable_style_configurations__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__uitable_style_configurations__Builtin, 0, 2,
+    { "nelson.graphics.internal.compassplot",
+        (ptrBuiltin)Nelson::GraphicsGateway::compassplotBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.hggroup", (ptrBuiltin)Nelson::GraphicsGateway::hggroupBuiltin, -1,
+        1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.hgtransform",
+        (ptrBuiltin)Nelson::GraphicsGateway::hgtransformBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.stackedplot",
+        (ptrBuiltin)Nelson::GraphicsGateway::stackedplotBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.stackedplotRender",
+        (ptrBuiltin)Nelson::GraphicsGateway::stackedplot_renderBuiltin, -1, 3, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.view", (ptrBuiltin)Nelson::GraphicsGateway::viewBuiltin, -1, 4,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__figure_native_geometry__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__figure_native_geometry__Builtin, 1, 1, CPP_BUILTIN,
+    { "nelson.graphics.internal.interactionMode",
+        (ptrBuiltin)Nelson::GraphicsGateway::interaction_modeBuiltin, -1, -1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.figurePointerState",
+        (ptrBuiltin)Nelson::GraphicsGateway::figure_pointer_stateBuiltin, 1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.defaultInteractivity",
+        (ptrBuiltin)Nelson::GraphicsGateway::default_interactivityBuiltin, 0, 2, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.seriesCycle",
+        (ptrBuiltin)Nelson::GraphicsGateway::series_cycleBuiltin, 1, 2, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.scrollableExtent",
+        (ptrBuiltin)Nelson::GraphicsGateway::scrollable_extentBuiltin, 1, 1, CPP_BUILTIN },
+    { "nelson.graphics.internal.getframe", (ptrBuiltin)Nelson::GraphicsGateway::getframeBuiltin, -1,
+        2, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webDisplayList",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_display_listBuiltin, -1, 6, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFigureScene",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_sceneBuiltin, 0, 2, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFigureFrame",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_frameBuiltin, 1, 2, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFigureState",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_stateBuiltin, 1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFigureSnapshot",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_snapshotBuiltin, 1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFigureHistoryData",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_history_dataBuiltin, 1, 2, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webGraphicsHandle",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_graphics_handleBuiltin, 1, 2, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.inspectorModel",
+        (ptrBuiltin)Nelson::GraphicsGateway::inspector_modelBuiltin, 1, 1,
+        CPP_BUILTIN_WITH_EVALUATOR, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFigurePick",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_pickBuiltin, 1, 5, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webContextMenu",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_context_menuBuiltin, 1, 1, CPP_BUILTIN },
+    { "nelson.graphics.internal.textArrowBox",
+        (ptrBuiltin)Nelson::GraphicsGateway::text_arrow_boxBuiltin, 1, 1, CPP_BUILTIN },
+    { "nelson.graphics.internal.axtoolbarbtn",
+        (ptrBuiltin)Nelson::GraphicsGateway::axtoolbarbtnBuiltin, 1, 2, CPP_BUILTIN },
+    { "nelson.graphics.internal.newAxesToolbar",
+        (ptrBuiltin)Nelson::GraphicsGateway::newAxesToolbarBuiltin, 1, 1, CPP_BUILTIN },
+    { "nelson.graphics.internal.webFigureClose",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_closeBuiltin, 1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFigureKeyEvent",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_key_eventBuiltin, 1, 8, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFigurePan",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_panBuiltin, 1, 3, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFigureReference",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_referenceBuiltin, 1, 2, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.sizeChangedDeferred",
+        (ptrBuiltin)Nelson::GraphicsGateway::size_changed_deferredBuiltin, 0, 0, CPP_BUILTIN },
+    { "nelson.graphics.internal.chartRelayout",
+        (ptrBuiltin)Nelson::GraphicsGateway::chart_relayoutBuiltin, 0, 0, CPP_BUILTIN },
+    { "nelson.graphics.internal.webFigureSize",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_figure_sizeBuiltin, 1, 3, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webFlushCallbacks",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_flush_callbacksBuiltin, 1, 0, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webRasterPng",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_raster_pngBuiltin, -1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.webUicontrolAction",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_uicontrol_actionBuiltin, 1, 3, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.figureMouseEvent",
+        (ptrBuiltin)Nelson::GraphicsGateway::figure_mouse_eventBuiltin, 1, 4, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.uicomponentEvent",
+        (ptrBuiltin)Nelson::GraphicsGateway::uicomponent_eventBuiltin, 1, 4, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.uitableStyleConfigurations",
+        (ptrBuiltin)Nelson::GraphicsGateway::uitable_style_configurationsBuiltin, 0, 2, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.figureNativeGeometry",
+        (ptrBuiltin)Nelson::GraphicsGateway::figure_native_geometryBuiltin, 1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
     { "rendererinfo", (ptrBuiltin)Nelson::GraphicsGateway::rendererinfoBuiltin, 1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
-    { "__web_renderer_info__", (ptrBuiltin)Nelson::GraphicsGateway::__web_renderer_info__Builtin, 0,
-        1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__native_screen_info__", (ptrBuiltin)Nelson::GraphicsGateway::__native_screen_info__Builtin,
-        1, 0, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
-    { "__uicontrol_key_event__",
-        (ptrBuiltin)Nelson::GraphicsGateway::__uicontrol_key_event__Builtin, 1, 2, CPP_BUILTIN,
+    { "nelson.graphics.internal.webRendererInfo",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_renderer_infoBuiltin, 0, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.nativeScreenInfo",
+        (ptrBuiltin)Nelson::GraphicsGateway::native_screen_infoBuiltin, 1, 0, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.uicontrolKeyEvent",
+        (ptrBuiltin)Nelson::GraphicsGateway::uicontrol_key_eventBuiltin, 1, 2, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },
     //=============================================================================
     { OVERLOAD_FUNCTION_NAME(NLS_GO_HANDLE_STR, "display"),
@@ -452,6 +502,8 @@ static const nlsGateway gateway[] = {
         NLS_OVERLOAD_AUTO_OFF },
     //=============================================================================
     { "isgraphics", (ptrBuiltin)Nelson::GraphicsGateway::isgraphicsBuiltin, 1, 1, CPP_BUILTIN },
+    { "nelson.graphics.internal.listFonts", (ptrBuiltin)Nelson::GraphicsGateway::listFontsBuiltin,
+        1, 0, CPP_BUILTIN },
     { "getpixelposition", (ptrBuiltin)Nelson::GraphicsGateway::getpixelpositionBuiltin, 1, 2,
         CPP_BUILTIN },
     { "groot", (ptrBuiltin)Nelson::GraphicsGateway::grootBuiltin, 1, 0, CPP_BUILTIN },
@@ -465,12 +517,12 @@ static const nlsGateway gateway[] = {
     { "canonicalGraphicsProperty",
         (ptrBuiltin)Nelson::GraphicsGateway::canonicalGraphicsPropertyBuiltin, 1, 2, CPP_BUILTIN },
     { "axes", (ptrBuiltin)Nelson::GraphicsGateway::axesBuiltin, -1, 1, CPP_BUILTIN },
-    { "__polaraxes__", (ptrBuiltin)Nelson::GraphicsGateway::polaraxesBuiltin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__uiaxes__", (ptrBuiltin)Nelson::GraphicsGateway::uiaxesBuiltin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
-    { "__yyaxis__", (ptrBuiltin)Nelson::GraphicsGateway::yyaxisBuiltin, -1, 1, CPP_BUILTIN,
-        NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.polaraxes", (ptrBuiltin)Nelson::GraphicsGateway::polaraxesBuiltin,
+        -1, 1, CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.uiaxes", (ptrBuiltin)Nelson::GraphicsGateway::uiaxesBuiltin, -1, 1,
+        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.yyaxis", (ptrBuiltin)Nelson::GraphicsGateway::yyaxisBuiltin, -1, 1,
+        CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "colorbar", (ptrBuiltin)Nelson::GraphicsGateway::colorbarBuiltin, -1, 1, CPP_BUILTIN },
     { "legend", (ptrBuiltin)Nelson::GraphicsGateway::legendBuiltin, -1, 4, CPP_BUILTIN },
     { "bubblelegend", (ptrBuiltin)Nelson::GraphicsGateway::bubblelegendBuiltin, -1, 1,
@@ -525,8 +577,8 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN },
     { "uispinner", (ptrBuiltin)Nelson::GraphicsGateway::uispinnerBuiltin, -1, -1, CPP_BUILTIN },
     { "uihtml", (ptrBuiltin)Nelson::GraphicsGateway::uihtmlBuiltin, -1, -1, CPP_BUILTIN },
-    { "__web_uihtml_pull__", (ptrBuiltin)Nelson::GraphicsGateway::__web_uihtml_pull__Builtin, 1, 1,
-        CPP_BUILTIN },
+    { "nelson.graphics.internal.webUihtmlPull",
+        (ptrBuiltin)Nelson::GraphicsGateway::web_uihtml_pullBuiltin, 1, 1, CPP_BUILTIN },
     { "sendEventToHTMLSource", (ptrBuiltin)Nelson::GraphicsGateway::sendeventtohtmlsourceBuiltin,
         -1, -1, CPP_BUILTIN },
     { "uitable", (ptrBuiltin)Nelson::GraphicsGateway::uitableBuiltin, -1, -1, CPP_BUILTIN },
@@ -566,11 +618,13 @@ static const nlsGateway gateway[] = {
     { "addpoints", (ptrBuiltin)Nelson::GraphicsGateway::addpointsBuiltin, 0, -1, CPP_BUILTIN },
     { "clearpoints", (ptrBuiltin)Nelson::GraphicsGateway::clearpointsBuiltin, 0, 1, CPP_BUILTIN },
     { "getpoints", (ptrBuiltin)Nelson::GraphicsGateway::getpointsBuiltin, 3, 1, CPP_BUILTIN },
-    { "__savefig__", (ptrBuiltin)Nelson::GraphicsGateway::savefigBuiltin, 1, 1, CPP_BUILTIN },
-    { "__openfig__", (ptrBuiltin)Nelson::GraphicsGateway::openfigBuiltin, 1, 4, CPP_BUILTIN },
-    { "__graphics_payload__", (ptrBuiltin)Nelson::GraphicsGateway::graphics_payloadBuiltin, 1, 1,
-        CPP_BUILTIN },
-    { "__graphics_from_payload__",
+    { "nelson.graphics.internal.saveFigure", (ptrBuiltin)Nelson::GraphicsGateway::savefigBuiltin, 1,
+        1, CPP_BUILTIN },
+    { "nelson.graphics.internal.openFigure", (ptrBuiltin)Nelson::GraphicsGateway::openfigBuiltin, 1,
+        4, CPP_BUILTIN },
+    { "nelson.graphics.internal.graphicsPayload",
+        (ptrBuiltin)Nelson::GraphicsGateway::graphics_payloadBuiltin, 1, 1, CPP_BUILTIN },
+    { "nelson.graphics.internal.graphicsFromPayload",
         (ptrBuiltin)Nelson::GraphicsGateway::graphics_from_payloadBuiltin, 1, 2, CPP_BUILTIN },
 };
 //=============================================================================

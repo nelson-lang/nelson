@@ -16,11 +16,11 @@ lp = StackedLineProperties();
 set(f, 'UserData', lp);
 asserts.isequal(class(get(f, 'UserData')), 'StackedLineProperties');
 %=============================================================================
-s = __stackedplot__('AutoParent', 'off');
+s = nelson.graphics.internal.stackedplot('AutoParent', 'off');
 set(s, 'LineProperties', lp);
 asserts.isequal(class(s.LineProperties), 'StackedLineProperties');
 %=============================================================================
 s = stackedplot(1:3, rand(3, 2));
-asserts.istrue(isgraphics(s, 'StackedLineChart'));
+asserts.istrue(isgraphics(s, 'stackedplot'));
 close(f);
 %=============================================================================

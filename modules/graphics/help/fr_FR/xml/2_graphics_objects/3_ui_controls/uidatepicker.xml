@@ -27,6 +27,7 @@
   </param_output>
   <description>
     <p><b>d = uidatepicker</b> crée un sélecteur de date dont la <b>Value</b> est un datetime scalaire (NaT si vide). Propriétés : <b>DisplayFormat</b> (LDML), <b>Limits</b>, <b>DisabledDates</b>, <b>DisabledDaysOfWeek</b>, <b>Editable</b>, <b>ValueChangedFcn</b>.</p>
+    <p><b>Limits</b> est un tableau datetime 1x2 croissant, du 01-Jan-0000 au 31-Dec-9999 par defaut ; <b>Value</b> doit etre NaT ou une date comprise dans <b>Limits</b>. <b>DisabledDates</b> est un tableau datetime, vide par defaut ([] retire les dates). Les dates sont affichees au format 'dd-MMM-uuuu'.</p>
   </description>
   <used_function />
   <bibliography />

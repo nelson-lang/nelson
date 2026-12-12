@@ -34,34 +34,60 @@ const NAMED: Record<string, string> = {
   hand: 'pointer',
 };
 //=============================================================================
-function svgCursor(svg: string, x: number, y: number, fallback: string): string {
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${x} ${y}, ${fallback}`;
+function svgUrl(svg: string): string {
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 //=============================================================================
-// a ring, and a cross open at its centre, both black on a white outline
-const CIRCLE = svgCursor(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">' +
-    '<circle cx="8" cy="8" r="6" fill="none" stroke="#fff" stroke-width="3"/>' +
-    '<circle cx="8" cy="8" r="6" fill="none" stroke="#000" stroke-width="1"/></svg>',
-  8,
-  8,
-  'crosshair'
-);
-const CROSS = svgCursor(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">' +
-    '<path d="M8 1v5M8 10v5M1 8h5M10 8h5" stroke="#fff" stroke-width="3"/>' +
-    '<path d="M8 1v5M8 10v5M1 8h5M10 8h5" stroke="#000" stroke-width="1"/></svg>',
-  8,
-  8,
-  'crosshair'
-);
+// an image-set keeps the drawing sharp on high density screens
+let imageSetChecked = false;
+let imageSetSupported = true;
+function hasImageSet(sample: string): boolean {
+  if (!imageSetChecked) {
+    imageSetChecked = true;
+    if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function') {
+      imageSetSupported = CSS.supports('cursor', sample);
+    }
+  }
+  return imageSetSupported;
+}
+//=============================================================================
+// an SVG drawn in a size-by-size box, with its hot spot at x y from the top left
+function svgCursor(
+  body: string,
+  size: number,
+  x: number,
+  y: number,
+  fallback: string,
+  attributes = ''
+): string {
+  const svg = (scale: number) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size * scale}" height="${
+      size * scale
+    }" viewBox="0 0 ${size} ${size}"${attributes}>${body}</svg>`;
+  const tail = ` ${x} ${y}, ${fallback}`;
+  const sharp = `-webkit-image-set(${svgUrl(svg(1))} 1x, ${svgUrl(svg(2))} 2x)${tail}`;
+  return hasImageSet(sharp) ? sharp : `${svgUrl(svg(1))}${tail}`;
+}
+//=============================================================================
+// black strokes over a white halo, as the cursors of the system
+function haloed(shape: string, width: number): string {
+  return (
+    `<path d="${shape}" fill="none" stroke="#fff" stroke-width="${width + 2}" ` +
+    `stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${shape}" fill="none" stroke="#000" stroke-width="${width}" ` +
+    `stroke-linecap="round" stroke-linejoin="round"/>`
+  );
+}
+//=============================================================================
+// a ring, and a cross open at its centre
+const CIRCLE = svgCursor(haloed('M8 2a6 6 0 1 0 0.01 0', 1), 16, 8, 8, 'crosshair');
+const CROSS = svgCursor(haloed('M8 1v5M8 10v5M1 8h5M10 8h5', 1), 16, 8, 8, 'crosshair');
 //=============================================================================
 // The 3-D rotation mode: a circular arrow.
 export const ROTATE_CURSOR = svgCursor(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">' +
-    '<path d="M15.5 7A6 6 0 1 0 16 12" fill="none" stroke="#fff" stroke-width="4"/>' +
-    '<path d="M15.5 7A6 6 0 1 0 16 12" fill="none" stroke="#000" stroke-width="1.5"/>' +
-    '<path d="M12 6.5l5-1.5-0.5 5z" fill="#000" stroke="#fff" stroke-width="1"/></svg>',
+  haloed('M15.5 7A6 6 0 1 0 16 12', 1.5) +
+    '<path d="M12 6.5l5-1.5-0.5 5z" fill="#000" stroke="#fff" stroke-width="1"/>',
+  20,
   10,
   10,
   'grab'
@@ -87,11 +113,15 @@ function shapeCursor(shape: FigurePointerShape): string | undefined {
       column = end;
     }
   }
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
-    `shape-rendering="crispEdges">${rects}</svg>`;
   const clamp = (v: number) => Math.min(size - 1, Math.max(0, Math.round(v) - 1));
-  return svgCursor(svg, clamp(shape.hotSpot[1]), clamp(shape.hotSpot[0]), 'default');
+  return svgCursor(
+    rects,
+    size,
+    clamp(shape.hotSpot[1]),
+    clamp(shape.hotSpot[0]),
+    'default',
+    ' shape-rendering="crispEdges"'
+  );
 }
 //=============================================================================
 // undefined: the arrow, the cursor the page shows without one

@@ -69,3 +69,41 @@ describe('controlHtmlPlainText', () => {
   });
 });
 //=============================================================================
+describe('controlToSvg numeric fields', () => {
+  const field = (style: string, hAlign?: string): UIControl => ({
+    handle: 1,
+    style,
+    text: '3.14 m',
+    hAlign,
+    x: 10,
+    y: 20,
+    w: 120,
+    h: 24,
+    value: 0,
+    min: 0,
+    max: 1,
+    fontSize: 12,
+    enabled: true,
+  });
+  it('draws steppers for a spinner only', () => {
+    expect(controlToSvg(field('spinner'))).toContain('<polygon');
+    const numeric = controlToSvg(field('numeric'));
+    expect(numeric).not.toContain('<polygon');
+    expect(numeric).toContain('>3.14 m</text>');
+  });
+  it('places the value of a numeric edit field by its alignment', () => {
+    expect(controlToSvg(field('numeric'))).toContain('text-anchor="end"');
+    expect(controlToSvg(field('numeric', 'left'))).toContain('text-anchor="start"');
+    expect(controlToSvg(field('numeric', 'center'))).toContain('text-anchor="middle"');
+  });
+  it('places the value of a spinner by its alignment, left of the steppers', () => {
+    // the box spans x 10 to 130, its 18 pixel stepper column starts at 112
+    expect(controlToSvg(field('spinner'))).toContain('<text x="106" ');
+    expect(controlToSvg(field('spinner'))).toContain('text-anchor="end"');
+    expect(controlToSvg(field('spinner', 'left'))).toContain('<text x="16" ');
+    expect(controlToSvg(field('spinner', 'left'))).toContain('text-anchor="start"');
+    expect(controlToSvg(field('spinner', 'center'))).toContain('<text x="61" ');
+    expect(controlToSvg(field('spinner', 'center'))).toContain('text-anchor="middle"');
+  });
+});
+//=============================================================================
