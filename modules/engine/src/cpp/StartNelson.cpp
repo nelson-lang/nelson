@@ -359,6 +359,8 @@ NelsonMainStates(Evaluator* eval, bool haveNoStartup, bool haveNoUserStartup,
         if (!haveNoUserModules) {
             loadUserModulesSucceeced = StartNelsonUserModules(eval);
             eval->clearStacks();
+            // a module startup leaves no variable behind, as the main startup does
+            ClearAllVariables(eval);
             if (eval->isQuitOrForceQuitState()) {
                 goto FINISH;
             }
