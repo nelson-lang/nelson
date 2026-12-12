@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>VideoReader</keyword>
+  <short_description>Lire des fichiers video.</short_description>
+  <syntax>
+    <syntax_item>r = VideoReader(filename)</syntax_item>
+    <syntax_item>r = VideoReader(filename, name, value)</syntax_item>
+    <syntax_item>tf = hasFrame(r)</syntax_item>
+    <syntax_item>frame = readFrame(r)</syntax_item>
+    <syntax_item>frame = readFrame(r, 'native')</syntax_item>
+    <syntax_item>frames = read(r)</syntax_item>
+    <syntax_item>frames = read(r, index)</syntax_item>
+    <syntax_item>frames = read(r, [first, last])</syntax_item>
+    <syntax_item>frames = read(..., 'native')</syntax_item>
+    <syntax_item>formats = VideoReader.getFileFormats()</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>vecteur de caracteres ou chaine scalaire : fichier video, cherche depuis le dossier courant ou dans le chemin.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>name, value</param_name>
+      <param_description>'CurrentTime', 'Tag' ou 'UserData' et sa valeur.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>index</param_name>
+      <param_description>numero d'image a partir de 1 ; Inf est la derniere image.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>[first, last]</param_name>
+      <param_description>intervalle de numeros d'images ; last peut valoir Inf.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>r</param_name>
+      <param_description>objet VideoReader.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>frame</param_name>
+      <param_description>tableau uint8 H x W x 3, H x W pour les videos en gris ; avec 'native', une structure de champs cdata et colormap pour les videos 8 bits.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>frames</param_name>
+      <param_description>tableau uint8 H x W x 3 x F.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>formats</param_name>
+      <param_description>tableau de structures : Extension et Description des formats lus sur ce systeme.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>VideoReader</b> cree un objet qui lit les images d'un fichier video : fichiers AVI (Motion JPEG, RVB non compresse, niveaux de gris ou indices 8 bits, fichiers OpenDML compris) et, avec le codec H.264 du systeme, fichiers MPEG-4 (.mp4, .m4v).</p>
+    <p><b>readFrame</b> lit l'image a <b>CurrentTime</b> et passe a la suivante ; <b>hasFrame</b> est faux apres la derniere. <b>read</b> lit des images par numero et laisse <b>CurrentTime</b> inchange.</p>
+    <p>Fixer <b>CurrentTime</b> a un temps t fait lire ensuite l'image affichee a ce temps : l'image floor(t * FrameRate) + 1.</p>
+    <p>Une video 8 bits dont la colormap contient les 256 niveaux de gris est une video 'Grayscale' ; les autres videos 8 bits sont 'Indexed', et leurs images sont des images RVB sauf avec 'native'.</p>
+    <p>Proprietes : <b>Name</b>, <b>Path</b>, <b>Duration</b>, <b>NumFrames</b>, <b>Width</b>, <b>Height</b>, <b>FrameRate</b>, <b>BitsPerPixel</b>, <b>VideoFormat</b> (lecture seule), <b>CurrentTime</b>, <b>Tag</b>, <b>UserData</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Lire une video image par image.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[filename = fullfile(tempdir(), 'steps.avi');
+v = VideoWriter(filename, 'Grayscale AVI');
+open(v);
+for k = 1:5
+  writeVideo(v, uint8(50 * k * ones(48, 64)));
+end
+close(v);
+r = VideoReader(filename);
+levels = [];
+while hasFrame(r)
+  frame = readFrame(r);
+  levels(end + 1) = frame(1);
+end
+levels
+r.CurrentTime = 0.1;
+frame = readFrame(r);
+frame(1)
+clear r
+delete(filename);]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Les formats lus sur ce systeme.</example_item_description>
+      <example_item_data runnable="adv-cli"><![CDATA[VideoReader.getFileFormats()]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${graphics_io}VideoWriter">VideoWriter</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${graphics_io}imread">imread</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

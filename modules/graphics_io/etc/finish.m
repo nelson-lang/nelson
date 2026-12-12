@@ -7,6 +7,6 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-%rmpath(modulepath('graphics_io', 'functions'));
+rmpath(modulepath('graphics_io', 'functions'));
 removegateway(modulepath('graphics_io', 'builtin'));
 %=============================================================================

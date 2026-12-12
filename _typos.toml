@@ -171,6 +171,10 @@ paeth = "paeth"
 Paeth = "Paeth"
 flate = "flate"
 Flate = "Flate"
+# MP4 box type
+trak = "trak"
+loca = "loca"
+Loca = "Loca"
 # LaTeX math commands
 oint = "oint"
 hom = "hom"
