@@ -25,11 +25,15 @@ function varargout = openfig(varargin)
   end
 
   filename = localFigFilename(filename);
-  loaded = loadnh5(filename, 'nelson_fig_payload');
-  if ~isfield(loaded, 'nelson_fig_payload')
-    error('Nelson:openfig:invalidFile', 'Invalid Nelson figure file.');
+  if localIsMatFigFile(filename)
+    fig = localOpenMatFigFile(filename, visibleAction, reuse);
+  else
+    loaded = loadnh5(filename, 'nelson_fig_payload');
+    if ~isfield(loaded, 'nelson_fig_payload')
+      error('Nelson:openfig:invalidFile', 'Invalid Nelson figure file.');
+    end
+    fig = nelson.graphics.internal.openFigure(loaded.nelson_fig_payload, filename, visibleAction, reuse);
   end
-  fig = __openfig__(loaded.nelson_fig_payload, filename, visibleAction, reuse);
   if nargout == 1
     varargout{1} = fig;
   else
@@ -37,6 +41,28 @@ function varargout = openfig(varargin)
   end
 end
 %=============================================================================
+function tf = localIsMatFigFile(filename)
+  % A MAT-file (level 5) has a 128-byte header ending with its version and 'IM'.
+  tf = false;
+  fid = fopen(filename, 'r');
+  if fid < 0
+    return
+  end
+  header = fread(fid, 128, 'uint8=>uint8')';
+  fclose(fid);
+  tf = numel(header) == 128 && isequal(header(125:128), uint8([0 1 'IM']));
+end
+function fig = localOpenMatFigFile(filename, visibleAction, reuse)
+  if reuse
+    opened = findobj(groot, 'Type', 'figure', 'FileName', filename);
+    if ~isempty(opened)
+      fig = opened(1);
+      figure(fig);
+      return
+    end
+  end
+  fig = nelson.graphics.internal.openFigFile(filename, visibleAction);
+end
 function txt = localScalarText(value)
   if isStringScalar(value)
     txt = char(value);

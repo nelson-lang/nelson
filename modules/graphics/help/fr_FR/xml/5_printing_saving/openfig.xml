@@ -39,7 +39,7 @@
     <p><b>openfig(filename, 'reuse')</b> cherche d&apos;abord les figures ouvertes dont la propriété <b>FileName</b> correspond au chemin résolu. Si elles existent, elles sont retournées au lieu de charger une nouvelle copie.</p>
     <p><b>openfig(filename, visibility)</b> ou <b>openfig(filename, copies, visibility)</b> contrôle si les figures restaurées ou réutilisées sont visibles.</p>
     <p>Chaque figure restaurée reçoit une propriété <b>FileName</b> égale au chemin <b>.fig</b> résolu. Cela permet aux appels suivants avec <b>'reuse'</b> de la retrouver.</p>
-    <p><b>Avertissement :</b> les fichiers <b>.fig</b> Nelson sont spécifiques a Nelson. Les fichiers qui n&apos;ont pas été générés par Nelson ne sont pas pris en charge.</p>
+    <p>Nelson ecrit les fichiers <b>.fig</b> dans son propre format. <b>openfig</b> ouvre aussi les fichiers <b>.fig</b> enregistres comme fichiers MAT (niveau 5) par d&apos;autres programmes : la figure, les axes (limites, vue, carte de couleurs, titre et etiquettes), les objets line, surface, patch, text, image et bar, et les legendes sont reconstruits avec les proprietes enregistrees comme fixees. Les autres objets de ces fichiers sont ignores.</p>
     <p>Les objets restaurés sont de nouveaux objets graphiques. La plupart des propriétés persistantes enregistrées par <b>savefig</b> sont restaurées, tandis que les valeurs par défaut courantes et l&apos;état d&apos;exécution peuvent encore influencer les figures créées.</p>
   </description>
   <examples>

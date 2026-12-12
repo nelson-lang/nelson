@@ -70,7 +70,7 @@ localAssertTypeAtLeast(restored(5), 'line', 1);
 localAssertTypeAtLeast(restored(6), 'tiledlayout', 1);
 localAssertTypeAtLeast(restored(6), 'axes', 2);
 %=============================================================================
-localAssertTypeAtLeast(restored(7), 'StackedLineChart', 1);
+localAssertTypeAtLeast(restored(7), 'stackedplot', 1);
 %=============================================================================
 localCloseFigures(restored);
 if isfile(figfile)
@@ -82,7 +82,7 @@ function f = localAxesObjectFigure()
   ax = axes('Parent', f, 'Tag', 'axesObjectsAxes');
   hold(ax, 'on');
 
-  __line__('Parent', ax, 'XData', [0 1 2], 'YData', [0 1 0], 'Tag', 'axesObjectsLine');
+  nelson.graphics.internal.line('Parent', ax, 'XData', [0 1 2], 'YData', [0 1 0], 'Tag', 'axesObjectsLine');
   animatedline(ax, [0 1 2], [1 2 1], 'Tag', 'axesObjectsAnimatedLine');
   area(ax, [0 1 2], [1 3 2], 'Tag', 'axesObjectsArea');
   bar(ax, [1 2 3], [3 1 2], 'Tag', 'axesObjectsBar');
@@ -107,7 +107,7 @@ function f = localAxesObjectFigure()
   text(ax, 0.25, 0.75, 'axes objects text', 'Tag', 'axesObjectsText');
 
   group = hggroup(ax, 'Tag', 'axesObjectsGroup');
-  __line__('Parent', group, 'XData', [0 1], 'YData', [1 0], 'Tag', 'axesObjectsGroupLine');
+  nelson.graphics.internal.line('Parent', group, 'XData', [0 1], 'YData', [1 0], 'Tag', 'axesObjectsGroupLine');
 end
 %=============================================================================
 function f = localChartObjectFigure()
