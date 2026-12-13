@@ -35,7 +35,8 @@ namespace Nelson {
 //=============================================================================
 namespace {
     //=============================================================================
-    const std::vector<double> defaultGraphColor = { 0, 0.4470, 0.7410 };
+    const std::vector<double> defaultGraphColor = { 0.066, 0.443, 0.745 };
+    const std::vector<double> defaultLabelColor = { 33. / 255., 33. / 255., 33. / 255. };
     //=============================================================================
     std::wstring
     numberText(double value)
@@ -140,9 +141,11 @@ namespace {
     };
     //=============================================================================
     // Marker, LineStyle, font weight/angle: one value or one value per element.
+    // Choice among a fixed list; a short alias is stored under its long name.
     class GOGraphChoiceProperty : public GOArrayOfProperty
     {
         wstringVector _choices;
+        std::map<std::wstring, std::wstring> _aliases;
 
         bool
         isValid(const std::wstring& value) const
@@ -150,8 +153,19 @@ namespace {
             return std::find(_choices.begin(), _choices.end(), value) != _choices.end();
         }
 
+        std::wstring
+        canonical(const std::wstring& value) const
+        {
+            auto it = _aliases.find(value);
+            return it == _aliases.end() ? value : it->second;
+        }
+
     public:
-        explicit GOGraphChoiceProperty(const wstringVector& choices) : _choices(choices) { }
+        explicit GOGraphChoiceProperty(
+            const wstringVector& choices, const std::map<std::wstring, std::wstring>& aliases = {})
+            : _choices(choices), _aliases(aliases)
+        {
+        }
         void
         set(ArrayOf arg) override
         {
@@ -161,7 +175,7 @@ namespace {
                     Error(L"Nelson:graphics:invalidGraphChoice", L"Invalid property value: %s.",
                         value.c_str());
                 }
-                GOArrayOfProperty::set(ArrayOf::characterArray(value));
+                GOArrayOfProperty::set(ArrayOf::characterArray(canonical(value)));
                 return;
             }
             if (arg.isCell() || arg.isStringArray()) {
@@ -175,7 +189,7 @@ namespace {
                 ArrayOf* cells = static_cast<ArrayOf*>(
                     ArrayOf::allocateArrayOf(NLS_CELL_ARRAY, values.size()));
                 for (size_t k = 0; k < values.size(); ++k) {
-                    cells[k] = ArrayOf::characterArray(values[k]);
+                    cells[k] = ArrayOf::characterArray(canonical(values[k]));
                 }
                 GOArrayOfProperty::set(
                     ArrayOf(NLS_CELL_ARRAY, Dimensions(1, values.size()), cells));
@@ -382,12 +396,15 @@ GOGraphPlot::constructProperties()
     registerProperty(new GOVectorProperty, GO_Z_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOGraphColorProperty(true), GO_NODE_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_NODE_COLOR_MODE_PROPERTY_NAME_STR);
-    registerProperty(new GOVectorProperty, GO_NODE_C_DATA_PROPERTY_NAME_STR);
-    registerProperty(new GOGraphChoiceProperty(markers), GO_MARKER_PROPERTY_NAME_STR);
+    registerProperty(new GOVectorProperty(false, true), GO_NODE_C_DATA_PROPERTY_NAME_STR);
+    static const std::map<std::wstring, std::wstring> markerAliases = { { L"s", L"square" },
+        { L"d", L"diamond" }, { L"p", L"pentagram" }, { L"h", L"hexagram" } };
+    registerProperty(
+        new GOGraphChoiceProperty(markers, markerAliases), GO_MARKER_PROPERTY_NAME_STR);
     registerProperty(new GOGraphNumericProperty(0, 1e6, false), GO_MARKER_SIZE_PROPERTY_NAME_STR);
     registerProperty(new GOGraphColorProperty(true), GO_EDGE_COLOR_PROPERTY_NAME_STR);
     registerProperty(new GOAutoManualProperty, GO_EDGE_COLOR_MODE_PROPERTY_NAME_STR);
-    registerProperty(new GOVectorProperty, GO_EDGE_C_DATA_PROPERTY_NAME_STR);
+    registerProperty(new GOVectorProperty(false, true), GO_EDGE_C_DATA_PROPERTY_NAME_STR);
     registerProperty(new GOScalarAlphaProperty, GO_EDGE_ALPHA_PROPERTY_NAME_STR);
     registerProperty(new GOGraphChoiceProperty(lineStyles), GO_LINE_STYLE_PROPERTY_NAME_STR);
     registerProperty(new GOGraphNumericProperty(0, 1e6, false), GO_LINE_WIDTH_PROPERTY_NAME_STR);
@@ -436,12 +453,12 @@ GOGraphPlot::setupDefaults()
     findProperty(GO_Z_DATA_PROPERTY_NAME_STR)->set(ArrayOf::empty(1, 0));
     findProperty(GO_NODE_COLOR_PROPERTY_NAME_STR)->set(ArrayOf::doubleRowVector(defaultGraphColor));
     setRestrictedStringDefault(GO_NODE_COLOR_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
-    findProperty(GO_NODE_C_DATA_PROPERTY_NAME_STR)->set(ArrayOf::empty(1, 0));
+    findProperty(GO_NODE_C_DATA_PROPERTY_NAME_STR)->set(ArrayOf::empty(0, 0));
     findProperty(GO_MARKER_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(L"o"));
     findProperty(GO_MARKER_SIZE_PROPERTY_NAME_STR)->set(ArrayOf::doubleScalar(4));
     findProperty(GO_EDGE_COLOR_PROPERTY_NAME_STR)->set(ArrayOf::doubleRowVector(defaultGraphColor));
     setRestrictedStringDefault(GO_EDGE_COLOR_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
-    findProperty(GO_EDGE_C_DATA_PROPERTY_NAME_STR)->set(ArrayOf::empty(1, 0));
+    findProperty(GO_EDGE_C_DATA_PROPERTY_NAME_STR)->set(ArrayOf::empty(0, 0));
     static_cast<GOScalarAlphaProperty*>(findProperty(GO_EDGE_ALPHA_PROPERTY_NAME_STR))->data(0.5);
     findProperty(GO_LINE_STYLE_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(L"-"));
     findProperty(GO_LINE_WIDTH_PROPERTY_NAME_STR)->set(ArrayOf::doubleScalar(0.5));
@@ -451,19 +468,19 @@ GOGraphPlot::setupDefaults()
     findProperty(GO_NODE_LABEL_PROPERTY_NAME_STR)->set(ArrayOf::emptyCell(Dimensions(0, 0)));
     setRestrictedStringDefault(GO_NODE_LABEL_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR);
     findProperty(GO_NODE_LABEL_COLOR_PROPERTY_NAME_STR)
-        ->set(ArrayOf::doubleRowVector(std::vector<double>({ 0, 0, 0 })));
+        ->set(ArrayOf::doubleRowVector(defaultLabelColor));
     findProperty(GO_EDGE_LABEL_PROPERTY_NAME_STR)->set(ArrayOf::emptyCell(Dimensions(0, 0)));
     setRestrictedStringDefault(GO_EDGE_LABEL_MODE_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_MANUAL_STR);
     findProperty(GO_EDGE_LABEL_COLOR_PROPERTY_NAME_STR)
-        ->set(ArrayOf::doubleRowVector(std::vector<double>({ 0, 0, 0 })));
+        ->set(ArrayOf::doubleRowVector(defaultLabelColor));
     setStringDefault(GO_NODE_FONT_NAME_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_HELVETICA_STR);
-    findProperty(GO_NODE_FONT_SIZE_PROPERTY_NAME_STR)->set(ArrayOf::doubleScalar(8));
+    findProperty(GO_NODE_FONT_SIZE_PROPERTY_NAME_STR)->set(ArrayOf::doubleScalar(10));
     findProperty(GO_NODE_FONT_WEIGHT_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(L"normal"));
     findProperty(GO_NODE_FONT_ANGLE_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(L"normal"));
     setStringDefault(GO_EDGE_FONT_NAME_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_HELVETICA_STR);
-    findProperty(GO_EDGE_FONT_SIZE_PROPERTY_NAME_STR)->set(ArrayOf::doubleScalar(8));
+    findProperty(GO_EDGE_FONT_SIZE_PROPERTY_NAME_STR)->set(ArrayOf::doubleScalar(10));
     findProperty(GO_EDGE_FONT_WEIGHT_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(L"normal"));
-    findProperty(GO_EDGE_FONT_ANGLE_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(L"normal"));
+    findProperty(GO_EDGE_FONT_ANGLE_PROPERTY_NAME_STR)->set(ArrayOf::characterArray(L"italic"));
     setStringDefault(GO_INTERPRETER_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_TEX_STR);
     findProperty(GO_EDGE_END_NODES_PROPERTY_NAME_STR)->set(ArrayOf::empty(0, 2));
     findProperty(GO_EDGE_COORDINATES_PROPERTY_NAME_STR)->set(ArrayOf::emptyCell(Dimensions(0, 0)));
@@ -573,13 +590,12 @@ GOGraphPlot::getLimits()
         }
     }
     appendPointsExtent(limits, xs, ys, zs);
-    // a margin so that the markers and labels at the border stay inside the box
-    for (int d = 0; d < 2 && limits.size() >= 4; ++d) {
-        double low = limits[2 * d];
-        double high = limits[2 * d + 1];
-        double range = high - low;
-        double other = limits[2 * (1 - d) + 1] - limits[2 * (1 - d)];
-        double margin = (range > 0) ? 0.05 * range : ((other > 0) ? 0.05 * other : 0.5);
+    // the axes keep these limits: a margin of 16 % of the extent, or 1 for a flat one
+    for (int d = 0; d < 3 && limits.size() >= 6; ++d) {
+        const double low = limits[2 * d];
+        const double high = limits[2 * d + 1];
+        const double range = high - low;
+        const double margin = (range > 0) ? 0.16 * range : 1.0;
         limits[2 * d] = low - margin;
         limits[2 * d + 1] = high + margin;
     }
@@ -598,6 +614,12 @@ GOGraphPlot::getLimits()
     limits.push_back(0);
     limitsDirty = false;
     return limits;
+}
+//=============================================================================
+bool
+GOGraphPlot::preservesAutoDataLimits()
+{
+    return true;
 }
 //=============================================================================
 void
@@ -885,7 +907,7 @@ GOGraphPlot::paintMe(RenderInterface& gc)
                     continue;
                 }
                 const double offset = gc.pointsToPixels(valueAt(markerSizes, k, 4)) / 2.0 + 2;
-                FontSpec font = graphFont(this, fontName, valueAt(fontSizes, k, 8),
+                FontSpec font = graphFont(this, fontName, valueAt(fontSizes, k, 10),
                     choiceAt(weights, k, L"normal"), choiceAt(angles, k, L"normal"));
                 gc.putText(u[k] + offset, v[k] + offset, text,
                     colorAt(labelColor, {}, k, colorMap, clim), RenderInterface::Min,
@@ -934,7 +956,7 @@ GOGraphPlot::paintMe(RenderInterface& gc)
                         rest -= l;
                     }
                 }
-                FontSpec font = graphFont(this, fontName, valueAt(fontSizes, e, 8),
+                FontSpec font = graphFont(this, fontName, valueAt(fontSizes, e, 10),
                     choiceAt(weights, e, L"normal"), choiceAt(angles, e, L"normal"));
                 gc.putText(lx, ly, text, colorAt(labelColor, {}, e, colorMap, clim),
                     RenderInterface::Mean, RenderInterface::Mean, font, 0);

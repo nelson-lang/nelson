@@ -38,6 +38,8 @@ public:
     paintMe(RenderInterface& gc) override;
     std::vector<double>
     getLimits() override;
+    bool
+    preservesAutoDataLimits() override;
 
 private:
     void
