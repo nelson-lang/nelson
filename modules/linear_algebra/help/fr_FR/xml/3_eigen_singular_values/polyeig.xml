@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>polyeig</keyword>
+  <short_description>Problème aux valeurs propres polynomial.</short_description>
+  <syntax>
+    <syntax_item>e = polyeig(A0, A1, ..., Ap)</syntax_item>
+    <syntax_item>[X, e] = polyeig(A0, A1, ..., Ap)</syntax_item>
+    <syntax_item>[X, e, s] = polyeig(A0, A1, ..., Ap)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A0, A1, ..., Ap</param_name>
+      <param_description
+      >les p + 1 matrices coefficients du polynôme matriciel : des matrices carrées de même taille n, double ou simple précision, réelles ou complexes. Les matrices creuses sont converties en matrices pleines.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>e</param_name>
+      <param_description>un vecteur colonne de n * p valeurs propres.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>X</param_name>
+      <param_description
+      >une matrice n x (n * p) : la colonne j est un vecteur propre associé à la valeur propre e(j), de norme 2 égale à 1.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>s</param_name>
+      <param_description
+      >un vecteur colonne de n * p conditionnements, un par valeur propre.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>polyeig(A0, A1, ..., Ap)</b> résout le problème aux valeurs propres polynomial : elle cherche les nombres lambda et les vecteurs non nuls x tels que</p>
+    <latex>P(\lambda) x = \left(A_0 + \lambda A_1 + \lambda^2 A_2 + \cdots + \lambda^p A_p\right) x = 0</latex>
+    <p>
+      Les valeurs propres sont les racines du polynôme scalaire det(P(lambda)), de degré au plus n * p. polyeig rend toujours n * p valeurs. Quand Ap est singulière, le degré de det(P(lambda)) est plus petit et les valeurs propres manquantes sont infinies : elles sont rendues sous la forme Inf (ou de très grandes valeurs en arithmétique flottante). Quand A0 est singulière, lambda = 0 est valeur propre.</p>
+    <p>
+      Le cas le plus courant est le problème aux valeurs propres quadratique (p = 2), qui vient des systèmes du second ordre comme M q&apos;&apos; + C q&apos; + K q = 0 en dynamique des structures ou dans les circuits électriques. Une solution de la forme q(t) = x exp(lambda t) existe quand (K + lambda C + lambda^2 M) x = 0 ; l&apos;appel est donc <b>polyeig(K, C, M)</b> : les coefficients sont donnés par puissances croissantes de lambda. La partie imaginaire de lambda donne la fréquence du mode et sa partie réelle donne l&apos;amortissement.</p>
+    <p>Cas particuliers :</p>
+    <ul>
+      <li
+      >avec une seule matrice, <b>polyeig(A0)</b> résout le problème aux valeurs propres ordinaire A0 x = lambda x, comme <b>eig(A0)</b> ;</li>
+      <li
+      >avec deux matrices, <b>polyeig(A0, A1)</b> résout (A0 + lambda A1) x = 0, c&apos;est-à-dire le problème généralisé A0 x = -lambda A1 x.</li>
+    </ul>
+    <p>
+      <b>Méthode.</b> Le problème de degré p et de taille n est réécrit en un problème aux valeurs propres généralisé de taille n * p, par la linéarisation compagnon. Avec z = [x; lambda x; ...; lambda^(p-1) x], l&apos;équation P(lambda) x = 0 équivaut à A z = lambda B z, où</p>
+    <latex>A = \begin{pmatrix} A_0 &amp; &amp; &amp; \\ &amp; I &amp; &amp; \\ &amp; &amp; \ddots &amp; \\ &amp; &amp; &amp; I \end{pmatrix}, \quad B = \begin{pmatrix} -A_1 &amp; -A_2 &amp; \cdots &amp; -A_p \\ I &amp; &amp; &amp; \\ &amp; \ddots &amp; &amp; \\ &amp; &amp; I &amp; 0 \end{pmatrix}</latex>
+    <p>
+      Ce couple est résolu par l&apos;algorithme QZ (voir <b>qz</b>), qui reste fiable quand Ap ou A0 est singulière. Chaque vecteur propre du couple contient p blocs de taille n, tous multiples de x en arithmétique exacte. polyeig garde le bloc qui donne le plus petit résidu norm(P(lambda) x), et le ramène à une norme 2 égale à 1.</p>
+    <p>
+      <b>Conditionnements.</b> Avec trois sorties, s(j) mesure la sensibilité de e(j) à de petites variations relatives des matrices coefficients. Avec x et y les vecteurs propres à droite et à gauche, et les normes 2 des coefficients comme poids :</p>
+    <latex>s = \frac{\left(\sum_{k=0}^{p} |\lambda|^k \|A_k\|\right) \|x\| \, \|y\|}{|\lambda| \, |y^H P'(\lambda) x|}</latex>
+    <p>
+      Une variation relative de taille epsilon des coefficients peut déplacer lambda d&apos;environ s * epsilon en valeur relative. Pour lambda = 0 ou une valeur propre infinie, s est calculé sur le polynôme renversé, qui a les mêmes conditionnements. Le calcul des conditionnements coûte une décomposition QZ avec vecteurs propres à gauche et à droite.</p>
+    <p>
+      Le coût de polyeig croît comme (n p)^3, car elle travaille sur des matrices de taille n * p. Tous les coefficients doivent avoir la même taille et être des matrices flottantes finies ; sinon une erreur est levée.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] F. Tisseur and K. Meerbergen, The quadratic eigenvalue problem, SIAM Review, 43(2), 2001, 235-286. [2] F. Tisseur, Backward error and condition of polynomial eigenvalue problems, Linear Algebra and its Applications, 309, 2000, 339-361.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Valeurs propres d&apos;un problème quadratique.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% quadratic problem (K + lambda * C + lambda^2 * M) * x = 0
+M = [2 0; 0 1];
+C = [0.4 -0.1; -0.1 0.2];
+K = [6 -2; -2 4];
+e = polyeig(K, C, M)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Vecteurs propres, et vérification du résidu de chaque couple propre.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = [2 0; 0 1];
+C = [0.4 -0.1; -0.1 0.2];
+K = [6 -2; -2 4];
+[X, e] = polyeig(K, C, M);
+% residual of each eigenpair
+r = zeros(1, numel(e));
+for j = 1:numel(e)
+  r(j) = norm((K + e(j) * C + e(j)^2 * M) * X(:, j));
+end
+r
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Fréquences propres et taux d&apos;amortissement d&apos;une chaîne masse-ressort amortie.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% damped vibrations: natural frequencies and damping ratios
+M = eye(3);
+K = [2 -1 0; -1 2 -1; 0 -1 2];
+C = 0.05 * K;
+e = polyeig(K, C, M);
+% keep one eigenvalue of each complex conjugate pair
+e = e(imag(e) > 0);
+frequency = abs(e)
+dampingRatio = -real(e) ./ abs(e)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Conditionnements des valeurs propres.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% condition numbers: a large value means a sensitive eigenvalue
+A0 = [1 2; 3 4];
+A1 = [1e-3 0; 0 1];
+A2 = [1 0; 0 1e-6];
+[X, e, s] = polyeig(A0, A1, A2);
+% A2 is nearly singular: one eigenvalue is very large and very sensitive
+for j = 1:numel(e)
+  fprintf('e = %-12.5g  s = %.3g
+', e(j), s(j));
+end
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Avec deux matrices, polyeig résout un problème aux valeurs propres généralisé.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% with two matrices, polyeig solves the generalized problem A0 * x = -lambda * A1 * x
+A0 = [1 2; 3 4];
+A1 = [2 0; 0 1];
+polyeig(A0, A1)
+eig(A0, -A1)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}eig">eig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}qz">qz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

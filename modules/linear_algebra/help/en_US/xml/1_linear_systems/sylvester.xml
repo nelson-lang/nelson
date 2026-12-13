@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>sylvester</keyword>
+  <short_description>Solves the Sylvester equation A X + X B = C.</short_description>
+  <syntax>
+    <syntax_item>X = sylvester(A, B, C)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >a square m-by-m matrix: double or single, real or complex.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>B</param_name>
+      <param_description
+      >a square n-by-n matrix: double or single, real or complex.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>C</param_name>
+      <param_description>an m-by-n matrix: double or single, real or complex.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>X</param_name>
+      <param_description
+      >the m-by-n solution of the equation. It is complex when one of the inputs is complex, and single when one of the inputs is single.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>X = sylvester(A, B, C)</b> solves the Sylvester matrix equation</p>
+    <latex>A X + X B = C</latex>
+    <p>
+      for the unknown matrix X. A and B are square, but they can have different sizes: when A is m-by-m and B is n-by-n, C and X are m-by-n.</p>
+    <p>
+      The equation is linear in X. Written element by element, it is a linear system of m * n equations in m * n unknowns. This system has a unique solution if and only if A and -B have no eigenvalue in common, that is when lambda_i(A) + mu_j(B) is nonzero for all pairs of eigenvalues. When A and -B share an eigenvalue, sylvester raises an error. When they have eigenvalues that are only close, the solution exists but is sensitive to small changes in the data.</p>
+    <p>
+      Sylvester equations appear in many problems: the Lyapunov equation A X + X A&apos; = -Q of control theory is the case B = A&apos;; block diagonalization of a triangular matrix [A C; 0 -B] uses the solution X of A X + X B = C; the computation of matrix functions by the Parlett recurrence solves one Sylvester equation per block.</p>
+    <p>
+      <b>Method.</b> sylvester uses the Bartels-Stewart algorithm:</p>
+    <ul>
+      <li
+      >the Schur decompositions A = U TA U&apos; and B = V TB V&apos; are computed, with TA and TB upper triangular (complex Schur form, or real Schur form when all inputs are real);</li>
+      <li>the right-hand side is transformed: F = U&apos; C V;</li>
+      <li
+      >the triangular equation TA Y + Y TB = F is solved by substitution (LAPACK routine xTRSYL);</li>
+      <li>the solution is transformed back: X = U Y V&apos;.</li>
+    </ul>
+    <p>
+      The cost grows like m^3 + n^3 for the Schur decompositions plus m n (m + n) for the rest, much less than the (m n)^3 of the full linear system. The method is backward stable for the Schur steps. When real inputs give real Schur forms, the whole computation stays in real arithmetic.</p>
+    <p>
+      A, B and C must be dense floating-point matrices with compatible sizes. Sparse inputs are not supported; use full to convert them first.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] R. H. Bartels and G. W. Stewart, Solution of the matrix equation AX + XB = C, Communications of the ACM, 15(9), 1972, 820-826. [2] E. Anderson, Z. Bai, C. Bischof, S. Blackford, J. Demmel, J. Dongarra, J. Du Croz, A. Greenbaum, S. Hammarling, A. McKenney and D. Sorensen, LAPACK Users&apos; Guide, Third Edition, SIAM, Philadelphia, 1999.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Solution of a small equation, and check of the residual.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 0 3];
+B = [4 1; 1 5];
+C = [1 0; 2 1];
+X = sylvester(A, B, C)
+% residual of the equation
+norm(A * X + X * B - C)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>A and B of different sizes.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% rectangular case: A is 3-by-3, B is 2-by-2, X and C are 3-by-2
+A = magic(3);
+B = [2 1; 0 4];
+C = ones(3, 2);
+X = sylvester(A, B, C);
+size(X)
+norm(A * X + X * B - C)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Lyapunov equation as a special case.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% the Lyapunov equation A * X + X * A' = -Q is the case B = A'
+A = [-1 2; 0 -3];
+Q = eye(2);
+X = sylvester(A, A', -Q)
+% X is symmetric and positive definite because A is stable
+eig(X)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Complex matrices.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% complex matrices
+A = [1+1i 2; 0 3-1i];
+B = [2 1i; 0 1];
+C = [1 1i; 1 0];
+X = sylvester(A, B, C);
+norm(A * X + X * B - C)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}lyap">lyap</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${operators}mldivide">mldivide</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

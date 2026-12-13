@@ -171,6 +171,11 @@ paeth = "paeth"
 Paeth = "Paeth"
 flate = "flate"
 Flate = "Flate"
+# Schur/QZ eigenvalue region keyword: outside the unit disk (pairs with udi)
+udo = "udo"
+UDO = "UDO"
+# journal abbreviation in a citation (SIAM J. Sci. Comput.)
+Comput = "Comput"
 # MP4 box type
 trak = "trak"
 loca = "loca"

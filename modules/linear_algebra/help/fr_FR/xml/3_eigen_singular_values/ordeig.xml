@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ordeig</keyword>
+  <short_description
+  >Valeurs propres d&apos;une forme de Schur, dans l&apos;ordre de la diagonale.</short_description>
+  <syntax>
+    <syntax_item>E = ordeig(T)</syntax_item>
+    <syntax_item>E = ordeig(AA, BB)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>T</param_name>
+      <param_description
+      >une forme de Schur : une matrice triangulaire supérieure, ou une matrice quasi triangulaire supérieure avec des blocs diagonaux 2 x 2 (forme de Schur réelle).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>AA, BB</param_name>
+      <param_description
+      >un couple sous forme de Schur généralisée, tel que rendu par qz : AA triangulaire ou quasi triangulaire supérieure, BB triangulaire supérieure.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>E</param_name>
+      <param_description
+      >un vecteur colonne des valeurs propres, dans l&apos;ordre où elles apparaissent sur la diagonale.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>E = ordeig(T)</b> rend les valeurs propres d&apos;une matrice sous forme de Schur, dans l&apos;ordre où elles apparaissent le long de sa diagonale.</p>
+    <p>
+      Pour une matrice T triangulaire, les valeurs propres sont simplement les termes diagonaux, et ordeig(T) rend diag(T). Pour une forme de Schur réelle, un couple de valeurs propres complexes conjuguées est rangé dans un bloc 2 x 2 de la forme [a b; c a], et les termes diagonaux ne sont pas des valeurs propres. ordeig calcule les deux valeurs propres de chaque bloc :</p>
+    <latex>\lambda = a \pm \sqrt{b c}, \quad b c &lt; 0</latex>
+    <p>et les rend aux deux positions du bloc, celle de partie imaginaire positive en premier.</p>
+    <p>
+      <b>E = ordeig(AA, BB)</b> rend les valeurs propres généralisées d&apos;un couple sous forme de Schur généralisée, dans le même ordre : AA(k, k) / BB(k, k) pour les blocs 1 x 1, et les deux valeurs propres de chaque bloc 2 x 2 de AA sinon. Un terme BB(k, k) nul donne Inf. Quand AA(k, k) et BB(k, k) sont nuls tous les deux, la valeur propre n&apos;est pas définie et ordeig rend NaN.</p>
+    <p>
+      Contrairement à eig, ordeig ne calcule rien de nouveau : elle lit les valeurs propres d&apos;une décomposition qui existe déjà, et elle garde leur ordre. Cet ordre est celui qu&apos;utilisent les vecteurs de sélection et les indices de groupe de <b>ordschur</b> et <b>ordqz</b> : l&apos;usage habituel est de construire une sélection à partir de ordeig, puis d&apos;appeler ordschur ou ordqz avec elle.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Une forme de Schur réelle avec un bloc 2 x 2.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = [1 2 3 4; 0 -2 1 1; 0 0 3 -5; 0 0 5 3];
+[U, T] = schur(M);
+% T has a 2-by-2 block for the complex pair: diag(T) does not show the eigenvalues
+diag(T)
+E = ordeig(T)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Valeurs propres généralisées d&apos;un couple sous forme de Schur généralisée.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 3 4];
+B = [2 1; 1 3];
+[AA, BB] = qz(A, B, 'real');
+E = ordeig(AA, BB)
+% same values as eig, possibly in another order
+eig(A, B)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Vecteur de sélection pour ordschur construit à partir de ordeig.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% build a selection vector for ordschur from ordeig
+M = magic(5);
+[U, T] = schur(M);
+E = ordeig(T);
+[US, TS] = ordschur(U, T, abs(E) > 10);
+ordeig(TS)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordschur">ordschur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordqz">ordqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}qz">qz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}eig">eig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

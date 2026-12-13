@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ordschur</keyword>
+  <short_description>Reorders the eigenvalues of a Schur decomposition.</short_description>
+  <syntax>
+    <syntax_item>[US, TS] = ordschur(U, T, select)</syntax_item>
+    <syntax_item>[US, TS] = ordschur(U, T, keyword)</syntax_item>
+    <syntax_item>[US, TS] = ordschur(U, T, clusters)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>U, T</param_name>
+      <param_description
+      >the two factors returned by schur(M), in the complex or in the real form.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>select</param_name>
+      <param_description
+      >a logical vector with one element per eigenvalue, in the order given by ordeig(T). The eigenvalues marked true move to the leading block.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>keyword</param_name>
+      <param_description
+      >a character vector or a string scalar: &apos;lhp&apos;, &apos;rhp&apos;, &apos;udi&apos; or &apos;udo&apos; (case insensitive). It selects the eigenvalues by their position in the complex plane.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>clusters</param_name>
+      <param_description
+      >a vector of positive integers with one element per eigenvalue, in the order given by ordeig(T): the cluster index of each eigenvalue.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>US</param_name>
+      <param_description>the updated unitary (or orthogonal) matrix.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>TS</param_name>
+      <param_description
+      >the reordered upper triangular (or quasi-triangular) matrix.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>ordschur</b> changes the order of the eigenvalues along the diagonal of a Schur decomposition, without changing the decomposition itself. It takes the factors of <b>[U, T] = schur(M)</b>, where M = U * T * U&apos;, and returns new factors that still satisfy:</p>
+    <latex>M = US \, TS \, US^H</latex>
+    <p>with the selected eigenvalues in the leading part of the diagonal of TS.</p>
+    <p>
+      Why reorder? The first k columns of U span an invariant subspace of M: a subspace X such that M X lies in X. This subspace is associated with the first k eigenvalues of the diagonal of T. Moving a chosen group of eigenvalues to the top therefore gives an orthonormal basis of the matching invariant subspace. This basis is better conditioned than a set of eigenvectors, and it exists even when M cannot be diagonalized. Typical uses are the stable invariant subspace of a system matrix, the solution of algebraic Riccati equations by the Schur method, and the computation of matrix functions by blocks.</p>
+    <p>The eigenvalues can be chosen in three ways:</p>
+    <ul>
+      <li
+      ><b>select</b>: a logical vector. The eigenvalues marked true are moved to the leading block, in their original relative order.</li>
+      <li
+      ><b>keyword</b>: &apos;lhp&apos; selects real(e) &lt; 0 (left half-plane), &apos;rhp&apos; selects real(e) &gt;= 0 (right half-plane), &apos;udi&apos; selects abs(e) &lt; 1 (inside the unit disk) and &apos;udo&apos; selects abs(e) &gt;= 1 (outside the unit disk). In continuous time, &apos;lhp&apos; gives the stable eigenvalues; in discrete time, &apos;udi&apos; does.</li>
+      <li
+      ><b>clusters</b>: a vector of positive integers. The eigenvalues with the same index form a cluster. The clusters are placed along the diagonal by decreasing index: the cluster with the highest index comes first, in the upper left corner.</li>
+    </ul>
+    <p>
+      In the real Schur form, the two eigenvalues of a 2-by-2 diagonal block are complex conjugate and cannot be separated by a real transformation. They always move together: the pair is selected as soon as one of its eigenvalues is selected, and with cluster indices it takes the higher of its two indices.</p>
+    <p>
+      <b>Method.</b> The diagonal blocks are swapped by orthogonal or unitary transformations (LAPACK routine xTRSEN, based on the swapping method of Bai and Demmel). When two eigenvalues are very close, a swap can be refused because it would not be accurate, and ordschur raises an error. With cluster indices, the clusters are moved one at a time, from the highest index down.</p>
+    <p>
+      The inputs must be the factors of a Schur decomposition: T upper triangular or quasi-triangular, U unitary. ordschur does not check that U * T * U&apos; equals the original matrix; it updates the two factors consistently.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] Z. Bai and J. W. Demmel, On swapping diagonal blocks in real Schur form, Linear Algebra and its Applications, 186, 1993, 73-95. [2] E. Anderson, Z. Bai, C. Bischof, S. Blackford, J. Demmel, J. Dongarra, J. Du Croz, A. Greenbaum, S. Hammarling, A. McKenney and D. Sorensen, LAPACK Users&apos; Guide, Third Edition, SIAM, Philadelphia, 1999.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Move the eigenvalues with a negative real part to the leading block.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = [1 2 3 4; 0 -2 1 1; 0 0 3 -5; 0 0 5 3];
+[U, T] = schur(M);
+% eigenvalues in the order of the diagonal
+ordeig(T)
+% move the eigenvalues with a negative real part to the leading block
+[US, TS] = ordschur(U, T, 'lhp');
+ordeig(TS)
+% the decomposition is preserved
+norm(US * TS * US' - M)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Logical selection in the complex Schur form.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = magic(4);
+[U, T] = schur(M, 'complex');
+e = ordeig(T);
+% logical selection: move the eigenvalue of smallest modulus to the top
+[US, TS] = ordschur(U, T, abs(e) == min(abs(e)));
+ordeig(TS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Cluster indices used to sort the eigenvalues.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = diag([1 2 3 4]) + triu(ones(4), 1);
+[U, T] = schur(M);
+% sort the eigenvalues in decreasing order with cluster indices
+[~, order] = sort(ordeig(T));
+clusters = zeros(4, 1);
+clusters(order) = 1:4;
+[US, TS] = ordschur(U, T, clusters);
+ordeig(TS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Orthonormal basis of the stable invariant subspace.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% orthonormal basis of the invariant subspace of the stable eigenvalues
+A = [-2 1 0; 0 1 3; 0 0 -0.5];
+[U, T] = schur(A);
+[US, TS] = ordschur(U, T, 'lhp');
+k = sum(real(ordeig(TS)) < 0);
+X = US(:, 1:k);
+% A maps the subspace into itself: A * X = X * TS(1:k, 1:k)
+norm(A * X - X * TS(1:k, 1:k))
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordeig">ordeig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordqz">ordqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}rsf2csf">rsf2csf</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

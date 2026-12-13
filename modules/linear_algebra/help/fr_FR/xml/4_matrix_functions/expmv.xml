@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>expmv</keyword>
+  <short_description>Action de l&apos;exponentielle de matrice sur un vecteur.</short_description>
+  <syntax>
+    <syntax_item>F = expmv(A, b)</syntax_item>
+    <syntax_item>F = expmv(A, b, t)</syntax_item>
+    <syntax_item>F = expmv(A, b, tvals)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >une matrice carrée n x n (pleine ou creuse, double ou simple précision, réelle ou complexe), ou un pointeur de fonction Afun(flag, X) qui applique la matrice (voir plus bas).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>b</param_name>
+      <param_description>un vecteur colonne de n éléments.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>t</param_name>
+      <param_description>un scalaire réel. Valeur par défaut : 1.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tvals</param_name>
+      <param_description>un vecteur réel de m valeurs de t.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>F</param_name>
+      <param_description
+      >un vecteur n x 1 égal à expm(t * A) * b, ou une matrice n x m dont la colonne j est expm(tvals(j) * A) * b.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>F = expmv(A, b, t)</b> calcule le produit de l&apos;exponentielle de matrice par un vecteur :</p>
+    <latex>F = e^{tA} b</latex>
+    <p>
+      sans former la matrice n x n expm(t * A). Ce produit est la solution à l&apos;instant t de l&apos;équation différentielle linéaire u&apos;(t) = A u(t) avec u(0) = b. C&apos;est l&apos;opération de base des intégrateurs exponentiels, de la simulation des systèmes linéaires, des chaînes de Markov en temps continu et de l&apos;analyse de réseaux.</p>
+    <p>
+      Pour une matrice A creuse et grande, expm(t * A) est une matrice pleine : la former coûte environ n^3 opérations et n^2 en mémoire, même quand A n&apos;a que quelques termes non nuls par ligne. expmv n&apos;a besoin que de produits de A par des vecteurs. Son coût est un nombre de ces produits qui dépend de la norme de t A, et sa mémoire se limite à quelques vecteurs de longueur n.</p>
+    <p>
+      <b>Méthode.</b> expmv met en oeuvre l&apos;algorithme d&apos;Al-Mohy et Higham :</p>
+    <ul>
+      <li
+      >A est décalée de mu = trace(A) / n : exp(t A) b = exp(t mu) exp(t (A - mu I)) b. Le décalage réduit la norme de la matrice utilisée dans la série ;</li>
+      <li
+      >l&apos;intervalle [0, t] est découpé en s pas. À chaque pas, une série de Taylor tronquée de degré m est appliquée : b est remplacé par T_m(t (A - mu I) / s) b, où T_m(X) = I + X + ... + X^m / m! ;</li>
+      <li
+      >le degré m et le nombre de pas s sont choisis pour minimiser le nombre de produits m * s, avec une borne sur l&apos;erreur inverse au niveau de la précision machine de la classe (double ou simple). La borne utilise les normes 1 des puissances de A : elles sont calculées exactement pour les petites matrices et estimées par un estimateur de norme 1 par blocs sinon, qui n&apos;utilise que des produits par A et A&apos; ;</li>
+      <li
+      >à chaque pas, la série s&apos;arrête plus tôt quand les deux derniers termes deviennent négligeables.</li>
+    </ul>
+    <latex>e^{tA} b \approx e^{t\mu} \left( T_m\!\left(\tfrac{t}{s}(A - \mu I)\right) \right)^{s} b</latex>
+    <p>
+      <b>Plusieurs valeurs de t.</b> Avec un vecteur tvals, le résultat a une colonne par valeur. Quand tvals est régulièrement espacé (au sens de isuniform), chaque point est calculé à partir du précédent, et les termes de Taylor d&apos;un groupe de points sont partagés : il faut moins de produits qu&apos;avec un appel par valeur. Quand l&apos;exponentielle décroît fortement le long de la grille, la précision relative des derniers points peut être moins bonne qu&apos;avec des appels séparés, car l&apos;erreur commise en un point est reportée sur les suivants.</p>
+    <p>
+      <b>Matrice donnée par une fonction.</b> A peut être un pointeur de fonction Afun(flag, X), pour des matrices qui ne sont jamais stockées. Avec flag &apos;real&apos;, Afun rend vrai quand la matrice est réelle ; avec &apos;notransp&apos;, elle rend A * X ; avec &apos;transp&apos;, elle rend A&apos; * X (la transposée conjuguée, utilisée par l&apos;estimateur de norme). X peut avoir plusieurs colonnes.</p>
+    <p>
+      b doit être un vecteur colonne avec autant d&apos;éléments que A a de lignes ; t et tvals doivent être réels ; sinon une erreur est levée. Le résultat est en simple précision quand A ou b l&apos;est.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. H. Al-Mohy and N. J. Higham, Computing the action of the matrix exponential, with an application to exponential integrators, SIAM Journal on Scientific Computing, 33(2), 2011, 488-511. [2] N. J. Higham and F. Tisseur, A block algorithm for matrix 1-norm estimation, with an application to 1-norm pseudospectra, SIAM Journal on Matrix Analysis and Applications, 21(4), 2000, 1185-1201.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Comparaison avec le produit calculé par expm.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 3 4];
+b = [1; 1];
+F = expmv(A, b, 0.5)
+% same value as forming the exponential
+expm(0.5 * A) * b
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Solution d&apos;une équation de la chaleur semi-discrétisée avec une grande matrice creuse.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% heat equation on a 1-D grid: du/dt = L u, with L the discrete Laplacian
+n = 200;
+e = ones(n, 1);
+L = spdiags([e -2*e e], -1:1, n, n) * (n + 1)^2;
+x = (1:n)' / (n + 1);
+u0 = sin(pi * x) + 0.5 * sin(3 * pi * x);
+u = expmv(L, u0, 0.01);
+% sin(k * pi * x) is an eigenvector of L, with a known eigenvalue
+lambda = @(k) -4 * (n + 1)^2 * sin(k * pi / (2 * (n + 1)))^2;
+exact = exp(lambda(1) * 0.01) * sin(pi * x) + 0.5 * exp(lambda(3) * 0.01) * sin(3 * pi * x);
+norm(u - exact) / norm(exact)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Plusieurs valeurs de t en un seul appel.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% several times at once: column j of F is expm(tvals(j) * A) * b
+A = [0 1; -1 0];
+b = [1; 0];
+tvals = linspace(0, pi, 5);
+F = expmv(A, b, tvals)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Matrice donnée par un pointeur de fonction.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% the matrix is given by a function handle that returns products with A
+A = magic(4) / 10;
+b = [1; 2; 4; 5];
+% one handle per flag: 'real', 'notransp' (A * X) and 'transp' (A' * X)
+ops = {@(X) isreal(A), @(X) A * X, @(X) A' * X};
+Afun = @(flag, X) feval(ops{strcmp(flag, {'real', 'notransp', 'transp'})}, X);
+F = expmv(Afun, b, 0.03)
+expm(0.03 * A) * b
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}expm">expm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}funm">funm</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>polyeig</keyword>
+  <short_description>Polynomial eigenvalue problem.</short_description>
+  <syntax>
+    <syntax_item>e = polyeig(A0, A1, ..., Ap)</syntax_item>
+    <syntax_item>[X, e] = polyeig(A0, A1, ..., Ap)</syntax_item>
+    <syntax_item>[X, e, s] = polyeig(A0, A1, ..., Ap)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A0, A1, ..., Ap</param_name>
+      <param_description
+      >the p + 1 coefficient matrices of the matrix polynomial: square matrices of the same size n, double or single, real or complex. Sparse matrices are converted to full matrices.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>e</param_name>
+      <param_description>a column vector of n * p eigenvalues.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>X</param_name>
+      <param_description
+      >an n-by-(n * p) matrix: column j is an eigenvector for the eigenvalue e(j), with unit 2-norm.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>s</param_name>
+      <param_description
+      >a column vector of n * p condition numbers, one per eigenvalue.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>polyeig(A0, A1, ..., Ap)</b> solves the polynomial eigenvalue problem: it finds the numbers lambda and the nonzero vectors x such that</p>
+    <latex>P(\lambda) x = \left(A_0 + \lambda A_1 + \lambda^2 A_2 + \cdots + \lambda^p A_p\right) x = 0</latex>
+    <p>
+      The eigenvalues are the roots of the scalar polynomial det(P(lambda)), of degree at most n * p. polyeig always returns n * p values. When Ap is singular, the degree of det(P(lambda)) is lower and the missing eigenvalues are infinite: they are returned as Inf (or as very large values in floating-point arithmetic). When A0 is singular, lambda = 0 is an eigenvalue.</p>
+    <p>
+      The most common case is the quadratic eigenvalue problem (p = 2), which comes from second-order systems such as M q&apos;&apos; + C q&apos; + K q = 0 in structural dynamics or in electrical circuits. A solution of the form q(t) = x exp(lambda t) exists when (K + lambda C + lambda^2 M) x = 0, so the call is <b>polyeig(K, C, M)</b>: the coefficients are given in increasing powers of lambda. The imaginary part of lambda gives the frequency of the mode and its real part gives the damping.</p>
+    <p>Particular cases:</p>
+    <ul>
+      <li
+      >with one matrix, <b>polyeig(A0)</b> solves the ordinary eigenvalue problem A0 x = lambda x, like <b>eig(A0)</b>;</li>
+      <li
+      >with two matrices, <b>polyeig(A0, A1)</b> solves (A0 + lambda A1) x = 0, which is the generalized problem A0 x = -lambda A1 x.</li>
+    </ul>
+    <p>
+      <b>Method.</b> The problem of degree p and size n is rewritten as a generalized eigenvalue problem of size n * p, with the companion linearization. With z = [x; lambda x; ...; lambda^(p-1) x], the equation P(lambda) x = 0 is equivalent to A z = lambda B z, where</p>
+    <latex>A = \begin{pmatrix} A_0 &amp; &amp; &amp; \\ &amp; I &amp; &amp; \\ &amp; &amp; \ddots &amp; \\ &amp; &amp; &amp; I \end{pmatrix}, \quad B = \begin{pmatrix} -A_1 &amp; -A_2 &amp; \cdots &amp; -A_p \\ I &amp; &amp; &amp; \\ &amp; \ddots &amp; &amp; \\ &amp; &amp; I &amp; 0 \end{pmatrix}</latex>
+    <p>
+      This pair is solved with the QZ algorithm (see <b>qz</b>), which stays reliable when Ap or A0 is singular. Each eigenvector of the pair contains p blocks of size n, which are all multiples of x in exact arithmetic. polyeig keeps the block that gives the smallest residual norm(P(lambda) x), and scales it to unit 2-norm.</p>
+    <p>
+      <b>Condition numbers.</b> With three outputs, s(j) measures the sensitivity of e(j) to small relative changes in the coefficient matrices. With x and y the right and left eigenvectors and the 2-norms of the coefficients as weights:</p>
+    <latex>s = \frac{\left(\sum_{k=0}^{p} |\lambda|^k \|A_k\|\right) \|x\| \, \|y\|}{|\lambda| \, |y^H P'(\lambda) x|}</latex>
+    <p>
+      A relative change of size epsilon in the coefficients can move lambda by about s * epsilon in relative terms. For lambda = 0 or an infinite eigenvalue, s is computed on the reversed polynomial, which has the same condition numbers. The cost of the condition numbers is that of a QZ decomposition with left and right eigenvectors.</p>
+    <p>
+      The cost of polyeig grows like (n p)^3, since it works on matrices of size n * p. All coefficients must have the same size and be finite floating-point matrices; otherwise an error is raised.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] F. Tisseur and K. Meerbergen, The quadratic eigenvalue problem, SIAM Review, 43(2), 2001, 235-286. [2] F. Tisseur, Backward error and condition of polynomial eigenvalue problems, Linear Algebra and its Applications, 309, 2000, 339-361.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Eigenvalues of a quadratic problem.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% quadratic problem (K + lambda * C + lambda^2 * M) * x = 0
+M = [2 0; 0 1];
+C = [0.4 -0.1; -0.1 0.2];
+K = [6 -2; -2 4];
+e = polyeig(K, C, M)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Eigenvectors, and check of the residual of each eigenpair.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = [2 0; 0 1];
+C = [0.4 -0.1; -0.1 0.2];
+K = [6 -2; -2 4];
+[X, e] = polyeig(K, C, M);
+% residual of each eigenpair
+r = zeros(1, numel(e));
+for j = 1:numel(e)
+  r(j) = norm((K + e(j) * C + e(j)^2 * M) * X(:, j));
+end
+r
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Natural frequencies and damping ratios of a damped mass-spring chain.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% damped vibrations: natural frequencies and damping ratios
+M = eye(3);
+K = [2 -1 0; -1 2 -1; 0 -1 2];
+C = 0.05 * K;
+e = polyeig(K, C, M);
+% keep one eigenvalue of each complex conjugate pair
+e = e(imag(e) > 0);
+frequency = abs(e)
+dampingRatio = -real(e) ./ abs(e)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Condition numbers of the eigenvalues.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% condition numbers: a large value means a sensitive eigenvalue
+A0 = [1 2; 3 4];
+A1 = [1e-3 0; 0 1];
+A2 = [1 0; 0 1e-6];
+[X, e, s] = polyeig(A0, A1, A2);
+% A2 is nearly singular: one eigenvalue is very large and very sensitive
+for j = 1:numel(e)
+  fprintf('e = %-12.5g  s = %.3g
+', e(j), s(j));
+end
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >With two matrices, polyeig solves a generalized eigenvalue problem.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% with two matrices, polyeig solves the generalized problem A0 * x = -lambda * A1 * x
+A0 = [1 2; 3 4];
+A1 = [2 0; 0 1];
+polyeig(A0, A1)
+eig(A0, -A1)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}eig">eig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}qz">qz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

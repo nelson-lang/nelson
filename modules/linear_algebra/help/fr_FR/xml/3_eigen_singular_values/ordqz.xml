@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ordqz</keyword>
+  <short_description
+  >Réordonne les valeurs propres d&apos;une décomposition de Schur généralisée.</short_description>
+  <syntax>
+    <syntax_item>[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, select)</syntax_item>
+    <syntax_item>[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, keyword)</syntax_item>
+    <syntax_item>[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, clusters)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>AA, BB, Q, Z</param_name>
+      <param_description
+      >les quatre facteurs rendus par qz(A, B), sous forme complexe ou réelle.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>select</param_name>
+      <param_description
+      >un vecteur logique avec un élément par valeur propre, dans l&apos;ordre donné par ordeig(AA, BB). Les valeurs propres marquées vrai passent dans le bloc de tête.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>keyword</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne : &apos;lhp&apos;, &apos;rhp&apos;, &apos;udi&apos; ou &apos;udo&apos; (sans distinction de casse). Il choisit les valeurs propres selon leur position dans le plan complexe.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>clusters</param_name>
+      <param_description
+      >un vecteur d&apos;entiers positifs avec un élément par valeur propre, dans l&apos;ordre donné par ordeig(AA, BB) : l&apos;indice de groupe de chaque valeur propre.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>AAS</param_name>
+      <param_description
+      >la matrice triangulaire (ou quasi triangulaire) supérieure réordonnée.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>BBS</param_name>
+      <param_description>la matrice triangulaire supérieure réordonnée.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>QS</param_name>
+      <param_description>la matrice unitaire mise à jour, appliquée à gauche.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>ZS</param_name>
+      <param_description>la matrice unitaire mise à jour, appliquée à droite.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>ordqz</b> change l&apos;ordre des valeurs propres le long de la diagonale d&apos;une décomposition de Schur généralisée, sans changer la décomposition elle-même. Elle prend les facteurs de <b>[AA, BB, Q, Z] = qz(A, B)</b> et rend de nouveaux facteurs qui vérifient toujours :</p>
+    <latex>QS \, A \, ZS = AAS, \quad QS \, B \, ZS = BBS</latex>
+    <p>
+      pour les mêmes matrices A et B, avec les valeurs propres choisies en tête de la diagonale.</p>
+    <p>
+      Pourquoi réordonner ? Les k premières colonnes de Z engendrent un sous-espace de déflation du couple (A, B) : un sous-espace X tel que A X et B X sont dans un même sous-espace de dimension k. Ce sous-espace est associé aux k premières valeurs propres de la diagonale. Amener un groupe choisi de valeurs propres en tête donne donc une base du sous-espace de déflation correspondant. On s&apos;en sert par exemple pour séparer les parties stable et instable d&apos;un système descripteur, ou pour résoudre des équations de Riccati par la méthode de Schur généralisée.</p>
+    <p>Les valeurs propres se choisissent de trois façons :</p>
+    <ul>
+      <li
+      ><b>select</b> : un vecteur logique. Les valeurs propres marquées vrai passent dans le bloc de tête, dans leur ordre relatif de départ.</li>
+      <li
+      ><b>keyword</b> : &apos;lhp&apos; choisit real(e) &lt; 0 (demi-plan gauche), &apos;rhp&apos; choisit real(e) &gt;= 0 (demi-plan droit), &apos;udi&apos; choisit abs(e) &lt; 1 (intérieur du disque unité) et &apos;udo&apos; choisit abs(e) &gt;= 1 (extérieur du disque unité). En temps continu, &apos;lhp&apos; donne les valeurs propres stables ; en temps discret, c&apos;est &apos;udi&apos;.</li>
+      <li
+      ><b>clusters</b> : un vecteur d&apos;entiers positifs. Les valeurs propres de même indice forment un groupe. Les groupes sont rangés le long de la diagonale par indice décroissant : le groupe d&apos;indice le plus élevé vient en premier, dans le coin supérieur gauche.</li>
+    </ul>
+    <p>
+      Dans la forme réelle, les deux valeurs propres d&apos;un bloc diagonal 2 x 2 sont complexes conjuguées et ne peuvent pas être séparées par une transformation réelle. Elles se déplacent toujours ensemble : le couple est choisi dès que l&apos;une de ses valeurs propres l&apos;est, et avec des indices de groupe il prend le plus grand de ses deux indices.</p>
+    <p>
+      <b>Méthode.</b> Les blocs diagonaux sont échangés par des transformations orthogonales ou unitaires (routine LAPACK xTGSEN). Chaque échange est contrôlé par LAPACK ; quand deux valeurs propres sont très proches, un échange peut être refusé parce qu&apos;il ne serait pas précis, et ordqz lève une erreur. Avec des indices de groupe, les groupes sont déplacés un par un, du plus grand indice au plus petit.</p>
+    <p>
+      Les entrées doivent être les facteurs d&apos;une décomposition de Schur généralisée : AA quasi triangulaire, BB triangulaire, Q et Z unitaires. ordqz ne vérifie pas que Q * A * Z = AA ; elle met à jour les quatre facteurs de façon cohérente.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] B. Kagstrom and P. Poromaa, Computing eigenspaces with specified eigenvalues of a regular matrix pair (A, B) and condition estimation: theory, algorithms and software, Numerical Algorithms, 12, 1996, 369-407. [2] E. Anderson, Z. Bai, C. Bischof, S. Blackford, J. Demmel, J. Dongarra, J. Du Croz, A. Greenbaum, S. Hammarling, A. McKenney and D. Sorensen, LAPACK Users&apos; Guide, Third Edition, SIAM, Philadelphia, 1999.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Déplacer les valeurs propres intérieures au disque unité vers le bloc de tête.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1 0 0; -1 0 0 0; 0 0 2 1; 0 0 0 3];
+B = eye(4) + 0.1 * magic(4);
+[AA, BB, Q, Z] = qz(A, B);
+% eigenvalues in the order of the diagonal
+ordeig(AA, BB)
+% move the eigenvalues inside the unit disk to the leading block
+[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, 'udi');
+ordeig(AAS, BBS)
+% the reordered factors still decompose the original pair
+norm(QS * A * ZS - AAS)
+norm(QS * B * ZS - BBS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Sélection logique des valeurs propres.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = diag([3 -1 2 -4]);
+B = eye(4);
+[AA, BB, Q, Z] = qz(A, B);
+% logical selection: keep the negative eigenvalues first
+select = real(ordeig(AA, BB)) < 0;
+[AAS, BBS] = ordqz(AA, BB, Q, Z, select);
+ordeig(AAS, BBS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Indices de groupe : les groupes sont rangés par indice décroissant.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = diag([1 2 3 4]);
+B = eye(4);
+[AA, BB, Q, Z] = qz(A, B);
+% cluster indices: the highest index comes first on the diagonal
+clusters = [1 3 2 3];
+[AAS, BBS] = ordqz(AA, BB, Q, Z, clusters);
+ordeig(AAS, BBS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Base du sous-espace de déflation stable d&apos;un couple.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% deflating subspace of the stable eigenvalues of a descriptor system E x' = A x
+A = [-1 2 0; 0 3 1; 0 0 -2];
+E = [1 0 0; 0 1 0; 0 0 1];
+[AA, EE, Q, Z] = qz(A, E, 'real');
+[AAS, EES, QS, ZS] = ordqz(AA, EE, Q, Z, 'lhp');
+nStable = sum(real(ordeig(AAS, EES)) < 0);
+% the first nStable columns of ZS span the stable deflating subspace
+X = ZS(:, 1:nStable)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}qz">qz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordeig">ordeig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordschur">ordschur</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

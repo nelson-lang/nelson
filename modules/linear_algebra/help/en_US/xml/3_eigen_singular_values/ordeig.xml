@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ordeig</keyword>
+  <short_description>Eigenvalues of a Schur form, in the order of the diagonal.</short_description>
+  <syntax>
+    <syntax_item>E = ordeig(T)</syntax_item>
+    <syntax_item>E = ordeig(AA, BB)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>T</param_name>
+      <param_description
+      >a Schur form: an upper triangular matrix, or an upper quasi-triangular matrix with 2-by-2 diagonal blocks (real Schur form).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>AA, BB</param_name>
+      <param_description
+      >a pair in generalized Schur form, as returned by qz: AA upper triangular or quasi-triangular, BB upper triangular.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>E</param_name>
+      <param_description
+      >a column vector with the eigenvalues, in the order in which they appear on the diagonal.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>E = ordeig(T)</b> returns the eigenvalues of a matrix in Schur form, in the order in which they appear along its diagonal.</p>
+    <p>
+      For a triangular T, the eigenvalues are simply the diagonal entries, and ordeig(T) returns diag(T). For a real Schur form, a pair of complex conjugate eigenvalues is stored in a 2-by-2 block such as [a b; c a], and the diagonal entries are not eigenvalues. ordeig computes the two eigenvalues of each block:</p>
+    <latex>\lambda = a \pm \sqrt{b c}, \quad b c &lt; 0</latex>
+    <p>
+      and returns them at the two positions of the block, the one with a positive imaginary part first.</p>
+    <p>
+      <b>E = ordeig(AA, BB)</b> returns the generalized eigenvalues of a pair in generalized Schur form, in the same order: AA(k, k) / BB(k, k) for the 1-by-1 blocks, and the two eigenvalues of each 2-by-2 block of AA otherwise. A zero entry BB(k, k) gives Inf. When AA(k, k) and BB(k, k) are both zero, the eigenvalue is undefined and ordeig returns NaN.</p>
+    <p>
+      Unlike eig, ordeig does not compute anything new: it reads the eigenvalues from a decomposition that already exists, and it keeps their order. This order is the one used by the selection vectors and the cluster indices of <b>ordschur</b> and <b>ordqz</b>: the typical use is to build a selection from ordeig, then to call ordschur or ordqz with it.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>A real Schur form with a 2-by-2 block.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = [1 2 3 4; 0 -2 1 1; 0 0 3 -5; 0 0 5 3];
+[U, T] = schur(M);
+% T has a 2-by-2 block for the complex pair: diag(T) does not show the eigenvalues
+diag(T)
+E = ordeig(T)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Generalized eigenvalues of a pair in generalized Schur form.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 3 4];
+B = [2 1; 1 3];
+[AA, BB] = qz(A, B, 'real');
+E = ordeig(AA, BB)
+% same values as eig, possibly in another order
+eig(A, B)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Selection vector for ordschur built from ordeig.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% build a selection vector for ordschur from ordeig
+M = magic(5);
+[U, T] = schur(M);
+E = ordeig(T);
+[US, TS] = ordschur(U, T, abs(E) > 10);
+ordeig(TS)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordschur">ordschur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordqz">ordqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}qz">qz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}eig">eig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

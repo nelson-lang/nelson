@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>sylvester</keyword>
+  <short_description>Résout l&apos;équation de Sylvester A X + X B = C.</short_description>
+  <syntax>
+    <syntax_item>X = sylvester(A, B, C)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >une matrice carrée m x m : double ou simple précision, réelle ou complexe.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>B</param_name>
+      <param_description
+      >une matrice carrée n x n : double ou simple précision, réelle ou complexe.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>C</param_name>
+      <param_description
+      >une matrice m x n : double ou simple précision, réelle ou complexe.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>X</param_name>
+      <param_description
+      >la solution m x n de l&apos;équation. Elle est complexe quand une des entrées est complexe, et en simple précision quand une des entrées l&apos;est.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>X = sylvester(A, B, C)</b> résout l&apos;équation matricielle de Sylvester</p>
+    <latex>A X + X B = C</latex>
+    <p>
+      d&apos;inconnue la matrice X. A et B sont carrées, mais elles peuvent avoir des tailles différentes : quand A est m x m et B est n x n, C et X sont m x n.</p>
+    <p>
+      L&apos;équation est linéaire en X. Écrite terme à terme, c&apos;est un système linéaire de m * n équations à m * n inconnues. Ce système a une solution unique si et seulement si A et -B n&apos;ont aucune valeur propre commune, c&apos;est-à-dire quand lambda_i(A) + mu_j(B) est non nul pour tous les couples de valeurs propres. Quand A et -B ont une valeur propre commune, sylvester lève une erreur. Quand elles ont des valeurs propres seulement proches, la solution existe mais elle est sensible à de petites variations des données.</p>
+    <p>
+      Les équations de Sylvester apparaissent dans de nombreux problèmes : l&apos;équation de Lyapunov A X + X A&apos; = -Q de l&apos;automatique est le cas B = A&apos; ; la diagonalisation par blocs d&apos;une matrice triangulaire [A C; 0 -B] utilise la solution X de A X + X B = C ; le calcul de fonctions de matrices par la récurrence de Parlett résout une équation de Sylvester par bloc.</p>
+    <p>
+      <b>Méthode.</b> sylvester utilise l&apos;algorithme de Bartels-Stewart :</p>
+    <ul>
+      <li
+      >les décompositions de Schur A = U TA U&apos; et B = V TB V&apos; sont calculées, avec TA et TB triangulaires supérieures (forme de Schur complexe, ou forme de Schur réelle quand toutes les entrées sont réelles) ;</li>
+      <li>le second membre est transformé : F = U&apos; C V ;</li>
+      <li
+      >l&apos;équation triangulaire TA Y + Y TB = F est résolue par substitution (routine LAPACK xTRSYL) ;</li>
+      <li>la solution est ramenée à la base de départ : X = U Y V&apos;.</li>
+    </ul>
+    <p>
+      Le coût croît comme m^3 + n^3 pour les décompositions de Schur, plus m n (m + n) pour le reste, bien moins que le (m n)^3 du système linéaire complet. La méthode est stable au sens inverse pour les étapes de Schur. Quand des entrées réelles donnent des formes de Schur réelles, tout le calcul reste en arithmétique réelle.</p>
+    <p>
+      A, B et C doivent être des matrices flottantes pleines de tailles compatibles. Les matrices creuses ne sont pas acceptées ; utilisez full pour les convertir d&apos;abord.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] R. H. Bartels and G. W. Stewart, Solution of the matrix equation AX + XB = C, Communications of the ACM, 15(9), 1972, 820-826. [2] E. Anderson, Z. Bai, C. Bischof, S. Blackford, J. Demmel, J. Dongarra, J. Du Croz, A. Greenbaum, S. Hammarling, A. McKenney and D. Sorensen, LAPACK Users&apos; Guide, Third Edition, SIAM, Philadelphia, 1999.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Solution d&apos;une petite équation, et vérification du résidu.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 0 3];
+B = [4 1; 1 5];
+C = [1 0; 2 1];
+X = sylvester(A, B, C)
+% residual of the equation
+norm(A * X + X * B - C)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>A et B de tailles différentes.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% rectangular case: A is 3-by-3, B is 2-by-2, X and C are 3-by-2
+A = magic(3);
+B = [2 1; 0 4];
+C = ones(3, 2);
+X = sylvester(A, B, C);
+size(X)
+norm(A * X + X * B - C)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Équation de Lyapunov comme cas particulier.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% the Lyapunov equation A * X + X * A' = -Q is the case B = A'
+A = [-1 2; 0 -3];
+Q = eye(2);
+X = sylvester(A, A', -Q)
+% X is symmetric and positive definite because A is stable
+eig(X)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Matrices complexes.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% complex matrices
+A = [1+1i 2; 0 3-1i];
+B = [2 1i; 0 1];
+C = [1 1i; 1 0];
+X = sylvester(A, B, C);
+norm(A * X + X * B - C)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}lyap">lyap</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${operators}mldivide">mldivide</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

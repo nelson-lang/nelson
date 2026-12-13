@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ordqz</keyword>
+  <short_description
+  >Reorders the eigenvalues of a generalized Schur decomposition.</short_description>
+  <syntax>
+    <syntax_item>[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, select)</syntax_item>
+    <syntax_item>[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, keyword)</syntax_item>
+    <syntax_item>[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, clusters)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>AA, BB, Q, Z</param_name>
+      <param_description
+      >the four factors returned by qz(A, B), in the complex or in the real form.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>select</param_name>
+      <param_description
+      >a logical vector with one element per eigenvalue, in the order given by ordeig(AA, BB). The eigenvalues marked true move to the leading block.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>keyword</param_name>
+      <param_description
+      >a character vector or a string scalar: &apos;lhp&apos;, &apos;rhp&apos;, &apos;udi&apos; or &apos;udo&apos; (case insensitive). It selects the eigenvalues by their position in the complex plane.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>clusters</param_name>
+      <param_description
+      >a vector of positive integers with one element per eigenvalue, in the order given by ordeig(AA, BB): the cluster index of each eigenvalue.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>AAS</param_name>
+      <param_description
+      >the reordered upper triangular (or quasi-triangular) matrix.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>BBS</param_name>
+      <param_description>the reordered upper triangular matrix.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>QS</param_name>
+      <param_description>the updated unitary matrix applied on the left.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>ZS</param_name>
+      <param_description>the updated unitary matrix applied on the right.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>ordqz</b> changes the order of the eigenvalues along the diagonal of a generalized Schur decomposition, without changing the decomposition itself. It takes the factors of <b>[AA, BB, Q, Z] = qz(A, B)</b> and returns new factors that still satisfy:</p>
+    <latex>QS \, A \, ZS = AAS, \quad QS \, B \, ZS = BBS</latex>
+    <p>
+      for the same matrices A and B, with the selected eigenvalues in the leading part of the diagonal.</p>
+    <p>
+      Why reorder? The first k columns of Z span a deflating subspace of the pair (A, B): a subspace X such that A X and B X lie in the same k-dimensional subspace. This subspace is associated with the first k eigenvalues of the diagonal. Moving a chosen group of eigenvalues to the top therefore gives a basis of the matching deflating subspace. This is used, for example, to separate the stable and unstable parts of a descriptor system, or to solve Riccati equations by the generalized Schur method.</p>
+    <p>The eigenvalues can be chosen in three ways:</p>
+    <ul>
+      <li
+      ><b>select</b>: a logical vector. The eigenvalues marked true are moved to the leading block, in their original relative order.</li>
+      <li
+      ><b>keyword</b>: &apos;lhp&apos; selects real(e) &lt; 0 (left half-plane), &apos;rhp&apos; selects real(e) &gt;= 0 (right half-plane), &apos;udi&apos; selects abs(e) &lt; 1 (inside the unit disk) and &apos;udo&apos; selects abs(e) &gt;= 1 (outside the unit disk). In continuous time, &apos;lhp&apos; gives the stable eigenvalues; in discrete time, &apos;udi&apos; does.</li>
+      <li
+      ><b>clusters</b>: a vector of positive integers. The eigenvalues with the same index form a cluster. The clusters are placed along the diagonal by decreasing index: the cluster with the highest index comes first, in the upper left corner.</li>
+    </ul>
+    <p>
+      In the real form, the two eigenvalues of a 2-by-2 diagonal block are complex conjugate and cannot be separated by a real transformation. They always move together: the pair is selected as soon as one of its eigenvalues is selected, and with cluster indices it takes the higher of its two indices.</p>
+    <p>
+      <b>Method.</b> The diagonal blocks are swapped by orthogonal or unitary transformations (LAPACK routine xTGSEN). Each swap is checked by LAPACK; when two eigenvalues are very close, a swap can be refused because it would not be accurate, and ordqz raises an error. With cluster indices, the clusters are moved one at a time, from the highest index down.</p>
+    <p>
+      The inputs must be the factors of a generalized Schur decomposition: AA quasi-triangular, BB triangular, Q and Z unitary. ordqz does not check that Q * A * Z = AA holds; it updates the four factors consistently.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] B. Kagstrom and P. Poromaa, Computing eigenspaces with specified eigenvalues of a regular matrix pair (A, B) and condition estimation: theory, algorithms and software, Numerical Algorithms, 12, 1996, 369-407. [2] E. Anderson, Z. Bai, C. Bischof, S. Blackford, J. Demmel, J. Dongarra, J. Du Croz, A. Greenbaum, S. Hammarling, A. McKenney and D. Sorensen, LAPACK Users&apos; Guide, Third Edition, SIAM, Philadelphia, 1999.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Move the eigenvalues inside the unit disk to the leading block.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1 0 0; -1 0 0 0; 0 0 2 1; 0 0 0 3];
+B = eye(4) + 0.1 * magic(4);
+[AA, BB, Q, Z] = qz(A, B);
+% eigenvalues in the order of the diagonal
+ordeig(AA, BB)
+% move the eigenvalues inside the unit disk to the leading block
+[AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, 'udi');
+ordeig(AAS, BBS)
+% the reordered factors still decompose the original pair
+norm(QS * A * ZS - AAS)
+norm(QS * B * ZS - BBS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Logical selection of the eigenvalues.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = diag([3 -1 2 -4]);
+B = eye(4);
+[AA, BB, Q, Z] = qz(A, B);
+% logical selection: keep the negative eigenvalues first
+select = real(ordeig(AA, BB)) < 0;
+[AAS, BBS] = ordqz(AA, BB, Q, Z, select);
+ordeig(AAS, BBS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Cluster indices: the clusters are sorted by decreasing index.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = diag([1 2 3 4]);
+B = eye(4);
+[AA, BB, Q, Z] = qz(A, B);
+% cluster indices: the highest index comes first on the diagonal
+clusters = [1 3 2 3];
+[AAS, BBS] = ordqz(AA, BB, Q, Z, clusters);
+ordeig(AAS, BBS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Basis of the stable deflating subspace of a pair.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% deflating subspace of the stable eigenvalues of a descriptor system E x' = A x
+A = [-1 2 0; 0 3 1; 0 0 -2];
+E = [1 0 0; 0 1 0; 0 0 1];
+[AA, EE, Q, Z] = qz(A, E, 'real');
+[AAS, EES, QS, ZS] = ordqz(AA, EE, Q, Z, 'lhp');
+nStable = sum(real(ordeig(AAS, EES)) < 0);
+% the first nStable columns of ZS span the stable deflating subspace
+X = ZS(:, 1:nStable)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}qz">qz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordeig">ordeig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordschur">ordschur</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

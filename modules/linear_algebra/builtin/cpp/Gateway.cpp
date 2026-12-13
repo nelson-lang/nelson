@@ -48,6 +48,12 @@
 #include "cumtrapzBuiltin.hpp"
 #include "diffBuiltin.hpp"
 #include "kronBuiltin.hpp"
+#include "qzBuiltin.hpp"
+#include "ordqzBuiltin.hpp"
+#include "ordschurBuiltin.hpp"
+#include "ordeigBuiltin.hpp"
+#include "sylvesterBuiltin.hpp"
+#include "parlettRecurrenceBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -100,6 +106,13 @@ static const nlsGateway gateway[] = {
     { "diff", (ptrBuiltin)Nelson::LinearAlgebraGateway::diffBuiltin, 1, -1,
         CPP_BUILTIN_WITH_EVALUATOR_NO_CALLER_WORKSPACE },
     { "kron", (ptrBuiltin)Nelson::LinearAlgebraGateway::kronBuiltin, 1, 2, CPP_BUILTIN },
+    { "qz", (ptrBuiltin)Nelson::LinearAlgebraGateway::qzBuiltin, 6, 3 },
+    { "ordqz", (ptrBuiltin)Nelson::LinearAlgebraGateway::ordqzBuiltin, 4, 5 },
+    { "ordschur", (ptrBuiltin)Nelson::LinearAlgebraGateway::ordschurBuiltin, 2, 3 },
+    { "ordeig", (ptrBuiltin)Nelson::LinearAlgebraGateway::ordeigBuiltin, 1, 2 },
+    { "sylvester", (ptrBuiltin)Nelson::LinearAlgebraGateway::sylvesterBuiltin, 1, 3 },
+    { "nelson.math.internal.parlett",
+        (ptrBuiltin)Nelson::LinearAlgebraGateway::parlettRecurrenceBuiltin, 1, 3 },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

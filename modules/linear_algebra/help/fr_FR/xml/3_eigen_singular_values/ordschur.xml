@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ordschur</keyword>
+  <short_description
+  >Réordonne les valeurs propres d&apos;une décomposition de Schur.</short_description>
+  <syntax>
+    <syntax_item>[US, TS] = ordschur(U, T, select)</syntax_item>
+    <syntax_item>[US, TS] = ordschur(U, T, keyword)</syntax_item>
+    <syntax_item>[US, TS] = ordschur(U, T, clusters)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>U, T</param_name>
+      <param_description
+      >les deux facteurs rendus par schur(M), sous forme complexe ou réelle.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>select</param_name>
+      <param_description
+      >un vecteur logique avec un élément par valeur propre, dans l&apos;ordre donné par ordeig(T). Les valeurs propres marquées vrai passent dans le bloc de tête.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>keyword</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne : &apos;lhp&apos;, &apos;rhp&apos;, &apos;udi&apos; ou &apos;udo&apos; (sans distinction de casse). Il choisit les valeurs propres selon leur position dans le plan complexe.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>clusters</param_name>
+      <param_description
+      >un vecteur d&apos;entiers positifs avec un élément par valeur propre, dans l&apos;ordre donné par ordeig(T) : l&apos;indice de groupe de chaque valeur propre.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>US</param_name>
+      <param_description>la matrice unitaire (ou orthogonale) mise à jour.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>TS</param_name>
+      <param_description
+      >la matrice triangulaire (ou quasi triangulaire) supérieure réordonnée.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>ordschur</b> change l&apos;ordre des valeurs propres le long de la diagonale d&apos;une décomposition de Schur, sans changer la décomposition elle-même. Elle prend les facteurs de <b>[U, T] = schur(M)</b>, où M = U * T * U&apos;, et rend de nouveaux facteurs qui vérifient toujours :</p>
+    <latex>M = US \, TS \, US^H</latex>
+    <p>avec les valeurs propres choisies en tête de la diagonale de TS.</p>
+    <p>
+      Pourquoi réordonner ? Les k premières colonnes de U engendrent un sous-espace invariant de M : un sous-espace X tel que M X est contenu dans X. Ce sous-espace est associé aux k premières valeurs propres de la diagonale de T. Amener un groupe choisi de valeurs propres en tête donne donc une base orthonormée du sous-espace invariant correspondant. Cette base est mieux conditionnée qu&apos;un ensemble de vecteurs propres, et elle existe même quand M n&apos;est pas diagonalisable. Usages courants : sous-espace invariant stable d&apos;une matrice d&apos;état, résolution des équations de Riccati algébriques par la méthode de Schur, calcul de fonctions de matrices par blocs.</p>
+    <p>Les valeurs propres se choisissent de trois façons :</p>
+    <ul>
+      <li
+      ><b>select</b> : un vecteur logique. Les valeurs propres marquées vrai passent dans le bloc de tête, dans leur ordre relatif de départ.</li>
+      <li
+      ><b>keyword</b> : &apos;lhp&apos; choisit real(e) &lt; 0 (demi-plan gauche), &apos;rhp&apos; choisit real(e) &gt;= 0 (demi-plan droit), &apos;udi&apos; choisit abs(e) &lt; 1 (intérieur du disque unité) et &apos;udo&apos; choisit abs(e) &gt;= 1 (extérieur du disque unité). En temps continu, &apos;lhp&apos; donne les valeurs propres stables ; en temps discret, c&apos;est &apos;udi&apos;.</li>
+      <li
+      ><b>clusters</b> : un vecteur d&apos;entiers positifs. Les valeurs propres de même indice forment un groupe. Les groupes sont rangés le long de la diagonale par indice décroissant : le groupe d&apos;indice le plus élevé vient en premier, dans le coin supérieur gauche.</li>
+    </ul>
+    <p>
+      Dans la forme de Schur réelle, les deux valeurs propres d&apos;un bloc diagonal 2 x 2 sont complexes conjuguées et ne peuvent pas être séparées par une transformation réelle. Elles se déplacent toujours ensemble : le couple est choisi dès que l&apos;une de ses valeurs propres l&apos;est, et avec des indices de groupe il prend le plus grand de ses deux indices.</p>
+    <p>
+      <b>Méthode.</b> Les blocs diagonaux sont échangés par des transformations orthogonales ou unitaires (routine LAPACK xTRSEN, fondée sur la méthode d&apos;échange de Bai et Demmel). Quand deux valeurs propres sont très proches, un échange peut être refusé parce qu&apos;il ne serait pas précis, et ordschur lève une erreur. Avec des indices de groupe, les groupes sont déplacés un par un, du plus grand indice au plus petit.</p>
+    <p>
+      Les entrées doivent être les facteurs d&apos;une décomposition de Schur : T triangulaire ou quasi triangulaire supérieure, U unitaire. ordschur ne vérifie pas que U * T * U&apos; est égale à la matrice de départ ; elle met à jour les deux facteurs de façon cohérente.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] Z. Bai and J. W. Demmel, On swapping diagonal blocks in real Schur form, Linear Algebra and its Applications, 186, 1993, 73-95. [2] E. Anderson, Z. Bai, C. Bischof, S. Blackford, J. Demmel, J. Dongarra, J. Du Croz, A. Greenbaum, S. Hammarling, A. McKenney and D. Sorensen, LAPACK Users&apos; Guide, Third Edition, SIAM, Philadelphia, 1999.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Déplacer les valeurs propres de partie réelle négative vers le bloc de tête.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = [1 2 3 4; 0 -2 1 1; 0 0 3 -5; 0 0 5 3];
+[U, T] = schur(M);
+% eigenvalues in the order of the diagonal
+ordeig(T)
+% move the eigenvalues with a negative real part to the leading block
+[US, TS] = ordschur(U, T, 'lhp');
+ordeig(TS)
+% the decomposition is preserved
+norm(US * TS * US' - M)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Sélection logique dans la forme de Schur complexe.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = magic(4);
+[U, T] = schur(M, 'complex');
+e = ordeig(T);
+% logical selection: move the eigenvalue of smallest modulus to the top
+[US, TS] = ordschur(U, T, abs(e) == min(abs(e)));
+ordeig(TS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Indices de groupe utilisés pour trier les valeurs propres.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = diag([1 2 3 4]) + triu(ones(4), 1);
+[U, T] = schur(M);
+% sort the eigenvalues in decreasing order with cluster indices
+[~, order] = sort(ordeig(T));
+clusters = zeros(4, 1);
+clusters(order) = 1:4;
+[US, TS] = ordschur(U, T, clusters);
+ordeig(TS)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Base orthonormée du sous-espace invariant stable.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% orthonormal basis of the invariant subspace of the stable eigenvalues
+A = [-2 1 0; 0 1 3; 0 0 -0.5];
+[U, T] = schur(A);
+[US, TS] = ordschur(U, T, 'lhp');
+k = sum(real(ordeig(TS)) < 0);
+X = US(:, 1:k);
+% A maps the subspace into itself: A * X = X * TS(1:k, 1:k)
+norm(A * X - X * TS(1:k, 1:k))
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordeig">ordeig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordqz">ordqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}rsf2csf">rsf2csf</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

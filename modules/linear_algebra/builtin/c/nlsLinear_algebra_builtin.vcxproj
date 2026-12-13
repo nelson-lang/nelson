@@ -243,6 +243,12 @@
     </ClCompile>
     <ClCompile Include="..\cpp\rcondBuiltin.cpp" />
     <ClCompile Include="..\cpp\schurBuiltin.cpp" />
+    <ClCompile Include="..\cpp\qzBuiltin.cpp" />
+    <ClCompile Include="..\cpp\ordqzBuiltin.cpp" />
+    <ClCompile Include="..\cpp\ordschurBuiltin.cpp" />
+    <ClCompile Include="..\cpp\ordeigBuiltin.cpp" />
+    <ClCompile Include="..\cpp\sylvesterBuiltin.cpp" />
+    <ClCompile Include="..\cpp\parlettRecurrenceBuiltin.cpp" />
     <ClCompile Include="..\cpp\sqrtmBuiltin.cpp" />
     <ClCompile Include="..\cpp\svdsBuiltin.cpp" />
     <ClCompile Include="..\cpp\svdBuiltin.cpp" />
@@ -315,6 +321,13 @@
     <ClInclude Include="..\include\qmrBuiltin.hpp" />
     <ClInclude Include="..\include\rcondBuiltin.hpp" />
     <ClInclude Include="..\include\schurBuiltin.hpp" />
+    <ClInclude Include="..\include\qzBuiltin.hpp" />
+    <ClInclude Include="..\include\ordqzBuiltin.hpp" />
+    <ClInclude Include="..\include\ordschurBuiltin.hpp" />
+    <ClInclude Include="..\include\ordeigBuiltin.hpp" />
+    <ClInclude Include="..\include\sylvesterBuiltin.hpp" />
+    <ClInclude Include="..\include\parlettRecurrenceBuiltin.hpp" />
+    <ClInclude Include="..\cpp\SchurOrderingArgument.hpp" />
     <ClInclude Include="..\cpp\SparseAdvancedHelpers.hpp" />
     <ClInclude Include="..\include\sqrtmBuiltin.hpp" />
     <ClInclude Include="..\include\svdsBuiltin.hpp" />

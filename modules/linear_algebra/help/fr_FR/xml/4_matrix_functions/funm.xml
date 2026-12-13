@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>funm</keyword>
+  <short_description>Évalue une fonction générale d&apos;une matrice carrée.</short_description>
+  <syntax>
+    <syntax_item>F = funm(A, fun)</syntax_item>
+    <syntax_item>F = funm(A, fun, options)</syntax_item>
+    <syntax_item>F = funm(A, fun, options, p1, p2, ...)</syntax_item>
+    <syntax_item>[F, exitflag] = funm(...)</syntax_item>
+    <syntax_item>[F, exitflag, output] = funm(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >une matrice carrée : double ou simple précision, réelle ou complexe. Une matrice creuse est convertie en matrice pleine.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fun</param_name>
+      <param_description
+      >un pointeur de fonction (ou un nom de fonction) : @exp, @log, @sin, @cos, @sinh, @cosh, ou une fonction utilisateur appelée sous la forme fun(x, k) qui rend la dérivée k-ième de la fonction en chaque élément du vecteur x (k = 0 pour la fonction elle-même).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>options</param_name>
+      <param_description
+      >une structure avec certains des champs Display, TolBlk, TolTay, MaxTerms, MaxSqrt et Ord, décrits plus bas ; [] ou un champ absent choisit la valeur par défaut.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p1, p2, ...</param_name>
+      <param_description
+      >des arguments supplémentaires passés à une fonction utilisateur, qui est alors appelée sous la forme fun(x, k, p1, p2, ...).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>F</param_name>
+      <param_description
+      >la fonction matricielle f(A), de même taille que A. Pour une matrice A réelle, F est rendue réelle quand sa partie imaginaire est au niveau des erreurs d&apos;arrondi.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>exitflag</param_name>
+      <param_description
+      >0 en cas de succès ; 1 quand une série de Taylor n&apos;a pas convergé en MaxTerms termes ou, pour @log, quand plus de MaxSqrt racines carrées ont été nécessaires.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>output</param_name>
+      <param_description
+      >une structure avec les champs terms (nombre de termes de Taylor utilisés pour chaque bloc diagonal, ou nombre de racines carrées pour @log), ind (tableau de cellules : indices de chaque bloc dans la forme de Schur réordonnée), ord (indice de groupe de chaque valeur propre) et T (la forme de Schur réordonnée).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>F = funm(A, fun)</b> évalue la fonction matricielle f(A), où f est une fonction scalaire donnée par fun. Une fonction matricielle n&apos;est pas la fonction appliquée terme à terme : par exemple funm(A, @exp) est égale à expm(A), la somme de la série I + A + A^2/2! + ..., et non à exp(A).</p>
+    <p>
+      Quand A est diagonalisable sous la forme A = V D inv(V), la fonction matricielle vaut f(A) = V f(D) inv(V), où f est appliquée aux valeurs propres de la diagonale de D. Cette formule est imprécise quand V est mal conditionnée et ne s&apos;applique pas quand A n&apos;est pas diagonalisable. funm utilise à la place l&apos;algorithme de Schur-Parlett, qui fonctionne pour toute matrice carrée et n&apos;utilise que des transformations unitaires de A.</p>
+    <p>
+      <b>Méthode.</b> Les étapes sont :</p>
+    <ul>
+      <li
+      >décomposition de Schur A = U T U&apos;, avec T triangulaire supérieure (forme de Schur complexe). Si A est diagonale, ou si T est diagonale (A normale, par exemple symétrique), f est appliquée directement aux valeurs propres ;</li>
+      <li
+      >regroupement : les valeurs propres plus proches que TolBlk, directement ou par une chaîne de valeurs propres proches, sont placées dans un même bloc. La forme de Schur est réordonnée avec <b>ordschur</b> pour que chaque bloc soit contigu sur la diagonale ;</li>
+      <li
+      >blocs diagonaux : un bloc de taille 1 est le scalaire f(t). Un bloc plus grand est évalué par une série de Taylor de f autour de la moyenne sigma de ses valeurs propres, à l&apos;aide des dérivées de f ; la série est arrêtée quand les termes sont inférieurs à TolTay (test de Davies et Higham). Pour @log, les blocs diagonaux utilisent la méthode de mise à l&apos;échelle et élévation au carré inverse : des racines carrées sont prises jusqu&apos;à ce que le bloc soit proche de I, puis le logarithme du bloc est calculé et multiplié en retour ;</li>
+      <li
+      >blocs hors diagonale : ils viennent de la récurrence de Parlett par blocs, qui résout une équation de Sylvester par bloc, colonne de blocs par colonne de blocs. Comme les blocs sont bien séparés (leurs valeurs propres sont distantes d&apos;au moins TolBlk), ces équations sont bien conditionnées ;</li>
+      <li>retour à la base de départ : F = U f(T) U&apos;.</li>
+    </ul>
+    <latex>f(T)_{ii} \approx \sum_{k=0}^{K} \frac{f^{(k)}(\sigma)}{k!} (T_{ii} - \sigma I)^k</latex>
+    <p>
+      Pour @exp, @sin, @cos, @sinh, @cosh et @log les dérivées sont connues et fun peut être donnée directement. Pour une autre fonction, fun doit rendre ses dérivées : fun(x, k) est la dérivée k-ième aux points x. Des dérivées d&apos;ordre élevé sont nécessaires quand un bloc est grand ou quand ses valeurs propres sont dispersées.</p>
+    <p>
+      <b>Options.</b></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Champ</th>
+          <th>Défaut</th>
+          <th>Signification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Display</td>
+          <td>&apos;off&apos;</td>
+          <td
+          >&apos;on&apos; affiche le nombre de blocs ; &apos;verbose&apos; affiche aussi la taille de chaque bloc et son nombre de termes de Taylor (ou de racines carrées pour @log).</td>
+        </tr>
+        <tr>
+          <td>TolBlk</td>
+          <td>0.1</td>
+          <td
+          >distance en dessous de laquelle deux valeurs propres vont dans le même bloc. Une valeur plus grande donne des blocs moins nombreux et plus grands (plus de termes de Taylor) ; une valeur plus petite donne des blocs plus petits mais des équations de Sylvester moins bien conditionnées.</td>
+        </tr>
+        <tr>
+          <td>TolTay</td>
+          <td>eps de la classe de A</td>
+          <td>tolérance de la série de Taylor des blocs diagonaux.</td>
+        </tr>
+        <tr>
+          <td>MaxTerms</td>
+          <td>250</td>
+          <td>nombre maximal de termes de Taylor par bloc.</td>
+        </tr>
+        <tr>
+          <td>MaxSqrt</td>
+          <td>100</td>
+          <td>nombre maximal de racines carrées par bloc, pour @log.</td>
+        </tr>
+        <tr>
+          <td>Ord</td>
+          <td>[]</td>
+          <td
+          >un vecteur d&apos;indices de groupe, un par valeur propre dans l&apos;ordre de la forme de Schur, qui remplace le regroupement automatique. Les valeurs propres de même indice forment un bloc.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Quand le calcul ne converge pas et que exitflag n&apos;est pas demandé, un avertissement est affiché. Le résultat peut être imprécis quand A a des valeurs propres très proches mais dans des blocs différents, ou quand la série de Taylor converge lentement (grands blocs aux valeurs propres dispersées). Pour @log, A ne doit pas avoir de valeur propre sur le demi-axe réel négatif fermé : le logarithme principal n&apos;y est pas défini.</p>
+    <p>
+      Pour l&apos;exponentielle, le logarithme et la racine carrée, les fonctions dédiées <b>expm</b>, <b>logm</b> et <b>sqrtm</b> sont en général plus rapides et plus précises. funm est l&apos;outil pour les autres fonctions et pour les fonctions trigonométriques et hyperboliques.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] P. I. Davies and N. J. Higham, A Schur-Parlett algorithm for computing matrix functions, SIAM Journal on Matrix Analysis and Applications, 25(2), 2003, 464-485. [2] N. J. Higham, Functions of Matrices: Theory and Computation, SIAM, Philadelphia, 2008.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >funm avec @exp donne l&apos;exponentielle de matrice.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 3 4];
+F = funm(A, @exp)
+% same result as expm, up to rounding errors
+norm(F - expm(A)) / norm(expm(A))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Sinus et cosinus de matrice, et une identité classique.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% matrix sine and cosine satisfy sin(A)^2 + cos(A)^2 = I
+A = [0.5 1 0; 0 0.3 2; 0 0 -0.4];
+S = funm(A, @sin);
+C = funm(A, @cos);
+norm(S * S + C * C - eye(3))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Logarithme principal de matrice.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% principal logarithm: exp(log(A)) = A
+A = [4 1 0; 1 4 1; 0 1 4];
+L = funm(A, @log);
+norm(expm(L) - A)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Fonction utilisateur donnée avec ses dérivées.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% user function: f(x) = exp(-x) needs all its derivatives fun(x, k)
+f = @(x, k) (-1)^k * exp(-x);
+A = [1 1; 0 1.05];
+F = funm(A, f)
+norm(F - expm(-A))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Options et sorties de diagnostic.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% options and diagnostic outputs
+% the eigenvalues 1 and 1.05 are closer than TolBlk: they form one block
+A = [1 1 0; 0 1.05 1; 0 0 3];
+options.TolBlk = 0.1;
+options.Display = 'verbose';
+[F, exitflag, output] = funm(A, @cos, options);
+exitflag
+output.ind
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}expm">expm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}logm">logm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}sqrtm">sqrtm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordschur">ordschur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}sylvester">sylvester</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

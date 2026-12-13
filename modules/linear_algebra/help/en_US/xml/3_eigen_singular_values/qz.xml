@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>qz</keyword>
+  <short_description
+  >Generalized Schur decomposition (QZ factorization) of a pair of square matrices.</short_description>
+  <syntax>
+    <syntax_item>[AA, BB, Q, Z] = qz(A, B)</syntax_item>
+    <syntax_item>[AA, BB, Q, Z, V, W] = qz(A, B)</syntax_item>
+    <syntax_item>[...] = qz(A, B, mode)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >a square n-by-n matrix: double or single, real or complex.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>B</param_name>
+      <param_description
+      >a square n-by-n matrix: double or single, real or complex.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>mode</param_name>
+      <param_description
+      >a character vector or a string scalar: &apos;complex&apos; (default) or &apos;real&apos;. It selects the form of the result when A and B are real.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>AA</param_name>
+      <param_description
+      >an n-by-n matrix: upper triangular in the complex form, upper quasi-triangular (diagonal blocks of size 1 or 2) in the real form.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>BB</param_name>
+      <param_description>an n-by-n upper triangular matrix.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>Q</param_name>
+      <param_description
+      >an n-by-n unitary matrix (orthogonal in the real form), applied on the left.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>Z</param_name>
+      <param_description
+      >an n-by-n unitary matrix (orthogonal in the real form), applied on the right.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>V</param_name>
+      <param_description
+      >an n-by-n matrix whose columns are the right generalized eigenvectors.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>W</param_name>
+      <param_description
+      >an n-by-n matrix whose columns are the left generalized eigenvectors.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[AA, BB, Q, Z] = qz(A, B)</b> computes the generalized Schur decomposition of the matrix pair (A, B). It finds two unitary matrices Q and Z such that:</p>
+    <latex>Q A Z = AA, \quad Q B Z = BB</latex>
+    <p>
+      where AA and BB are upper triangular. Since Q and Z are unitary, A and B are recovered with A = Q&apos; * AA * Z&apos; and B = Q&apos; * BB * Z&apos;. The pair (AA, BB) is a simpler pair with the same generalized eigenvalues as (A, B).</p>
+    <p>
+      The generalized eigenvalues are the numbers lambda for which the matrix A - lambda B is singular, that is the solutions of:</p>
+    <latex>\det(A - \lambda B) = 0</latex>
+    <p>
+      With the triangular factors, they are read on the diagonals: lambda(k) = AA(k, k) / BB(k, k). When BB(k, k) is zero, the eigenvalue is infinite; this happens when B is singular. When AA(k, k) and BB(k, k) are both zero, the determinant above is zero for every lambda: the problem is ill-posed and the eigenvalues have no meaning. Because the pairs (AA(k, k), BB(k, k)) are kept instead of their ratios, the QZ decomposition remains reliable when B is singular or nearly singular, where the reduction to an ordinary eigenvalue problem inv(B) * A would lose accuracy.</p>
+    <p>
+      <b>Complex and real forms.</b> With mode &apos;complex&apos;, the default, AA and BB are triangular. They are complex as soon as one eigenvalue is not real, even when A and B are real. With mode &apos;real&apos; and real inputs, the four results are real: BB is still triangular, but AA is quasi-triangular. A pair of complex conjugate eigenvalues then gives a 2-by-2 block on the diagonal of AA instead of two complex diagonal entries. This form avoids complex arithmetic. For complex inputs, the mode has no effect and the complex form is returned.</p>
+    <p>
+      <b>Eigenvectors.</b> With six outputs, qz also returns the right and left generalized eigenvectors. With D the diagonal matrix of the eigenvalues, they satisfy:</p>
+    <latex>A V = B V D, \quad W^H A = D W^H B</latex>
+    <p>
+      Each column is scaled so that its largest component has abs(real part) + abs(imaginary part) equal to 1. In the real form, the eigenvectors of a complex pair stored at positions j and j + 1 are kept as two real columns: the eigenvectors are V(:, j) + 1i * V(:, j + 1) and V(:, j) - 1i * V(:, j + 1). The same rule applies to W.</p>
+    <p>
+      <b>Order of the eigenvalues.</b> The eigenvalues appear on the diagonal in the order produced by the algorithm; they are not sorted. Use <b>ordeig(AA, BB)</b> to read them in this order, the pairs of the real form included, and <b>ordqz</b> to move a chosen group of eigenvalues, for example the stable ones, to the upper left corner.</p>
+    <p>
+      <b>Method.</b> The pair is first reduced to Hessenberg-triangular form, then the QZ iteration of Moler and Stewart reduces it to generalized Schur form (LAPACK routine xGGES). The eigenvectors are computed from the triangular pair and transformed back (LAPACK routine xTGEVC). The method is backward stable: the computed factors are the exact factors of a pair close to (A, B), at the level of the rounding errors. The cost grows like n^3.</p>
+    <p>
+      The factors are not unique: a column of Q or Z can be multiplied by a number of modulus 1, and the eigenvalues can appear in another order. Two programs can return different factors for the same pair. The meaningful checks are the identities Q * A * Z = AA and Q * B * Z = BB, and the eigenvalues themselves.</p>
+    <p>
+      The inputs must be finite. Single precision inputs give single precision results. Sparse, integer, logical and character inputs are not supported.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] C. B. Moler and G. W. Stewart, An algorithm for generalized matrix eigenvalue problems, SIAM Journal on Numerical Analysis, 10(2), 1973, 241-256. [2] E. Anderson, Z. Bai, C. Bischof, S. Blackford, J. Demmel, J. Dongarra, J. Du Croz, A. Greenbaum, S. Hammarling, A. McKenney and D. Sorensen, LAPACK Users&apos; Guide, Third Edition, SIAM, Philadelphia, 1999.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Decomposition of a pair of real matrices, and check of the two identities.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2 3; 4 5 6; 7 8 10];
+B = [2 0 1; 1 3 0; 0 1 4];
+[AA, BB, Q, Z] = qz(A, B)
+% residuals of the decomposition: both are at the level of the rounding errors
+norm(Q * A * Z - AA)
+norm(Q * B * Z - BB)
+% generalized eigenvalues read on the diagonals, compared with eig
+e = diag(AA) ./ diag(BB)
+eig(A, B)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Real form: a pair of complex conjugate eigenvalues stays in a 2-by-2 block of AA.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1 0; -1 0 0; 0 0 2];
+B = eye(3);
+[AA, BB, Q, Z] = qz(A, B, 'real')
+% the 2-by-2 block in the upper left corner of AA holds the pair 1i, -1i
+ordeig(AA, BB)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Right and left generalized eigenvectors.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 3 4];
+B = [2 1; 1 3];
+[AA, BB, Q, Z, V, W] = qz(A, B);
+D = diag(diag(AA) ./ diag(BB));
+% right and left eigenvectors
+norm(A * V - B * V * D)
+norm(W' * A - D * W' * B)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >A singular B gives an infinite eigenvalue.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 3 4];
+B = [1 0; 0 0];
+[AA, BB] = qz(A, B);
+% B is singular: one diagonal entry of BB is zero
+diag(BB)
+% the corresponding eigenvalue is infinite
+ordeig(AA, BB)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordqz">ordqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordeig">ordeig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}eig">eig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}polyeig">polyeig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

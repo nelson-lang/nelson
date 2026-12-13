@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>qz</keyword>
+  <short_description
+  >Décomposition de Schur généralisée (factorisation QZ) d&apos;un couple de matrices carrées.</short_description>
+  <syntax>
+    <syntax_item>[AA, BB, Q, Z] = qz(A, B)</syntax_item>
+    <syntax_item>[AA, BB, Q, Z, V, W] = qz(A, B)</syntax_item>
+    <syntax_item>[...] = qz(A, B, mode)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >une matrice carrée n x n : double ou simple précision, réelle ou complexe.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>B</param_name>
+      <param_description
+      >une matrice carrée n x n : double ou simple précision, réelle ou complexe.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>mode</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne : &apos;complex&apos; (par défaut) ou &apos;real&apos;. Il choisit la forme du résultat quand A et B sont réelles.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>AA</param_name>
+      <param_description
+      >une matrice n x n : triangulaire supérieure dans la forme complexe, quasi triangulaire supérieure (blocs diagonaux de taille 1 ou 2) dans la forme réelle.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>BB</param_name>
+      <param_description>une matrice n x n triangulaire supérieure.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>Q</param_name>
+      <param_description
+      >une matrice n x n unitaire (orthogonale dans la forme réelle), appliquée à gauche.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>Z</param_name>
+      <param_description
+      >une matrice n x n unitaire (orthogonale dans la forme réelle), appliquée à droite.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>V</param_name>
+      <param_description
+      >une matrice n x n dont les colonnes sont les vecteurs propres généralisés à droite.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>W</param_name>
+      <param_description
+      >une matrice n x n dont les colonnes sont les vecteurs propres généralisés à gauche.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[AA, BB, Q, Z] = qz(A, B)</b> calcule la décomposition de Schur généralisée du couple de matrices (A, B). Elle trouve deux matrices unitaires Q et Z telles que :</p>
+    <latex>Q A Z = AA, \quad Q B Z = BB</latex>
+    <p>
+      où AA et BB sont triangulaires supérieures. Comme Q et Z sont unitaires, on retrouve A et B par A = Q&apos; * AA * Z&apos; et B = Q&apos; * BB * Z&apos;. Le couple (AA, BB) est un couple plus simple qui a les mêmes valeurs propres généralisées que (A, B).</p>
+    <p>
+      Les valeurs propres généralisées sont les nombres lambda pour lesquels la matrice A - lambda B est singulière, c&apos;est-à-dire les solutions de :</p>
+    <latex>\det(A - \lambda B) = 0</latex>
+    <p>
+      Avec les facteurs triangulaires, elles se lisent sur les diagonales : lambda(k) = AA(k, k) / BB(k, k). Quand BB(k, k) est nul, la valeur propre est infinie ; c&apos;est le cas quand B est singulière. Quand AA(k, k) et BB(k, k) sont nuls tous les deux, le déterminant ci-dessus est nul pour tout lambda : le problème est mal posé et les valeurs propres n&apos;ont pas de sens. Parce que les couples (AA(k, k), BB(k, k)) sont conservés au lieu de leurs rapports, la décomposition QZ reste fiable quand B est singulière ou presque, alors que la réduction à un problème aux valeurs propres ordinaire inv(B) * A perdrait en précision.</p>
+    <p>
+      <b>Formes complexe et réelle.</b> Avec le mode &apos;complex&apos;, le mode par défaut, AA et BB sont triangulaires. Elles sont complexes dès qu&apos;une valeur propre n&apos;est pas réelle, même quand A et B sont réelles. Avec le mode &apos;real&apos; et des entrées réelles, les quatre résultats sont réels : BB reste triangulaire, mais AA est quasi triangulaire. Un couple de valeurs propres complexes conjuguées donne alors un bloc 2 x 2 sur la diagonale de AA au lieu de deux termes diagonaux complexes. Cette forme évite l&apos;arithmétique complexe. Pour des entrées complexes, le mode est sans effet et la forme complexe est rendue.</p>
+    <p>
+      <b>Vecteurs propres.</b> Avec six sorties, qz rend aussi les vecteurs propres généralisés à droite et à gauche. Avec D la matrice diagonale des valeurs propres, ils vérifient :</p>
+    <latex>A V = B V D, \quad W^H A = D W^H B</latex>
+    <p>
+      Chaque colonne est mise à l&apos;échelle pour que sa plus grande composante ait abs(partie réelle) + abs(partie imaginaire) égal à 1. Dans la forme réelle, les vecteurs propres d&apos;un couple complexe rangé aux positions j et j + 1 sont conservés sous forme de deux colonnes réelles : les vecteurs propres sont V(:, j) + 1i * V(:, j + 1) et V(:, j) - 1i * V(:, j + 1). La même règle s&apos;applique à W.</p>
+    <p>
+      <b>Ordre des valeurs propres.</b> Les valeurs propres apparaissent sur la diagonale dans l&apos;ordre produit par l&apos;algorithme ; elles ne sont pas triées. <b>ordeig(AA, BB)</b> les donne dans cet ordre, couples de la forme réelle compris, et <b>ordqz</b> déplace un groupe choisi de valeurs propres, par exemple les valeurs stables, vers le coin supérieur gauche.</p>
+    <p>
+      <b>Méthode.</b> Le couple est d&apos;abord réduit sous forme Hessenberg-triangulaire, puis l&apos;itération QZ de Moler et Stewart le réduit sous forme de Schur généralisée (routine LAPACK xGGES). Les vecteurs propres sont calculés à partir du couple triangulaire puis ramenés à la base de départ (routine LAPACK xTGEVC). La méthode est stable au sens inverse : les facteurs calculés sont les facteurs exacts d&apos;un couple proche de (A, B), au niveau des erreurs d&apos;arrondi. Le coût croît comme n^3.</p>
+    <p>
+      Les facteurs ne sont pas uniques : une colonne de Q ou de Z peut être multipliée par un nombre de module 1, et les valeurs propres peuvent apparaître dans un autre ordre. Deux logiciels peuvent rendre des facteurs différents pour le même couple. Les vérifications qui ont un sens sont les identités Q * A * Z = AA et Q * B * Z = BB, et les valeurs propres elles-mêmes.</p>
+    <p>
+      Les entrées doivent être finies. Des entrées en simple précision donnent des résultats en simple précision. Les matrices creuses, entières, logiques et les caractères ne sont pas acceptés.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] C. B. Moler and G. W. Stewart, An algorithm for generalized matrix eigenvalue problems, SIAM Journal on Numerical Analysis, 10(2), 1973, 241-256. [2] E. Anderson, Z. Bai, C. Bischof, S. Blackford, J. Demmel, J. Dongarra, J. Du Croz, A. Greenbaum, S. Hammarling, A. McKenney and D. Sorensen, LAPACK Users&apos; Guide, Third Edition, SIAM, Philadelphia, 1999.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Décomposition d&apos;un couple de matrices réelles, et vérification des deux identités.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2 3; 4 5 6; 7 8 10];
+B = [2 0 1; 1 3 0; 0 1 4];
+[AA, BB, Q, Z] = qz(A, B)
+% residuals of the decomposition: both are at the level of the rounding errors
+norm(Q * A * Z - AA)
+norm(Q * B * Z - BB)
+% generalized eigenvalues read on the diagonals, compared with eig
+e = diag(AA) ./ diag(BB)
+eig(A, B)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Forme réelle : un couple de valeurs propres complexes conjuguées reste dans un bloc 2 x 2 de AA.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1 0; -1 0 0; 0 0 2];
+B = eye(3);
+[AA, BB, Q, Z] = qz(A, B, 'real')
+% the 2-by-2 block in the upper left corner of AA holds the pair 1i, -1i
+ordeig(AA, BB)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Vecteurs propres généralisés à droite et à gauche.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 3 4];
+B = [2 1; 1 3];
+[AA, BB, Q, Z, V, W] = qz(A, B);
+D = diag(diag(AA) ./ diag(BB));
+% right and left eigenvectors
+norm(A * V - B * V * D)
+norm(W' * A - D * W' * B)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Une matrice B singulière donne une valeur propre infinie.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 3 4];
+B = [1 0; 0 0];
+[AA, BB] = qz(A, B);
+% B is singular: one diagonal entry of BB is zero
+diag(BB)
+% the corresponding eigenvalue is infinite
+ordeig(AA, BB)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordqz">ordqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordeig">ordeig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}eig">eig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}polyeig">polyeig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

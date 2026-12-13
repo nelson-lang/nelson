@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>funm</keyword>
+  <short_description>Evaluates a general function of a square matrix.</short_description>
+  <syntax>
+    <syntax_item>F = funm(A, fun)</syntax_item>
+    <syntax_item>F = funm(A, fun, options)</syntax_item>
+    <syntax_item>F = funm(A, fun, options, p1, p2, ...)</syntax_item>
+    <syntax_item>[F, exitflag] = funm(...)</syntax_item>
+    <syntax_item>[F, exitflag, output] = funm(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >a square matrix: double or single, real or complex. A sparse matrix is converted to a full matrix.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fun</param_name>
+      <param_description
+      >a function handle (or a function name): @exp, @log, @sin, @cos, @sinh, @cosh, or a user function called as fun(x, k) that returns the k-th derivative of the function at each element of the vector x (k = 0 for the function itself).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>options</param_name>
+      <param_description
+      >a structure with some of the fields Display, TolBlk, TolTay, MaxTerms, MaxSqrt and Ord, described below; [] or a missing field selects the default value.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p1, p2, ...</param_name>
+      <param_description
+      >extra arguments passed to a user function, which is then called as fun(x, k, p1, p2, ...).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>F</param_name>
+      <param_description
+      >the matrix function f(A), of the same size as A. For a real A, F is returned real when its imaginary part is at the level of the rounding errors.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>exitflag</param_name>
+      <param_description
+      >0 on success; 1 when a Taylor series did not converge within MaxTerms terms or, for @log, when more than MaxSqrt square roots were needed.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>output</param_name>
+      <param_description
+      >a structure with the fields terms (number of Taylor terms used for each diagonal block, or number of square roots for @log), ind (cell array: indices of each block in the reordered Schur form), ord (cluster index of each eigenvalue) and T (the reordered Schur form).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>F = funm(A, fun)</b> evaluates the matrix function f(A), where f is a scalar function given by fun. A matrix function is not the function applied element by element: for example funm(A, @exp) equals expm(A), the sum of the series I + A + A^2/2! + ..., and not exp(A).</p>
+    <p>
+      When A is diagonalizable as A = V D inv(V), the matrix function is f(A) = V f(D) inv(V), where f is applied to the eigenvalues on the diagonal of D. This formula is inaccurate when V is badly conditioned and does not apply when A is not diagonalizable. funm uses the Schur-Parlett algorithm instead, which works for every square matrix and only uses unitary transformations of A.</p>
+    <p>
+      <b>Method.</b> The steps are:</p>
+    <ul>
+      <li
+      >Schur decomposition A = U T U&apos;, with T upper triangular (complex Schur form). If A is diagonal, or if T is diagonal (A normal, for example symmetric), f is applied directly to the eigenvalues.</li>
+      <li
+      >Blocking: eigenvalues closer than TolBlk, directly or through a chain of close eigenvalues, are grouped in the same block. The Schur form is reordered with <b>ordschur</b> so that each block is contiguous on the diagonal.</li>
+      <li
+      >Diagonal blocks: a block of size 1 is the scalar f(t). A larger block is evaluated by a Taylor series of f around the mean sigma of its eigenvalues, using the derivatives of f; the series is stopped when the terms are below TolTay (test of Davies and Higham). For @log, the diagonal blocks use inverse scaling and squaring: square roots are taken until the block is close to I, then the logarithm of the block is computed and multiplied back.</li>
+      <li
+      >Off-diagonal blocks: they come from the block Parlett recurrence, which solves one Sylvester equation per block, column of blocks by column of blocks. Because the blocks are well separated (their eigenvalues are at least TolBlk apart), these equations are well conditioned.</li>
+      <li>Back transformation: F = U f(T) U&apos;.</li>
+    </ul>
+    <latex>f(T)_{ii} \approx \sum_{k=0}^{K} \frac{f^{(k)}(\sigma)}{k!} (T_{ii} - \sigma I)^k</latex>
+    <p>
+      For @exp, @sin, @cos, @sinh, @cosh and @log the derivatives are known and fun can be given directly. For another function, fun must return its derivatives: fun(x, k) is the k-th derivative at the points x. Derivatives of high order are needed when a block is large or when its eigenvalues are spread.</p>
+    <p>
+      <b>Options.</b></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Default</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Display</td>
+          <td>&apos;off&apos;</td>
+          <td
+          >&apos;on&apos; prints the number of blocks; &apos;verbose&apos; also prints the size of each block and its number of Taylor terms (or of square roots for @log).</td>
+        </tr>
+        <tr>
+          <td>TolBlk</td>
+          <td>0.1</td>
+          <td
+          >distance under which two eigenvalues go to the same block. A larger value gives fewer, larger blocks (more Taylor terms); a smaller value gives smaller blocks but worse conditioned Sylvester equations.</td>
+        </tr>
+        <tr>
+          <td>TolTay</td>
+          <td>eps of the class of A</td>
+          <td>tolerance of the Taylor series of the diagonal blocks.</td>
+        </tr>
+        <tr>
+          <td>MaxTerms</td>
+          <td>250</td>
+          <td>maximum number of Taylor terms per block.</td>
+        </tr>
+        <tr>
+          <td>MaxSqrt</td>
+          <td>100</td>
+          <td>maximum number of square roots per block, for @log.</td>
+        </tr>
+        <tr>
+          <td>Ord</td>
+          <td>[]</td>
+          <td
+          >a vector of cluster indices, one per eigenvalue in the order of the Schur form, that replaces the automatic blocking. Eigenvalues with the same index form a block.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      When the computation does not converge and exitflag is not requested, a warning is displayed. The result can be inaccurate when A has eigenvalues that are very close but in different blocks, or when the Taylor series converges slowly (large blocks with spread eigenvalues). For @log, A must not have eigenvalues on the closed negative real axis: the principal logarithm is not defined there.</p>
+    <p>
+      For the exponential, the logarithm and the square root, the dedicated functions <b>expm</b>, <b>logm</b> and <b>sqrtm</b> are usually faster and more accurate. funm is the tool for other functions and for the trigonometric and hyperbolic functions.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] P. I. Davies and N. J. Higham, A Schur-Parlett algorithm for computing matrix functions, SIAM Journal on Matrix Analysis and Applications, 25(2), 2003, 464-485. [2] N. J. Higham, Functions of Matrices: Theory and Computation, SIAM, Philadelphia, 2008.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >funm with @exp gives the matrix exponential.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [1 2; 3 4];
+F = funm(A, @exp)
+% same result as expm, up to rounding errors
+norm(F - expm(A)) / norm(expm(A))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Matrix sine and cosine, and a classical identity.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% matrix sine and cosine satisfy sin(A)^2 + cos(A)^2 = I
+A = [0.5 1 0; 0 0.3 2; 0 0 -0.4];
+S = funm(A, @sin);
+C = funm(A, @cos);
+norm(S * S + C * C - eye(3))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Principal matrix logarithm.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% principal logarithm: exp(log(A)) = A
+A = [4 1 0; 1 4 1; 0 1 4];
+L = funm(A, @log);
+norm(expm(L) - A)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>User function given with its derivatives.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% user function: f(x) = exp(-x) needs all its derivatives fun(x, k)
+f = @(x, k) (-1)^k * exp(-x);
+A = [1 1; 0 1.05];
+F = funm(A, f)
+norm(F - expm(-A))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Options and diagnostic outputs.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% options and diagnostic outputs
+% the eigenvalues 1 and 1.05 are closer than TolBlk: they form one block
+A = [1 1 0; 0 1.05 1; 0 0 3];
+options.TolBlk = 0.1;
+options.Display = 'verbose';
+[F, exitflag, output] = funm(A, @cos, options);
+exitflag
+output.ind
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}expm">expm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}logm">logm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}sqrtm">sqrtm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordschur">ordschur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}sylvester">sylvester</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
