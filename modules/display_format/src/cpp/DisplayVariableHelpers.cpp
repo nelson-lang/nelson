@@ -42,6 +42,9 @@ summarizeNestedCellElement(const ArrayOf& A, size_t beginningLineLength, size_t 
 static bool
 isStructOrObject(const ArrayOf& A);
 //=============================================================================
+static std::wstring
+graphicsDisplayClassName(const ArrayOf& A);
+//=============================================================================
 void
 setObjectCompactDisplayHook(std::function<bool(const ArrayOf&, std::wstring&)> hook)
 {
@@ -203,7 +206,7 @@ getClassAsWideString(const ArrayOf& A, bool isInAcell)
     std::wstring typeAsText;
     switch (A.dataClass()) {
     case NLS_GO_HANDLE:
-        typeAsText = L"graphics_object";
+        typeAsText = graphicsDisplayClassName(A);
         break;
     case NLS_HANDLE:
         typeAsText = utf8_to_wstring(isInAcell ? A.handleClassName() : "handle");
@@ -318,7 +321,11 @@ buildHeader(const ArrayOf& A)
         std::wstring dimensionsForHuman = L"";
         switch (A.dataClass()) {
         case NLS_GO_HANDLE: {
-            typeAsText = L"[" + typeAsText + L"]";
+            if (A.isEmpty()) {
+                return fmt::format(
+                    L"  {} {} {} {}.\n", dimensions, _W("empty"), typeAsText, _W("array"));
+            }
+            typeAsText = L"[graphics_object]";
         } break;
         case NLS_HANDLE: {
             if (A.dataPointer() != nullptr) {
@@ -582,7 +589,8 @@ summarizeCellEntry(const ArrayOf& A, size_t beginningLineLength, size_t termWidt
 {
     std::wstring msg;
     if (A.isEmpty()) {
-        if (A.isEmpty(true)) {
+        // an empty graphics array keeps its size and class: [0×0 GraphicsPlaceholder]
+        if (A.isEmpty(true) && !A.isGraphicsObject()) {
             if (A.dataClass() == NLS_CHAR) {
                 msg = L"''";
             } else if (A.isCell()) {
@@ -785,6 +793,18 @@ isStructOrObject(const ArrayOf& A)
     default:
         return false;
     }
+}
+//=============================================================================
+// The last part of a graphics class name: Line, Stair, Graphics.
+static std::wstring
+graphicsDisplayClassName(const ArrayOf& A)
+{
+    std::string className = A.graphicsObjectClassName();
+    size_t lastDot = className.rfind('.');
+    if (lastDot != std::string::npos) {
+        className = className.substr(lastDot + 1);
+    }
+    return utf8_to_wstring(className);
 }
 //=============================================================================
 } // namespace Nelson

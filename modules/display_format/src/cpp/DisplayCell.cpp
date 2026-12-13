@@ -343,7 +343,8 @@ getAsFormattedString(ArrayOf* elements, indexType idx, NumericFormatDisplay curr
         msg = L"{" + msg + L"}";
     } break;
 
-    case NLS_STRUCT_ARRAY: {
+    case NLS_STRUCT_ARRAY:
+    case NLS_GO_HANDLE: {
         msg = lightDescription(elements[idx], L"{", L"}");
     } break;
     case NLS_FUNCTION_HANDLE: {
