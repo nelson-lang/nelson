@@ -200,6 +200,8 @@
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\cpp\amdBuiltin.cpp" />
+    <ClCompile Include="..\cpp\colamdBuiltin.cpp" />
     <ClCompile Include="..\cpp\fullBuiltin.cpp" />
     <ClCompile Include="..\cpp\Gateway.cpp" />
     <ClCompile Include="..\cpp\IJVBuiltin.cpp" />
@@ -225,6 +227,9 @@
     <Text Include="..\..\CMakeLists.txt" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\cpp\SparsePatternHelpers.hpp" />
+    <ClInclude Include="..\include\amdBuiltin.hpp" />
+    <ClInclude Include="..\include\colamdBuiltin.hpp" />
     <ClInclude Include="..\include\fullBuiltin.hpp" />
     <ClInclude Include="..\include\IJVBuiltin.hpp" />
     <ClInclude Include="..\include\nlsSparse_builtin_exports.h" />

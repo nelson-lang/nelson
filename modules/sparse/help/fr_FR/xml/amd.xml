@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>amd</keyword>
+  <short_description
+  >Ordonnancement de degré minimum approché d&apos;une matrice creuse symétrique.</short_description>
+  <syntax>
+    <syntax_item>p = amd(A)</syntax_item>
+    <syntax_item>p = amd(A, opts)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >une matrice carrée n x n, creuse ou pleine, de classe double ou single (réelle ou complexe) ou logique. Seules les positions de ses éléments non nuls sont utilisées. A n&apos;a pas besoin d&apos;être symétrique : c&apos;est le motif de A + A&apos; qui est ordonné.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>opts</param_name>
+      <param_description
+      >une structure scalaire avec les champs facultatifs dense (un scalaire numérique réel, 10 par défaut) et aggressive (un scalaire numérique réel ou logique, 1 par défaut). Les autres champs sont ignorés. Les champs sont décrits plus bas.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >un vecteur ligne 1 x n de classe double qui contient une permutation de 1:n. A(p, p) est la matrice réordonnée. Pour une matrice vide, p est de taille 1 x 0.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>p = amd(A)</b> calcule un ordonnancement qui réduit le remplissage d&apos;une matrice creuse symétrique. Le facteur de Cholesky de A(p, p) a en général beaucoup moins d&apos;éléments non nuls que le facteur de Cholesky de A : il prend moins de mémoire, et moins de temps à calculer et à utiliser. <b>p = amd(A, opts)</b> règle les options de l&apos;ordonnancement.</p>
+    <p>
+      <b>Remplissage.</b> Quand une matrice creuse symétrique définie positive est factorisée sous la forme A = R&apos; * R, le facteur R a des éléments non nuls à des positions où A a des zéros. Ces nouveaux éléments forment le remplissage. L&apos;élimination de Gauss montre où ils apparaissent : éliminer l&apos;inconnue k combine chaque couple de lignes qui ont un élément non nul dans la colonne k. Si l&apos;on ignore les compensations numériques, pour i, j &gt; k :</p>
+    <latex>a_{ik} \neq 0 \ \text{et} \ a_{jk} \neq 0 \;\Longrightarrow\; (i, j) \text{ devient non nul}</latex>
+    <p>
+      Dans le graphe de la matrice, il y a un nœud par ligne et une arête entre i et j quand a_ij est non nul. Éliminer un nœud relie tous ses voisins entre eux. Le remplissage dépend donc de l&apos;ordre d&apos;élimination. Une permutation symétrique A(p, p) change cet ordre sans changer la solution du système linéaire : si A x = b, alors A(p, p) y = b(p) avec y = x(p).</p>
+    <p>
+      <b>Degré minimum.</b> Trouver l&apos;ordonnancement de plus petit remplissage coûte trop cher pour les grandes matrices. L&apos;heuristique du degré minimum élimine à chaque étape le nœud qui a le moins de voisins, c&apos;est-à-dire le plus petit degré, car ce nœud crée le moins de nouvelles arêtes. Le degré minimum approché (AMD) remplace le degré exact par une borne supérieure beaucoup moins coûteuse à mettre à jour, et il traite ensemble les nœuds qui ont les mêmes voisins. Ses ordonnancements ont une qualité proche de celle du degré minimum exact, et ils sont calculés en beaucoup moins de temps [1].</p>
+    <p>
+      <b>Motif.</b> Seules les positions des éléments non nuls sont utilisées. La fonction construit le motif de A + A&apos; sans la diagonale : les valeurs, les signes et la symétrie de A n&apos;ont donc pas d&apos;importance. Un élément stocké égal à zéro dans une matrice creuse est ignoré. Une matrice pleine donne le même résultat que sparse(A). Les matrices double, single, complexes et logiques sont acceptées.</p>
+    <p>
+      <b>Lignes et colonnes denses.</b> Une ligne qui a beaucoup d&apos;éléments, par exemple un nœud relié à tous les autres nœuds, rend l&apos;ordonnancement lent, et elle serait de toute façon éliminée vers la fin. La fonction retire ces lignes et les colonnes correspondantes avant l&apos;ordonnancement, et les place à la fin de p, par nombre croissant d&apos;éléments. Pour une matrice n x n, une ligne est dense quand son nombre d&apos;éléments hors diagonale dans A + A&apos; est plus grand que :</p>
+    <latex>\max\left(16,\ \mathrm{dense} \cdot \sqrt{n}\right)</latex>
+    <p>Les champs de opts sont :</p>
+    <ul>
+      <li
+      ><b>dense</b> : le facteur du seuil de densité ci-dessus. Par défaut : 10. Une valeur négative ne retire aucune ligne à cette étape.</li>
+      <li
+      ><b>aggressive</b> : une valeur non nulle demande l&apos;absorption agressive, une étape de l&apos;algorithme qui fusionne des données redondantes du graphe pendant l&apos;ordonnancement. Par défaut : 1. La valeur est acceptée mais n&apos;a pas d&apos;effet : l&apos;absorption agressive est toujours effectuée.</li>
+    </ul>
+    <p>
+      <b>Méthode.</b> La fonction construit le motif de A + A&apos; en format compressé par colonnes, retire les lignes et colonnes denses, et ordonne le graphe restant avec une implémentation de l&apos;algorithme de degré minimum approché d&apos;Amestoy, Davis et Duff [1]. Le noyau d&apos;ordonnancement travaille sur un graphe quotient, détecte les nœuds qui ont les mêmes voisins et effectue toujours l&apos;absorption agressive. Il renvoie l&apos;ordre d&apos;élimination, qui est converti en vecteur ligne d&apos;indices commençant à 1.</p>
+    <p>
+      <b>Usages courants.</b> L&apos;usage principal est avant une factorisation de Cholesky creuse : R = chol(A(p, p)), puis le système A x = b est résolu par x(p) = R \ (R&apos; \ b(p)) (voir le troisième exemple). Le facteur peut être calculé une fois et réutilisé pour plusieurs seconds membres. L&apos;ordonnancement est aussi utile avant une factorisation LU d&apos;une matrice dont le motif est symétrique ou presque symétrique, sous la forme lu(A(p, p)). L&apos;opérateur \ applique déjà un ordonnancement réducteur de remplissage aux systèmes creux : il n&apos;est donc pas nécessaire avant x = A \ b. Pour une matrice non symétrique ou rectangulaire, <b>colamd</b> ordonne seulement les colonnes. <b>symrcm</b> réduit la largeur de bande au lieu du remplissage.</p>
+    <p><b>Limites et erreurs.</b> Les limites et les cas d&apos;erreur sont :</p>
+    <ul>
+      <li
+      >Le champ opts.aggressive est accepté mais n&apos;a pas d&apos;effet : l&apos;absorption agressive est toujours effectuée.</li>
+      <li
+      >En plus du test sur opts.dense, le noyau d&apos;ordonnancement applique son propre test de densité avec la valeur par défaut 10. Les lignes et colonnes denses pour cette valeur sont placées à la fin de p, même quand opts.dense est négatif ou plus grand que 10.</li>
+      <li
+      >Plusieurs ordonnancements peuvent avoir la même qualité. D&apos;autres implémentations du degré minimum approché peuvent renvoyer une permutation différente pour la même matrice, parce que les égalités sont départagées autrement ; chacune est un ordonnancement réducteur de remplissage valable.</li>
+      <li
+      >La fonction calcule seulement l&apos;ordonnancement. Elle ne vérifie pas que A est symétrique définie positive et ne calcule pas le facteur.</li>
+      <li
+      >Une matrice qui n&apos;est pas carrée lève l&apos;erreur <code>Matrix must be square.</code>. Un tableau de plus de deux dimensions lève <code>Value must be a 2-D matrix.</code>.</li>
+      <li
+      >Une matrice de classe entière lève <code>A floating-point or logical 2-D matrix expected.</code>. Un tableau de caractères, un tableau de cellules ou une structure lève <code>A numeric or logical 2-D matrix expected.</code>.</li>
+      <li
+      >Un opts qui n&apos;est pas une structure scalaire lève <code>OPTS must be a scalar struct.</code>. Un opts.dense qui n&apos;est pas un scalaire numérique réel lève <code>OPTS.dense must be a real scalar.</code>, et un opts.aggressive qui n&apos;est pas un scalaire numérique réel ou logique lève <code>OPTS.aggressive must be a real scalar.</code>.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] P. R. Amestoy, T. A. Davis and I. S. Duff, An approximate minimum degree ordering algorithm, SIAM Journal on Matrix Analysis and Applications, 17(4), 1996, 886-905. [2] T. A. Davis, Direct Methods for Sparse Linear Systems, SIAM, Philadelphia, 2006.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Matrice en pointe de flèche : le bon ordre d&apos;élimination supprime tout le remplissage.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% the first row and the first column are full
+n = 30;
+A = 10 * speye(n);
+A(1, :) = 1;
+A(:, 1) = 1;
+A(1, 1) = 10;
+p = amd(A)
+% eliminating node 1 first fills the whole upper triangle of the factor
+nnz(chol(A))
+% with p, node 1 is eliminated last and there is no fill-in
+nnz(chol(A(p, p)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Seul le motif de A + A&apos; est utilisé : les valeurs, la transposition et le stockage ne changent pas le résultat.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% a nonsymmetric pattern
+A = spdiags([4 * ones(8, 1), ones(8, 1), ones(8, 1)], [0 1 5], 8, 8);
+p = amd(A)
+isequal(amd(A'), p)
+isequal(amd(A + A'), p)
+% full and logical matrices with the same pattern
+isequal(amd(full(A)), p)
+isequal(amd(A ~= 0), p)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Résolution d&apos;un problème de Poisson en 2-D avec un facteur de Cholesky réordonné, et comparaison du remplissage avec d&apos;autres ordonnancements.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% 2-D Laplacian on a 20-by-20 grid: 400 unknowns
+n = 20;
+e = ones(n, 1);
+T = spdiags([-e, 2 * e, -e], -1:1, n, n);
+A = kron(speye(n), T) + kron(T, speye(n));
+p = amd(A);
+r = symrcm(A);
+% nonzeros of the Cholesky factor: natural order, amd, symrcm
+[nnz(chol(A)), nnz(chol(A(p, p))), nnz(chol(A(r, r)))]
+% solve A x = b with the factor of A(p, p)
+b = A * ones(n^2, 1);
+R = chol(A(p, p));
+x = zeros(n^2, 1);
+x(p) = R \ (R' \ b(p));
+norm(x - 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Les lignes denses retirées par opts.dense sont placées à la fin de p, la plus creuse d&apos;abord.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% tridiagonal matrix with two rows of many entries
+n = 100;
+A = spdiags(ones(n, 3), -1:1, n, n);
+A(5, 1:60) = 1;
+A(1:60, 5) = 1;
+A(50, :) = 1;
+A(:, 50) = 1;
+% a large diagonal makes A positive definite
+A = A + 100 * speye(n);
+% threshold max(16, 1 * sqrt(100)) = 16 entries: rows 5 and 50 are dense
+opts = struct('dense', 1);
+p = amd(A, opts);
+% row 5 (about 60 entries) comes before row 50 (full)
+p(end - 1:end)
+nnz(chol(A(p, p)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Motif du facteur de Cholesky d&apos;un laplacien 2-D, avant et après l&apos;ordonnancement.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[n = 10;
+e = ones(n, 1);
+T = spdiags([-e, 2 * e, -e], -1:1, n, n);
+A = kron(speye(n), T) + kron(T, speye(n));
+p = amd(A);
+subplot(1, 2, 1);
+spy(chol(A));
+title('chol(A)');
+subplot(1, 2, 2);
+spy(chol(A(p, p)));
+title('chol(A(p, p))');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${sparse}colamd">colamd</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}symrcm">symrcm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}colperm">colperm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}nnz">nnz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}chol">chol</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}lu">lu</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

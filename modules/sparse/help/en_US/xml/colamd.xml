@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>colamd</keyword>
+  <short_description
+  >Column approximate minimum degree ordering of a sparse matrix.</short_description>
+  <syntax>
+    <syntax_item>p = colamd(S)</syntax_item>
+    <syntax_item>p = colamd(S, knobs)</syntax_item>
+    <syntax_item>[p, stats] = colamd(S)</syntax_item>
+    <syntax_item>[p, stats] = colamd(S, knobs)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>S</param_name>
+      <param_description
+      >an m-by-n matrix, sparse or full, of class double or single (real or complex) or logical. S can be rectangular. Only the positions of its nonzero entries are used.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>knobs</param_name>
+      <param_description
+      >a real numeric vector (not logical) of up to three elements: [knobs(1) knobs(2) knobs(3)]. Missing elements keep their default value and elements after the third are ignored. Default: [10 10 0]. The elements are described below.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >a 1-by-n row vector of class double that holds a permutation of 1:n. S(:, p) is the matrix with its columns reordered.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>stats</param_name>
+      <param_description
+      >a 1-by-20 row vector of class double with statistics on the ordering, described below.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>p = colamd(S)</b> computes a fill-reducing ordering of the columns of S. The LU factors of S(:, p), and the Cholesky factor of S(:, p)&apos; * S(:, p), usually have far fewer nonzero entries than the same factors computed from S. <b>p = colamd(S, knobs)</b> sets the thresholds for dense rows and columns, and asks for a printed report. <b>[p, stats] = colamd(...)</b> also returns statistics on the ordering.</p>
+    <p>
+      <b>Why order the columns.</b> In an LU factorization with partial pivoting, [L, U, P] = lu(S), the rows are exchanged during the factorization to keep it numerically stable, so their order cannot be chosen in advance. The order of the columns is free, and it decides most of the fill-in, that is the nonzero entries of L and U at positions where S has zeros. For every row order chosen by partial pivoting, the pattern of U is contained in the pattern of the Cholesky factor of S&apos; * S [1]. An ordering that keeps this Cholesky factor sparse therefore also keeps the LU factors sparse. For a least squares problem with a matrix S of full column rank, the R factor of the QR factorization of S is the Cholesky factor of S&apos; * S, up to the signs of its rows, since R&apos; * R = S&apos; * S.</p>
+    <p>
+      <b>The graph of S&apos; * S.</b> Two columns j and k of S are connected in S&apos; * S when one row of S has an entry in both of them:</p>
+    <latex>(S^T S)_{jk} \neq 0 \quad \text{when} \quad s_{ij} \neq 0 \ \text{and} \ s_{ik} \neq 0 \ \text{for some row } i</latex>
+    <p>
+      The function computes the approximate minimum degree ordering of this graph, as <b>amd</b> would do for S&apos; * S, but it works directly on S. It never forms S&apos; * S, which can be much denser than S: a single full row of S makes S&apos; * S completely full. Each row of S is handled as a group of columns that are all connected to each other.</p>
+    <p>
+      <b>Pattern.</b> Only the positions of the nonzero entries are used: the values and the signs do not matter, and a stored entry equal to zero in a sparse matrix is ignored. A full matrix gives the same result as sparse(S). Double, single, complex and logical matrices are accepted.</p>
+    <p>
+      <b>Dense rows and columns.</b> A row or a column with many entries makes the ordering slow and gives little information. The function removes them before the ordering. The elements of knobs set the thresholds, for an m-by-n matrix S:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Element</th>
+          <th>Default</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>knobs(1)</td>
+          <td>10</td>
+          <td
+          >a row with more than max(16, knobs(1) * sqrt(n)) entries is dense and is ignored during the ordering. With a negative value, only the rows with an entry in every column are ignored.</td>
+        </tr>
+        <tr>
+          <td>knobs(2)</td>
+          <td>10</td>
+          <td
+          >a column with more than max(16, knobs(2) * sqrt(min(m, n))) entries is dense: it is removed before the ordering and placed at the end of p. With a negative value, only the columns with an entry in every row are removed.</td>
+        </tr>
+        <tr>
+          <td>knobs(3)</td>
+          <td>0</td>
+          <td
+          >a nonzero value prints the two thresholds and the first three statistics.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Dense columns are removed first. The entries of each row are then counted in the remaining columns only, so a full row of a matrix that also has a full column has n - 1 entries left. A row with no entry left is empty and is ignored. Empty columns are also placed at the end of p.</p>
+    <p>The elements of stats are:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Element</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>stats(1)</td>
+          <td>number of dense or empty rows ignored.</td>
+        </tr>
+        <tr>
+          <td>stats(2)</td>
+          <td
+          >number of dense or empty columns removed and placed at the end of p.</td>
+        </tr>
+        <tr>
+          <td>stats(3)</td>
+          <td
+          >number of garbage collections, that is compactions of the internal workspace during the ordering.</td>
+        </tr>
+        <tr>
+          <td>stats(4)</td>
+          <td
+          >status of the input pattern: 0 when it is valid, 1 when a column has unsorted or duplicate row indices.</td>
+        </tr>
+        <tr>
+          <td>stats(5)</td>
+          <td
+          >index of the last column with unsorted or duplicate row indices, or 0.</td>
+        </tr>
+        <tr>
+          <td>stats(6)</td>
+          <td
+          >last unsorted or duplicate row index found in the column stats(5), or 0.</td>
+        </tr>
+        <tr>
+          <td>stats(7)</td>
+          <td>number of unsorted or duplicate row indices.</td>
+        </tr>
+        <tr>
+          <td>stats(8:20)</td>
+          <td>not used, equal to 0.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      The function sorts the pattern and removes duplicate entries before the ordering, so stats(4) to stats(7) are always 0.</p>
+    <p>
+      <b>Method.</b> The function extracts the sorted pattern of S, computes the two thresholds from knobs, and calls an implementation of the column approximate minimum degree algorithm of Davis, Gilbert, Larimore and Ng [1]. The algorithm keeps an upper bound of the degree of each column in the graph of S&apos; * S, eliminates at each step a column of approximately minimum degree, and updates the bounds from the rows of S. The result is converted to a 1-based row vector.</p>
+    <p>
+      <b>Typical uses.</b> The ordering prepares the factorization of a sparse matrix that is nonsymmetric or rectangular:</p>
+    <ul>
+      <li
+      >before an LU factorization with three outputs: [L, U, P] = lu(S(:, q)), then the system S x = b is solved by x(q) = U \ (L \ (P * b)) (see the second example);</li>
+      <li
+      >before a sparse least squares solution through the Cholesky factor of S(:, q)&apos; * S(:, q), or through the R factor of the QR factorization of S(:, q) (see the third example).</li>
+    </ul>
+    <p>
+      [L, U, P, Q] = lu(S) and [Q, R, P] = qr(S) compute their own column ordering, and the operator \ also orders sparse systems. An explicit ordering by colamd is useful with the forms of <b>lu</b>, <b>qr</b> and <b>chol</b> that keep the columns in place, and to study the fill-in. When the pattern of S is symmetric or nearly symmetric and its diagonal has no zero, the symmetric ordering S(p, p) with p = amd(S) often gives less fill-in than colamd.</p>
+    <p><b>Limits and errors.</b> The limits and the error conditions are:</p>
+    <ul>
+      <li
+      >Several orderings can have the same quality. Other implementations of column approximate minimum degree can return a different permutation for the same matrix, because ties are broken differently; any of them is a valid fill-reducing ordering.</li>
+      <li
+      >The function computes the ordering only. It does not factorize S and does not check its rank.</li>
+      <li
+      >The report printed with knobs(3) gives the two thresholds and stats(1) to stats(3) only.</li>
+      <li
+      >An array with more than two dimensions raises the error <code>Value must be a 2-D matrix.</code>. A matrix of an integer class raises <code>A floating-point or logical 2-D matrix expected.</code>, and a character array, a cell array or a struct raises <code>A numeric or logical 2-D matrix expected.</code>.</li>
+      <li
+      >A knobs that is not a real numeric vector (a matrix, a complex, sparse or logical value, a struct) raises <code>KNOBS must be a real numeric vector.</code>.</li>
+      <li
+      >If the ordering kernel fails, the function raises <code>Column ordering failed.</code>.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] T. A. Davis, J. R. Gilbert, S. I. Larimore and E. G. Ng, A column approximate minimum degree ordering algorithm, ACM Transactions on Mathematical Software, 30(3), 2004, 353-376. [2] T. A. Davis, Direct Methods for Sparse Linear Systems, SIAM, Philadelphia, 2006.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >A full column connects all the columns of S&apos; * S: colamd moves it to the end of the ordering.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% every row has an entry in column 1
+n = 30;
+S = speye(n);
+S(:, 1) = 1;
+% column 1 comes near the end of p
+p = colamd(S)
+% the Cholesky factor of S' * S, before and after the ordering
+nnz(chol(S' * S))
+nnz(chol(S(:, p)' * S(:, p)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Solve a convection-diffusion problem with a sparse LU factorization of the reordered matrix.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% nonsymmetric operator on a 20-by-20 grid: 400 unknowns
+n = 20;
+e = ones(n, 1);
+T = spdiags([-e, 2 * e, -e], -1:1, n, n);
+C = spdiags([-1.5 * e, 2.5 * e, -e], -1:1, n, n);
+S = kron(speye(n), C) + kron(T, speye(n));
+q = colamd(S);
+% nonzeros of L and U, without and with the column ordering
+[L, U, P] = lu(S);
+nnz(L) + nnz(U)
+[L, U, P] = lu(S(:, q));
+nnz(L) + nnz(U)
+% solve S x = b: P * S(:, q) = L * U and x(q) is the solution of the permuted system
+b = S * ones(n^2, 1);
+x = zeros(n^2, 1);
+x(q) = U \ (L \ (P * b));
+norm(x - 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Regularized least squares problem solved with the Cholesky factor of the normal equations.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% gradient operator on a 20-by-20 grid, plus a small multiple of the identity
+n = 20;
+e = ones(n, 1);
+D = spdiags([-e, e], 0:1, n - 1, n);
+I = speye(n);
+S = [kron(I, D); kron(D, I); 0.1 * speye(n^2)];
+size(S)
+q = colamd(S);
+% the Cholesky factor of S' * S, without and with the column ordering
+nnz(chol(S' * S))
+Sq = S(:, q);
+R = chol(Sq' * Sq);
+nnz(R)
+% least squares solution of S x = b
+b = S * ones(n^2, 1);
+x = zeros(n^2, 1);
+x(q) = R \ (R' \ (Sq' * b));
+norm(x - 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Dense and empty rows and columns, statistics and printed report.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% 40-by-25 pattern with 5 entries per row
+S = sparse(mod((1:40)' + (1:25), 5) == 0);
+% row 12 is cleared, then column 7 is filled
+S(12, :) = false;
+S(:, 7) = true;
+% only completely dense rows and columns are removed, with a report
+[p, stats] = colamd(S, [-1 -1 1]);
+% column 7 is placed last
+p(end)
+% row 12 is empty once column 7 is removed
+stats(1:3)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Pattern of the LU factors of a nonsymmetric matrix, before and after the column ordering.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[n = 10;
+e = ones(n, 1);
+T = spdiags([-e, 2 * e, -e], -1:1, n, n);
+C = spdiags([-1.5 * e, 2.5 * e, -e], -1:1, n, n);
+S = kron(speye(n), C) + kron(T, speye(n));
+q = colamd(S);
+[L1, U1] = lu(S);
+[L2, U2] = lu(S(:, q));
+subplot(1, 2, 1);
+spy(L1 + U1);
+title('L + U of S');
+subplot(1, 2, 2);
+spy(L2 + U2);
+title('L + U of S(:, q)');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${sparse}amd">amd</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}colperm">colperm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}symrcm">symrcm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}lu">lu</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}qr">qr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}chol">chol</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

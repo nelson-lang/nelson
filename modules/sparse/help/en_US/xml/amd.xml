@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>amd</keyword>
+  <short_description
+  >Approximate minimum degree ordering of a sparse symmetric matrix.</short_description>
+  <syntax>
+    <syntax_item>p = amd(A)</syntax_item>
+    <syntax_item>p = amd(A, opts)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >a square n-by-n matrix, sparse or full, of class double or single (real or complex) or logical. Only the positions of its nonzero entries are used. A does not need to be symmetric: the pattern of A + A&apos; is ordered.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>opts</param_name>
+      <param_description
+      >a scalar struct with the optional fields dense (a real numeric scalar, default 10) and aggressive (a real numeric or logical scalar, default 1). Other fields are ignored. The fields are described below.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >a 1-by-n row vector of class double that holds a permutation of 1:n. A(p, p) is the reordered matrix. For an empty matrix, p is 1-by-0.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>p = amd(A)</b> computes a fill-reducing ordering of a sparse symmetric matrix. The Cholesky factor of A(p, p) usually has far fewer nonzero entries than the Cholesky factor of A: it takes less memory, and less time to compute and to use. <b>p = amd(A, opts)</b> sets the options of the ordering.</p>
+    <p>
+      <b>Fill-in.</b> When a sparse symmetric positive definite matrix is factorized as A = R&apos; * R, the factor R has nonzero entries at positions where A has zeros. These new entries are the fill-in. Gaussian elimination shows where they appear: eliminating the unknown k combines every pair of rows that have a nonzero entry in column k. If cancellations are ignored, for i, j &gt; k:</p>
+    <latex>a_{ik} \neq 0 \ \text{and} \ a_{jk} \neq 0 \;\Longrightarrow\; \text{entry } (i, j) \text{ becomes nonzero}</latex>
+    <p>
+      In the graph of the matrix, there is one node per row and an edge between i and j when a_ij is nonzero. Eliminating a node connects all its neighbors to each other. The fill-in therefore depends on the order of elimination. A symmetric permutation A(p, p) changes this order without changing the solution of the linear system: if A x = b, then A(p, p) y = b(p) with y = x(p).</p>
+    <p>
+      <b>Minimum degree.</b> Finding the ordering with the least fill-in is too expensive for large matrices. The minimum degree heuristic eliminates at each step the node with the fewest neighbors, that is the smallest degree, because this node creates the fewest new edges. Approximate minimum degree (AMD) replaces the exact degree by an upper bound that is much cheaper to update, and it handles together the nodes that have the same neighbors. Its orderings have a quality close to the orderings of exact minimum degree, and they are computed in much less time [1].</p>
+    <p>
+      <b>Pattern.</b> Only the positions of the nonzero entries are used. The function builds the pattern of A + A&apos; without the diagonal, so the values, the signs and the symmetry of A do not matter. A stored entry equal to zero in a sparse matrix is ignored. A full matrix gives the same result as sparse(A). Double, single, complex and logical matrices are accepted.</p>
+    <p>
+      <b>Dense rows and columns.</b> A row with many entries, for example a node connected to all the other nodes, makes the ordering slow, and it would be eliminated near the end anyway. The function removes such rows and the matching columns before the ordering, and places them at the end of p, by increasing number of entries. For an n-by-n matrix, a row is dense when its number of off-diagonal entries in A + A&apos; is larger than:</p>
+    <latex>\max\left(16,\ \mathrm{dense} \cdot \sqrt{n}\right)</latex>
+    <p>The fields of opts are:</p>
+    <ul>
+      <li
+      ><b>dense</b>: the factor of the dense threshold above. Default: 10. A negative value removes no row in this step.</li>
+      <li
+      ><b>aggressive</b>: a nonzero value asks for aggressive absorption, a step of the algorithm that merges redundant data of the graph during the ordering. Default: 1. The value is accepted but has no effect: aggressive absorption is always performed.</li>
+    </ul>
+    <p>
+      <b>Method.</b> The function builds the pattern of A + A&apos; in compressed column form, removes the dense rows and columns, and orders the remaining graph with an implementation of the approximate minimum degree algorithm of Amestoy, Davis and Duff [1]. The ordering kernel works on a quotient graph, detects nodes with identical neighbors and always performs aggressive absorption. It returns the order of elimination, which is converted to a 1-based row vector.</p>
+    <p>
+      <b>Typical uses.</b> The main use is before a sparse Cholesky factorization: R = chol(A(p, p)), then the system A x = b is solved by x(p) = R \ (R&apos; \ b(p)) (see the third example). The factor can be computed once and reused for several right-hand sides. The ordering is also useful before an LU factorization of a matrix whose pattern is symmetric or nearly symmetric, as lu(A(p, p)). The operator \ already applies a fill-reducing ordering to sparse systems, so it is not needed before x = A \ b. For a nonsymmetric or rectangular matrix, <b>colamd</b> orders the columns only. <b>symrcm</b> reduces the bandwidth instead of the fill-in.</p>
+    <p><b>Limits and errors.</b> The limits and the error conditions are:</p>
+    <ul>
+      <li
+      >The field opts.aggressive is accepted but has no effect: aggressive absorption is always performed.</li>
+      <li
+      >In addition to the test on opts.dense, the ordering kernel applies its own dense test with the default value 10. The rows and columns that are dense for this value are placed at the end of p, even when opts.dense is negative or larger than 10.</li>
+      <li
+      >Several orderings can have the same quality. Other implementations of approximate minimum degree can return a different permutation for the same matrix, because ties are broken differently; any of them is a valid fill-reducing ordering.</li>
+      <li
+      >The function computes the ordering only. It does not check that A is symmetric positive definite and does not compute the factor.</li>
+      <li
+      >A matrix that is not square raises the error <code>Matrix must be square.</code>. An array with more than two dimensions raises <code>Value must be a 2-D matrix.</code>.</li>
+      <li
+      >A matrix of an integer class raises <code>A floating-point or logical 2-D matrix expected.</code>. A character array, a cell array or a struct raises <code>A numeric or logical 2-D matrix expected.</code>.</li>
+      <li
+      >An opts that is not a scalar struct raises <code>OPTS must be a scalar struct.</code>. An opts.dense that is not a real numeric scalar raises <code>OPTS.dense must be a real scalar.</code>, and an opts.aggressive that is not a real numeric or logical scalar raises <code>OPTS.aggressive must be a real scalar.</code>.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] P. R. Amestoy, T. A. Davis and I. S. Duff, An approximate minimum degree ordering algorithm, SIAM Journal on Matrix Analysis and Applications, 17(4), 1996, 886-905. [2] T. A. Davis, Direct Methods for Sparse Linear Systems, SIAM, Philadelphia, 2006.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Arrowhead matrix: the right order of elimination removes all the fill-in.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% the first row and the first column are full
+n = 30;
+A = 10 * speye(n);
+A(1, :) = 1;
+A(:, 1) = 1;
+A(1, 1) = 10;
+p = amd(A)
+% eliminating node 1 first fills the whole upper triangle of the factor
+nnz(chol(A))
+% with p, node 1 is eliminated last and there is no fill-in
+nnz(chol(A(p, p)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Only the pattern of A + A&apos; is used: the values, the transposition and the storage do not change the result.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% a nonsymmetric pattern
+A = spdiags([4 * ones(8, 1), ones(8, 1), ones(8, 1)], [0 1 5], 8, 8);
+p = amd(A)
+isequal(amd(A'), p)
+isequal(amd(A + A'), p)
+% full and logical matrices with the same pattern
+isequal(amd(full(A)), p)
+isequal(amd(A ~= 0), p)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Solve a 2-D Poisson problem with a reordered Cholesky factor, and compare the fill-in with other orderings.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% 2-D Laplacian on a 20-by-20 grid: 400 unknowns
+n = 20;
+e = ones(n, 1);
+T = spdiags([-e, 2 * e, -e], -1:1, n, n);
+A = kron(speye(n), T) + kron(T, speye(n));
+p = amd(A);
+r = symrcm(A);
+% nonzeros of the Cholesky factor: natural order, amd, symrcm
+[nnz(chol(A)), nnz(chol(A(p, p))), nnz(chol(A(r, r)))]
+% solve A x = b with the factor of A(p, p)
+b = A * ones(n^2, 1);
+R = chol(A(p, p));
+x = zeros(n^2, 1);
+x(p) = R \ (R' \ b(p));
+norm(x - 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Dense rows removed by opts.dense are placed at the end of p, the sparsest first.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% tridiagonal matrix with two rows of many entries
+n = 100;
+A = spdiags(ones(n, 3), -1:1, n, n);
+A(5, 1:60) = 1;
+A(1:60, 5) = 1;
+A(50, :) = 1;
+A(:, 50) = 1;
+% a large diagonal makes A positive definite
+A = A + 100 * speye(n);
+% threshold max(16, 1 * sqrt(100)) = 16 entries: rows 5 and 50 are dense
+opts = struct('dense', 1);
+p = amd(A, opts);
+% row 5 (about 60 entries) comes before row 50 (full)
+p(end - 1:end)
+nnz(chol(A(p, p)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Pattern of the Cholesky factor of a 2-D Laplacian, before and after the ordering.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[n = 10;
+e = ones(n, 1);
+T = spdiags([-e, 2 * e, -e], -1:1, n, n);
+A = kron(speye(n), T) + kron(T, speye(n));
+p = amd(A);
+subplot(1, 2, 1);
+spy(chol(A));
+title('chol(A)');
+subplot(1, 2, 2);
+spy(chol(A(p, p)));
+title('chol(A(p, p))');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${sparse}colamd">colamd</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}symrcm">symrcm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}colperm">colperm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}nnz">nnz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}chol">chol</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}lu">lu</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

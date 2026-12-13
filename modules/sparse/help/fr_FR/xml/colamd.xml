@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>colamd</keyword>
+  <short_description
+  >Ordonnancement des colonnes d&apos;une matrice creuse par degré minimum approché.</short_description>
+  <syntax>
+    <syntax_item>p = colamd(S)</syntax_item>
+    <syntax_item>p = colamd(S, knobs)</syntax_item>
+    <syntax_item>[p, stats] = colamd(S)</syntax_item>
+    <syntax_item>[p, stats] = colamd(S, knobs)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>S</param_name>
+      <param_description
+      >une matrice m x n, creuse ou pleine, de classe double ou single (réelle ou complexe) ou logique. S peut être rectangulaire. Seules les positions de ses éléments non nuls sont utilisées.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>knobs</param_name>
+      <param_description
+      >un vecteur numérique réel (non logique) d&apos;au plus trois éléments : [knobs(1) knobs(2) knobs(3)]. Les éléments manquants gardent leur valeur par défaut et les éléments après le troisième sont ignorés. Par défaut : [10 10 0]. Les éléments sont décrits plus bas.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >un vecteur ligne 1 x n de classe double qui contient une permutation de 1:n. S(:, p) est la matrice dont les colonnes sont réordonnées.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>stats</param_name>
+      <param_description
+      >un vecteur ligne 1 x 20 de classe double qui contient des statistiques sur l&apos;ordonnancement, décrites plus bas.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>p = colamd(S)</b> calcule un ordonnancement des colonnes de S qui réduit le remplissage. Les facteurs LU de S(:, p), et le facteur de Cholesky de S(:, p)&apos; * S(:, p), ont en général beaucoup moins d&apos;éléments non nuls que les mêmes facteurs calculés à partir de S. <b>p = colamd(S, knobs)</b> fixe les seuils des lignes et colonnes denses, et demande l&apos;affichage d&apos;un rapport. <b>[p, stats] = colamd(...)</b> renvoie aussi des statistiques sur l&apos;ordonnancement.</p>
+    <p>
+      <b>Pourquoi ordonner les colonnes.</b> Dans une factorisation LU avec pivot partiel, [L, U, P] = lu(S), les lignes sont échangées pendant la factorisation pour la garder numériquement stable : leur ordre ne peut donc pas être choisi à l&apos;avance. L&apos;ordre des colonnes est libre, et il décide de l&apos;essentiel du remplissage, c&apos;est-à-dire des éléments non nuls de L et U situés à des positions où S a des zéros. Pour tout ordre des lignes choisi par le pivot partiel, le motif de U est contenu dans le motif du facteur de Cholesky de S&apos; * S [1]. Un ordonnancement qui garde ce facteur de Cholesky creux garde donc aussi les facteurs LU creux. Pour un problème de moindres carrés avec une matrice S de rang plein en colonnes, le facteur R de la factorisation QR de S est le facteur de Cholesky de S&apos; * S, aux signes de ses lignes près, puisque R&apos; * R = S&apos; * S.</p>
+    <p>
+      <b>Le graphe de S&apos; * S.</b> Deux colonnes j et k de S sont reliées dans S&apos; * S quand une ligne de S a un élément dans chacune des deux :</p>
+    <latex>(S^T S)_{jk} \neq 0 \quad \text{quand} \quad s_{ij} \neq 0 \ \text{et} \ s_{ik} \neq 0 \ \text{pour une ligne } i</latex>
+    <p>
+      La fonction calcule l&apos;ordonnancement de degré minimum approché de ce graphe, comme le ferait <b>amd</b> pour S&apos; * S, mais elle travaille directement sur S. Elle ne forme jamais S&apos; * S, qui peut être beaucoup plus dense que S : une seule ligne pleine de S rend S&apos; * S entièrement pleine. Chaque ligne de S est traitée comme un groupe de colonnes toutes reliées entre elles.</p>
+    <p>
+      <b>Motif.</b> Seules les positions des éléments non nuls sont utilisées : les valeurs et les signes n&apos;ont pas d&apos;importance, et un élément stocké égal à zéro dans une matrice creuse est ignoré. Une matrice pleine donne le même résultat que sparse(S). Les matrices double, single, complexes et logiques sont acceptées.</p>
+    <p>
+      <b>Lignes et colonnes denses.</b> Une ligne ou une colonne qui a beaucoup d&apos;éléments rend l&apos;ordonnancement lent et apporte peu d&apos;information. La fonction les retire avant l&apos;ordonnancement. Les éléments de knobs fixent les seuils, pour une matrice S de taille m x n :</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Élément</th>
+          <th>Par défaut</th>
+          <th>Signification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>knobs(1)</td>
+          <td>10</td>
+          <td
+          >une ligne qui a plus de max(16, knobs(1) * sqrt(n)) éléments est dense et est ignorée pendant l&apos;ordonnancement. Avec une valeur négative, seules les lignes qui ont un élément dans chaque colonne sont ignorées.</td>
+        </tr>
+        <tr>
+          <td>knobs(2)</td>
+          <td>10</td>
+          <td
+          >une colonne qui a plus de max(16, knobs(2) * sqrt(min(m, n))) éléments est dense : elle est retirée avant l&apos;ordonnancement et placée à la fin de p. Avec une valeur négative, seules les colonnes qui ont un élément dans chaque ligne sont retirées.</td>
+        </tr>
+        <tr>
+          <td>knobs(3)</td>
+          <td>0</td>
+          <td
+          >une valeur non nulle affiche les deux seuils et les trois premières statistiques.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Les colonnes denses sont retirées en premier. Les éléments de chaque ligne sont ensuite comptés dans les colonnes restantes seulement : une ligne pleine d&apos;une matrice qui a aussi une colonne pleine garde donc n - 1 éléments. Une ligne à laquelle il ne reste aucun élément est vide et est ignorée. Les colonnes vides sont aussi placées à la fin de p.</p>
+    <p>Les éléments de stats sont :</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Élément</th>
+          <th>Signification</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>stats(1)</td>
+          <td>nombre de lignes denses ou vides ignorées.</td>
+        </tr>
+        <tr>
+          <td>stats(2)</td>
+          <td
+          >nombre de colonnes denses ou vides retirées et placées à la fin de p.</td>
+        </tr>
+        <tr>
+          <td>stats(3)</td>
+          <td
+          >nombre de récupérations de mémoire, c&apos;est-à-dire de compactages de l&apos;espace de travail interne pendant l&apos;ordonnancement.</td>
+        </tr>
+        <tr>
+          <td>stats(4)</td>
+          <td
+          >état du motif d&apos;entrée : 0 quand il est valide, 1 quand une colonne a des indices de ligne non triés ou en double.</td>
+        </tr>
+        <tr>
+          <td>stats(5)</td>
+          <td
+          >indice de la dernière colonne qui a des indices de ligne non triés ou en double, ou 0.</td>
+        </tr>
+        <tr>
+          <td>stats(6)</td>
+          <td
+          >dernier indice de ligne non trié ou en double trouvé dans la colonne stats(5), ou 0.</td>
+        </tr>
+        <tr>
+          <td>stats(7)</td>
+          <td>nombre d&apos;indices de ligne non triés ou en double.</td>
+        </tr>
+        <tr>
+          <td>stats(8:20)</td>
+          <td>non utilisés, égaux à 0.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      La fonction trie le motif et retire les éléments en double avant l&apos;ordonnancement : stats(4) à stats(7) valent donc toujours 0.</p>
+    <p>
+      <b>Méthode.</b> La fonction extrait le motif trié de S, calcule les deux seuils à partir de knobs, et appelle une implémentation de l&apos;algorithme de degré minimum approché par colonnes de Davis, Gilbert, Larimore et Ng [1]. L&apos;algorithme garde une borne supérieure du degré de chaque colonne dans le graphe de S&apos; * S, élimine à chaque étape une colonne de degré approximativement minimum, et met à jour les bornes à partir des lignes de S. Le résultat est converti en vecteur ligne d&apos;indices commençant à 1.</p>
+    <p>
+      <b>Usages courants.</b> L&apos;ordonnancement prépare la factorisation d&apos;une matrice creuse non symétrique ou rectangulaire :</p>
+    <ul>
+      <li
+      >avant une factorisation LU à trois sorties : [L, U, P] = lu(S(:, q)), puis le système S x = b est résolu par x(q) = U \ (L \ (P * b)) (voir le deuxième exemple) ;</li>
+      <li
+      >avant une résolution creuse au sens des moindres carrés par le facteur de Cholesky de S(:, q)&apos; * S(:, q), ou par le facteur R de la factorisation QR de S(:, q) (voir le troisième exemple).</li>
+    </ul>
+    <p>
+      [L, U, P, Q] = lu(S) et [Q, R, P] = qr(S) calculent leur propre ordonnancement des colonnes, et l&apos;opérateur \ ordonne aussi les systèmes creux. Un ordonnancement explicite par colamd est utile avec les formes de <b>lu</b>, <b>qr</b> et <b>chol</b> qui gardent les colonnes en place, et pour étudier le remplissage. Quand le motif de S est symétrique ou presque symétrique et que sa diagonale n&apos;a pas de zéro, l&apos;ordonnancement symétrique S(p, p) avec p = amd(S) donne souvent moins de remplissage que colamd.</p>
+    <p><b>Limites et erreurs.</b> Les limites et les cas d&apos;erreur sont :</p>
+    <ul>
+      <li
+      >Plusieurs ordonnancements peuvent avoir la même qualité. D&apos;autres implémentations du degré minimum approché par colonnes peuvent renvoyer une permutation différente pour la même matrice, parce que les égalités sont départagées autrement ; chacune est un ordonnancement réducteur de remplissage valable.</li>
+      <li
+      >La fonction calcule seulement l&apos;ordonnancement. Elle ne factorise pas S et ne vérifie pas son rang.</li>
+      <li
+      >Le rapport affiché avec knobs(3) donne seulement les deux seuils et stats(1) à stats(3).</li>
+      <li
+      >Un tableau de plus de deux dimensions lève l&apos;erreur <code>Value must be a 2-D matrix.</code>. Une matrice de classe entière lève <code>A floating-point or logical 2-D matrix expected.</code>, et un tableau de caractères, un tableau de cellules ou une structure lève <code>A numeric or logical 2-D matrix expected.</code>.</li>
+      <li
+      >Un knobs qui n&apos;est pas un vecteur numérique réel (une matrice, une valeur complexe, creuse ou logique, une structure) lève <code>KNOBS must be a real numeric vector.</code>.</li>
+      <li
+      >Si le noyau d&apos;ordonnancement échoue, la fonction lève <code>Column ordering failed.</code>.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] T. A. Davis, J. R. Gilbert, S. I. Larimore and E. G. Ng, A column approximate minimum degree ordering algorithm, ACM Transactions on Mathematical Software, 30(3), 2004, 353-376. [2] T. A. Davis, Direct Methods for Sparse Linear Systems, SIAM, Philadelphia, 2006.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Une colonne pleine relie toutes les colonnes de S&apos; * S : colamd la déplace vers la fin de l&apos;ordonnancement.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% every row has an entry in column 1
+n = 30;
+S = speye(n);
+S(:, 1) = 1;
+% column 1 comes near the end of p
+p = colamd(S)
+% the Cholesky factor of S' * S, before and after the ordering
+nnz(chol(S' * S))
+nnz(chol(S(:, p)' * S(:, p)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Résolution d&apos;un problème de convection-diffusion avec une factorisation LU creuse de la matrice réordonnée.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% nonsymmetric operator on a 20-by-20 grid: 400 unknowns
+n = 20;
+e = ones(n, 1);
+T = spdiags([-e, 2 * e, -e], -1:1, n, n);
+C = spdiags([-1.5 * e, 2.5 * e, -e], -1:1, n, n);
+S = kron(speye(n), C) + kron(T, speye(n));
+q = colamd(S);
+% nonzeros of L and U, without and with the column ordering
+[L, U, P] = lu(S);
+nnz(L) + nnz(U)
+[L, U, P] = lu(S(:, q));
+nnz(L) + nnz(U)
+% solve S x = b: P * S(:, q) = L * U and x(q) is the solution of the permuted system
+b = S * ones(n^2, 1);
+x = zeros(n^2, 1);
+x(q) = U \ (L \ (P * b));
+norm(x - 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Problème de moindres carrés régularisé résolu avec le facteur de Cholesky des équations normales.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% gradient operator on a 20-by-20 grid, plus a small multiple of the identity
+n = 20;
+e = ones(n, 1);
+D = spdiags([-e, e], 0:1, n - 1, n);
+I = speye(n);
+S = [kron(I, D); kron(D, I); 0.1 * speye(n^2)];
+size(S)
+q = colamd(S);
+% the Cholesky factor of S' * S, without and with the column ordering
+nnz(chol(S' * S))
+Sq = S(:, q);
+R = chol(Sq' * Sq);
+nnz(R)
+% least squares solution of S x = b
+b = S * ones(n^2, 1);
+x = zeros(n^2, 1);
+x(q) = R \ (R' \ (Sq' * b));
+norm(x - 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Lignes et colonnes denses ou vides, statistiques et rapport affiché.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% 40-by-25 pattern with 5 entries per row
+S = sparse(mod((1:40)' + (1:25), 5) == 0);
+% row 12 is cleared, then column 7 is filled
+S(12, :) = false;
+S(:, 7) = true;
+% only completely dense rows and columns are removed, with a report
+[p, stats] = colamd(S, [-1 -1 1]);
+% column 7 is placed last
+p(end)
+% row 12 is empty once column 7 is removed
+stats(1:3)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Motif des facteurs LU d&apos;une matrice non symétrique, avant et après l&apos;ordonnancement des colonnes.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[n = 10;
+e = ones(n, 1);
+T = spdiags([-e, 2 * e, -e], -1:1, n, n);
+C = spdiags([-1.5 * e, 2.5 * e, -e], -1:1, n, n);
+S = kron(speye(n), C) + kron(T, speye(n));
+q = colamd(S);
+[L1, U1] = lu(S);
+[L2, U2] = lu(S(:, q));
+subplot(1, 2, 1);
+spy(L1 + U1);
+title('L + U of S');
+subplot(1, 2, 2);
+spy(L2 + U2);
+title('L + U of S(:, q)');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${sparse}amd">amd</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}colperm">colperm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}symrcm">symrcm</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}lu">lu</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}qr">qr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}chol">chol</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
