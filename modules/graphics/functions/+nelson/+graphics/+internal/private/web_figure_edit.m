@@ -28,6 +28,7 @@ function record = web_figure_edit(f, request)
   % chart of a 2-D axes under a press (x, y) and returns struct('chart', it), empty
   % without one; 'drag' then moves that chart from its data at the press by the drag
   % from 'press' to 'release', live, and 'done' ends the drag and selects it.
+  % 'selectall' selects the visible axes and annotations of the figure.
   record = [];
   extend = isfield(request, 'extend') && isequal(request.extend, true);
   switch request.item
@@ -40,6 +41,8 @@ function record = web_figure_edit(f, request)
       selectObjects(f, objectUnder(f, [request.x, request.y]), extend);
     case 'box'
       dragBox(f, request, extend, drawnSize(f, request));
+    case 'selectall'
+      selectObjects(f, axesAndAnnotations(f), false);
     case 'open'
       target = objectUnder(f, [request.x, request.y]);
       selectObjects(f, target, false);
@@ -265,6 +268,17 @@ function selectObjects(f, taken, extend)
     set(f, 'CurrentObject', taken(end));
   end
   recordSelection(f, taken);
+end
+%=============================================================================
+function taken = axesAndAnnotations(f)
+  % the visible axes and annotations of the figure
+  types = {'axes', 'textboxshape', 'rectangleshape', 'ellipseshape', 'lineshape', ...
+    'arrowshape', 'doubleendarrowshape', 'textarrowshape'};
+  found = cell(1, numel(types));
+  for k = 1:numel(types)
+    found{k} = reshape(findall(f, 'Type', types{k}, 'Visible', 'on'), 1, []);
+  end
+  taken = [found{:}];
 end
 %=============================================================================
 function recordSelection(f, taken)

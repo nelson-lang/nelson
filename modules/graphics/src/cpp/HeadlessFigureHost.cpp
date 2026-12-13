@@ -178,6 +178,8 @@ namespace {
         void
         rebuildHostMenus() override
         {
+            // the page takes the menus with the next frame
+            figure->setRenderingStateInvalid(true);
         }
 
         bool

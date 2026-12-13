@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <limits>
 #include "GOMenu.hpp"
@@ -32,6 +33,8 @@ namespace Nelson {
 static const wchar_t* HANDLE_VISIBILITY_DICT[4]
     = { GO_PROPERTY_VALUE_ON_STR, L"callback", GO_PROPERTY_VALUE_OFF_STR, 0 };
 //=============================================================================
+static std::atomic<uint64_t> menuRevision { 0 };
+//=============================================================================
 static void
 rebuildParentFigureMenus(GraphicsObject* object)
 {
@@ -50,6 +53,21 @@ GOMenu::GOMenu()
 {
     constructProperties();
     setupDefaults();
+    touch();
+}
+//=============================================================================
+GOMenu::~GOMenu() { touch(); }
+//=============================================================================
+uint64_t
+GOMenu::revision()
+{
+    return menuRevision.load(std::memory_order_relaxed);
+}
+//=============================================================================
+void
+GOMenu::touch()
+{
+    menuRevision.fetch_add(1, std::memory_order_relaxed);
 }
 //=============================================================================
 std::wstring
@@ -127,6 +145,7 @@ GOMenu::reorderParentChildren()
 void
 GOMenu::updateState()
 {
+    touch();
     bool mustRebuild = hasChanged({ GO_MENU_SELECTED_FCN_PROPERTY_NAME_STR,
         GO_TOOLTIP_PROPERTY_NAME_STR, GO_VISIBLE_PROPERTY_NAME_STR,
         GO_FOREGROUND_COLOR_PROPERTY_NAME_STR, GO_ENABLE_PROPERTY_NAME_STR,

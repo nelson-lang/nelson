@@ -25,6 +25,7 @@ function test_plotedit()
   checkChartDrag();
   checkDeleteUndo();
   checkCopyPaste();
+  checkSelectAll();
 end
 %=============================================================================
 function act(f, item)
@@ -34,6 +35,35 @@ function act(f, item)
   end
   nelson.graphics.internal.webFigureAction(nelson.graphics.internal.webGraphicsHandle(f, 'number'), ...
     jsonencode(request));
+end
+%=============================================================================
+function checkSelectAll()
+  % Select All takes the visible axes and annotations, not their charts, legends or colorbars
+  f = figure('Visible', 'off');
+  ax1 = subplot(1, 2, 1);
+  h = plot(ax1, 1:10);
+  lg = legend(ax1);
+  ax2 = subplot(1, 2, 2);
+  surf(ax2, peaks(8));
+  cb = colorbar(ax2);
+  arrow = annotation(f, 'arrow', [0.2 0.4], [0.5 0.6]);
+  box = annotation(f, 'textbox', [0.4 0.4 0.1 0.1], 'String', 'box');
+  hidden = annotation(f, 'rectangle', [0.1 0.1 0.1 0.1], 'Visible', 'off');
+  plotedit(f, 'on');
+  n = nelson.graphics.internal.webGraphicsHandle(f, 'number');
+  nelson.graphics.internal.webFigureAction(n, jsonencode(struct('action', 'edit', 'item', 'selectall')));
+  selected = @(o) strcmp(char(get(o, 'Selected')), 'on');
+  assert_istrue(selected(ax1) && selected(ax2) && selected(arrow) && selected(box));
+  assert_isfalse(selected(h) || selected(lg) || selected(cb) || selected(hidden));
+  assert_isequal(numel(findall(f, 'Selected', 'on')), 4);
+  % a selection made before is replaced
+  set(h, 'Selected', 'on');
+  nelson.graphics.internal.webFigureAction(n, jsonencode(struct('action', 'edit', 'item', 'selectall')));
+  assert_isfalse(selected(h));
+  % not an undo step
+  state = jsondecode(nelson.graphics.internal.webFigureAction(n, jsonencode(struct('action', 'state'))));
+  assert_isfalse(state.state.canUndo);
+  close(f);
 end
 %=============================================================================
 function checkDeleteUndo()

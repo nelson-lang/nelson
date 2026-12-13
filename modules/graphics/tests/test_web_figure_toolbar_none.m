@@ -9,9 +9,9 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 %=============================================================================
-% ToolBar 'none' flags the web display list so the figure panel hides its
-% navigation tools and details bar, as the native window does. The axes stay
-% navigable with the mouse and the keyboard.
+% A figure without its toolbar flags the web display list, so the figure panel hides
+% its navigation tools and details bar. The axes stay navigable with the mouse and
+% the keyboard.
 f = figure('Visible', 'off');
 ax = axes('Parent', f);
 plot(ax, 1:5);
@@ -29,5 +29,42 @@ f.ToolBar = 'auto';
 drawnow();
 frame = jsondecode(nelson.graphics.internal.webDisplayList(f));
 assert_isfalse(isfield(frame, 'toolbarHidden'));
+%=============================================================================
+% ToolBar 'auto' follows MenuBar: the toolbar shows only beside the menu bar
+toolbarHidden = @(h) isfield(jsondecode(nelson.graphics.internal.webDisplayList(h)), 'toolbarHidden');
+menuBarShown = @(h) isfield(jsondecode(nelson.graphics.internal.webDisplayList(h)), 'defaultMenus');
+f.MenuBar = 'none';
+drawnow();
+assert_isequal(char(f.ToolBar), 'auto');
+assert_istrue(toolbarHidden(f));
+assert_isfalse(menuBarShown(f));
+% ToolBar 'figure' shows the toolbar alone
+f.ToolBar = 'figure';
+drawnow();
+assert_isfalse(toolbarHidden(f));
+assert_isfalse(menuBarShown(f));
+% ToolBar 'none' leaves the menu bar alone
+f.MenuBar = 'figure';
+f.ToolBar = 'none';
+drawnow();
+assert_istrue(toolbarHidden(f));
+assert_istrue(menuBarShown(f));
+f.ToolBar = 'auto';
+drawnow();
+assert_isfalse(toolbarHidden(f));
+assert_istrue(menuBarShown(f));
+close(f);
+%=============================================================================
+% the same from the creation of the figure
+f = figure('Visible', 'off', 'MenuBar', 'none');
+assert_istrue(toolbarHidden(f));
+close(f);
+f = figure('Visible', 'off', 'MenuBar', 'none', 'ToolBar', 'figure');
+assert_isfalse(toolbarHidden(f));
+close(f);
+% a uifigure has neither bar
+f = uifigure('Visible', 'off');
+assert_istrue(toolbarHidden(f));
+assert_isfalse(menuBarShown(f));
 close(f);
 %=============================================================================

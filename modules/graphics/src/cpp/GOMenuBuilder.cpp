@@ -121,6 +121,7 @@ sortMenuChildren(GraphicsObject* parent)
     if (!children) {
         return;
     }
+    GOMenu::touch();
     std::vector<int64> values = children->data();
     // the highest Position is reported first; a figure reports its children in the reverse
     // of their stored order

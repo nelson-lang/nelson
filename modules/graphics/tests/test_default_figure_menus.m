@@ -36,6 +36,53 @@ assert_isequal(open.Accelerator, 'O');
 assert_isequal(open.Parent, file);
 assert_isequal(char(findall(f, 'Tag', 'figMenuFileSave').Separator), 'on');
 %=============================================================================
+% the items of each menu, in the order of the reference
+expected = struct();
+expected.figMenuFile = {'figMenuNewFigure', 'figMenuOpen', 'figMenuFileClose', 'figMenuFileSave', ...
+  'figMenuFileSaveAs', 'figMenuFileExportPng', 'printMenu'};
+expected.figMenuEdit = {'figMenuEditUndo', 'figMenuEditRedo', 'figMenuEditCut', 'figMenuEditCopy', ...
+  'figMenuEditPaste', 'figMenuEditDelete', 'figMenuEditSelectAll', 'figMenuEditCopyFigure', ...
+  'figMenuEditGCF', 'figMenuEditGCA', 'figMenuEditGCO'};
+expected.figMenuView = {'figMenuFigureToolbar', 'figMenuCameraToolbar', 'figMenuPlotDetails', ...
+  'figMenuPropertyInspector'};
+expected.figMenuInsert = {'figMenuInsertXLabel', 'figMenuInsertYLabel', 'figMenuInsertZLabel', ...
+  'figMenuInsertTitle', 'figMenuInsertLegend', 'figMenuInsertColorbar', 'figMenuInsertLine', ...
+  'figMenuInsertArrow', 'figMenuInsertTextArrow', 'figMenuInsertArrow2', 'figMenuInsertTextbox', ...
+  'figMenuInsertRectangle', 'figMenuInsertEllipse', 'figMenuInsertLight'};
+expected.figMenuTools = {'figMenuToolsPlotedit', 'figLinked', 'figDataManagerBrushTools', ...
+  'figMenuZoomIn', 'figMenuZoomOut', 'figMenuPan', 'figMenuRotate3D', 'figMenuDatatip', ...
+  'figMenuResetView', 'figMenuFit'};
+expected.figMenuHelp = {'figMenuHelpGraphics', 'figMenuHelpAnnotatingGraphs', ...
+  'figMenuHelpPrintingExport'};
+count = numel(tops);
+for k = 1:numel(tops)
+  listed = fliplr(get(allchild(findall(f, 'Tag', tops{k})), 'Tag')');
+  assert_isequal(listed, expected.(tops{k}));
+  count = count + numel(listed);
+end
+everyMenu = findall(f, 'Type', 'uimenu');
+assert_isequal(numel(everyMenu), count);
+% Ctrl+key accelerators, as the reference gives them
+accelerators = {'figMenuOpen', 'O'; 'figMenuFileClose', 'W'; 'figMenuFileSave', 'S'; ...
+  'printMenu', 'P'; 'figMenuEditUndo', 'Z'; 'figMenuEditRedo', 'Y'; 'figMenuEditCut', 'X'; ...
+  'figMenuEditCopy', 'C'; 'figMenuEditPaste', 'V'; 'figMenuEditSelectAll', 'A'};
+for k = 1:size(accelerators, 1)
+  assert_isequal(findall(f, 'Tag', accelerators{k, 1}).Accelerator, accelerators{k, 2});
+end
+assert_isequal(sum(arrayfun(@(m) ~isempty(m.Accelerator), everyMenu)), size(accelerators, 1));
+% a line above the first item of each group
+separated = {'figMenuFileSave', 'figMenuFileExportPng', 'figMenuEditCut', 'figMenuEditSelectAll', ...
+  'figMenuEditCopyFigure', 'figMenuEditGCF', 'figMenuPropertyInspector', 'figMenuInsertLegend', ...
+  'figMenuInsertLine', 'figMenuInsertLight', 'figMenuZoomIn', 'figMenuResetView', ...
+  'figMenuHelpAnnotatingGraphs'};
+for k = 1:numel(separated)
+  assert_isequal(char(findall(f, 'Tag', separated{k}).Separator), 'on');
+end
+assert_isequal(sum(arrayfun(@(m) strcmp(char(m.Separator), 'on'), everyMenu)), numel(separated));
+assert_isequal(findall(f, 'Tag', 'figMenuEditCut').Text, 'Cu&t');
+assert_isequal(findall(f, 'Tag', 'figMenuInsertZLabel').Text, '&Z Label');
+assert_isequal(findall(f, 'Tag', 'figMenuInsertLight').Text, 'L&ight');
+%=============================================================================
 % MenuBar 'none' and uifigure have none; MenuBar back to 'figure' brings them back
 g = figure('Visible', 'off', 'MenuBar', 'none');
 assert_istrue(isempty(findall(g, 'Type', 'uimenu')));
@@ -72,6 +119,68 @@ feval(newItem.MenuSelectedFcn, newItem, []);
 assert_isequal(numel(findall(groot, 'Type', 'figure')), before + 1);
 close(gcf);
 % the items the window runs have no MenuSelectedFcn
-assert_istrue(isempty(findall(f, 'Tag', 'figMenuFileSaveAs').MenuSelectedFcn));
+windowItems = {'figMenuFileSaveAs', 'figMenuEditCut', 'figMenuEditCopy', 'figMenuEditPaste', ...
+  'figMenuEditDelete', 'figMenuEditSelectAll', 'figMenuInsertZLabel', 'figMenuInsertLight'};
+for k = 1:numel(windowItems)
+  assert_istrue(isempty(findall(f, 'Tag', windowItems{k}).MenuSelectedFcn));
+end
+%=============================================================================
+% the figure window shows them without a menu of the user, as the uimenu objects are
+w = figure('Visible', 'off');
+list = jsondecode(nelson.graphics.internal.webDisplayList(w));
+assert_istrue(list.defaultMenus);
+assert_isfalse(isfield(list, 'menus'));
+assert_isequal(numel(list.defaultMenuTree), 6);
+viewMenu = findall(w, 'Tag', 'figMenuView');
+viewMenu.Text = 'Display';
+list = jsondecode(nelson.graphics.internal.webDisplayList(w));
+assert_isequal(list.defaultMenuTree(3).text, 'Display');
+set(findall(w, 'Tag', 'figMenuInsert'), 'Visible', 'off');
+list = jsondecode(nelson.graphics.internal.webDisplayList(w));
+assert_isequal(numel(list.defaultMenuTree), 5);
+delete(findall(w, 'Tag', 'figMenuHelp'));
+list = jsondecode(nelson.graphics.internal.webDisplayList(w));
+assert_isequal(numel(list.defaultMenuTree), 4);
+userMenu = uimenu(w, 'Text', 'Run');
+list = jsondecode(nelson.graphics.internal.webDisplayList(w));
+assert_isequal(list.menus.text, 'Run');
+delete(userMenu);
+list = jsondecode(nelson.graphics.internal.webDisplayList(w));
+assert_isfalse(isfield(list, 'menus'));
+% MenuBar 'none' takes them away, 'figure' brings the six back
+w.MenuBar = 'none';
+list = jsondecode(nelson.graphics.internal.webDisplayList(w));
+assert_isfalse(isfield(list, 'defaultMenus'));
+w.MenuBar = 'figure';
+list = jsondecode(nelson.graphics.internal.webDisplayList(w));
+assert_isequal(numel(list.defaultMenuTree), 6);
+% a uifigure has no menu bar
+u = uifigure('Visible', 'off');
+list = jsondecode(nelson.graphics.internal.webDisplayList(u));
+assert_isfalse(isfield(list, 'defaultMenus'));
+delete(u);
+%=============================================================================
+% the window gets the accelerator of an item, and the one the user gives or takes away
+a = figure('Visible', 'off');
+set(findall(a, 'Tag', 'figMenuFileSaveAs'), 'Accelerator', 'E');
+set(findall(a, 'Tag', 'printMenu'), 'Accelerator', '');
+list = jsondecode(nelson.graphics.internal.webDisplayList(a));
+items = list.defaultMenuTree(1).children;
+if ~iscell(items)
+  items = num2cell(items);
+end
+keys = struct();
+for k = 1:numel(items)
+  if isfield(items{k}, 'accelerator')
+    keys.(items{k}.tag) = items{k}.accelerator;
+  end
+end
+assert_isequal(keys, struct('figMenuOpen', 'O', 'figMenuFileClose', 'W', 'figMenuFileSave', 'S', ...
+  'figMenuFileSaveAs', 'E'));
+% the window knows a figure without axes: its Insert menu offers no label there
+assert_isfalse(list.hasAxes);
+axes(a);
+list = jsondecode(nelson.graphics.internal.webDisplayList(a));
+assert_istrue(list.hasAxes);
 %=============================================================================
 close all force

@@ -124,7 +124,9 @@ f = figure('Visible', 'off');
 violinplot([1 2 2 3 8]);
 ylim([-10 20]);
 drawnow();
-expected = regexprep(nelson.graphics.internal.webDisplayList(f), '"(displaySignature|handle|axes)":"?\d+"?', '');
+% the handles of a figure, and the signatures that cover them, are its own
+ids = '"(displaySignature|layoutSignature|handle|axes)":"?\d+"?';
+expected = regexprep(nelson.graphics.internal.webDisplayList(f), ids, '');
 close(f);
 f = figure('Visible', 'off');
 h = violinplot([1 2 2 3 4]);
@@ -132,8 +134,7 @@ ylim([-10 20]);
 drawnow();
 h.YData = [1; 2; 2; 3; 8];
 drawnow();
-asserts.isequal(regexprep(nelson.graphics.internal.webDisplayList(f), '"(displaySignature|handle|axes)":"?\d+"?', ...
-  ''), expected);
+asserts.isequal(regexprep(nelson.graphics.internal.webDisplayList(f), ids, ''), expected);
 close(f);
 %=============================================================================
 f = figure('Visible', 'off');

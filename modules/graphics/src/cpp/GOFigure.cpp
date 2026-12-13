@@ -195,8 +195,13 @@ syncRenderingSizeFromPosition(GOFigure* fig)
     if (pixels.size() < 4 || pixels[2] <= 0 || pixels[3] <= 0) {
         return;
     }
-    fig->setRenderingSize(
-        static_cast<int>(std::lround(pixels[2])), static_cast<int>(std::lround(pixels[3])));
+    const int width = static_cast<int>(std::lround(pixels[2]));
+    const int height = static_cast<int>(std::lround(pixels[3]));
+    // A new size is a new frame for the window, also for a figure without axes.
+    if (width != fig->getWidth() || height != fig->getHeight()) {
+        fig->setRenderingStateInvalid(true);
+    }
+    fig->setRenderingSize(width, height);
 }
 //=============================================================================
 static std::wstring
@@ -656,6 +661,11 @@ GOFigure::updateState(bool forceUpdate)
     warnSizeChangedFcnDisabled(this);
     if (hasChanged(GO_MENU_BAR_PROPERTY_NAME_STR)) {
         syncDefaultFigureMenus(this);
+    }
+    if (hasChanged(GO_TOOL_BAR_PROPERTY_NAME_STR)) {
+        // the window shows or hides its toolbar with the next frame
+        setRenderingStateInvalid(true);
+        clearChanged(GO_TOOL_BAR_PROPERTY_NAME_STR);
     }
     // units first: the host reads Position in the current Units.
     syncFigureUnitsIfChanged(this);

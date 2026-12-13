@@ -175,7 +175,7 @@
       <tr>
         <td><b>MenuBar</b></td>
         <td>updates rendered output on the next graphics refresh.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'none', 'figure', 'auto'. With 'figure', the menus File, Edit, View, Insert, Tools and Help are uimenu children of the figure with HandleVisibility 'off' (Tags <b>figMenuFile</b>, <b>figMenuEdit</b>, <b>figMenuView</b>, <b>figMenuInsert</b>, <b>figMenuTools</b>, <b>figMenuHelp</b> and the Tags of their items): <b>findall</b> finds them, and a change of their Text, Visible, Enable, Separator, Checked or MenuSelectedFcn shows in the window. They are not saved by <b>savefig</b>; 'none' removes them.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'none', 'figure', 'auto'. With 'figure', the figure window shows a menu bar above its toolbar with the menus File, Edit, View, Insert, Tools and Help, before the menus added with <b>uimenu</b>. A figure window shows these menus in the menu bar of the system on macOS and in its own native menu bar on Windows, light or dark as the theme; on Linux, and for a figure docked in the desktop or shown in a notebook, the page of the figure draws the bar. They are uimenu children of the figure with HandleVisibility 'off' (Tags <b>figMenuFile</b>, <b>figMenuEdit</b>, <b>figMenuView</b>, <b>figMenuInsert</b>, <b>figMenuTools</b>, <b>figMenuHelp</b> and the Tags of their items): <b>findall</b> finds them, and a change of their Text, Visible, Enable, Separator, Checked, Accelerator or MenuSelectedFcn shows in the window. Ctrl (Cmd on macOS) with the Accelerator key of an item runs it: O, W, S and P open a figure file, close the figure, save it and print it; Z and Y undo and redo; X, C, V and A cut, copy, paste and select all in the plot edit mode. They are not saved by <b>savefig</b>; 'none' removes them, and the menu bar then shows only the menus added with <b>uimenu</b>, and no bar without any. MenuBar also decides whether the toolbar shows while <b>ToolBar</b> is 'auto'. The menu bar sits above the drawing area: when it appears or goes, the window grows or shrinks at its top, the drawing area keeps its size and its place on screen, and <b>Position</b>, <b>InnerPosition</b> and <b>OuterPosition</b> do not change.</td>
       </tr>
       <tr>
         <td><b>Name</b></td>
@@ -314,8 +314,8 @@
       </tr>
       <tr>
         <td><b>ToolBar</b></td>
-        <td>'none' hides the navigation tools and the plot details bar, in the native window and in the web figure panel; mouse gestures and keyboard shortcuts stay available.</td>
-        <td>Type: text scalar or character row vector. Supported values: 'none', 'figure', 'auto'.</td>
+        <td>shows or hides the toolbar of the figure window; mouse gestures and keyboard shortcuts stay available.</td>
+        <td>Type: text scalar or character row vector. Supported values: 'none', 'figure', 'auto'. 'figure' shows the toolbar and 'none' hides it. 'auto', the default, follows <b>MenuBar</b>: the toolbar shows while MenuBar is 'figure' and is hidden while MenuBar is 'none', so a figure created with MenuBar 'none' has neither bar. A figure window whose toolbar is hidden shows no tool row. A figure docked in the desktop or shown in a notebook keeps the actions of its panel (undo, properties, export) and loses the navigation tools, the plot edit and insert tools and the plot details bar. The toolbar sits above the drawing area: when it appears or goes, the window grows or shrinks at its top, the drawing area keeps its size and its place on screen, and <b>Position</b>, <b>InnerPosition</b> and <b>OuterPosition</b> do not change.</td>
       </tr>
       <tr>
         <td><b>Type</b></td>

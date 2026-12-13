@@ -9,6 +9,7 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <cstdint>
 #include "GraphicsObject.hpp"
 #include "nlsGraphics_exports.h"
 //=============================================================================
@@ -18,7 +19,12 @@ class NLSGRAPHICS_IMPEXP GOMenu : public GraphicsObject
 {
 public:
     GOMenu();
-    ~GOMenu() override = default;
+    ~GOMenu() override;
+    // moves each time a uimenu is created, deleted, updated or reordered
+    static uint64_t
+    revision();
+    static void
+    touch();
     std::wstring
     getType() override;
     std::string

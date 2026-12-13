@@ -34,8 +34,9 @@
     <p><b>uimenu</b> creates a menu in a figure menu bar, a submenu, or an item in a context menu depending on the parent.</p>
     <p>The <b>Text</b> property controls the displayed label. An ampersand marks the mnemonic letter and is not shown; two ampersands show one.</p>
     <p><b>Label</b> and <b>Callback</b>, the older names of <b>Text</b> and <b>MenuSelectedFcn</b>, are accepted as hidden properties.</p>
-    <p>In a figure window, Ctrl (Cmd on macOS) with the <b>Accelerator</b> key runs an enabled item of the menu bar; the key is shown at the right of the item.</p>
-    <p>With <b>MenuBar</b> 'figure', the menu bar of a figure that has menus of its own starts with the default menus File, Edit, View, Insert and Tools, which run the actions of the figure window (save, export, print, undo, copy the figure, the plot details bar, the labels and annotations, the modes). With <b>MenuBar</b> 'none', only the menus of the figure show.</p>
+    <p>In a figure window, Ctrl (Cmd on macOS) with the <b>Accelerator</b> key runs an enabled item of the menu bar; the key is shown at the right of the item. A key typed in an edit field of the figure stays in that field. The key callbacks of the figure, such as <b>KeyPressFcn</b>, still receive the key. When a menu added with <b>uimenu</b> and a default menu have the same key, the menu added with <b>uimenu</b> runs.</p>
+    <p>The default menus have these accelerators: Open (O), Close (W), Save (S) and Print (P) in File; Undo (Z), Redo (Y), Cut (X), Copy (C), Paste (V) and Select All (A) in Edit. Cut, Copy, Paste, Delete and Select All act on the selection of the plot edit mode and are enabled only in that mode; Select All selects the axes and the annotations of the figure. In Insert, the labels, the title, the legend and the colorbar are enabled when the figure has an axes, and Z Label and Light when it has a 3-D axes. The <b>Accelerator</b> of a default item can be changed or cleared like that of any other menu.</p>
+    <p>With <b>MenuBar</b> 'figure', the menu bar of a figure starts with the default menus File, Edit, View, Insert, Tools and Help, shown even when the figure has no menu of its own, which run the actions of the figure window (save, export, print, undo, copy the figure, the plot details bar, the labels and annotations, the modes). With <b>MenuBar</b> 'none', only the menus of the figure show. A figure shown inside a notebook has a menu bar only when it has menus of its own. The menu bar is the first row of the figure window, above its toolbar. On macOS, a figure window shows its menus in the menu bar of the system. On Windows, it shows them in a native menu bar, light or dark as the theme, where an item with an Accelerator shows Ctrl and its key. On Linux, and for a figure docked in the desktop or shown in a notebook, the page of the figure draws the menu bar.</p>
     <p>The <b>Position</b> property orders sibling menu objects. The <b>Children</b> property lists menu children in the graphics object hierarchy.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.uimenu.properties">uimenu properties</link> for the complete property list.</p>
   </description>
@@ -52,6 +53,26 @@ f = figure();
 fileMenu = uimenu(f, 'Text', '&File');
 uimenu(fileMenu, 'Text', 'Open', 'Accelerator', 'O');
 uimenu(fileMenu, 'Text', 'Checked item', 'Checked', 'on', 'Separator', 'on');
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Change the accelerators of the default menus of a figure.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[
+f = figure();
+plot(1:10);
+% the default items are hidden uimenu objects: findall finds them by their Tag
+saveAs = findall(f, 'Tag', 'figMenuFileSaveAs');
+saveAs.Accelerator = 'E';
+% Ctrl+P no longer prints
+set(findall(f, 'Tag', 'printMenu'), 'Accelerator', '');
+% the items of the Edit menu with their keys
+items = flipud(allchild(findall(f, 'Tag', 'figMenuEdit')));
+for k = 1:numel(items)
+  disp([items(k).Text, '  ', items(k).Accelerator]);
+end
 ]]></example_item_data>
     </example_item>
   </examples>

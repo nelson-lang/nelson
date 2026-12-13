@@ -68,8 +68,16 @@ f.MenuBar = 'none';
 list = jsondecode(nelson.graphics.internal.webDisplayList(f));
 asserts.isfalse(isfield(list, 'defaultMenus'));
 asserts.isequal(list.menus.text, 'Y');
-% a figure without menus of the user has no menu bar
+% a figure without menus of the user has the default menus alone
 f2 = figure('Visible', 'off');
+list = jsondecode(nelson.graphics.internal.webDisplayList(f2));
+asserts.isfalse(isfield(list, 'menus'));
+asserts.istrue(list.defaultMenus);
+tops = list.defaultMenuTree;
+asserts.isequal({tops.tag}, ...
+  {'figMenuFile', 'figMenuEdit', 'figMenuView', 'figMenuInsert', 'figMenuTools', 'figMenuHelp'});
+% MenuBar 'none' without menus of the user: no menu bar
+f2.MenuBar = 'none';
 list = jsondecode(nelson.graphics.internal.webDisplayList(f2));
 asserts.isfalse(isfield(list, 'menus'));
 asserts.isfalse(isfield(list, 'defaultMenus'));

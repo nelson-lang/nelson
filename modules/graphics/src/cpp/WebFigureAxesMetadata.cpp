@@ -564,6 +564,17 @@ namespace {
         return false;
     }
     //=============================================================================
+    // ToolBar 'figure' shows the toolbar and 'none' hides it; 'auto' follows MenuBar, so
+    // the toolbar shows only beside the menu bar.
+    bool
+    figureToolbarShown(GOFigure* figure)
+    {
+        if (figure->stringCheck(GO_TOOL_BAR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_AUTO_STR)) {
+            return figure->stringCheck(GO_MENU_BAR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FIGURE_STR);
+        }
+        return figure->stringCheck(GO_TOOL_BAR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_FIGURE_STR);
+    }
+    //=============================================================================
 } // namespace
 //=============================================================================
 void
@@ -581,6 +592,8 @@ appendWebFigureAxesMetadata(GOFigure* figure, int width, int height, nlohmann::j
         is3d = is3d || axis["is3d"].get<bool>();
     }
     result["is3d"] = is3d;
+    // the Insert menu offers a label, a legend or a colorbar only on an axes
+    result["hasAxes"] = !axes.empty();
     // A figure with WindowButton*Fcn owns the pointer: no hover indicator, pick or drag gestures.
     if (!axes.empty() && !figureOwnsPointer(figure)) {
         result["view"] = axes[0]["view"];
@@ -607,8 +620,8 @@ appendWebFigureAxesMetadata(GOFigure* figure, int width, int height, nlohmann::j
     if (!frames.empty()) {
         result["selectionFrames"] = std::move(frames);
     }
-    // ToolBar 'none' hides the navigation tools and the details bar, as the native window does.
-    if (figure->stringCheck(GO_TOOL_BAR_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_NONE_STR)) {
+    // Without its toolbar the window shows no navigation tool and no details bar.
+    if (!figureToolbarShown(figure)) {
         result["toolbarHidden"] = true;
     }
     // A figure that defines WindowScrollWheelFcn owns the wheel: the web panel

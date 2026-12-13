@@ -34,8 +34,9 @@
     <p><b>uimenu</b> crée un menu dans la barre de menus d'une figure, un sous-menu ou une entrée de menu contextuel selon le parent.</p>
     <p>La propriété <b>Text</b> contrôle le libellé affiché. Une esperluette marque la lettre mnemonique et n'est pas affichee ; deux esperluettes en affichent une.</p>
     <p><b>Label</b> et <b>Callback</b>, anciens noms de <b>Text</b> et <b>MenuSelectedFcn</b>, sont acceptes comme proprietes cachees.</p>
-    <p>Dans une fenetre de figure, Ctrl (Cmd sous macOS) avec la touche <b>Accelerator</b> lance une entree active de la barre de menus ; la touche est affichee a droite de l'entree.</p>
-    <p>Avec <b>MenuBar</b> 'figure', la barre de menus d'une figure qui a ses propres menus commence par les menus par defaut File, Edit, View, Insert et Tools, qui lancent les actions de la fenetre de figure (enregistrer, exporter, imprimer, annuler, copier la figure, la barre de details, les libelles et annotations, les modes). Avec <b>MenuBar</b> 'none', seuls les menus de la figure apparaissent.</p>
+    <p>Dans une fenêtre de figure, Ctrl (Cmd sous macOS) avec la touche <b>Accelerator</b> lance une entrée active de la barre de menus ; la touche est affichée à droite de l'entrée. Une touche tapée dans un champ de saisie de la figure reste dans ce champ. Les fonctions de rappel clavier de la figure, comme <b>KeyPressFcn</b>, reçoivent toujours la touche. Quand un menu ajouté avec <b>uimenu</b> et un menu par défaut ont la même touche, c'est le menu ajouté avec <b>uimenu</b> qui est lancé.</p>
+    <p>Les menus par défaut ont ces raccourcis : Open (O), Close (W), Save (S) et Print (P) dans File ; Undo (Z), Redo (Y), Cut (X), Copy (C), Paste (V) et Select All (A) dans Edit. Cut, Copy, Paste, Delete et Select All agissent sur la sélection du mode d'édition de tracé et ne sont actifs que dans ce mode ; Select All sélectionne les axes et les annotations de la figure. Dans Insert, les libellés, le titre, la légende et la barre de couleurs sont actifs quand la figure a des axes, et Z Label et Light quand elle a des axes 3D. La propriété <b>Accelerator</b> d'une entrée par défaut se change ou se vide comme celle de tout autre menu.</p>
+    <p>Avec <b>MenuBar</b> 'figure', la barre de menus d'une figure commence par les menus par défaut File, Edit, View, Insert, Tools et Help, affichés même quand la figure n'a aucun menu propre, qui lancent les actions de la fenetre de figure (enregistrer, exporter, imprimer, annuler, copier la figure, la barre de details, les libelles et annotations, les modes). Avec <b>MenuBar</b> 'none', seuls les menus de la figure apparaissent. Une figure affichée dans un notebook n'a une barre de menus que si elle a ses propres menus. La barre de menus est la première ligne de la fenêtre de figure, au-dessus de sa barre d'outils. Sous macOS, une fenêtre de figure affiche ses menus dans la barre de menus du système. Sous Windows, elle les affiche dans une barre de menus native, claire ou sombre selon le thème, où une entrée dotée d'un Accelerator montre Ctrl et sa touche. Sous Linux, et pour une figure ancrée dans le bureau ou affichée dans un notebook, la page de la figure dessine la barre de menus.</p>
     <p>La propriété <b>Position</b> ordonne les menus freres. La propriété <b>Children</b> liste les enfants dans la hiérarchie graphique.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.uimenu.properties">proprietes de uimenu</link> pour la liste complète des propriétés.</p>
   </description>
@@ -52,6 +53,26 @@ f = figure();
 fileMenu = uimenu(f, 'Text', '&File');
 uimenu(fileMenu, 'Text', 'Open', 'Accelerator', 'O');
 uimenu(fileMenu, 'Text', 'Checked item', 'Checked', 'on', 'Separator', 'on');
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Changer les raccourcis des menus par défaut d'une figure.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[
+f = figure();
+plot(1:10);
+% les entrées par défaut sont des objets uimenu cachés : findall les trouve par leur Tag
+saveAs = findall(f, 'Tag', 'figMenuFileSaveAs');
+saveAs.Accelerator = 'E';
+% Ctrl+P n'imprime plus
+set(findall(f, 'Tag', 'printMenu'), 'Accelerator', '');
+% les entrées du menu Edit avec leurs touches
+items = flipud(allchild(findall(f, 'Tag', 'figMenuEdit')));
+for k = 1:numel(items)
+  disp([items(k).Text, '  ', items(k).Accelerator]);
+end
 ]]></example_item_data>
     </example_item>
   </examples>

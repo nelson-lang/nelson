@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "GODefaultFigureMenus.hpp"
+#include "GOFigureHost.hpp"
 #include "GOMenu.hpp"
 #include "GOMenuBuilder.hpp"
 #include "GOHelpers.hpp"
@@ -60,10 +61,14 @@ syncDefaultFigureMenus(GraphicsObject* figure)
             new AnonymousMacroFunctionDef("nelson.graphics.internal.defaultFigureMenuAction"));
         buildFigureMenus(findGraphicsObjectHandle(fig), figureMenuItems(),
             ArrayOf::functionHandle(action), true);
-    } else if (!wanted) {
+    } else if (!wanted && !present.empty()) {
         for (int64 handle : present) {
             defaultMenus.erase(handle);
             deleteGraphicsObject(handle, false, true);
+        }
+        // the window drops these menus from its bar
+        if (GOFigureHost* host = fig->getHost()) {
+            host->rebuildHostMenus();
         }
     }
 }
@@ -85,13 +90,18 @@ figureMenuItems()
                 { L"figMenuFileClose", L"&Close", L"W", false, false, {} },
                 { L"figMenuFileSave", L"&Save", L"S", true, true, {} },
                 { L"figMenuFileSaveAs", L"Save &As...", L"", false, false, {} },
-                { L"figMenuFileExportPng", L"Export &PNG...", L"", false, false, {} },
-                { L"printMenu", L"&Print...", L"P", true, false, {} },
+                { L"figMenuFileExportPng", L"Export &PNG...", L"", true, false, {} },
+                { L"printMenu", L"&Print...", L"P", false, false, {} },
             } },
         { L"figMenuEdit", L"&Edit", L"", false, false,
             {
                 { L"figMenuEditUndo", L"&Undo", L"Z", false, false, {} },
                 { L"figMenuEditRedo", L"&Redo", L"Y", false, false, {} },
+                { L"figMenuEditCut", L"Cu&t", L"X", true, false, {} },
+                { L"figMenuEditCopy", L"&Copy", L"C", false, false, {} },
+                { L"figMenuEditPaste", L"&Paste", L"V", false, false, {} },
+                { L"figMenuEditDelete", L"Delete", L"", false, false, {} },
+                { L"figMenuEditSelectAll", L"&Select All", L"A", true, false, {} },
                 { L"figMenuEditCopyFigure", L"Copy &Figure", L"", true, false, {} },
                 { L"figMenuEditGCF", L"F&igure Properties...", L"", true, false, {} },
                 { L"figMenuEditGCA", L"&Axes Properties...", L"", false, true, {} },
@@ -108,6 +118,7 @@ figureMenuItems()
             {
                 { L"figMenuInsertXLabel", L"&X Label", L"", false, false, {} },
                 { L"figMenuInsertYLabel", L"&Y Label", L"", false, false, {} },
+                { L"figMenuInsertZLabel", L"&Z Label", L"", false, false, {} },
                 { L"figMenuInsertTitle", L"&Title", L"", false, false, {} },
                 { L"figMenuInsertLegend", L"&Legend", L"", true, false, {} },
                 { L"figMenuInsertColorbar", L"&Colorbar", L"", false, false, {} },
@@ -118,17 +129,18 @@ figureMenuItems()
                 { L"figMenuInsertTextbox", L"TextB&ox", L"", false, false, {} },
                 { L"figMenuInsertRectangle", L"Rectan&gle", L"", false, false, {} },
                 { L"figMenuInsertEllipse", L"Elli&pse", L"", false, false, {} },
+                { L"figMenuInsertLight", L"L&ight", L"", true, false, {} },
             } },
         { L"figMenuTools", L"&Tools", L"", false, false,
             {
                 { L"figMenuToolsPlotedit", L"&Edit Plot", L"", false, false, {} },
+                { L"figLinked", L"&Link", L"", false, true, {} },
+                { L"figDataManagerBrushTools", L"B&rushing", L"", false, false, {} },
                 { L"figMenuZoomIn", L"Zoom &In", L"", true, false, {} },
                 { L"figMenuZoomOut", L"Zoom &Out", L"", false, false, {} },
                 { L"figMenuPan", L"&Pan", L"", false, false, {} },
                 { L"figMenuRotate3D", L"&Rotate 3D", L"", false, false, {} },
                 { L"figMenuDatatip", L"&Data Tips", L"", false, false, {} },
-                { L"figDataManagerBrushTools", L"B&rushing", L"", false, false, {} },
-                { L"figLinked", L"&Link", L"", false, true, {} },
                 { L"figMenuResetView", L"Reset &View", L"", true, false, {} },
                 { L"figMenuFit", L"&Fit", L"", false, false, {} },
             } },
