@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### Graphics and user interfaces
 
 - Interactive figures: zoom, pan, rotate (with `RotateStyle` `'box'`), data tips, brushing and plot editing from the figure toolbar, the axes toolbar, the default menus, context menus, keyboard shortcuts and touch, with a live preview while dragging.
+- Figure menu bar: with `MenuBar` `'figure'` a figure window shows the menus File, Edit, View, Insert, Tools and Help above its toolbar, before the menus added with `uimenu`. A figure window shows them in the menu bar of the system on macOS and in its own native menu bar on Windows, light or dark as the theme; on Linux, and for a figure docked in the desktop or shown in a notebook, the page of the figure draws the bar.
+- Desktop and NFlow menus on Windows: the desktop window and the NFlow editor window show their menus in a native menu bar, light or dark as the theme, as they already do in the menu bar of the system on macOS. The NFlow window then has no title bar row in its page: the title of the window gives the name of the model.
+- Default figure menus: the Ctrl+key accelerators (Cmd+key on macOS) of Open, Close, Save, Print, Undo, Redo, Cut, Copy, Paste and Select All show in the menus and run; Edit gains Cut, Copy, Paste, Delete and Select All for the plot edit mode, Insert gains Z Label and Light, and the Insert items that need an axes are disabled without one.
+- Figure toolbar: `ToolBar` `'auto'` follows `MenuBar`, so a figure created with `MenuBar` `'none'` has neither bar, and `ToolBar` `'figure'` shows the toolbar alone. When the menu bar or the toolbar appears or goes, the window grows or shrinks at its top: the drawing area stays where `Position` says.
 - Data tips: `datatip`, `datacursormode` and `dataTipTextRow`, with templates, `UpdateFcn`, `DisplayStyle`, `SnapToDataVertex`, pinned and draggable tips.
 - Brushing and linking: `brush` (`BrushData`, 3-D data, removal, copy and export of brushed data), `linkdata`, `refreshdata`, `linkaxes` and `linkprop`.
 - Axes interactions: `axtoolbarbtn`, `addToolbarExplorationButtons`, `removeToolbarExplorationButtons`, `enableLegacyExplorationModes`, `panInteraction`, `zoomInteraction`, `regionZoomInteraction`, `rotateInteraction`, `rulerPanInteraction`, `dataTipInteraction`, `editInteraction` and `scroll`.
@@ -61,6 +65,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `nmm` loads installed packages after the packages they depend on, and `nmm graph` returns the dependency `digraph` when the `graph_algorithms` module is there.
 - `categorical` names each distinct numeric value once: building a categorical array from a large numeric array is much faster.
+- Desktop menus drawn by the page (Linux, web browser) have the entries of the native menu bar of macOS and Windows: each shortcut is shown, a recent file reads `Open` and its name with its path as tooltip, and a saved layout is removed with its own `Remove layout` entry.
+- `fzero` from a start point looks for a sign change as the reference does (first step `x0/50`, growing by `sqrt(2)`, left point first), then takes the same Brent-Dekker steps: the same points are evaluated, `TolX` is `eps` by default and `MaxFunEvals` and `MaxIter` are not used. A failed search returns `NaN` with exit flag -3 (NaN or Inf value), -4 (complex value) or -6 (no sign change before infinity), a pole such as that of `1/x` gives -5, and `output` counts the search steps in `intervaliterations`.
+- `fminbnd` takes the same golden section and parabolic steps as the reference: `MaxFunEvals` and `MaxIter` are tested after each step before convergence, a lower bound above the upper one returns `[]` with exit flag -2, and the output function receives the point just evaluated.
+- `fzero` and `fminbnd`: `Display`, `OutputFcn` and extra arguments after the options follow the reference, and `FunValCheck` rejects NaN and complex values but accepts Inf.
 - NFlow orders blocks, finds algebraic loops and groups mechanical islands with the shared graph core.
 - The desktop, figures, editor and dialogs run in a webview window: Qt is no longer used.
 - Internal built-ins and helper functions formerly named `__name__` are now in `nelson.<module>.internal` packages, for example `nelson.graphics.internal.quiver.
@@ -117,6 +125,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `bubblecloud` with `EdgeColor` `'flat'` draws each edge in the color of its group, whatever `FaceColor` is.
 - Closing a web figure while it was processing a message could crash Nelson: the client id and the cookies of the connection are now read before the connection can be reused.
 - Closing the desktop window while code runs (an animated demo, a timer, `input`) stops that code and quits: the figures close and no `nelson-gui` process is left.
+- `TolX` set with `optimset` was ignored by `fminsearch`, `fminbnd` and `fzero`, and `TolFun` by `fminsearch`.
+- NFlow: Run, Pause, Stop and Reset of the Simulation menu did nothing; only the toolbar and the keyboard ran them.
+- A script that gives a shown figure a new size through `Position` leaves the bottom left corner of its drawing area where `Position` says: the window grows or shrinks at its top and right edges, also when the same statement moves it. `Position` reads back as set, and a figure without menu bar and toolbar, or without axes, takes its new size instead of keeping the old one.
+- A function called by its name alone, without parentheses (`s = whos;`, `r = who;`, or a function that reads the variables of its caller with `evalin`), sees the variables of the function or script that calls it, and its changes to them come back, as with `name()`.
 
 ### Removed
 
