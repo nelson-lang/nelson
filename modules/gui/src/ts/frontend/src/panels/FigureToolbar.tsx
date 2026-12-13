@@ -20,8 +20,10 @@ interface Props {
   view?: [number, number];
   detailsVisible: boolean;
   toggleDetails: () => void;
-  // The figure ToolBar is 'none': no navigation tools, no details bar toggle.
+  // The toolbar of the figure is hidden: no navigation tools, no details bar toggle.
   toolbarHidden?: boolean;
+  // A figure window with its toolbar hidden draws no tool row at all.
+  rowHidden?: boolean;
   inspectorOpen: boolean;
   toggleInspector: () => void;
   maximized: boolean;
@@ -89,6 +91,7 @@ export function FigureToolbar(props: Props) {
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, [menu]);
+  if (props.rowHidden) return null;
   return (
     <div className="figure-workspace-header" ref={root} data-dense={toolbarDenseSteps(density)}>
       <div className="figure-panel__toolbar figure-workspace-heading" ref={row}>

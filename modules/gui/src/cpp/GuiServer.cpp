@@ -120,8 +120,11 @@ static constexpr std::chrono::milliseconds WARM_WINDOW_GRACE(10000);
 // webui_set_size sizes the whole window, but a figure Position is its client
 // area. Grow the window by its chrome so the client area matches, consistent
 // with the move/resize write-back. Windows only.
+// The shift, in logical pixels, moves the window with the same call: a bar that
+// appears or goes above the drawing area then leaves that area in place.
 static void
-matchFigureWindowClientSize(size_t win, int width, int height)
+matchFigureWindowClientSize(
+    size_t win, int width, int height, double shiftX = 0.0, double shiftY = 0.0)
 {
 #ifdef _WIN32
     if (width <= 0 || height <= 0) {
@@ -141,12 +144,20 @@ matchFigureWindowClientSize(size_t win, int width, int height)
     if (chromeW <= 0 && chromeH <= 0) {
         return;
     }
-    SetWindowPos(hwnd, nullptr, 0, 0, width + chromeW, height + chromeH,
-        SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    const UINT dpi = GetDpiForWindow(hwnd);
+    const double scale = (dpi > 0 ? static_cast<double>(dpi) : 96.0) / 96.0;
+    const int dx = static_cast<int>(std::lround(shiftX * scale));
+    const int dy = static_cast<int>(std::lround(shiftY * scale));
+    // a maximized window keeps its place
+    const bool moves = (dx != 0 || dy != 0) && !IsZoomed(hwnd);
+    SetWindowPos(hwnd, nullptr, wr.left + dx, wr.top + dy, width + chromeW, height + chromeH,
+        (moves ? 0 : SWP_NOMOVE) | SWP_NOZORDER | SWP_NOACTIVATE);
 #else
     (void)win;
     (void)width;
     (void)height;
+    (void)shiftX;
+    (void)shiftY;
 #endif
 }
 //=============================================================================
@@ -317,12 +328,18 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
                 server->m_figureTitles.erase(handle);
                 server->m_figureNativeGeometry.erase(handle);
                 server->m_figureRequestedPosition.erase(handle);
+                server->m_figureScriptedSize.erase(handle);
                 server->m_figureHiddenAt.erase(handle);
                 server->m_figureEngineHidden.erase(handle);
                 server->m_figureFullScreen.erase(handle);
                 server->m_figureWindowDeferred.erase(handle);
             }
-            // A Notebook figure stays inline for its whole life.
+            // A Notebook figure stays inline for its whole life. Its number is freed when
+            // it is destroyed, or the next figure taking it would never reach the desktop.
+            if (!created && server->forgetDestroyedFigure(handle)) {
+                server->notebookFigureDestroyed(handle);
+                return;
+            }
             if (server->isNotebookFigure(handle)) {
                 return;
             }
@@ -429,12 +446,12 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
     // Programmatic Position change: slide the figure's separate native window so
     // its drawing area follows the new Position.
     WebDesktopBridge::getInstance()->setWebFigurePositionHook(
-        [](void* ctx, long long handle, int x, int y, int /*width*/, int /*height*/) {
+        [](void* ctx, long long handle, int x, int y, int width, int height) {
             auto* server = static_cast<GuiServer*>(ctx);
             if (server->inlineFigureCaptureActive() || server->isNotebookFigure(handle)) {
                 return;
             }
-            server->requestFigureWindowPosition(handle, x, y);
+            server->requestFigureWindowPosition(handle, x, y, width, height);
         },
         this);
     WebDesktopBridge::getInstance()->setWebClipboardImageHook(
@@ -781,6 +798,24 @@ GuiServer::pushJson(const std::string& channel, const nlohmann::json& payload)
 }
 //=============================================================================
 void
+GuiServer::notebookFigureDestroyed(long long handle)
+{
+    // The Notebook closed it itself: its page already knows.
+    if (notebookFigureCloseActive()) {
+        return;
+    }
+    // A cell destroyed it: the notebook.run reply tells the page before the figures
+    // that cell created, which may reuse the number. A push could arrive after them.
+    if (inlineFigureCaptureActive()) {
+        std::lock_guard<std::mutex> lock(m_notebookFiguresMutex);
+        m_notebookFiguresDestroyedInRun.push_back(handle);
+        return;
+    }
+    // Other code destroyed it (close all at the console): the cell shows its picture.
+    pushJson("figure.closed", nlohmann::json { { "handle", handle } });
+}
+//=============================================================================
+void
 GuiServer::pushJsonToWindow(
     size_t window, const std::string& channel, const nlohmann::json& payload)
 {
@@ -945,6 +980,10 @@ GuiServer::installFigureRpcHooks()
             if (!created) {
                 std::lock_guard<std::mutex> lock(server->m_figureWindowsMutex);
                 server->m_figureTitles.erase(handle);
+            }
+            if (!created && server->forgetDestroyedFigure(handle)) {
+                server->notebookFigureDestroyed(handle);
+                return;
             }
             if (server->isNotebookFigure(handle)) {
                 return;
@@ -1535,6 +1574,8 @@ GuiServer::openFigureWindowOnMainThread(long long handle, int x, int y, int widt
         m_figureWindows[handle] = win;
         m_windowFigure[win] = handle;
         m_newestFigureWindow = handle;
+        // a new page loads the figure as it is now
+        m_figureScriptedSize.erase(handle);
         if (openHidden) {
             m_figureHiddenAt[handle] = std::chrono::steady_clock::now();
         } else {
@@ -1669,14 +1710,18 @@ GuiServer::nudgeFigureWindowToRequested(
 #endif
             nx = nx < 0 ? 0 : nx;
             ny = ny < 0 ? 0 : ny;
-            webui_set_position(win, static_cast<unsigned int>(nx), static_cast<unsigned int>(ny));
 #ifdef _WIN32
-            // webui_set_position is applied later by the WebView thread. Move the
-            // window now, so it is in place before it is shown below.
-            if (pendingReveal && hwnd != nullptr) {
+            // webui_set_position is applied later by the WebView thread, after a resize
+            // the page asks for meanwhile: move the window now, before what follows.
+            if (hwnd != nullptr) {
                 SetWindowPos(
                     hwnd, nullptr, nx, ny, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            } else {
+                webui_set_position(
+                    win, static_cast<unsigned int>(nx), static_cast<unsigned int>(ny));
             }
+#else
+            webui_set_position(win, static_cast<unsigned int>(nx), static_cast<unsigned int>(ny));
 #endif
         }
         // The delta move puts the drawing area at its Position: show the window
@@ -1752,7 +1797,7 @@ GuiServer::revealFigureWindowsDue()
 }
 //=============================================================================
 void
-GuiServer::requestFigureWindowPosition(long long handle, int x, int y)
+GuiServer::requestFigureWindowPosition(long long handle, int x, int y, int width, int height)
 {
     double measuredX = 0.0;
     double measuredBottom = 0.0;
@@ -1763,6 +1808,9 @@ GuiServer::requestFigureWindowPosition(long long handle, int x, int y)
             return;
         }
         m_figureRequestedPosition[handle] = { x, y };
+        if (width > 0 && height > 0) {
+            m_figureScriptedSize[handle] = { width, height };
+        }
         auto geom = m_figureNativeGeometry.find(handle);
         if (geom != m_figureNativeGeometry.end()) {
             measuredX = geom->second[0];
@@ -1774,6 +1822,31 @@ GuiServer::requestFigureWindowPosition(long long handle, int x, int y)
     // refines the move until the drawing area reaches the new Position.
     if (hasMeasurement) {
         nudgeFigureWindowToRequested(handle, measuredX, measuredBottom);
+    }
+}
+//=============================================================================
+bool
+GuiServer::figureScriptedSize(long long handle, int* width, int* height) const
+{
+    std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+    auto it = m_figureScriptedSize.find(handle);
+    if (it == m_figureScriptedSize.end()) {
+        return false;
+    }
+    *width = it->second.first;
+    *height = it->second.second;
+    return true;
+}
+//=============================================================================
+void
+GuiServer::forgetFigureScriptedSize(long long handle, int width, int height)
+{
+    std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+    auto it = m_figureScriptedSize.find(handle);
+    // a size the script gave since stays
+    if (it != m_figureScriptedSize.end() && it->second.first == width
+        && it->second.second == height) {
+        m_figureScriptedSize.erase(it);
     }
 }
 //=============================================================================
@@ -1921,12 +1994,13 @@ GuiServer::setFigureWindowFullScreen(long long handle, bool fullScreen)
 }
 //=============================================================================
 void
-GuiServer::setFigureWindowClientSize(long long handle, int clientWidth, int clientHeight)
+GuiServer::setFigureWindowClientSize(
+    long long handle, int clientWidth, int clientHeight, double shiftX, double shiftY)
 {
     if (clientWidth <= 0 || clientHeight <= 0) {
         return;
     }
-    postMainThreadTask([this, handle, clientWidth, clientHeight]() {
+    postMainThreadTask([this, handle, clientWidth, clientHeight, shiftX, shiftY]() {
         size_t win = 0;
         {
             std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
@@ -1939,10 +2013,23 @@ GuiServer::setFigureWindowClientSize(long long handle, int clientWidth, int clie
         // Windows: grow the outer window by its chrome. Elsewhere webui_set_size
         // sizes the client area (GTK resize, macOS setContentSize).
 #ifdef _WIN32
-        matchFigureWindowClientSize(win, clientWidth, clientHeight);
+        matchFigureWindowClientSize(win, clientWidth, clientHeight, shiftX, shiftY);
 #else
         webui_set_size(
             win, static_cast<unsigned int>(clientWidth), static_cast<unsigned int>(clientHeight));
+        // The same slide as nudgeFigureWindowToRequested: logical units, top-down origin.
+        int gx = 0;
+        int gy = 0;
+        unsigned int gw = 0;
+        unsigned int gh = 0;
+        bool maximized = false;
+        if ((shiftX != 0.0 || shiftY != 0.0)
+            && webui_get_window_geometry(win, &gx, &gy, &gw, &gh, &maximized) && !maximized) {
+            const int nx = gx + static_cast<int>(std::lround(shiftX));
+            const int ny = gy + static_cast<int>(std::lround(shiftY));
+            webui_set_position(win, static_cast<unsigned int>(nx < 0 ? 0 : nx),
+                static_cast<unsigned int>(ny < 0 ? 0 : ny));
+        }
 #endif
     });
 }

@@ -14,7 +14,7 @@ import type { AnnotationItem } from './insertGalleryModel';
 import { figureExportSaveLabel } from './useFigureExport';
 //=============================================================================
 // The menus a figure with MenuBar 'figure' shows before the menus of the user: File,
-// Edit, View, Insert and Tools. The engine holds them as hidden uimenu objects and
+// Edit, View, Insert, Tools and Help. The engine holds them as hidden uimenu objects and
 // sends their tree; each item is known here by its Tag. An item the engine runs, or
 // one the user gave a MenuSelectedFcn, goes back to the engine; the window runs the
 // others. Without a tree from the engine, the handles are negative.
@@ -39,6 +39,9 @@ export interface DefaultMenuActions {
   setTool: (tool: FigureTool) => void;
   action: (request: Record<string, unknown>) => void;
   figureToolbar?: boolean;
+  // false for a figure known to have no axes, true for a 3-D axes: what Insert offers
+  hasAxes?: boolean;
+  is3d?: boolean;
 }
 //=============================================================================
 export interface DefaultMenus {
@@ -52,6 +55,8 @@ interface Entry {
   // the Text the engine gives the item: another text is the user's, shown as is
   english: string;
   text: string;
+  // the key the item takes without the engine; the engine gives its own
+  accelerator?: string;
   run?: () => void;
   checked?: boolean;
   disabled?: boolean;
@@ -80,11 +85,37 @@ function entries(a: DefaultMenuActions): Entry[] {
     run: mode(tool, zoomOut),
     checked: a.tool === tool && (tool !== 'zoom' || a.zoomOut === zoomOut),
   });
-  const insert = (tag: string, english: string, text: string, item: string): Entry => ({
+  // a label, a legend or a colorbar goes on an axes; a z label and a light on a 3-D one
+  const in3d = a.hasAxes !== false && !!a.is3d;
+  const insert = (
+    tag: string,
+    english: string,
+    text: string,
+    item: string,
+    enabled = a.hasAxes !== false
+  ): Entry => ({
     tag,
     english,
     text,
     run: () => a.insert(item),
+    disabled: !enabled,
+  });
+  // cut, copy, paste, delete and select all act on the selection of the plot edit mode
+  const edit = (
+    tag: string,
+    english: string,
+    text: string,
+    item: string,
+    accelerator?: string,
+    separator = false
+  ): Entry => ({
+    tag,
+    english,
+    text,
+    accelerator,
+    run: () => a.action({ action: 'edit', item }),
+    disabled: a.tool !== 'edit',
+    separator,
   });
   const annotation = (
     tag: string,
@@ -108,7 +139,13 @@ function entries(a: DefaultMenuActions): Entry[] {
       children: [
         engine('figMenuNewFigure', 'New Figure', t('New figure')),
         engine('figMenuOpen', '&Open...', t('Open…')),
-        { tag: 'figMenuFileClose', english: '&Close', text: t('Close'), run: a.close },
+        {
+          tag: 'figMenuFileClose',
+          english: '&Close',
+          text: t('Close'),
+          accelerator: 'W',
+          run: a.close,
+        },
         engine('figMenuFileSave', '&Save', t('Save'), true),
         { tag: 'figMenuFileSaveAs', english: 'Save &As...', text: t('Save as…'), run: a.saveAs },
         {
@@ -116,13 +153,14 @@ function entries(a: DefaultMenuActions): Entry[] {
           english: 'Export &PNG...',
           text: figureExportSaveLabel('png'),
           run: a.exportPng,
+          separator: true,
         },
         {
           tag: 'printMenu',
           english: '&Print...',
           text: t('Print…'),
+          accelerator: 'P',
           run: a.print,
-          separator: true,
         },
       ],
     },
@@ -135,6 +173,7 @@ function entries(a: DefaultMenuActions): Entry[] {
           tag: 'figMenuEditUndo',
           english: '&Undo',
           text: t('Undo'),
+          accelerator: 'Z',
           run: a.undo,
           disabled: !a.canUndo,
         },
@@ -142,9 +181,15 @@ function entries(a: DefaultMenuActions): Entry[] {
           tag: 'figMenuEditRedo',
           english: '&Redo',
           text: t('Redo'),
+          accelerator: 'Y',
           run: a.redo,
           disabled: !a.canRedo,
         },
+        edit('figMenuEditCut', 'Cu&t', t('Cut'), 'cut', 'X', true),
+        edit('figMenuEditCopy', '&Copy', t('Copy'), 'copy', 'C'),
+        edit('figMenuEditPaste', '&Paste', t('Paste'), 'paste', 'V'),
+        edit('figMenuEditDelete', 'Delete', t('Delete'), 'delete'),
+        edit('figMenuEditSelectAll', '&Select All', t('Select All'), 'selectall', 'A', true),
         {
           tag: 'figMenuEditCopyFigure',
           english: 'Copy &Figure',
@@ -190,6 +235,7 @@ function entries(a: DefaultMenuActions): Entry[] {
       children: [
         insert('figMenuInsertXLabel', '&X Label', t('X label'), 'xlabel'),
         insert('figMenuInsertYLabel', '&Y Label', t('Y label'), 'ylabel'),
+        insert('figMenuInsertZLabel', '&Z Label', t('Z label'), 'zlabel', in3d),
         insert('figMenuInsertTitle', '&Title', t('Title'), 'title'),
         { ...insert('figMenuInsertLegend', '&Legend', t('Legend'), 'legend'), separator: true },
         insert('figMenuInsertColorbar', '&Colorbar', t('Colorbar'), 'colorbar'),
@@ -200,6 +246,10 @@ function entries(a: DefaultMenuActions): Entry[] {
         annotation('figMenuInsertTextbox', 'TextB&ox', t('Text box'), 'textbox'),
         annotation('figMenuInsertRectangle', 'Rectan&gle', t('Rectangle'), 'rectangle'),
         annotation('figMenuInsertEllipse', 'Elli&pse', t('Ellipse'), 'ellipse'),
+        {
+          ...insert('figMenuInsertLight', 'L&ight', t('Light source'), 'light', in3d),
+          separator: true,
+        },
       ],
     },
     {
@@ -208,6 +258,8 @@ function entries(a: DefaultMenuActions): Entry[] {
       text: t('Tools'),
       children: [
         toolEntry('figMenuToolsPlotedit', '&Edit Plot', t('Edit Plot'), 'edit'),
+        engine('figLinked', '&Link', t('Link')),
+        toolEntry('figDataManagerBrushTools', 'B&rushing', t('&Brush'), 'brush'),
         { ...toolEntry('figMenuZoomIn', 'Zoom &In', t('Zoom in'), 'zoom'), separator: true },
         toolEntry('figMenuZoomOut', 'Zoom &Out', t('Zoom out'), 'zoom', true),
         toolEntry('figMenuPan', '&Pan', t('&Pan'), 'pan'),
@@ -219,8 +271,6 @@ function entries(a: DefaultMenuActions): Entry[] {
           text: t('Data tips'),
           run: () => a.setTool('inspect'),
         },
-        toolEntry('figDataManagerBrushTools', 'B&rushing', t('&Brush'), 'brush'),
-        engine('figLinked', '&Link', t('Link')),
         {
           tag: 'figMenuResetView',
           english: 'Reset &View',
@@ -267,6 +317,7 @@ function fromEngine(
     if (node.checked || entry?.checked) result.checked = true;
     if (node.disabled || entry?.disabled) result.disabled = true;
     if (node.hasCallback) result.hasCallback = true;
+    if (node.accelerator) result.accelerator = node.accelerator;
     if (node.children && node.children.length > 0) {
       result.children = fromEngine(node.children, known, runs);
     }
@@ -306,6 +357,7 @@ export function figureDefaultMenus(
       if (entry.separator) result.separator = true;
       if (entry.checked) result.checked = true;
       if (entry.disabled) result.disabled = true;
+      if (entry.accelerator) result.accelerator = entry.accelerator;
       if (entry.children) result.children = entry.children.map(node);
       return result;
     };
@@ -322,12 +374,45 @@ export function figureDefaultMenus(
   };
 }
 //=============================================================================
+// The actions as `live` holds them when an item runs, with the state of now: menus built
+// once then run the current actions.
+export function liveMenuActions(live: { current: DefaultMenuActions }): DefaultMenuActions {
+  return {
+    ...live.current,
+    saveAs: () => live.current.saveAs(),
+    exportPng: () => live.current.exportPng(),
+    print: () => live.current.print(),
+    close: () => live.current.close(),
+    undo: () => live.current.undo(),
+    redo: () => live.current.redo(),
+    copyFigure: () => live.current.copyFigure(),
+    properties: () => live.current.properties(),
+    toggleDetails: () => live.current.toggleDetails(),
+    insert: (item) => live.current.insert(item),
+    annotate: (item) => live.current.annotate(item),
+    setTool: (tool) => live.current.setTool(tool),
+    action: (request) => live.current.action(request),
+  };
+}
+//=============================================================================
+// The menus of the bar of a figure: the default ones, then those of the user. A figure
+// shown inside a document has a bar only for menus of the user.
+export function figureMenuBarMenus(
+  defaults: MenuNode[] | undefined,
+  user: MenuNode[] | undefined,
+  inline: boolean
+): MenuNode[] {
+  const own = user ?? [];
+  if (inline && own.length === 0) return [];
+  return defaults ? [...defaults, ...own] : own;
+}
+//=============================================================================
 // The text of a menu as shown: '&' marks the mnemonic letter and '&&' is an '&'.
 export function menuDisplayText(text: string): string {
   return text.replace(/&(&?)/g, (_, double: string) => (double ? '&' : ''));
 }
 //=============================================================================
-// The item a Ctrl+key (Cmd+key) runs: the first enabled item of the menu bar, without
+// The item a Ctrl+key (Cmd+key) runs: the first enabled item of the menus, without
 // submenu, whose Accelerator is that key; null for another key.
 export function menuAcceleratorTarget(
   menus: MenuNode[] | undefined,
@@ -349,6 +434,71 @@ export function menuAcceleratorTarget(
     return null;
   };
   return find(menus);
+}
+//=============================================================================
+// The item of the menu bar a Ctrl+key (Cmd+key) runs: a menu of the user comes before
+// a default menu with the same Accelerator.
+export function menuBarAcceleratorTarget(
+  user: MenuNode[] | undefined,
+  bar: MenuNode[] | undefined,
+  event: Parameters<typeof menuAcceleratorTarget>[1]
+): number | null {
+  return menuAcceleratorTarget(user, event) ?? menuAcceleratorTarget(bar, event);
+}
+//=============================================================================
+export type MenuRunSource = 'key' | 'menu';
+// A host whose menu bar handles the key of an accelerator asks for the item as the
+// page does: the same item asked for by the other source within `delay` ms runs once.
+export function menuRunGuard(
+  delay = 250,
+  now: () => number = Date.now
+): (handle: number, source: MenuRunSource) => boolean {
+  let last: { handle: number; source: MenuRunSource; at: number } | null = null;
+  return (handle, source) => {
+    const at = now();
+    if (last && last.handle === handle && last.source !== source && at - last.at < delay) {
+      return false;
+    }
+    last = { handle, source, at };
+    return true;
+  };
+}
+//=============================================================================
+export interface MenuAcceleratorKey {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  repeat?: boolean;
+  preventDefault: () => void;
+}
+// The accelerators of a menu bar. `key` runs the item of a Ctrl+key (Cmd+key) and tells
+// whether the key was one: it is then kept from the browser, and a key held down runs
+// its item once. `fromMenu` runs an item the menu bar of the system asks for.
+// `before` is called on an accelerator key, ahead of its item.
+export function menuAccelerators(
+  menus: () => { user: MenuNode[] | undefined; bar: MenuNode[] | undefined },
+  run: (handle: number) => void,
+  once = menuRunGuard()
+): {
+  key: (event: MenuAcceleratorKey, before?: () => void) => boolean;
+  fromMenu: (handle: number) => void;
+} {
+  return {
+    key: (event, before) => {
+      const { user, bar } = menus();
+      const handle = menuBarAcceleratorTarget(user, bar, event);
+      if (handle === null) return false;
+      event.preventDefault();
+      before?.();
+      if (!event.repeat && once(handle, 'key')) run(handle);
+      return true;
+    },
+    fromMenu: (handle) => {
+      if (once(handle, 'menu')) run(handle);
+    },
+  };
 }
 //=============================================================================
 // The shortcut shown at the right of an item.

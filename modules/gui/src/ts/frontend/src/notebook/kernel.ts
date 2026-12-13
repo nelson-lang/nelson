@@ -14,6 +14,7 @@
 // (WebGuiRpc), so the panel never knows which one answers.
 import { rpc } from '../rpc/client';
 import type { FigureImageResult } from '../rpc/types';
+import { forgetClosedFigures } from './liveFigures';
 //=============================================================================
 export interface CellResult {
   ok: boolean;
@@ -43,12 +44,14 @@ export async function runCell(
     // figures this cell owned on its previous run: the engine closes them before
     // its baseline snapshot, so the cell's figure() calls re-grab the same numbers
     // and the figures update in place instead of climbing a new number each run.
-    const r = await rpc<CellResult>('notebook.run', {
+    const r = await rpc<CellResult & { closedFigures?: number[] }>('notebook.run', {
       code,
       interactiveFigures: true,
       reuseHandles,
       resetLiveFigures: options.resetLiveFigures ?? !liveFiguresReset,
     });
+    // Live figures the run closed, before the figures it created, which may reuse their numbers.
+    if (Array.isArray(r.closedFigures)) forgetClosedFigures(r.closedFigures.map(Number));
     // Keep the cleanup request armed when the first RPC reports an error. This
     // lets the next run recover from a transient worker/interpreter failure.
     if (r.ok ?? !r.errorMessage) liveFiguresReset = true;

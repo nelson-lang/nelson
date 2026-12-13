@@ -92,12 +92,27 @@ import {
 } from './uihtmlHost';
 import type { UiHtmlBridge } from './uihtmlHost';
 import { FigureMenuBar, ContextMenuPopup } from './FigureMenuBar';
-import { figureDefaultMenus, menuAcceleratorTarget } from './figureDefaultMenus';
+import {
+  figureDefaultMenus,
+  figureMenuBarMenus,
+  liveMenuActions,
+  type DefaultMenuActions,
+} from './figureDefaultMenus';
+import { figureUsesNativeMenu, useFigureNativeMenu } from './figureNativeMenu';
+import { useFigureMenuAccelerators } from './useFigureMenuAccelerators';
 import { figurePointerCursor, ROTATE_CURSOR } from './figurePointer';
 import { FIGURE_OVERLAY_CLASS } from './figureOverlay';
 import { noteFigureFramePresented } from './figureInputLatency';
 import { FigureToolbars } from './FigureToolbars';
 import { figureWindowNeedsResize, positionFigureControl } from './figureControlLayout';
+import {
+  canvasPlaceOf,
+  canvasShift,
+  createDrawingAreaReporter,
+  drawingAreaOrigin,
+  windowKeptSize,
+  type CanvasPlace,
+} from './figureWindowPlace';
 import type { MenuNode } from '../rpc/types';
 import { createResponseOrder, fetchDisplayList, withFigureSlot } from '../desktop/figureQueue';
 import {
@@ -120,7 +135,7 @@ import type { FigureLocalHost } from './figureNavigationSession';
 import type { FigureWebGlGeometry } from './figureWebGlGeometry';
 import { useFigureMouse } from './useFigureMouse';
 import { createLatestAnimationFrameQueue } from './figureAnimationFrameQueue';
-import { reuseStableDisplayListParts } from './figureDisplayListReuse';
+import { hasFigureLayout, reuseStableDisplayListParts } from './figureDisplayListReuse';
 import { loadInitialFigureSnapshot } from './figureInitialSnapshot';
 import { t, tf } from '../i18n';
 //=============================================================================
@@ -269,6 +284,12 @@ export function FigurePanel({
   const lastWindowRequestAt = useRef(0);
   const windowSized = useRef(false);
   const windowSizeAttempts = useRef(0);
+  // Standalone window: the bottom left corner of the canvas in the page when the window
+  // was last sized. The window moves so that this corner keeps its place on screen.
+  const canvasPlace = useRef<CanvasPlace | null>(null);
+  // Set from the moment the page gives its window the size of the figure until it has
+  // told the host where the drawing area ended.
+  const ownResize = useRef(false);
   // Standalone window: sends the window geometry to the host when it changed.
   // The host shows a new figure window on its first report, so it is sent as
   // soon as the window is sized instead of waiting for the next poll.
@@ -315,6 +336,8 @@ export function FigurePanel({
     targetDrawSize.current = null;
     windowSized.current = false;
     windowSizeAttempts.current = 0;
+    canvasPlace.current = null;
+    ownResize.current = false;
   }, [handle]);
   useEffect(() => {
     return () => {
@@ -349,6 +372,8 @@ export function FigurePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scaleToFit, dl?.width, dl?.height, dl?.controlLayoutWidth, dl?.controlLayoutHeight]);
   const displayListReady = dl !== null;
+  // the bars of the figure are known: its drawing area can be measured
+  const layoutReady = hasFigureLayout(dl);
 
   // Focus the figure on its first render so WindowKeyPressFcn figures (games) get
   // keys without a click, e.g. right after Run in the Examples panel. Skipped
@@ -411,39 +436,58 @@ export function FigurePanel({
         width = drawn.width;
         height = drawn.height;
       }
-      const x = Math.round(window.screenX);
-      const screenH = Math.round(window.screen?.height ?? window.innerHeight);
-      // The drawing area sits at the bottom of the client, so its bottom edge is
-      // the client bottom (screenY + full client height, top-origin).
-      const bottom = Math.max(0, screenH - Math.round(window.screenY) - window.innerHeight);
-      return { x, y: bottom, width, height };
+      // The Position names the drawing area: the bars above it and the details bar
+      // under it are not part of it.
+      const origin = drawingAreaOrigin(
+        {
+          screenX: window.screenX,
+          screenY: Math.round(window.screenY),
+          innerHeight: window.innerHeight,
+          screenHeight: Math.round(window.screen?.height ?? window.innerHeight),
+        },
+        box ? box.getBoundingClientRect() : null
+      );
+      return { ...origin, width, height };
     };
-    let last = JSON.stringify(geom());
-    let seeded = false;
-    const tick = () => {
-      // Suppress until the window has been sized to the requested Position, so
-      // the transient opening geometry is never written back as the Position.
-      if (!windowSized.current) {
-        last = JSON.stringify(geom());
-        return;
-      }
-      const g = geom();
-      if (g.width <= 0 || g.height <= 0) return;
-      const key = JSON.stringify(g);
-      // Report once after sizing (seed), then only on change: the engine reads
-      // this as the figure's native geometry even when the window never moves.
-      if (seeded && key === last) return;
-      seeded = true;
-      last = key;
-      void rpc('figure.setPosition', { handle, ...g }).catch(() => undefined);
-    };
-    reportWindowGeometry.current = tick;
-    const id = window.setInterval(tick, 350);
-    window.addEventListener('resize', tick);
+    const tick = createDrawingAreaReporter({
+      measure: geom,
+      frameSize: () => displayListRef.current,
+      windowSized,
+      ownResize,
+      // A figure scaled into its canvas does not take its window back after a bar change.
+      barsMoving: () => {
+        const box = canvasBox.current;
+        const drawn = displayListRef.current;
+        if (!box || !drawn) return false;
+        if (
+          drawn.resizable === false &&
+          !!drawn.controlLayoutWidth &&
+          !!drawn.controlLayoutHeight
+        ) {
+          return false;
+        }
+        const inner = { w: window.innerWidth, h: window.innerHeight };
+        return (
+          windowKeptSize(hostSizeWhenSized.current, inner) &&
+          figureWindowNeedsResize(
+            drawn.width,
+            drawn.height,
+            Math.round(box.clientWidth),
+            Math.round(box.clientHeight)
+          )
+        );
+      },
+      send: (message) =>
+        void rpc('figure.setPosition', { handle, ...message }).catch(() => undefined),
+    });
+    const poll = () => tick();
+    reportWindowGeometry.current = () => tick(true);
+    const id = window.setInterval(poll, 350);
+    window.addEventListener('resize', poll);
     return () => {
       reportWindowGeometry.current = null;
       window.clearInterval(id);
-      window.removeEventListener('resize', tick);
+      window.removeEventListener('resize', poll);
     };
   }, [standalone, handle]);
 
@@ -1034,13 +1078,15 @@ export function FigurePanel({
   // also needed after SizeChangedFcn constrains a user resize and returns a draw
   // size different from the current canvas.
   useEffect(() => {
-    if (!standalone || !displayListReady) return;
+    if (!standalone || !layoutReady) return;
     const current = displayListRef.current;
     const el = canvasBox.current;
     if (!current || !el) return;
     const canvasWidth = Math.round(el.clientWidth);
     const canvasHeight = Math.round(el.clientHeight);
     targetDrawSize.current = { handle, w: current.width, h: current.height };
+    // The host is told where the drawing area ends, whichever way the window takes this size.
+    ownResize.current = true;
     if (figureWindowNeedsResize(current.width, current.height, canvasWidth, canvasHeight)) {
       windowSized.current = false;
       windowSizeAttempts.current = 0;
@@ -1062,14 +1108,25 @@ export function FigurePanel({
         const chromeH = Math.max(0, window.innerHeight - canvasHeight);
         const width = Math.round((current.width + chromeW) * dpr);
         const height = Math.round((current.height + chromeH) * dpr);
+        // The Position names the bottom left corner of the drawing area: the window
+        // moves with the resize so that this corner stays where it is.
+        const place = canvasPlaceOf(el, current.height);
+        const shift = canvasShift(canvasPlace.current, place);
+        if (canvasPlace.current) canvasPlace.current = place;
         lastWindowRequestAt.current = Date.now();
-        void rpc('figure.setWindowSize', { handle, width, height }).catch(() => undefined);
+        void rpc('figure.setWindowSize', { handle, width, height, ...shift }).catch(
+          () => undefined
+        );
       }
     } else {
       windowSized.current = true;
+      // The window matches the figure as it is: a later change of the canvas alone is
+      // then a bar that appeared or went, not a resize by the user.
+      hostSizeWhenSized.current = { w: window.innerWidth, h: window.innerHeight };
+      canvasPlace.current = canvasPlaceOf(el, current.height);
       runOncePainted(reportWindowGeometry);
     }
-  }, [standalone, displayListReady, handle, dl?.width, dl?.height]);
+  }, [standalone, layoutReady, handle, dl?.width, dl?.height]);
 
   // Size the host window so the canvas equals the figure Position, and keep the
   // figure size in sync with later user resizes. One ResizeObserver drives both:
@@ -1092,9 +1149,12 @@ export function FigurePanel({
       if (!target || target.handle !== handle) return false;
       const dw = w - target.w;
       const dh = h - target.h;
+      // the corner of the canvas once it has the height of the figure
+      const place = canvasPlaceOf(el, target.h);
       if (Math.abs(dw) <= 1 && Math.abs(dh) <= 1) {
         windowSized.current = true;
         hostSizeWhenSized.current = { w: window.innerWidth, h: window.innerHeight };
+        canvasPlace.current = place;
         runOncePainted(reportWindowGeometry);
         return false;
       }
@@ -1102,13 +1162,23 @@ export function FigurePanel({
         // Stop retrying but let move/resize tracking resume, without re-driving.
         windowSized.current = true;
         hostSizeWhenSized.current = null;
+        // the host learns the size the window could take
+        runOncePainted(reportWindowGeometry);
         return false;
       }
       windowSizeAttempts.current += 1;
+      // A window already in place moves with the resize, so the bottom left corner of
+      // the drawing area stays where the figure Position says: when a bar above it
+      // appears or goes, and when the figure takes a new size.
+      const shift = canvasShift(canvasPlace.current, place);
+      if (canvasPlace.current) canvasPlace.current = place;
       if (window.opener) {
         // Browser popup fallback: resizeBy adjusts the outer window and the
         // canvas box moves with it, so it needs neither dpr nor chrome.
         window.resizeBy(-dw, -dh);
+        if (shift.shiftX !== 0 || shift.shiftY !== 0) {
+          window.moveBy(Math.round(shift.shiftX), Math.round(shift.shiftY));
+        }
       } else {
         // Native window: client area = drawing area plus panel chrome, in
         // physical pixels.
@@ -1118,7 +1188,9 @@ export function FigurePanel({
         const width = Math.round((target.w + chromeW) * dpr);
         const height = Math.round((target.h + chromeH) * dpr);
         lastWindowRequestAt.current = Date.now();
-        void rpc('figure.setWindowSize', { handle, width, height }).catch(() => undefined);
+        void rpc('figure.setWindowSize', { handle, width, height, ...shift }).catch(
+          () => undefined
+        );
       }
       return true;
     };
@@ -1128,6 +1200,9 @@ export function FigurePanel({
       // Track the canvas size first: the last observation may arrive while the host
       // window is still being driven, and the stage must still follow it.
       if (w > 10 && h > 10) setBox({ w, h });
+      // Without the bars of the figure, the size of its drawing area is not the one
+      // to give the engine or the window.
+      if (!layoutReady) return;
       // A collapsed canvas (wrapped toolbar) still drives the host window back; figure.setSize
       // stays suppressed meanwhile so the too-small opening canvas cannot shrink the figure.
       if (standalone && !windowSized.current) {
@@ -1139,11 +1214,10 @@ export function FigurePanel({
       if (scaleToFit) return;
       // Canvas drift with an unchanged host window (toolbar rewrap) is layout, not a user
       // resize: drive the window back instead of shrinking the figure to the canvas.
-      const host = hostSizeWhenSized.current;
-      const hostUnchanged =
-        !!host &&
-        Math.abs(window.innerWidth - host.w) <= 1 &&
-        Math.abs(window.innerHeight - host.h) <= 1;
+      const hostUnchanged = windowKeptSize(hostSizeWhenSized.current, {
+        w: window.innerWidth,
+        h: window.innerHeight,
+      });
       // A size this page just asked the host for is still settling: not a user resize.
       const ownResizeSettling = Date.now() - lastWindowRequestAt.current < 1500;
       if (
@@ -1157,10 +1231,13 @@ export function FigurePanel({
         if (windowSizeAttempts.current < MAX_SIZE_ATTEMPTS) {
           targetDrawSize.current = { handle, w: dl.width, h: dl.height };
           windowSized.current = false;
+          ownResize.current = true;
           driveStandaloneWindowSize(w, h);
         }
         return;
       }
+      // A resize by the user leaves the canvas where the page lays it out.
+      if (standalone && windowSized.current) canvasPlace.current = canvasPlaceOf(el);
       if (dl && figureWindowNeedsResize(dl.width, dl.height, w, h)) {
         if (sizeDebounce.current) clearTimeout(sizeDebounce.current);
         if (resizeFrame.current !== null) window.cancelAnimationFrame(resizeFrame.current);
@@ -1188,6 +1265,7 @@ export function FigurePanel({
       standalone && !windowSized.current
         ? window.setTimeout(() => {
             windowSized.current = true;
+            runOncePainted(reportWindowGeometry);
           }, 3000)
         : undefined;
     return () => {
@@ -1200,35 +1278,72 @@ export function FigurePanel({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handle, displayListReady, standalone, dl?.width, dl?.height, scaleToFit]);
+  }, [handle, displayListReady, layoutReady, standalone, dl?.width, dl?.height, scaleToFit]);
 
-  // MenuBar 'figure': File, Edit, View, Insert and Tools before the menus of the user
-  const defaultMenus = dl?.defaultMenus
-    ? figureDefaultMenus(
-        {
-          saveAs: () => void saveAs(),
-          exportPng: () => void figureExport.exportFigure('png', 1, false),
-          print: printFigure,
-          close: () => void rpc('figure.close', { handle }).catch(() => undefined),
-          undo: () => void figureAction({ action: 'undo' }),
-          redo: () => void figureAction({ action: 'redo' }),
-          canUndo: !!inspector.state?.canUndo,
-          canRedo: !!inspector.state?.canRedo,
-          copyFigure: () => void figureExport.copyFigure(),
-          properties: () => changePreference('properties', true),
-          detailsVisible,
-          toggleDetails: () => changePreference('details', !detailsVisible),
-          insert: (item) => void insertGallery.insert(item),
-          annotate: insertGallery.annotate,
-          tool,
-          zoomOut: dl.interactionMode?.direction === 'out',
-          setTool,
-          action: (request) => void figureAction(request),
-          figureToolbar: !dl.toolbarHidden,
-        },
-        dl.defaultMenuTree
-      )
-    : null;
+  // MenuBar 'figure': File, Edit, View, Insert, Tools and Help before the menus of the user
+  const menuActions: DefaultMenuActions = {
+    saveAs: () => void saveAs(),
+    exportPng: () => void figureExport.exportFigure('png', 1, false),
+    print: printFigure,
+    close: () => void rpc('figure.close', { handle }).catch(() => undefined),
+    undo: () => void figureAction({ action: 'undo' }),
+    redo: () => void figureAction({ action: 'redo' }),
+    canUndo: !!inspector.state?.canUndo,
+    canRedo: !!inspector.state?.canRedo,
+    copyFigure: () => void figureExport.copyFigure(),
+    properties: () => changePreference('properties', true),
+    detailsVisible,
+    toggleDetails: () => changePreference('details', !detailsVisible),
+    insert: (item) => void insertGallery.insert(item),
+    annotate: insertGallery.annotate,
+    tool,
+    zoomOut: dl?.interactionMode?.direction === 'out',
+    setTool,
+    action: (request) => void figureAction(request),
+    figureToolbar: !toolbarHidden,
+    hasAxes: dl?.hasAxes !== false,
+    is3d: !!dl?.is3d,
+  };
+  const liveActions = useRef(menuActions);
+  liveActions.current = menuActions;
+  // built again only when the menus or what they show checked or disabled change
+  const defaultMenuTree = dl?.defaultMenus ? dl.defaultMenuTree : null;
+  const defaultMenus = useMemo(
+    () =>
+      defaultMenuTree === null
+        ? null
+        : figureDefaultMenus(liveMenuActions(liveActions), defaultMenuTree),
+    [
+      defaultMenuTree,
+      menuActions.canUndo,
+      menuActions.canRedo,
+      menuActions.detailsVisible,
+      menuActions.tool,
+      menuActions.zoomOut,
+      menuActions.figureToolbar,
+      menuActions.hasAxes,
+      menuActions.is3d,
+    ]
+  );
+  const userMenus = dl?.menus;
+  const menuBar = useMemo(
+    () => figureMenuBarMenus(defaultMenus?.menus, userMenus, !!inline),
+    [defaultMenus, userMenus, inline]
+  );
+  const runMenu = (menuHandle: number) => {
+    if (!defaultMenus?.run(menuHandle)) menuSelect(menuHandle);
+  };
+  // Ctrl+key (Cmd+key) runs the item of the menu bar whose Accelerator is that key
+  const accelerators = useFigureMenuAccelerators({
+    standalone: !!standalone,
+    panel: panelRef,
+    userMenus,
+    menuBar,
+    run: runMenu,
+  });
+  // the menu bar of the system takes the menus of a figure window when the host has one
+  const nativeMenu = figureUsesNativeMenu(!!standalone);
+  useFigureNativeMenu(nativeMenu, menuBar, accelerators.fromMenu);
 
   return (
     <div
@@ -1243,15 +1358,9 @@ export function FigurePanel({
         }
       }}
       onKeyDown={(event) => {
-        // Ctrl+key runs the menu of the user whose Accelerator is that key
-        const accelerated = isFigureFormTarget(event.target)
-          ? null
-          : menuAcceleratorTarget(dl?.menus, event);
-        if (accelerated !== null) {
-          event.preventDefault();
-          menuSelect(accelerated);
-          return;
-        }
+        // an accelerator of the menu bar comes before the keys of the figure, whose key
+        // callbacks receive the key first
+        if (accelerators.key(event, () => quick.key(event, true, true))) return;
         // in plot edit mode, Delete deletes the selected objects, an arrow moves them,
         // Ctrl+Z and Ctrl+Y undo and redo
         if (tool === 'edit' && !isFigureFormTarget(event.target)) {
@@ -1269,12 +1378,15 @@ export function FigurePanel({
       onKeyUp={(event) => quick.key(event, false)}
       onBlur={quick.blur}
     >
+      {/* the menu bar is the first row of the window, above the toolbars */}
+      {!nativeMenu && menuBar.length > 0 && <FigureMenuBar menus={menuBar} onSelect={runMenu} />}
       <FigureToolbar
         is3d={!!dl?.is3d}
         view={(inspectorOpen || detailsVisible ? inspector.axes?.View : undefined) ?? dl?.view}
         detailsVisible={detailsVisible}
         toggleDetails={() => changePreference('details', !detailsVisible)}
         toolbarHidden={toolbarHidden}
+        rowHidden={!!standalone && toolbarHidden}
         inspectorOpen={inspectorOpen}
         toggleInspector={() => changePreference('properties', !inspectorOpen)}
         insertGallery={toolbarHidden ? undefined : insertGallery}
@@ -1312,14 +1424,6 @@ export function FigurePanel({
           else void rpc('figure.dock', { handle }).catch(() => undefined);
         }}
       />
-      {dl?.menus && dl.menus.length > 0 && (
-        <FigureMenuBar
-          menus={defaultMenus ? [...defaultMenus.menus, ...dl.menus] : dl.menus}
-          onSelect={(menuHandle) => {
-            if (!defaultMenus?.run(menuHandle)) menuSelect(menuHandle);
-          }}
-        />
-      )}
       {dl?.toolbars && dl.toolbars.length > 0 && (
         <FigureToolbars toolbars={dl.toolbars} onSelect={menuSelect} />
       )}

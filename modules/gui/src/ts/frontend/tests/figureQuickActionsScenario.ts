@@ -75,6 +75,22 @@ export async function figureQuickActionsScenario(page: Page, saveLabel = 'Save a
   await run("f.ToolBar='auto'; drawnow()");
   await show();
   await expect(page.locator('.figure-workspace-tools')).toHaveCount(1);
+  // ToolBar 'auto' follows MenuBar: the navigation tools go with the menu bar
+  await run("f.MenuBar='none'; drawnow()");
+  await show();
+  await expect(page.locator('.figure-menubar')).toHaveCount(0);
+  await expect(page.locator('.figure-workspace-tools')).toHaveCount(0);
+  // a docked figure keeps the actions of its panel
+  await expect(page.locator('.figure-workspace-header')).toHaveCount(1);
+  // ToolBar 'figure' shows the toolbar alone
+  await run("f.ToolBar='figure'; drawnow()");
+  await show();
+  await expect(page.locator('.figure-menubar')).toHaveCount(0);
+  await expect(page.locator('.figure-workspace-tools')).toHaveCount(1);
+  await run("f.MenuBar='figure'; f.ToolBar='auto'; drawnow()");
+  await show();
+  await expect(page.locator('.figure-menubar')).toHaveCount(1);
+  await expect(page.locator('.figure-workspace-tools')).toHaveCount(1);
   await checkFigureWheel(page, run, show);
   await panel.press('p');
   await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);

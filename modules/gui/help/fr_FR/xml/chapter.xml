@@ -6,5 +6,6 @@
   <chapter>Module GUI</chapter>
   <chapter_description>
     <p>Le module GUI fournit le bureau graphique, les boîtes de dialogue, la visionneuse HTML et la galerie d'exemples.</p>
+    <p>Le bureau affiche ses menus Fichier, Édition, Affichage, Fenêtre et Aide dans la barre de menus du système sous macOS et dans une barre de menus native de sa fenêtre sous Windows, claire ou sombre selon le thème. Sous Linux, et dans un navigateur web, sa page dessine la barre. Les menus ont les mêmes entrées dans les trois cas.</p>
   </chapter_description>
 </xmldoc>

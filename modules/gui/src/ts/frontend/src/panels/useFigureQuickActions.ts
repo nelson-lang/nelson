@@ -108,8 +108,10 @@ export function useFigureQuickActions(options: Options) {
         })
         .catch(restore);
   };
-  const key = (event: ReactKeyboardEvent, pressed: boolean) => {
-    if (event.defaultPrevented || isFigureFormTarget(event.target)) return;
+  // `taken`: a menu accelerator runs on this key. The key callbacks of the figure still
+  // receive it, the shortcuts of the page do not.
+  const key = (event: ReactKeyboardEvent, pressed: boolean, taken = false) => {
+    if ((event.defaultPrevented && !taken) || isFigureFormTarget(event.target)) return;
     // Skip auto-repeat keydown once the figure is known to consume the key: the
     // first keydown already set the callback state, and the release is always
     // forwarded. See callbackOwnsKeys above.
@@ -118,7 +120,7 @@ export function useFigureQuickActions(options: Options) {
     // A focused control owns its keys: no figure shortcut then.
     const control = focusedControlHandle(event.target);
     const shortcut =
-      pressed && control === undefined
+      pressed && !taken && control === undefined
         ? figureShortcut(event.nativeEvent, !!options.dl?.is3d)
         : null;
     const ticket = generation.current;

@@ -6,5 +6,6 @@
   <chapter>Gui module</chapter>
   <chapter_description>
     <p>The GUI module provides the graphical desktop, dialogs, the HTML viewer and the examples gallery.</p>
+    <p>The desktop shows its menus File, Edit, View, Window and Help in the menu bar of the system on macOS and in a native menu bar of its window on Windows, light or dark as the theme. On Linux, and in a web browser, its page draws the bar. The menus have the same entries in the three cases.</p>
   </chapter_description>
 </xmldoc>

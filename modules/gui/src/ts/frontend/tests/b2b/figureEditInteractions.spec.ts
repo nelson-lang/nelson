@@ -258,6 +258,141 @@ test('context menus: the editing menu and the ContextMenu of a line', async ({ p
   await runLine(page, "close('all');");
 });
 //=============================================================================
+test('context menus: the submenus stay inside the window', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.goto('/');
+  // the axes cover the figure; their menu has three levels and a submenu taller than the window
+  await runLine(
+    page,
+    "close('all'); clear b2bRun; f = figure(); ax = axes(f, 'Position', [0 0 1 1]); " +
+      "cm = uicontextmenu(f); b2bDeep = uimenu(cm, 'Text', 'Deep'); " +
+      "b2bTwo = uimenu(b2bDeep, 'Text', 'Level two'); b2bLong = uimenu(cm, 'Text', 'Long');"
+  );
+  await runLine(
+    page,
+    "for k = 1:6, uimenu(cm, 'Text', sprintf('Row %d', k)); uimenu(b2bTwo, 'Text', " +
+      "sprintf('Third %d', k), 'MenuSelectedFcn', @(s, e) assignin('base', 'b2bRun', -k)); end; " +
+      "for k = 1:60, uimenu(b2bLong, 'Text', sprintf('Entry %d', k), 'MenuSelectedFcn', " +
+      "@(s, e) assignin('base', 'b2bRun', k)); end; ax.ContextMenu = cm; drawnow();"
+  );
+  const stage = await showFigure(page, '[data-figure-stage]');
+  const view = page.viewportSize()!;
+  const menu = page.locator('.figure-menu-item');
+  const entry = (text: string) => menu.filter({ hasText: new RegExp(`^${text}`) }).first();
+  const submenuOf = (text: string) => entry(text).locator('> .figure-submenu');
+  const edges = (box: Locator) =>
+    box.evaluate((element) => {
+      const { left, top, right, bottom } = element.getBoundingClientRect();
+      return { left, top, right, bottom };
+    });
+  const expectInWindow = async (box: Locator) => {
+    const { left, top, right, bottom } = await edges(box);
+    expect(Math.min(left, top)).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(view.width + 0.5);
+    expect(bottom).toBeLessThanOrEqual(view.height + 0.5);
+  };
+  // near the bottom, the long submenu takes the height of the window and scrolls
+  const low = await pagePoint(stage, 40, 10);
+  await page.mouse.click(low[0], low[1], { button: 'right' });
+  await entry('Long').hover();
+  await expectInWindow(submenuOf('Long'));
+  expect(await submenuOf('Long').evaluate((box) => box.scrollHeight > box.clientHeight)).toBe(true);
+  const menuWidth = await entry('Long').evaluate((row) => row.getBoundingClientRect().width);
+  await submenuOf('Long').getByText('Entry 60', { exact: true }).click();
+  await expectEngine(page, 'b2bRun == 60');
+  // near the right edge, the second level opens to the left and the third one too
+  const right = await pagePoint(stage, stage.width - 8, stage.height / 2);
+  await page.mouse.click(right[0], right[1], { button: 'right' });
+  await entry('Deep').hover();
+  await expectInWindow(submenuOf('Deep'));
+  await entry('Level two').hover();
+  await expectInWindow(submenuOf('Level two'));
+  expect((await edges(submenuOf('Level two'))).right).toBeLessThan(
+    (await edges(submenuOf('Deep'))).right
+  );
+  await submenuOf('Level two').getByText('Third 5', { exact: true }).click();
+  await expectEngine(page, 'b2bRun == -5');
+  // with room for the second level only, the third one covers the first menu and takes the clicks
+  await page.mouse.click(view.width - 2.5 * menuWidth, right[1], { button: 'right' });
+  await entry('Deep').hover();
+  await entry('Level two').hover();
+  await expectInWindow(submenuOf('Level two'));
+  expect((await edges(submenuOf('Level two'))).left).toBeLessThan(
+    (await edges(entry('Row 6'))).right
+  );
+  await submenuOf('Level two').getByText('Third 6', { exact: true }).click();
+  await expectEngine(page, 'b2bRun == -6');
+  await runLine(page, "close('all');");
+});
+//=============================================================================
+test('context menus: a menu taller than its room scrolls and keeps its submenus', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await page.goto('/');
+  // a context menu and a menu of the menu bar, both taller than the window and ended by a submenu
+  await runLine(
+    page,
+    "close('all'); clear b2bRun; f = figure(); ax = axes(f, 'Position', [0 0 1 1]); " +
+      "cm = uicontextmenu(f); b2bBar = uimenu(f, 'Text', 'Tall');"
+  );
+  await runLine(
+    page,
+    "for k = 1:45, uimenu(cm, 'Text', sprintf('Row %d', k), 'MenuSelectedFcn', " +
+      "@(s, e) assignin('base', 'b2bRun', k)); uimenu(b2bBar, 'Text', sprintf('Item %d', k), " +
+      "'MenuSelectedFcn', @(s, e) assignin('base', 'b2bRun', 100 + k)); end;"
+  );
+  await runLine(
+    page,
+    "b2bLast = uimenu(cm, 'Text', 'Last'); b2bSub = uimenu(b2bBar, 'Text', 'Sub'); " +
+      "for k = 1:45, uimenu(b2bLast, 'Text', sprintf('Leaf %d', k)); end; " +
+      "b2bDeep = uimenu(b2bLast, 'Text', 'Deeper'); uimenu(b2bDeep, 'Text', 'Deepest', " +
+      "'MenuSelectedFcn', @(s, e) assignin('base', 'b2bRun', -1)); uimenu(b2bSub, 'Text', " +
+      "'Twig', 'MenuSelectedFcn', @(s, e) assignin('base', 'b2bRun', -2)); " +
+      'ax.ContextMenu = cm; drawnow();'
+  );
+  const stage = await showFigure(page, '[data-figure-stage]');
+  const view = page.viewportSize()!;
+  const menu = page.locator('.figure-menu-item');
+  const first = page.locator('.figure-menu-root');
+  const entry = (text: string) => menu.filter({ hasText: new RegExp(`^${text}`) }).first();
+  const submenuOf = (text: string) => entry(text).locator('> .figure-submenu');
+  const expectScrollsInWindow = async (box: Locator) => {
+    const { top, bottom, scrolls } = await box.evaluate((element) => {
+      const edges = element.getBoundingClientRect();
+      const scrolls = element.scrollHeight > element.clientHeight;
+      return { top: edges.top, bottom: edges.bottom, scrolls };
+    });
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(bottom).toBeLessThanOrEqual(view.height + 0.5);
+    expect(scrolls).toBe(true);
+  };
+  // the context menu takes the height of the window: its last entry is reached by scrolling
+  const middle = await pagePoint(stage, stage.width / 2, stage.height / 2);
+  await page.mouse.click(middle[0], middle[1], { button: 'right' });
+  await expectScrollsInWindow(first);
+  await menu.getByText('Row 45', { exact: true }).click();
+  await expectEngine(page, 'b2bRun == 45');
+  // the submenu of its last entry scrolls too, and neither cuts the submenu it opens
+  await page.mouse.click(middle[0], middle[1], { button: 'right' });
+  await entry('Last').hover();
+  await expectScrollsInWindow(submenuOf('Last'));
+  await entry('Deeper').hover();
+  await submenuOf('Deeper').getByText('Deepest', { exact: true }).click();
+  await expectEngine(page, 'b2bRun == -1');
+  // the menu of the menu bar scrolls in the room under the bar, and opens its submenu too
+  const title = page.locator('.figure-menubar').getByText('Tall', { exact: true });
+  await title.click();
+  await expectScrollsInWindow(first);
+  await menu.getByText('Item 45', { exact: true }).click();
+  await expectEngine(page, 'b2bRun == 145');
+  await title.click();
+  await entry('Sub').hover();
+  await submenuOf('Sub').getByText('Twig', { exact: true }).click();
+  await expectEngine(page, 'b2bRun == -2');
+  await runLine(page, "close('all');");
+});
+//=============================================================================
 test('default menus: the ContextMenu of a legend and of a colorbar', async ({ page }) => {
   test.setTimeout(300_000);
   await page.goto('/');

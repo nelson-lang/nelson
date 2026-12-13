@@ -805,6 +805,8 @@ export interface FigureDisplayListResult {
   // 3D axes: the surface is baked into `primitives` (Nelson's own projection).
   // `is3d` flags the figure as rotatable; `view` is the current [az, el] (deg).
   is3d?: boolean;
+  // false for a figure without axes: its Insert menu offers no label, legend or colorbar
+  hasAxes?: boolean;
   view?: [number, number];
   // One entry per axes so a drag rotates only the subplot under the cursor.
   // `rect` is [left, top, width, height] in normalized top-origin figure
@@ -823,7 +825,7 @@ export interface FigureDisplayListResult {
   // Set when the figure defines WindowScrollWheelFcn: the script owns the
   // wheel, so the panel leaves its built-in wheel zoom off.
   hasScrollWheelCallback?: boolean;
-  // MenuBar 'figure' with menus of the user: the default menus of the window come first
+  // MenuBar 'figure': the default menus of the window come before the menus of the user
   defaultMenus?: boolean;
   // the uimenu objects of the default menus, as the engine holds them
   defaultMenuTree?: MenuNode[];

@@ -7,278 +7,97 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import type { DesktopAction } from '../desktop/actions';
-import { clearRecentFiles } from '../desktop/recentFiles';
-import { removeNamedLayout } from '../desktop/layout';
+import type { NativeMenuItem } from '@nelson/native-menu';
 import { DesktopIcon } from './DesktopIcon';
-import { t, tf } from '../i18n';
-import { useSyncExternalStore } from 'react';
-import {
-  getDesktopCapabilities,
-  packageManagerTitle,
-  subscribeDesktopCapabilities,
-} from '../desktop/capabilities';
+import { shortcutText } from '../desktop/nativeMenu';
 //=============================================================================
-interface CommonMenuProps {
-  close: () => void;
-  run: (id: string) => void;
+export type PageMenuRow =
+  | { kind: 'rule' }
+  | { kind: 'section'; label: string }
+  | { kind: 'item'; item: NativeMenuItem };
+//=============================================================================
+// A menu the page draws is one list: a submenu is a section under its label, between two
+// rules, and a section with nothing to run is left out.
+export function pageMenuRows(items: NativeMenuItem[]): PageMenuRow[] {
+  const rows: PageMenuRow[] = [];
+  for (const row of rowsOf(items)) {
+    // no rule at the start of the list, nor after another one
+    if (row.kind === 'rule' && rows[rows.length - 1]?.kind !== 'item') continue;
+    rows.push(row);
+  }
+  // nor at its end
+  if (rows[rows.length - 1]?.kind === 'rule') rows.pop();
+  return rows;
 }
 //=============================================================================
-interface FileMenuProps extends CommonMenuProps {
-  recent: string[];
+interface MenuContentsProps {
+  items: NativeMenuItem[];
+  // runs an action of the desktop by its id, then closes the menu
+  run: (action: string) => void;
 }
 //=============================================================================
-export function FileMenu({ close, recent, run }: FileMenuProps): JSX.Element {
+// The items of a menu of the descriptor of the desktop, drawn by the page.
+export function MenuContents({ items, run }: MenuContentsProps): JSX.Element {
   return (
     <>
-      <div className="menu__section">{t('New')}</div>
-      <button role="menuitem" onClick={() => run('file.newScript')}>
-        {t('New Script')}
-      </button>
-      <button role="menuitem" onClick={() => run('file.newNotebook')}>
-        {t('New Notebook')}
-      </button>
-      <button role="menuitem" onClick={() => run('file.newFunction')}>
-        {t('New Function')}
-      </button>
-      <button role="menuitem" onClick={() => run('file.newFigure')}>
-        {t('&New Figure')}
-      </button>
-      <hr />
-      <button role="menuitem" onClick={() => run('file.execute')}>
-        {t('&Execute...')}
-      </button>
-      <button role="menuitem" onClick={() => run('file.openEditor')}>
-        {t('Open in Editor…')}
-      </button>
-      <button role="menuitem" onClick={() => run('file.import')}>
-        {t('Import Data…')}
-      </button>
-      <hr />
-      <button role="menuitem" onClick={() => run('file.changeDirectory')}>
-        {t('Change current directory…')}
-      </button>
-      <button role="menuitem" onClick={() => run('file.displayDirectory')}>
-        {t('Display current directory')}
-      </button>
-      <button role="menuitem" onClick={() => run('file.setpath')}>
-        {t('Set Path…')}
-      </button>
-      <hr />
-      <button role="menuitem" onClick={() => run('file.loadWorkspace')}>
-        {t('&Load Workspace...')}
-      </button>
-      <button role="menuitem" onClick={() => run('file.saveWorkspace')}>
-        {t('&Save Workspace...')}
-      </button>
-      <RecentFileItems close={close} recent={recent} run={run} />
-      <hr />
-      <button role="menuitem" onClick={() => run('file.exit')}>
-        {t('E&xit')}
-      </button>
+      {pageMenuRows(items).map((row, index) =>
+        row.kind === 'rule' ? (
+          <hr key={index} />
+        ) : row.kind === 'section' ? (
+          <div key={index} className="menu__section">
+            {row.label}
+          </div>
+        ) : (
+          <MenuButton key={row.item.action} item={row.item} run={run} />
+        )
+      )}
     </>
   );
 }
 //=============================================================================
-function RecentFileItems({
-  close,
-  recent,
-  run,
-}: {
-  close: () => void;
-  recent: string[];
-  run: (id: string) => void;
-}): JSX.Element {
-  if (!recent.length) return <></>;
+interface MenuButtonProps {
+  item: NativeMenuItem;
+  run: (action: string) => void;
+}
+//=============================================================================
+function MenuButton({ item, run }: MenuButtonProps): JSX.Element {
+  const checkable = !!item.radio || item.checked !== undefined;
   return (
-    <>
-      <hr />
-      <div className="menu__section">{t('Recent Files')}</div>
-      {recent.map((path) => (
-        <button
-          key={path}
-          role="menuitem"
-          className="menu__recent"
-          title={path}
-          onClick={() => {
-            run(`recent:${path}`);
-          }}
-        >
-          {path.split(/[\\/]/).pop() ?? path}
-        </button>
-      ))}
-      <button
-        role="menuitem"
-        className="menu__x"
-        onClick={() => {
-          clearRecentFiles();
-          close();
-        }}
-      >
-        {t('Clear recent files')}
-      </button>
-    </>
-  );
-}
-//=============================================================================
-export function EditMenu({ run }: Pick<CommonMenuProps, 'run'>): JSX.Element {
-  return (
-    <>
-      <button role="menuitem" onClick={() => run('edit.selectAll')}>
-        {t('Select All')}
-      </button>
-      <hr />
-      <button role="menuitem" onClick={() => run('edit.clearConsole')}>
-        {t('Clear Command Window')}
-      </button>
-      <button role="menuitem" onClick={() => run('edit.clearWorkspace')}>
-        {t('Clear Workspace')}
-      </button>
-      <hr />
-      <button role="menuitem" onClick={() => run('edit.preferences')}>
-        {t('&Preferences...')}
-      </button>
-    </>
-  );
-}
-//=============================================================================
-interface ViewMenuProps extends Pick<CommonMenuProps, 'close' | 'run'> {
-  layoutActions: DesktopAction[];
-  namedLayouts: string[];
-  themeActions: DesktopAction[];
-  viewActions: DesktopAction[];
-}
-//=============================================================================
-export function ViewMenu(props: ViewMenuProps): JSX.Element {
-  const { close, layoutActions, namedLayouts, run, themeActions, viewActions } = props;
-  return (
-    <>
-      {viewActions.map((action) => (
-        <button
-          key={action.id}
-          role="menuitemcheckbox"
-          aria-checked={!!action.checked}
-          onClick={() => run(action.id)}
-        >
-          <span className="menu__check">
-            {action.checked ? <DesktopIcon name="check" size={16} /> : null}
-          </span>
-          <span className="menu__label">{action.title}</span>
-          {action.shortcut ? <kbd>{action.shortcut}</kbd> : null}
-        </button>
-      ))}
-      <hr />
-      <div className="menu__section">{t('Theme')}</div>
-      {themeActions.map((action) => (
-        <button
-          key={action.id}
-          role="menuitemradio"
-          aria-checked={!!action.checked}
-          onClick={() => run(action.id)}
-        >
-          <span className="menu__check">
-            {action.checked ? <DesktopIcon name="check" size={16} /> : null}
-          </span>
-          {action.title}
-        </button>
-      ))}
-      <hr />
-      <div className="menu__section">{t('Layout')}</div>
-      {layoutActions.map((action) => (
-        <button key={action.id} role="menuitem" onClick={() => run(action.id)}>
-          {action.title}
-        </button>
-      ))}
-      {namedLayouts.map((name) => (
-        <div key={name} className="menu__row">
-          <button role="menuitem" onClick={() => run(`layout.named:${name}`)}>
-            {name}
-          </button>
-          <button
-            className="menu__x"
-            aria-label={tf('Remove layout %1', name)}
-            onClick={() => {
-              removeNamedLayout(name);
-              close();
-            }}
-          >
-            <DesktopIcon name="close" size={16} />
-          </button>
-        </div>
-      ))}
-    </>
-  );
-}
-//=============================================================================
-interface WindowMenuProps extends Pick<CommonMenuProps, 'run'> {
-  nflowAvailable: boolean;
-  openPanels: { id: string; title: string }[];
-}
-//=============================================================================
-export function WindowMenu({ nflowAvailable, openPanels, run }: WindowMenuProps): JSX.Element {
-  const capabilities = useSyncExternalStore(
-    subscribeDesktopCapabilities,
-    getDesktopCapabilities,
-    getDesktopCapabilities
-  );
-  return (
-    <>
-      <button role="menuitem" onClick={() => run('window.terminal')}>
-        {t('Terminal')}
-      </button>
-      <button role="menuitem" onClick={() => run('file.editor')}>
-        {t('Text Editor')}
-      </button>
-      {nflowAvailable ? (
-        <button role="menuitem" onClick={() => run('window.nflow')}>
-          NFlow
-        </button>
+    <button
+      role={item.radio ? 'menuitemradio' : checkable ? 'menuitemcheckbox' : 'menuitem'}
+      aria-checked={checkable ? !!item.checked : undefined}
+      disabled={item.enabled === false}
+      title={item.tooltip}
+      onClick={() => run(item.action ?? '')}
+    >
+      {checkable ? (
+        <span className="menu__check">
+          {item.checked ? <DesktopIcon name="check" size={16} /> : null}
+        </span>
       ) : null}
-      {capabilities.packageManager ? (
-        <button role="menuitem" onClick={() => run('tools.packageManager')}>
-          {packageManagerTitle(capabilities.packageUpdates)}
-        </button>
-      ) : null}
-      <button role="menuitem" onClick={() => run('window.tile')}>
-        {t('Tile panels')}
-      </button>
-      {openPanels.length ? <hr /> : null}
-      {openPanels.map((panel) => (
-        <button key={panel.id} role="menuitem" onClick={() => run(`window.panel:${panel.id}`)}>
-          {panel.title}
-        </button>
-      ))}
-    </>
+      <span className="menu__label">{item.label}</span>
+      {item.shortcut ? <kbd>{shortcutText(item.shortcut)}</kbd> : null}
+    </button>
   );
 }
 //=============================================================================
-export function HelpMenu({ run }: Pick<CommonMenuProps, 'run'>): JSX.Element {
-  return (
-    <>
-      <button role="menuitem" onClick={() => run('help.documentation')}>
-        {t('Documentation')}
-      </button>
-      <button role="menuitem" onClick={() => run('help.examples')}>
-        {t('&Examples')}
-      </button>
-      <button role="menuitem" onClick={() => run('help.checkUpdates')}>
-        {t('Check for updates')}
-      </button>
-      <hr />
-      <button role="menuitem" onClick={() => run('help.website')}>
-        {t('Nelson website')}
-      </button>
-      <button role="menuitem" onClick={() => run('help.modulesRegistry')}>
-        {t('Modules Registry')}
-      </button>
-      <button role="menuitem" onClick={() => run('help.issues')}>
-        {t('Bugs and Requests')}
-      </button>
-      <hr />
-      <button role="menuitem" onClick={() => run('help.about')}>
-        {t('About Nelson')}
-      </button>
-    </>
-  );
+function rowsOf(items: NativeMenuItem[]): PageMenuRow[] {
+  const rows: PageMenuRow[] = [];
+  for (const item of items) {
+    if (item.separator) {
+      rows.push({ kind: 'rule' });
+    } else if (item.items) {
+      const inner = rowsOf(item.items);
+      const runs = inner.some((row) => row.kind === 'item' && row.item.enabled !== false);
+      if (!runs) continue;
+      rows.push({ kind: 'rule' }, { kind: 'section', label: item.label ?? '' }, ...inner, {
+        kind: 'rule',
+      });
+    } else if (item.action) {
+      // an item the system runs by itself (hide, minimize) has no place in the page
+      rows.push({ kind: 'item', item });
+    }
+  }
+  return rows;
 }
 //=============================================================================

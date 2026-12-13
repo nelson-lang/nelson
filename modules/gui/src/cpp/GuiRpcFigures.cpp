@@ -340,6 +340,12 @@ GuiRpc::figureSetPosition(const nlohmann::json& params)
     const int y = params.value("y", 0);
     const int width = params.value("width", 0);
     const int height = params.value("height", 0);
+    // The size of the frame the page showed when it measured.
+    const int baseWidth = params.value("baseWidth", 0);
+    const int baseHeight = params.value("baseHeight", 0);
+    // The page gave its window the size of the figure around a drawing area that kept
+    // its place: what it measures there is the rounding of the display scale.
+    const bool originKept = params.value("originKept", false);
     // The frontend measured where the drawing area really is on screen: slide
     // the window toward the figure Position recorded at open (x is the left
     // edge, y the bottom edge).
@@ -353,9 +359,31 @@ GuiRpc::figureSetPosition(const nlohmann::json& params)
     // Keep the measurement so nelson.graphics.internal.figureNativeGeometry can read the native
     // window the engine host (headless in web mode) no longer owns.
     m_server->setFigureNativeGeometry(handle, x, y, width, height);
+    int scriptedWidth = 0;
+    int scriptedHeight = 0;
+    const bool scripted = baseWidth > 0 && baseHeight > 0
+        && m_server->figureScriptedSize(handle, &scriptedWidth, &scriptedHeight);
+    bool upToDate = false;
     bool ok = false;
-    runOnInterpreterThread(
-        [&] { ok = m_setFigurePositionFn(handle, positionX, positionY, width, height); });
+    runOnInterpreterThread([&] {
+        // A script resized the figure and the page measured the frame it had before:
+        // writing that measure back would undo the script.
+        const bool behind = scripted && (baseWidth != scriptedWidth || baseHeight != scriptedHeight)
+            && m_isFigureSizeFn != nullptr && !m_isFigureSizeFn(handle, baseWidth, baseHeight);
+        if (behind) {
+            ok = true;
+            return;
+        }
+        upToDate = true;
+        if (originKept && m_getFigurePositionFn != nullptr) {
+            // the origin the figure has stands
+            m_getFigurePositionFn(handle, &positionX, &positionY, nullptr, nullptr);
+        }
+        ok = m_setFigurePositionFn(handle, positionX, positionY, width, height);
+    });
+    if (scripted && upToDate) {
+        m_server->forgetFigureScriptedSize(handle, scriptedWidth, scriptedHeight);
+    }
     return { { "ok", ok } };
 }
 //=============================================================================
@@ -367,7 +395,10 @@ GuiRpc::figureSetWindowSize(const nlohmann::json& params)
     const long long handle = params.value("handle", 0LL);
     const int width = params.value("width", 0);
     const int height = params.value("height", 0);
-    m_server->setFigureWindowClientSize(handle, width, height);
+    // how far the bars of the page displaced its drawing area since the last request
+    const double shiftX = params.value("shiftX", 0.0);
+    const double shiftY = params.value("shiftY", 0.0);
+    m_server->setFigureWindowClientSize(handle, width, height, shiftX, shiftY);
     return { { "ok", true } };
 }
 //=============================================================================
@@ -488,14 +519,19 @@ GuiRpc::notebookRun(const nlohmann::json& params)
     const std::string code = params.value("code", std::string());
     const std::wstring wcode = utf8_to_wstring(code);
 
+    // Notebook figures the page must stop drawing inline once this run returns.
+    std::vector<long long> closedFigures;
+
     // A Wasm page reload creates a new frontend while the shared worker may
     // still hold figures registered by the previous Notebook session. The
     // first run of the new session explicitly transfers and closes those
     // orphaned figures before taking the baseline snapshot.
     if (params.value("resetLiveFigures", false) && m_server != nullptr) {
-        for (const long long handle : m_server->takeNotebookFigures()) {
+        for (const long long handle : m_server->notebookFigureHandles()) {
             interactiveCloseFigure(handle);
+            closedFigures.push_back(handle);
         }
+        m_server->takeNotebookFigures();
     }
 
     // Close the figures of the previous run BEFORE the baseline snapshot so the
@@ -507,6 +543,10 @@ GuiRpc::notebookRun(const nlohmann::json& params)
             }
             const long long handle = item.get<long long>();
             if (handle < 0) {
+                continue;
+            }
+            // A figure no longer owned was destroyed: its number may be a desktop figure now.
+            if (m_server != nullptr && !m_server->isNotebookFigure(handle)) {
                 continue;
             }
             interactiveCloseFigure(handle);
@@ -573,9 +613,13 @@ GuiRpc::notebookRun(const nlohmann::json& params)
 
     nlohmann::json figures = nlohmann::json::array();
     if (ok && ensureGraphicsBridge() && m_renderPngFn != nullptr) {
-        // Figures the cell created (handles absent before it ran) render inline.
+        // Figures the cell created (handles absent before it ran) render inline. A figure
+        // the cell destroyed left the baseline, so one reusing its number is the cell's.
         for (long long handle : notebookListFigureHandles()) {
-            if (std::find(before.begin(), before.end(), handle) != before.end()) {
+            const bool existed = m_server != nullptr
+                ? m_server->isInlineBaselineFigure(handle)
+                : std::find(before.begin(), before.end(), handle) != before.end();
+            if (existed) {
                 continue;
             }
             // Own it BEFORE the capture window ends: no gap for a reconcile.
@@ -609,18 +653,45 @@ GuiRpc::notebookRun(const nlohmann::json& params)
     if (interactive && !figures.empty() && m_clearCurrentFigureFn != nullptr) {
         runOnInterpreterThread([&] { m_clearCurrentFigureFn(); });
     }
+    if (m_server != nullptr) {
+        for (const long long handle : m_server->takeNotebookFiguresDestroyedInRun()) {
+            closedFigures.push_back(handle);
+        }
+    }
 
     return { { "ok", ok }, { "output", ok ? text : std::string() },
         { "errorId", ok ? std::string() : std::string("Nelson:Notebook:error") },
-        { "errorMessage", ok ? std::string() : text }, { "figures", figures } };
+        { "errorMessage", ok ? std::string() : text }, { "figures", figures },
+        { "closedFigures", closedFigures } };
 }
 //=============================================================================
 void
 GuiRpc::interactiveCloseFigure(long long handle)
 {
-    if (m_closeFigureFn != nullptr) {
-        runOnInterpreterThread([&] { m_closeFigureFn(handle); });
+    if (m_closeFigureFn == nullptr) {
+        return;
     }
+    // Marks the close as the Notebook's own, so the server does not echo it to the page.
+    struct CloseScope
+    {
+        GuiServer* server;
+        explicit CloseScope(GuiServer* s) : server(s)
+        {
+            if (server != nullptr) {
+                server->beginNotebookFigureClose();
+            }
+        }
+        ~CloseScope()
+        {
+            if (server != nullptr) {
+                server->endNotebookFigureClose();
+            }
+        }
+    };
+    runOnInterpreterThread([&] {
+        CloseScope scope(m_server);
+        m_closeFigureFn(handle);
+    });
 }
 //=============================================================================
 // Hand the figure back to the desktop without closing it ("open in figure window").
@@ -634,7 +705,7 @@ GuiRpc::notebookReleaseFigure(const nlohmann::json& params)
     return { { "ok", true }, { "handle", handle } };
 }
 //=============================================================================
-// Unregister AFTER closing so the closure push stays suppressed.
+// Closing frees the number; unregister anyway for a figure that was already gone.
 nlohmann::json
 GuiRpc::notebookCloseFigures(const nlohmann::json& params)
 {
@@ -644,6 +715,10 @@ GuiRpc::notebookCloseFigures(const nlohmann::json& params)
     }
     for (const auto& item : params.at("handles")) {
         const long long handle = item.get<long long>();
+        // A figure no longer owned was destroyed: its number may be a desktop figure now.
+        if (m_server != nullptr && !m_server->isNotebookFigure(handle)) {
+            continue;
+        }
         interactiveCloseFigure(handle);
         if (m_server != nullptr) {
             m_server->unregisterNotebookFigure(handle);

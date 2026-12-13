@@ -9,7 +9,10 @@
 //=============================================================================
 import { describe, expect, it } from 'vitest';
 import type { FigureDisplayListResult, UIControl } from '../../src/rpc/types';
-import { reuseStableDisplayListParts } from '../../src/panels/figureDisplayListReuse';
+import {
+  hasFigureLayout,
+  reuseStableDisplayListParts,
+} from '../../src/panels/figureDisplayListReuse';
 //=============================================================================
 function displayList(overrides: Partial<FigureDisplayListResult> = {}): FigureDisplayListResult {
   return {
@@ -122,6 +125,29 @@ describe('reuseStableDisplayListParts', () => {
 
     expect(reused.defaultMenus).toBe(true);
     expect(reused.defaultMenuTree).toBe(defaultMenuTree);
+  });
+});
+//=============================================================================
+describe('hasFigureLayout', () => {
+  // a frame that leaves out the controls and the menus the page is believed to hold
+  function compactFrame(): FigureDisplayListResult {
+    const frame = displayList({ displaySignature: 'new-pixels' });
+    delete frame.controls;
+    return frame;
+  }
+  it('knows the layout of a whole frame, even without any control', () => {
+    expect(hasFigureLayout(displayList())).toBe(true);
+  });
+  it('does not know the layout before any frame, nor from a compact frame alone', () => {
+    expect(hasFigureLayout(null)).toBe(false);
+    expect(hasFigureLayout(reuseStableDisplayListParts(null, compactFrame()))).toBe(false);
+  });
+  it('keeps the layout of the frame held when a compact frame follows it', () => {
+    const held = displayList({
+      defaultMenus: true,
+      defaultMenuTree: [{ handle: 40, tag: 'figMenuFile', text: '&File' }],
+    });
+    expect(hasFigureLayout(reuseStableDisplayListParts(held, compactFrame()))).toBe(true);
   });
 });
 //=============================================================================

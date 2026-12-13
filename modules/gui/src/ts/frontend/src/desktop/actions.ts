@@ -30,6 +30,7 @@ import {
   buildDefaultLayout,
   buildThreeColumnsLayout,
   listNamedLayouts,
+  removeNamedLayout,
   saveNamedLayout,
 } from './layout';
 import { clearRecentFiles, getRecentFiles } from './recentFiles';
@@ -52,6 +53,8 @@ export interface DesktopAction {
   shortcut?: string;
   checked?: boolean;
   enabled?: boolean;
+  // more about the action, shown where a tooltip can be
+  tooltip?: string;
 }
 //=============================================================================
 export const SELECT_CONSOLE_ALL_EVENT = 'nelson:console-select-all';
@@ -441,6 +444,12 @@ function dynamicActions(): DesktopAction[] {
         if (current) applyNamedLayout(name, current);
       },
     });
+    actions.push({
+      id: `layout.remove:${name}`,
+      title: tf('Remove layout %1', name),
+      category: 'Remove Layout',
+      run: () => removeNamedLayout(name),
+    });
   }
   for (const panel of listOpenPanels()) {
     actions.push({
@@ -455,6 +464,7 @@ function dynamicActions(): DesktopAction[] {
       id: `recent:${path}`,
       title: tf('Open %1', path.split(/[\\/]/).pop() ?? path),
       category: 'Recent File',
+      tooltip: path,
       run: () => openEditor(path),
     });
   }

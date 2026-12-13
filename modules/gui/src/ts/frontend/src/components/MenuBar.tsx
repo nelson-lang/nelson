@@ -7,24 +7,23 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useMenuDismiss } from './useMenuDismiss';
 import { getDockApi, listOpenPanels, subscribeDock } from '../desktop/desktop';
-import { getRecentFiles } from '../desktop/recentFiles';
-import { listNamedLayouts } from '../desktop/layout';
-import { desktopActions, executeDesktopAction } from '../desktop/actions';
+import { executeDesktopAction } from '../desktop/actions';
 import { useShellVisibility } from '../desktop/shellState';
 import { handleMenuKeyDown } from '../desktop/menuKeyboard';
 import { t } from '../i18n';
-import { EditMenu, FileMenu, HelpMenu, ViewMenu, WindowMenu } from './MenuContents';
+import { MenuContents } from './MenuContents';
 import { getDesktopCapabilities, subscribeDesktopCapabilities } from '../desktop/capabilities';
 import {
-  installNelsonNativeMenu,
-  isNativeMenuAvailable,
-  refreshNelsonNativeMenu,
+  desktopUsesNativeMenu,
+  nelsonNativeMenuDescriptor,
+  nelsonPageMenus,
 } from '../desktop/nativeMenu';
+import { useNativeMenu } from '../desktop/useNativeMenu';
+import { getActiveScheme, subscribeScheme } from '../desktop/theme';
 //=============================================================================
-const MENU_NAMES = ['file', 'edit', 'view', 'window', 'help'];
 interface MenuItemProps {
   children: JSX.Element;
   label: string;
@@ -84,7 +83,8 @@ export function MenuItem({ children, label, name, open, setOpen }: MenuItemProps
 export function MenuBar(): JSX.Element {
   const [open, setOpen] = useState<string | null>(null);
   useShellVisibility();
-  const capabilities = useSyncExternalStore(
+  // the menus list what the desktop can do: they are drawn again when that changes
+  useSyncExternalStore(
     subscribeDesktopCapabilities,
     getDesktopCapabilities,
     getDesktopCapabilities
@@ -97,16 +97,14 @@ export function MenuBar(): JSX.Element {
         .join(',')}`,
     () => ''
   );
-  const nativeMenu = isNativeMenuAvailable();
-
-  useEffect(() => {
-    if (!nativeMenu) return;
-    return installNelsonNativeMenu();
-  }, [nativeMenu]);
-
-  useEffect(() => {
-    if (nativeMenu) refreshNelsonNativeMenu();
-  });
+  // a bar in the window takes the colors of the desktop
+  useSyncExternalStore(subscribeScheme, getActiveScheme, getActiveScheme);
+  const nativeMenu = desktopUsesNativeMenu();
+  // a new function at each render: the native bar follows every change of the desktop
+  useNativeMenu(nativeMenu, () => nelsonNativeMenuDescriptor(), executeDesktopAction);
+  // without a native bar the page draws the same menus
+  const menus = nativeMenu ? [] : nelsonPageMenus();
+  const names = menus.map((_, index) => `menu${index}`);
 
   // Close the open menu on a pointer down outside the bar or on Escape.
   const close = useCallback(() => setOpen(null), []);
@@ -119,23 +117,14 @@ export function MenuBar(): JSX.Element {
     if (event.key === 'Escape') return close();
     if (!open || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
     event.preventDefault();
-    const current = MENU_NAMES.indexOf(open);
+    const current = names.indexOf(open);
     const delta = event.key === 'ArrowRight' ? 1 : -1;
-    const next = MENU_NAMES[(current + delta + MENU_NAMES.length) % MENU_NAMES.length];
+    const next = names[(current + delta + names.length) % names.length];
     setOpen(next);
     document
       .querySelector<HTMLButtonElement>(`.menubar__item[data-menu="${next}"] > button`)
       ?.focus();
   };
-
-  const actions = desktopActions();
-  const layoutActions = actions.filter((action) => action.category === 'Layout');
-  const shared = { close, run };
-  const item = (name: string, label: string, children: JSX.Element) => (
-    <MenuItem name={name} label={label} open={open} setOpen={setOpen}>
-      {children}
-    </MenuItem>
-  );
 
   if (nativeMenu) return <></>;
 
@@ -148,30 +137,17 @@ export function MenuBar(): JSX.Element {
       onKeyDown={onTopKeyDown}
     >
       <span className="menubar__brand">Nelson</span>
-      {item(
-        'file',
-        t('&File'),
-        <FileMenu {...shared} recent={open === 'file' ? getRecentFiles() : []} />
-      )}
-      {item('edit', t('&Edit'), <EditMenu run={run} />)}
-      {item(
-        'view',
-        t('&View'),
-        <ViewMenu
-          close={close}
-          layoutActions={layoutActions}
-          namedLayouts={listNamedLayouts()}
-          run={run}
-          themeActions={actions.filter((action) => action.category === 'Theme')}
-          viewActions={actions.filter((action) => action.category === 'View')}
-        />
-      )}
-      {item(
-        'window',
-        t('&Window'),
-        <WindowMenu nflowAvailable={capabilities.nflow} openPanels={listOpenPanels()} run={run} />
-      )}
-      {item('help', t('&Help'), <HelpMenu run={run} />)}
+      {menus.map((menu, index) => (
+        <MenuItem
+          key={names[index]}
+          name={names[index]}
+          label={menu.label}
+          open={open}
+          setOpen={setOpen}
+        >
+          <MenuContents items={menu.items} run={run} />
+        </MenuItem>
+      ))}
       <div className="menubar__spacer" />
     </div>
   );

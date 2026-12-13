@@ -76,6 +76,11 @@ const dialogsAlias = new URL(
   '../../../../web_engine/frontend/dialogs',
   import.meta.url
 ).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+// The figure panel publishes its menus through the shared native menu library.
+const nativeMenuAlias = new URL(
+  '../../../../web_engine/frontend/native-menu',
+  import.meta.url
+).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const reactAlias = new URL('./node_modules/react', import.meta.url).pathname.replace(
   /^\/([A-Za-z]:)/,
   '$1'
@@ -96,6 +101,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
     alias: {
       '@nelson/dialogs': dialogsAlias,
+      '@nelson/native-menu': nativeMenuAlias,
       react: reactAlias,
       'react-dom': reactDomAlias,
     },

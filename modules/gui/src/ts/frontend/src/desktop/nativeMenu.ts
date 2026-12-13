@@ -8,13 +8,16 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import {
-  installNativeMenu,
   isNativeMenuAvailable,
-  publishNativeMenu,
+  nativeMenusFor,
+  type NativeMenu,
   type NativeMenuDescriptor,
   type NativeMenuItem,
 } from '@nelson/native-menu';
-import { desktopActions, executeDesktopAction, type DesktopAction } from './actions';
+import { desktopActions, type DesktopAction } from './actions';
+import { NATIVE_APPLICATION_MENU, nativeHideItems } from './nativeApplicationMenu';
+import { isMacPlatform } from './platform';
+import { getActiveScheme } from './theme';
 import { t } from '../i18n';
 //=============================================================================
 const separator = (): NativeMenuItem => ({ separator: true });
@@ -34,6 +37,7 @@ function actionItem(action: DesktopAction): NativeMenuItem {
     shortcut: nativeShortcut(action.shortcut),
     enabled: action.enabled !== false,
     checked: action.checked,
+    tooltip: action.tooltip,
   };
 }
 //=============================================================================
@@ -48,11 +52,15 @@ function descriptorItems(actions: DesktopAction[]) {
   return { item, category };
 }
 //=============================================================================
+// The menus of the desktop, for the menu bar of the system or for a bar in the window.
+// The menu bar of the system has a menu of the application for About and Quit; a bar in
+// the window lists them in Help and in File.
 export function nelsonNativeMenuDescriptor(): NativeMenuDescriptor {
   const actions = desktopActions();
   const { category, item } = descriptorItems(actions);
   const recent = category('Recent File');
   const savedLayouts = category('Saved Layout');
+  const removeLayouts = category('Remove Layout');
   const openPanels = actions
     .filter((action) => action.category === 'Window' && action.id.startsWith('window.panel:'))
     .map(actionItem);
@@ -67,16 +75,15 @@ export function nelsonNativeMenuDescriptor(): NativeMenuDescriptor {
     .map(item);
 
   return {
+    scheme: getActiveScheme(),
     menus: [
       {
-        label: 'Nelson',
+        label: NATIVE_APPLICATION_MENU,
         items: [
           item('help.about'),
           { ...item('edit.preferences'), shortcut: 'cmd+,' },
           separator(),
-          { label: t('Hide Nelson'), role: 'hide', shortcut: 'cmd+h' },
-          { label: t('Hide Others'), role: 'hideOthers', shortcut: 'alt+cmd+h' },
-          { label: t('Show All'), role: 'showAll' },
+          ...nativeHideItems(),
           separator(),
           { ...item('file.exit'), label: t('Quit Nelson'), shortcut: 'cmd+q' },
         ],
@@ -86,7 +93,12 @@ export function nelsonNativeMenuDescriptor(): NativeMenuDescriptor {
         items: [
           {
             label: t('New'),
-            items: [item('file.newScript'), item('file.newFunction'), item('file.newFigure')],
+            items: [
+              item('file.newScript'),
+              item('file.newNotebook'),
+              item('file.newFunction'),
+              item('file.newFigure'),
+            ],
           },
           separator(),
           item('file.execute'),
@@ -100,6 +112,8 @@ export function nelsonNativeMenuDescriptor(): NativeMenuDescriptor {
           item('file.loadWorkspace'),
           item('file.saveWorkspace'),
           { label: t('Recent Files'), items: recent },
+          separator(),
+          { ...item('file.exit'), only: 'window' },
         ],
       },
       {
@@ -118,9 +132,19 @@ export function nelsonNativeMenuDescriptor(): NativeMenuDescriptor {
         items: [
           ...category('View'),
           separator(),
-          { label: t('Theme'), items: category('Theme') },
+          {
+            label: t('Theme'),
+            items: category('Theme').map((theme) => ({ ...theme, radio: true })),
+          },
           separator(),
-          { label: t('Layout'), items: [...category('Layout'), ...savedLayouts] },
+          {
+            label: t('Layout'),
+            items: [
+              ...category('Layout'),
+              ...savedLayouts,
+              ...(removeLayouts.length ? [separator(), ...removeLayouts] : []),
+            ],
+          },
         ],
       },
       {
@@ -137,19 +161,42 @@ export function nelsonNativeMenuDescriptor(): NativeMenuDescriptor {
           item('help.website'),
           item('help.modulesRegistry'),
           item('help.issues'),
+          separator(),
+          { ...item('help.about'), only: 'window' },
         ],
       },
     ],
   };
 }
 //=============================================================================
-export function installNelsonNativeMenu(): () => void {
-  return installNativeMenu(nelsonNativeMenuDescriptor, executeDesktopAction);
+// Where the host has a native menu bar (the one of the system on macOS, one in the window
+// on Windows), the desktop puts its menus there instead of drawing a bar in the page.
+export function desktopUsesNativeMenu(): boolean {
+  return isNativeMenuAvailable();
 }
 //=============================================================================
-export function refreshNelsonNativeMenu(): boolean {
-  return publishNativeMenu(nelsonNativeMenuDescriptor());
+// The menus of the bar the page draws where the host has none: those of a bar in the window.
+export function nelsonPageMenus(): NativeMenu[] {
+  return nativeMenusFor(nelsonNativeMenuDescriptor().menus, 'window');
 }
 //=============================================================================
-export { isNativeMenuAvailable };
+// A shortcut of the descriptor ('ctrl+shift+p') as the desktop writes its shortcuts:
+// 'Ctrl+Shift+P', and with the signs of the keys on macOS.
+export function shortcutText(shortcut: string, mac = isMacPlatform()): string {
+  // the key can be '+' itself
+  const cut = shortcut.lastIndexOf('+', shortcut.length - 2);
+  const key = shortcut.slice(cut + 1).toUpperCase();
+  const names = mac ? MAC_MODIFIER_SIGNS : MODIFIER_NAMES;
+  const modifiers = cut < 0 ? [] : shortcut.slice(0, cut).split('+');
+  const texts = modifiers.map((modifier) => names[modifier] ?? modifier);
+  return mac ? `${texts.join('')}${key}` : [...texts, key].join('+');
+}
+//=============================================================================
+const MODIFIER_NAMES: Record<string, string> = {
+  ctrl: 'Ctrl',
+  cmd: 'Ctrl',
+  alt: 'Alt',
+  shift: 'Shift',
+};
+const MAC_MODIFIER_SIGNS: Record<string, string> = { ctrl: '⌃', alt: '⌥', shift: '⇧', cmd: '⌘' };
 //=============================================================================

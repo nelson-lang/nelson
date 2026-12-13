@@ -161,6 +161,50 @@ it('hides the navigation tools and the details bar toggle when the figure ToolBa
   vi.unstubAllGlobals();
 });
 //=============================================================================
+it('draws no tool row in a figure window whose toolbar is hidden', () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const noop = () => undefined;
+  const render = (rowHidden: boolean) =>
+    act(() =>
+      root.render(
+        <FigureToolbar
+          is3d={false}
+          detailsVisible={false}
+          toggleDetails={noop}
+          toolbarHidden
+          rowHidden={rowHidden}
+          inspectorOpen={false}
+          toggleInspector={noop}
+          maximized={false}
+          onAction={noop}
+          exportFigure={noop}
+          exporting={false}
+          saveAs={noop}
+          print={noop}
+          copyFigure={noop}
+          refresh={noop}
+          detach={noop}
+          detachLabel="Dock"
+        />
+      )
+    );
+  // a docked figure keeps the actions of its panel
+  render(false);
+  expect(host.querySelector('.figure-workspace-header')).not.toBeNull();
+  render(true);
+  expect(host.querySelector('.figure-workspace-header')).toBeNull();
+  expect(host.querySelectorAll('button')).toHaveLength(0);
+  // the row comes back with the toolbar
+  render(false);
+  expect(host.querySelector('.figure-workspace-header')).not.toBeNull();
+  act(() => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+//=============================================================================
 it('keeps an open menu above the bottom of a small figure panel', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // the panel ends at panelBottom, the menu starts 50 pixels down the window

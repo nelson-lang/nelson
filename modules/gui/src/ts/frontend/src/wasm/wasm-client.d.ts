@@ -94,6 +94,8 @@ declare module '@nelson/wasm-client' {
     onIdleOutput?(handler: (output: NelsonOutputChunk) => void): () => void;
     figureAction(handle: number, request: Record<string, unknown>): Promise<unknown>;
     onFigureList?(handler: (figures: Array<{ handle: number; title: string }>) => void): () => void;
+    /** Each figure the engine creates or destroys, when it happens, in the order of its frames. */
+    onFigureLifecycle?(handler: (event: { handle: number; created: boolean }) => void): () => void;
     evaluate(
       code: string,
       onOutput?: (output: NelsonOutputChunk) => void

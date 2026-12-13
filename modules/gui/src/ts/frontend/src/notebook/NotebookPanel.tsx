@@ -27,7 +27,13 @@ import { runCell, applyWorkspace, resetWorkspace } from './kernel';
 import { emitLocalPushValue, rpc } from '../rpc/client';
 import { controlAssignment, isAliasControl, pendingAliases } from './runMode';
 import { reactiveTargets, computeStale } from './reactive';
-import { markFiguresLive, closeLiveFigures, parseFigureHandles } from './liveFigures';
+import {
+  markFiguresLive,
+  closeLiveFigures,
+  onLiveFigureClosed,
+  parseFigureHandles,
+  withoutFigureHandle,
+} from './liveFigures';
 import { errorCellIds } from './cellOutputs';
 import { DesktopIcon } from '../components/DesktopIcon';
 import { subscribeToolEvents } from '../desktop/webTools';
@@ -471,6 +477,20 @@ export function NotebookPanel({
       void closeLiveFigures(allFigureHandles());
     };
   }, [allFigureHandles]);
+
+  // A live figure destroyed by the engine (close all at the console) leaves its
+  // cell, which shows its picture, as after a pop-out.
+  useEffect(
+    () =>
+      onLiveFigureClosed((handle) => {
+        for (const b of editor.document as any[]) {
+          if (b.type !== 'codecell') continue;
+          const figureHandles = withoutFigureHandle(b.props.figureHandles, handle);
+          if (figureHandles !== null) editor.updateBlock(b, { props: { figureHandles } } as any);
+        }
+      }),
+    [editor]
+  );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   // A short notice next to the Save button: where the document went, or why not.

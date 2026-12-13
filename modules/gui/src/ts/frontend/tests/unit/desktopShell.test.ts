@@ -13,6 +13,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { commandMatchScore } from '../../src/components/CommandPalette';
 import { desktopActions } from '../../src/desktop/actions';
+import { nelsonPageMenus } from '../../src/desktop/nativeMenu';
 import {
   clearCollapsedGroups,
   collapseGroup,
@@ -74,9 +75,8 @@ describe('desktop command ranking', () => {
       expect.objectContaining({ id: 'help.examples', title: 'Examples', icon: 'examples' })
     );
     const sidebar = readFileSync(resolve(process.cwd(), 'src/components/Sidebar.tsx'), 'utf8');
-    const menus = readFileSync(resolve(process.cwd(), 'src/components/MenuContents.tsx'), 'utf8');
     expect(sidebar).toContain("id: 'examples'");
-    expect(menus).toContain("run('help.examples')");
+    expect(pageMenuItem('Help', 'help.examples')?.label).toBe('Examples');
   });
 
   it('exposes the package manager (Window menu, rail) only when nmm_gui is available', () => {
@@ -92,10 +92,10 @@ describe('desktop command ranking', () => {
       })
     );
     const sidebar = readFileSync(resolve(process.cwd(), 'src/components/Sidebar.tsx'), 'utf8');
-    const menus = readFileSync(resolve(process.cwd(), 'src/components/MenuContents.tsx'), 'utf8');
     expect(sidebar).toContain("id: 'packageManager'");
-    expect(menus).toContain("run('tools.packageManager')");
+    expect(pageMenuItem('Window', 'tools.packageManager')?.label).toBe('Package Manager');
     setDesktopCapabilities({ nflow: false, packageManager: false });
+    expect(pageMenuItem('Window', 'tools.packageManager')).toBeUndefined();
   });
 
   it('shows the known package update count on the package manager action', () => {
@@ -114,8 +114,9 @@ describe('desktop command ranking', () => {
     expect(packageUpdatesBadge(4)).toBe('4');
     expect(packageUpdatesBadge(12)).toBe('9+');
     expect(packageManagerTitle(2)).toBe('Package Manager (2)');
-    const menus = readFileSync(resolve(process.cwd(), 'src/components/MenuContents.tsx'), 'utf8');
-    expect(menus).toContain('packageManagerTitle(capabilities.packageUpdates)');
+    // the Window menu the page draws carries the count too
+    setPackageUpdates(2);
+    expect(pageMenuItem('Window', 'tools.packageManager')?.label).toBe('Package Manager (2)');
     const toolbar = readFileSync(
       resolve(process.cwd(), 'src/components/DesktopToolbar.tsx'),
       'utf8'
@@ -126,6 +127,13 @@ describe('desktop command ranking', () => {
     setDesktopCapabilities({ nflow: false, packageManager: false });
   });
 });
+//=============================================================================
+// an item of a menu of the bar the page draws, by its action
+function pageMenuItem(menu: string, action: string) {
+  return nelsonPageMenus()
+    .find((entry) => entry.label === menu)
+    ?.items.find((item) => item.action === action);
+}
 //=============================================================================
 describe('browser zoom lock', () => {
   it('blocks browser zoom gestures without blocking other shortcuts', () => {

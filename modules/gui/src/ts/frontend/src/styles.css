@@ -156,15 +156,11 @@ body {
   border-top: 1px solid var(--border);
   margin: 4px 0;
 }
-.nelson-shell .menu__row {
-  display: flex;
-  align-items: center;
-}
-.nelson-shell .menu__row > button:first-child {
-  flex: 1;
-}
-.nelson-shell .menu__x {
-  color: var(--fg-dim) !important;
+.nelson-shell .menu button:disabled,
+.nelson-shell .menu button:disabled:hover {
+  background: transparent;
+  color: var(--fg-dim);
+  cursor: default;
 }
 .nelson-shell .menu__section {
   font-size: 11px;
@@ -174,10 +170,18 @@ body {
   color: var(--fg-dim);
   padding: 4px 8px 2px;
 }
-.nelson-shell .menu__recent {
+/* an item is one line: the menu is as wide as its widest item */
+.nelson-shell .menu__label {
+  white-space: nowrap;
+}
+/* room between a label and its shortcut in the widest item */
+.nelson-shell .menu__label:not(:last-child) {
+  margin-right: 12px;
+}
+/* an item that tells the rest in its tooltip: the path of a recent file */
+.nelson-shell .menu button[title] .menu__label {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
   max-width: 260px;
 }
 

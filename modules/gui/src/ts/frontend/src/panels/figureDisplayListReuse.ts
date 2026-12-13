@@ -51,3 +51,9 @@ export function reuseStableDisplayListParts(
   };
 }
 //=============================================================================
+// A frame pushed before this page held one names no controls and no menus: the bars
+// of the figure, and the room they leave to its drawing area, are not known yet.
+export function hasFigureLayout(displayList: FigureDisplayListResult | null): boolean {
+  return displayList?.controls !== undefined;
+}
+//=============================================================================

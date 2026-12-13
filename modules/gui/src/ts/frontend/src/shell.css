@@ -86,10 +86,6 @@
   width: 14px;
   text-align: center;
 }
-.nelson-shell .menu__row > span:first-child {
-  flex: 1;
-  padding: 6px 8px;
-}
 
 .nelson-shell .desktop-toolbar {
   min-height: 38px;

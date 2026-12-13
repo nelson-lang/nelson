@@ -1241,7 +1241,10 @@ test('File menu lists recently opened files', async ({ page }) => {
   await page.locator('.menubar').getByText('File', { exact: true }).click();
   const menu = page.locator('.menu');
   await expect(menu.getByText('Recent Files', { exact: true })).toBeVisible();
-  await expect(menu.locator('.menu__recent', { hasText: 'demo.m' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Open demo.m' })).toHaveAttribute(
+    'title',
+    /demo\.m$/
+  );
 });
 //=============================================================================
 async function openVarByName(page: Page, name: string) {

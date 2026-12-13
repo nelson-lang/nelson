@@ -670,3 +670,8 @@
 .figure-menu-item:hover > .figure-submenu {
   display: block;
 }
+
+/* a submenu that covers the items after its own is drawn above them and takes the pointer */
+.figure-menu-item:hover {
+  z-index: 1;
+}

@@ -22,7 +22,8 @@ export async function checkModernUi(page: Page, testInfo: TestInfo): Promise<voi
   await expect(main).toBeVisible({ timeout: 60_000 });
   await main.click();
   const figure = page.locator('.figure-panel__canvas').first();
-  const field = figure.locator('input[type="number"]').first();
+  // the numeric uieditfield is a decimal text box; type="number" is the uispinner's
+  const field = figure.locator('input[inputmode="decimal"]').first();
   await expect(field).toBeVisible();
   // A fixed-layout app scales its authored 1000x680 layout to fill the panel, so the
   // field keeps its fractions: left 144/1000, width 125/1000, top (680-554-24)/680.
@@ -48,7 +49,8 @@ export async function checkModernUi(page: Page, testInfo: TestInfo): Promise<voi
     .locator('svg')
     .filter({ has: page.locator('polygon[fill="rgb(196,38,46)"]') });
   await expect(knob).toBeVisible();
-  await expect(knob.locator('circle').first()).toHaveAttribute('r', '29');
+  // the face fills the authored 70x70 Position, less a pixel
+  await expect(knob.locator('circle').first()).toHaveAttribute('r', '34');
   await figure.screenshot({ path: testInfo.outputPath('modern-ui-initial.png') });
   const bounds = await figure.boundingBox();
   if (bounds && bounds.width >= 1000 && bounds.height >= 680) {

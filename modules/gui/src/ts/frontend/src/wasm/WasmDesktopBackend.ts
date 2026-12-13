@@ -244,6 +244,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
   private readonly figures = new Map<number, FigureDisplayListResult>();
   private readonly figureTitles = new Map<number, string>();
   private removeFigureListListener: (() => void) | null = null;
+  private removeFigureLifecycleListener: (() => void) | null = null;
   private readonly pendingFigureFrames = new Map<number, NelsonFigureFrame>();
   private readonly pendingFigureFrameReceivedAt = new Map<number, number>();
   // Notebook owns its figures without opening regular desktop figure panels.
@@ -252,6 +253,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
   private readonly notebookFigures = new Set<number>();
   private readonly notebookCapturedHandles = new Set<number>();
   private readonly notebookBaseline = new Set<number>();
+  // Notebook figures the running cell destroyed: the notebook.run reply names them.
+  private readonly notebookClosedInRun = new Set<number>();
   private notebookCapture = false;
   private notebookInteractive = false;
   // Worker messages for a display list can be delivered just after the
@@ -331,6 +334,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     this.removeFigureListener = client.onFigure((frame) => this.receiveFigure(frame));
     this.removeFigureListListener =
       client.onFigureList?.((figures) => this.reconcileFigureList(figures)) ?? null;
+    this.removeFigureLifecycleListener =
+      client.onFigureLifecycle?.((event) => this.receiveFigureLifecycle(event)) ?? null;
     this.removeAudioListener = client.onAudioAction((action) => {
       if (!isWasmAudioAction(action)) return;
       void handleWasmAudioAction(action).catch((error) => {
@@ -382,6 +387,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     this.removeFigureListener?.();
     this.removeFigureListener = null;
     this.removeFigureListListener?.();
+    this.removeFigureLifecycleListener?.();
+    this.removeFigureLifecycleListener = null;
     this.removeAudioListener?.();
     this.removeAudioListener = null;
     this.removeDebuggerListener?.();
@@ -748,6 +755,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     // preceding Notebook run have already had their short hand-off window;
     // any new figure created by this command must be visible normally.
     this.notebookSuppressExternalFrames = false;
+    this.notebookGraceUntil = 0;
     const generation = ++this.evaluationGeneration;
     const promptToken = ++WasmDesktopBackend.nextEvaluationPromptToken;
     this.evaluationInProgress = true;
@@ -897,6 +905,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     errorId: string;
     errorMessage: string;
     figures: FigureImageResult[];
+    closedFigures?: number[];
   }> {
     if (this.isInterpreterBusy()) {
       return {
@@ -930,6 +939,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     const output: string[] = [];
     this.notebookCapturedHandles.clear();
     this.notebookBaseline.clear();
+    this.notebookClosedInRun.clear();
     this.notebookGraceUntil = 0;
     this.notebookGraceBaseline.clear();
     this.notebookInteractive = interactive;
@@ -944,15 +954,15 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       // Close the previous cell figures before taking the baseline. This keeps
       // handles stable across slider-driven re-runs, matching WebGuiRpc.
       for (const handle of reuseHandles) {
+        // A number lost with its figure may be a desktop figure's now.
+        if (!this.notebookFigures.has(handle)) continue;
+        // Forgotten first, so the figure list the close returns reports no closure.
+        this.forgetFigure(handle);
         try {
           await this.client.closeFigure(handle);
         } catch {
           // A stale handle is harmless; the next cell run will create a fresh one.
         }
-        this.notebookFigures.delete(handle);
-        this.figures.delete(handle);
-        this.pendingFigureFrames.delete(handle);
-        this.pendingFigureFrameReceivedAt.delete(handle);
       }
       for (const handle of this.figures.keys()) baseline.add(handle);
       for (const handle of this.pendingFigureFrames.keys()) baseline.add(handle);
@@ -967,6 +977,24 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       this.evaluationInWorker = false;
       this.evaluationInProgress = false;
 
+      // The figures the run destroyed free their numbers. A Notebook figure is told
+      // in the reply, which the page reads before the figures this run created; a
+      // desktop figure closes its tab.
+      const closedFigures = [...this.notebookClosedInRun];
+      this.notebookClosedInRun.clear();
+      // A number the cell freed may hold a figure it created next: that one is its own.
+      for (const handle of [...baseline]) {
+        if (!this.notebookBaseline.has(handle)) baseline.delete(handle);
+      }
+      // Without the engine telling each destruction, the figure list still shows
+      // the figures gone.
+      if (Array.isArray(result.figureList)) {
+        const notebook = new Set(this.notebookFigures);
+        for (const handle of this.forgetDestroyedFigures(result.figureList)) {
+          if (notebook.has(handle)) closedFigures.push(handle);
+          else if (baseline.has(handle)) emitLocalPush('figure.closed', { handle });
+        }
+      }
       const frames = (result.figures ?? []).filter((frame) => !baseline.has(frame.handle));
       const figures: FigureImageResult[] = [];
       // Mark all figures before releasing capture. Worker figure notifications
@@ -1017,15 +1045,14 @@ export class WasmDesktopBackend implements LocalRpcBackend {
           });
         }
         if (!interactive) {
+          // Forgotten first, so the closure the engine tells is not pushed.
+          this.forgetFigure(frame.handle);
           try {
             await this.client.closeFigure(frame.handle);
           } catch {
             // A cell may have closed its figure itself; the static result is
             // still valid and the next figure-list reconcile will recover.
           }
-          this.figures.delete(frame.handle);
-          this.pendingFigureFrames.delete(frame.handle);
-          this.pendingFigureFrameReceivedAt.delete(frame.handle);
         }
       }
       // Keep the same cell isolation as WebGuiRpc: the figures remain owned by
@@ -1039,7 +1066,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
         .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
         .replace(/\r\n/g, '\n')
         .replace(/\s+$/, '');
-      return { ok: true, output: text, errorId: '', errorMessage: '', figures };
+      return { ok: true, output: text, errorId: '', errorMessage: '', figures, closedFigures };
     } catch (error) {
       this.evaluationInWorker = false;
       this.evaluationInProgress = false;
@@ -1049,18 +1076,18 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       this.notebookGraceBaseline.clear();
       this.notebookBaseline.clear();
       const message = error instanceof Error ? error.message : String(error);
+      const closedFigures = [...this.notebookClosedInRun];
+      this.notebookClosedInRun.clear();
       const leaked = [...this.notebookCapturedHandles].filter((handle) => !baseline.has(handle));
       this.notebookCapturedHandles.clear();
       for (const handle of leaked) {
-        this.notebookFigures.delete(handle);
+        // Forgotten first, so the closure the engine tells is not pushed.
+        this.forgetFigure(handle);
         try {
           await this.client.closeFigure(handle);
         } catch {
           // Best effort cleanup after a failed cell.
         }
-        this.figures.delete(handle);
-        this.pendingFigureFrames.delete(handle);
-        this.pendingFigureFrameReceivedAt.delete(handle);
       }
       return {
         ok: false,
@@ -1068,6 +1095,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
         errorId: 'Nelson:Notebook:error',
         errorMessage: message,
         figures: [],
+        closedFigures,
       };
     }
   }
@@ -1081,7 +1109,10 @@ export class WasmDesktopBackend implements LocalRpcBackend {
           .filter((value) => Number.isSafeInteger(value) && value >= 0)
       : [];
     for (const handle of handles) {
-      this.notebookFigures.delete(handle);
+      // A number lost with its figure may be a desktop figure's now.
+      if (!this.notebookFigures.has(handle)) continue;
+      // Forgotten first, so the figure list the close returns reports no closure.
+      this.forgetFigure(handle);
       try {
         if (this.isInterpreterBusy())
           this.client.queueCommand(`nelson.graphics.internal.webFigureClose(${handle});`);
@@ -1089,9 +1120,6 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       } catch {
         // Closing an already closed figure is idempotent for Notebook cleanup.
       }
-      this.figures.delete(handle);
-      this.pendingFigureFrames.delete(handle);
-      this.pendingFigureFrameReceivedAt.delete(handle);
     }
     return { closed: handles };
   }
@@ -2008,13 +2036,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       for (const entry of entries) this.figureTitles.set(entry.handle, entry.title);
       return;
     }
-    const current = new Set(entries.map((entry) => entry.handle));
-    for (const handle of new Set([...this.figures.keys(), ...this.pendingFigureFrames.keys()])) {
-      if (current.has(handle)) continue;
-      this.figures.delete(handle);
-      this.pendingFigureFrames.delete(handle);
-      this.pendingFigureFrameReceivedAt.delete(handle);
-      this.figureTitles.delete(handle);
+    // A Notebook figure destroyed outside a run (close all at the console) is told
+    // too: its cell shows its picture.
+    for (const handle of this.forgetDestroyedFigures(entries)) {
       emitLocalPush('figure.closed', { handle });
     }
     for (const entry of entries) {
@@ -2023,6 +2047,56 @@ export class WasmDesktopBackend implements LocalRpcBackend {
         emitLocalPush('figure.title', entry);
       }
     }
+  }
+  //=============================================================================
+  /**
+   * The engine tells each figure it destroys when it happens, so a figure created
+   * under the same number in the same command is a new one (close all and figure
+   * on one line). A close this page asks for forgets the figure first: it stays silent.
+   */
+  private receiveFigureLifecycle(event: { handle: number; created: boolean }): void {
+    const handle = Number(event.handle);
+    if (event.created || !Number.isSafeInteger(handle) || handle < 0) return;
+    const notebook = this.notebookFigures.has(handle);
+    const shown = notebook || this.figures.has(handle);
+    if (!shown && !this.pendingFigureFrames.has(handle)) return;
+    this.forgetFigure(handle);
+    if (!this.notebookCapture) {
+      // A Notebook cell shows its picture, a desktop figure closes its tab.
+      if (shown) emitLocalPush('figure.closed', { handle });
+      return;
+    }
+    // A figure the running cell creates under this number next is its own.
+    const before = this.notebookBaseline.delete(handle);
+    // The run reply tells a Notebook figure before the figures the cell created,
+    // which may take its number.
+    if (notebook) this.notebookClosedInRun.add(handle);
+    else if (before) emitLocalPush('figure.closed', { handle });
+  }
+  //=============================================================================
+  /**
+   * Forgets the figures the engine's figure list no longer has and returns their
+   * numbers. A destroyed Notebook figure leaves the Notebook: the next figure taking
+   * its number is a desktop figure.
+   */
+  private forgetDestroyedFigures(entries: Array<{ handle: number }>): number[] {
+    const current = new Set(entries.map((entry) => Number(entry.handle)));
+    const known = new Set([
+      ...this.figures.keys(),
+      ...this.pendingFigureFrames.keys(),
+      ...this.notebookFigures,
+    ]);
+    const destroyed = [...known].filter((handle) => !current.has(handle));
+    for (const handle of destroyed) this.forgetFigure(handle);
+    return destroyed;
+  }
+  //=============================================================================
+  private forgetFigure(handle: number): void {
+    this.notebookFigures.delete(handle);
+    this.figures.delete(handle);
+    this.pendingFigureFrames.delete(handle);
+    this.pendingFigureFrameReceivedAt.delete(handle);
+    this.figureTitles.delete(handle);
   }
   //=============================================================================
   private retainFigureImagePayloads(frame: NelsonFigureFrame): void {
@@ -2264,8 +2338,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     }
     const result = await this.client.closeFigure(handle);
     if (!result.ok) throw new Error(`figure ${handle} could not be closed`);
-    this.figures.delete(handle);
-    emitLocalPush('figure.closed', { handle });
+    // The engine may have told the closure already.
+    if (this.figures.delete(handle)) emitLocalPush('figure.closed', { handle });
     return { ok: true, handle };
   }
   //=============================================================================

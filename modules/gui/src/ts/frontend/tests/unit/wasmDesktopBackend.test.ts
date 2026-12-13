@@ -86,9 +86,16 @@ function runtimeResourceBundle(entries: Record<string, string>): Uint8Array {
   return output;
 }
 //=============================================================================
+interface FigureLifecycleEvent {
+  handle: number;
+  created: boolean;
+}
+//=============================================================================
 function clientFixture(): {
   client: NelsonWorkerClientApi;
   sendFigure: (frame: NelsonFigureFrame) => void;
+  sendFigureList: (figures: Array<{ handle: number; title: string }>) => void;
+  sendFigureLifecycle: (event: FigureLifecycleEvent) => void;
   sendDebuggerState: (state: {
     running: boolean;
     paused?: boolean;
@@ -100,6 +107,9 @@ function clientFixture(): {
   }) => void;
 } {
   let figureHandler: (frame: NelsonFigureFrame) => void = () => undefined;
+  let figureListHandler: (figures: Array<{ handle: number; title: string }>) => void = () =>
+    undefined;
+  let figureLifecycleHandler: (event: FigureLifecycleEvent) => void = () => undefined;
   let debuggerStateHandler: (state: {
     running: boolean;
     paused?: boolean;
@@ -236,6 +246,16 @@ function clientFixture(): {
         figureHandler = handler;
         return () => undefined;
       }),
+      onFigureList: vi.fn(
+        (handler: (figures: Array<{ handle: number; title: string }>) => void) => {
+          figureListHandler = handler;
+          return () => undefined;
+        }
+      ),
+      onFigureLifecycle: vi.fn((handler: (event: FigureLifecycleEvent) => void) => {
+        figureLifecycleHandler = handler;
+        return () => undefined;
+      }),
       onAudioAction: vi.fn(() => () => undefined),
       onNFlowPartial: vi.fn(() => () => undefined),
       onDebuggerState: vi.fn((handler) => {
@@ -247,8 +267,40 @@ function clientFixture(): {
       terminate: vi.fn(),
     },
     sendFigure: (frame) => figureHandler(frame),
+    sendFigureList: (figures) => figureListHandler(figures),
+    sendFigureLifecycle: (event) => figureLifecycleHandler(event),
     sendDebuggerState: (state) => debuggerStateHandler(state),
   };
+}
+//=============================================================================
+interface FigureEntry {
+  handle: number;
+}
+//=============================================================================
+// The next evaluation creates and destroys figures as the lifecycle events say, draws
+// these figures and ends with this figure list. Like the Worker client, the reply
+// reaches the figure listeners before it resolves.
+function answerWithFigures(
+  fixture: ReturnType<typeof clientFixture>,
+  handles: number[],
+  figureList: Array<{ handle: number; title: string }>,
+  lifecycle: FigureLifecycleEvent[] = []
+): void {
+  const figures = handles.map((handle) => ({
+    handle,
+    displayList: { width: 640, height: 480, primitives: [] },
+  }));
+  vi.mocked(fixture.client.evaluate).mockImplementationOnce(async () => {
+    for (const event of lifecycle) fixture.sendFigureLifecycle(event);
+    for (const frame of figures) fixture.sendFigure(frame);
+    fixture.sendFigureList(figureList);
+    return { exitCode: 0, stdout: '', stderr: '', figures, figureList };
+  });
+}
+//=============================================================================
+// The desktop figure frames go out on a zero delay timer.
+function desktopFramesSent(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 0));
 }
 //=============================================================================
 const signal = new AbortController().signal;
@@ -999,6 +1051,208 @@ describe('WebAssembly desktop backend', () => {
     });
     await backend.handle('term.input', { line: 'close(f);' }, signal);
     await expect(backend.handle('figure.list', {}, signal)).resolves.toEqual({ figures: [] });
+    backend.dispose();
+  });
+
+  it('gives a console figure its tab once the notebook figures are closed', async () => {
+    const fixture = clientFixture();
+    const backend = new WasmDesktopBackend(fixture.client);
+    const created: number[] = [];
+    const closed: number[] = [];
+    const offCreated = onPush('figure.created', (p) => created.push((p as FigureEntry).handle));
+    const offClosed = onPush('figure.closed', (p) => closed.push((p as FigureEntry).handle));
+    // the sample notebook: its curve and its surface stay alive inline
+    answerWithFigures(
+      fixture,
+      [0, 1],
+      [
+        { handle: 0, title: 'Figure 1' },
+        { handle: 1, title: 'Figure 2' },
+      ]
+    );
+    const run = (await backend.handle(
+      'notebook.run',
+      { code: 'plot(1:3); figure(); surf(peaks)', interactiveFigures: true },
+      signal
+    )) as { figures: FigureEntry[] };
+    expect(run.figures.map((figure) => figure.handle)).toEqual([0, 1]);
+
+    answerWithFigures(fixture, [], []);
+    await backend.handle('term.input', { line: "close('all');" }, signal);
+    expect(closed).toEqual([0, 1]);
+    // the next figure takes the number 0, freed
+    answerWithFigures(fixture, [0], [{ handle: 0, title: 'Figure 1: X' }]);
+    await backend.handle('term.input', { line: "f = figure('Name','X'); drawnow();" }, signal);
+    await vi.waitFor(() => expect(created).toEqual([0]));
+    await expect(backend.handle('figure.list', {}, signal)).resolves.toEqual({
+      figures: [{ handle: 0, title: 'Figure 1: X', windowStyle: 'docked' }],
+    });
+    offCreated();
+    offClosed();
+    backend.dispose();
+  });
+
+  it('tells a notebook run the live figures its cell destroyed', async () => {
+    const fixture = clientFixture();
+    const backend = new WasmDesktopBackend(fixture.client);
+    const closed: number[] = [];
+    const offClosed = onPush('figure.closed', (p) => closed.push((p as FigureEntry).handle));
+    const figure1 = { handle: 0, title: 'Figure 1' };
+    const figure2 = { handle: 1, title: 'Figure 2' };
+    answerWithFigures(fixture, [0], [figure1]);
+    await backend.handle('term.input', { line: 'figure();' }, signal);
+    await desktopFramesSent();
+    const run = { code: 'plot(1:3)', interactiveFigures: true };
+    answerWithFigures(fixture, [0, 1], [figure1, figure2]);
+    await expect(backend.handle('notebook.run', run, signal)).resolves.toMatchObject({
+      figures: [{ handle: 1 }],
+      closedFigures: [],
+    });
+
+    // a close the notebook asks for is its own: nothing is pushed
+    vi.mocked(fixture.client.closeFigure).mockImplementationOnce(async () => {
+      fixture.sendFigureList([figure1]);
+      return { ok: true, figures: [] };
+    });
+    await backend.handle('notebook.closeFigures', { handles: [1] }, signal);
+    expect(fixture.client.closeFigure).toHaveBeenCalledWith(1);
+    expect(closed).toEqual([]);
+
+    // another cell closes every figure: the reply names the live one, the desktop
+    // figure closes its tab
+    answerWithFigures(fixture, [0, 1], [figure1, figure2]);
+    await backend.handle('notebook.run', run, signal);
+    answerWithFigures(fixture, [], []);
+    await expect(
+      backend.handle('notebook.run', { code: "close('all')", interactiveFigures: true }, signal)
+    ).resolves.toMatchObject({ ok: true, closedFigures: [1] });
+    expect(closed).toEqual([0]);
+    offClosed();
+    backend.dispose();
+  });
+
+  it('neither closes nor reuses a notebook number that a desktop figure took', async () => {
+    const fixture = clientFixture();
+    const backend = new WasmDesktopBackend(fixture.client);
+    answerWithFigures(fixture, [0], [{ handle: 0, title: 'Figure 1' }]);
+    await backend.handle('notebook.run', { code: 'plot(1:3)', interactiveFigures: true }, signal);
+    answerWithFigures(fixture, [], []);
+    await backend.handle('term.input', { line: "close('all');" }, signal);
+    answerWithFigures(fixture, [0], [{ handle: 0, title: 'Figure 1' }]);
+    await backend.handle('term.input', { line: 'figure();' }, signal);
+    await desktopFramesSent();
+
+    // a page that has not yet heard of the closure still names the number
+    await backend.handle('notebook.closeFigures', { handles: [0] }, signal);
+    answerWithFigures(fixture, [0], [{ handle: 0, title: 'Figure 1' }]);
+    await backend.handle(
+      'notebook.run',
+      { code: 'x = 1;', interactiveFigures: true, reuseHandles: [0] },
+      signal
+    );
+    expect(fixture.client.closeFigure).not.toHaveBeenCalled();
+    // and the figure stays on the desktop
+    answerWithFigures(fixture, [0], [{ handle: 0, title: 'Figure 1' }]);
+    await backend.handle('term.input', { line: 'drawnow();' }, signal);
+    await expect(backend.handle('figure.list', {}, signal)).resolves.toEqual({
+      figures: [{ handle: 0, title: 'Figure 1', windowStyle: 'docked' }],
+    });
+    backend.dispose();
+  });
+
+  it('gives a figure its tab when close all and figure share one line after a notebook', async () => {
+    const fixture = clientFixture();
+    const backend = new WasmDesktopBackend(fixture.client);
+    const created: Array<{ handle: number; title: string }> = [];
+    const closed: number[] = [];
+    const offCreated = onPush('figure.created', (p) =>
+      created.push(p as { handle: number; title: string })
+    );
+    const offClosed = onPush('figure.closed', (p) => closed.push((p as FigureEntry).handle));
+    answerWithFigures(
+      fixture,
+      [0, 1],
+      [
+        { handle: 0, title: 'Figure 1' },
+        { handle: 1, title: 'Figure 2' },
+      ]
+    );
+    await backend.handle(
+      'notebook.run',
+      { code: 'plot(1:3); figure(); surf(peaks)', interactiveFigures: true },
+      signal
+    );
+
+    // one evaluation destroys both and creates X under the number 0: the engine tells
+    // each destruction, so the figure list at the end does not hide X behind the notebook
+    answerWithFigures(
+      fixture,
+      [0],
+      [{ handle: 0, title: 'Figure 1: X' }],
+      [
+        { handle: 0, created: false },
+        { handle: 1, created: false },
+        { handle: 0, created: true },
+      ]
+    );
+    await backend.handle(
+      'term.input',
+      { line: "close('all'); f = figure('Name','X'); drawnow();" },
+      signal
+    );
+    // the cells show their pictures
+    expect(closed).toEqual([0, 1]);
+    await vi.waitFor(() =>
+      expect(created).toEqual([{ handle: 0, title: 'Figure 1: X', windowStyle: 'docked' }])
+    );
+    await expect(backend.handle('figure.list', {}, signal)).resolves.toEqual({
+      figures: [{ handle: 0, title: 'Figure 1: X', windowStyle: 'docked' }],
+    });
+    offCreated();
+    offClosed();
+    backend.dispose();
+  });
+
+  it('gives a cell the figure it draws under the number of a live figure it destroyed', async () => {
+    const fixture = clientFixture();
+    const backend = new WasmDesktopBackend(fixture.client);
+    const pushed: string[] = [];
+    const offCreated = onPush('figure.created', () => pushed.push('created'));
+    const offClosed = onPush('figure.closed', () => pushed.push('closed'));
+    const figure1 = { handle: 0, title: 'Figure 1' };
+    answerWithFigures(fixture, [0], [figure1]);
+    await backend.handle('notebook.run', { code: 'plot(1:3)', interactiveFigures: true }, signal);
+
+    // the reply names the live figure of the other cell, then gives the number to this one
+    const run = { code: "close('all'); plot(4:6)", interactiveFigures: true };
+    answerWithFigures(
+      fixture,
+      [0],
+      [figure1],
+      [
+        { handle: 0, created: false },
+        { handle: 0, created: true },
+      ]
+    );
+    await expect(backend.handle('notebook.run', run, signal)).resolves.toMatchObject({
+      closedFigures: [0],
+      figures: [{ handle: 0 }],
+    });
+
+    // its next run closes that figure itself: nothing is told
+    vi.mocked(fixture.client.closeFigure).mockImplementationOnce(async (handle: number) => {
+      fixture.sendFigureLifecycle({ handle, created: false });
+      return { ok: true, figures: [] };
+    });
+    answerWithFigures(fixture, [0], [figure1], [{ handle: 0, created: true }]);
+    await expect(
+      backend.handle('notebook.run', { ...run, reuseHandles: [0] }, signal)
+    ).resolves.toMatchObject({ closedFigures: [], figures: [{ handle: 0 }] });
+    expect(fixture.client.closeFigure).toHaveBeenCalledWith(0);
+    await desktopFramesSent();
+    expect(pushed).toEqual([]);
+    offCreated();
+    offClosed();
     backend.dispose();
   });
 

@@ -174,8 +174,11 @@ public:
     // Resize a figure's separate native window so its client (drawable) area is
     // clientWidth x clientHeight physical pixels. Only the frontend knows the device
     // pixel ratio and its toolbar/menu chrome, so it computes the target size.
+    // shiftX and shiftY, in logical pixels (y downward), move the window with it: the
+    // page gives how far a bar that appeared or went displaced its drawing area.
     void
-    setFigureWindowClientSize(long long handle, int clientWidth, int clientHeight);
+    setFigureWindowClientSize(long long handle, int clientWidth, int clientHeight,
+        double shiftX = 0.0, double shiftY = 0.0);
     bool
     isFigureWindowOpen(long long handle) const;
     // Cache the figure's on-screen drawing area as the frontend just measured it
@@ -204,8 +207,16 @@ public:
         int* settledX = nullptr, int* settledBottom = nullptr);
     // A programmatic Position change (f.Position = ...): record the new target and
     // slide the window now from its last measured place, so it follows at runtime.
+    // width and height are the size the next frames of the figure carry.
     void
-    requestFigureWindowPosition(long long handle, int x, int y);
+    requestFigureWindowPosition(long long handle, int x, int y, int width = 0, int height = 0);
+    // The size a script gave the figure when its page has not shown a frame of that
+    // size yet. Returns false (outputs untouched) when the page is up to date.
+    bool
+    figureScriptedSize(long long handle, int* width, int* height) const;
+    // The page shows the figure at the size the script gave it, or at its present size.
+    void
+    forgetFigureScriptedSize(long long handle, int width, int height);
     // The figure a WebUI window hosts, or -1 for the main desktop window.
     long long
     figureForWindow(size_t window) const;
@@ -309,6 +320,56 @@ public:
         std::lock_guard<std::mutex> lock(m_notebookFiguresMutex);
         return m_notebookFigures.count(handle) != 0;
     }
+    // The engine destroyed a figure: a new figure may take its number, so it leaves
+    // the capture baseline and the Notebook figures. True when a Notebook owned it.
+    bool
+    forgetDestroyedFigure(long long handle)
+    {
+        {
+            std::lock_guard<std::mutex> lock(m_inlineBaselineMutex);
+            m_inlineFigureBaseline.erase(
+                std::remove(m_inlineFigureBaseline.begin(), m_inlineFigureBaseline.end(), handle),
+                m_inlineFigureBaseline.end());
+        }
+        std::lock_guard<std::mutex> lock(m_notebookFiguresMutex);
+        return m_notebookFigures.erase(handle) != 0;
+    }
+    // A Notebook RPC closes one of its own figures: the page asked for it, so the
+    // closure is not pushed back. Interpreter thread only, around the close call.
+    void
+    beginNotebookFigureClose()
+    {
+        m_notebookFigureCloseDepth.fetch_add(1);
+    }
+    void
+    endNotebookFigureClose()
+    {
+        m_notebookFigureCloseDepth.fetch_sub(1);
+    }
+    bool
+    notebookFigureCloseActive() const
+    {
+        return m_notebookFigureCloseDepth.load() > 0;
+    }
+    // The engine destroyed a Notebook figure: tells its page, unless the Notebook
+    // closed it itself (see the definition for the channel used).
+    void
+    notebookFigureDestroyed(long long handle);
+    // Notebook figures destroyed by a cell during the capture, for the notebook.run reply.
+    std::vector<long long>
+    takeNotebookFiguresDestroyedInRun()
+    {
+        std::lock_guard<std::mutex> lock(m_notebookFiguresMutex);
+        std::vector<long long> handles;
+        handles.swap(m_notebookFiguresDestroyedInRun);
+        return handles;
+    }
+    std::vector<long long>
+    notebookFigureHandles() const
+    {
+        std::lock_guard<std::mutex> lock(m_notebookFiguresMutex);
+        return std::vector<long long>(m_notebookFigures.begin(), m_notebookFigures.end());
+    }
     bool
     isInlineBaselineFigure(long long handle) const
     {
@@ -403,14 +464,18 @@ private:
     // figure.created/frame pushes, figure.list hides them): a Notebook cell
     // captures its figures inline. Closures are always let through. See notebookRun.
     std::atomic<int> m_inlineFigureCaptureDepth { 0 };
-    // Handles that existed when the capture began: the only ones figure.list may
-    // report while capturing.
+    // Handles that existed when the capture began and still exist: the only ones
+    // figure.list may report while capturing.
     mutable std::mutex m_inlineBaselineMutex;
     std::vector<long long> m_inlineFigureBaseline;
     // Figures owned by a Notebook cell (kept alive, rendered inline). Hidden
-    // from the desktop for their whole life, until notebook.closeFigures.
+    // from the desktop for their whole life, until closed or destroyed.
     mutable std::mutex m_notebookFiguresMutex;
     std::set<long long> m_notebookFigures;
+    // Notebook figures a cell destroyed during the capture (guarded by m_notebookFiguresMutex).
+    std::vector<long long> m_notebookFiguresDestroyedInRun;
+    // While > 0, a Notebook RPC is closing its own figures (see interactiveCloseFigure).
+    std::atomic<int> m_notebookFigureCloseDepth { 0 };
     // Headless RPC push sink; null in every other mode. Receives (channel,
     // payloadJson) for figure.frame and the figure lifecycle channels.
     std::function<void(const std::string&, const std::string&)> m_pushSink;
@@ -472,6 +537,10 @@ private:
     // by nudgeFigureWindowToRequested once the frontend reports where it landed
     // (guarded by m_figureWindowsMutex).
     std::map<long long, std::pair<int, int>> m_figureRequestedPosition;
+    // Size (width, height) a script gave a figure, kept until its page reports from a
+    // frame of that size: a report measured on an older frame must not undo the script
+    // (guarded by m_figureWindowsMutex).
+    std::map<long long, std::pair<int, int>> m_figureScriptedSize;
     // Figure windows opened hidden and not shown yet, with their opening time.
     // revealFigureWindow() shows them once the page has sized and placed them,
     // revealFigureWindowsDue() after a timeout (guarded by m_figureWindowsMutex).
