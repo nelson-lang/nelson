@@ -36,6 +36,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `gplot`, `treeplot`, `treelayout`, `etree`, `dmperm` and `matchpairs`.
 - `WITH_GRAPH_ALGORITHMS_MODULE` and `NELSON_PORTABLE_WITH_GRAPH_ALGORITHMS` build options; the graph core library is built in every case.
 
+#### Mathematics
+
+- Linear algebra: `qz` (generalized Schur decomposition), `ordqz` and `ordschur` (reordering of a Schur form), `ordeig` (eigenvalues of a quasi-triangular form), `polyeig` (polynomial eigenvalue problems), `sylvester` (Sylvester equation), `funm` (matrix functions by the Schur-Parlett algorithm) and `expmv` (action of the matrix exponential on a vector, for full or sparse matrices and function handles).
+- Special functions: `ellipke` (complete elliptic integrals) and `ellipj` (Jacobi elliptic functions).
+- Sparse matrices: `amd` and `colamd` fill-reducing orderings.
+
+#### Signal processing and control systems
+
+- Spectra and filter design: `freqs` (analog frequency response), `firpm` (Parks-McClellan FIR design), `levinson` (Levinson-Durbin recursion), `lpc` (linear predictive coefficients) and `czt` (chirp z-transform).
+- Cepstral analysis: `cceps` (complex cepstrum) and `rceps` (real cepstrum).
+- Model conversions and helpers: `residuez` (z-domain partial fractions), `zp2ss`, `ss2zp`, `zplane` (pole-zero plot) and `cplxpair` (sort values into complex-conjugate pairs).
+- Control systems: `nichols` (Nichols plot), `pade` (Pade time-delay approximation), `canon` (canonical state-space forms), `ss2ss` (state-coordinate transform), `modred` (model order reduction), `lqg` (linear-quadratic-Gaussian design) and `zpkdata` (zero-pole-gain data).
+
+#### Interoperability
+
+- HDF5: `h5info` returns the groups, datasets and attributes of an HDF5 file, and `h5disp` prints them, without loading the data.
+
 ### Changed
 
 - `nmm` loads installed packages after the packages they depend on, and `nmm graph` returns the dependency `digraph` when the `graph_algorithms` module is there.
