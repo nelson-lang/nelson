@@ -24,6 +24,7 @@
 #include "BuiltInFunctionDefManager.hpp"
 #include "BuiltInFunctionDef.hpp"
 #include "FileSystemWrapper.hpp"
+#include "FunctionsInMemory.hpp"
 #include "GetVariableEnvironment.hpp"
 #include "NelsonConfiguration.hpp"
 #include "Nelson_VERSION.h"
@@ -129,6 +130,8 @@ static library_handle
 loadGatewayLibrary(const ResolvedGatewayLibrary& resolved, std::string& loadError);
 static bool
 registerLazyGateway(const GatewayCacheEntry& cacheEntry);
+static void
+unregisterLazyGateway(const GatewayCacheEntry& cacheEntry);
 static bool
 mustLoadGatewayEager(const GatewayCacheEntry& cacheEntry);
 static bool
@@ -178,7 +181,7 @@ GatewaysManager::destroy(Evaluator* eval)
             removeGateway(eval, n, errorMessage);
         }
         for (const auto& lazyGateway : lazyGatewayMap) {
-            BuiltInFunctionDefManager::getInstance()->removeByFilename(lazyGateway.first);
+            unregisterLazyGateway(lazyGateway.second);
         }
         lazyGatewayMap.clear();
         SetLazyGatewayResolver(nullptr);
@@ -209,7 +212,7 @@ GatewaysManager::addGateway(Evaluator* eval, const std::wstring& libraryFullName
             traceGateway(L"lazy", resolved.cacheKey);
             return true;
         }
-        BuiltInFunctionDefManager::getInstance()->removeByFilename(resolved.cacheKey);
+        unregisterLazyGateway(lazyFound->second);
         lazyGatewayMap.erase(lazyFound);
         traceGateway(L"force loaded", resolved.cacheKey);
     } else if (effectiveForceLoaded) {
@@ -267,7 +270,7 @@ GatewaysManager::removeGateway(
 
     auto lazyFound = lazyGatewayMap.find(resolved.cacheKey);
     if (lazyFound != lazyGatewayMap.end()) {
-        BuiltInFunctionDefManager::getInstance()->removeByFilename(resolved.cacheKey);
+        unregisterLazyGateway(lazyFound->second);
         lazyGatewayMap.erase(lazyFound);
         return true;
     }
@@ -752,6 +755,16 @@ registerLazyGateway(const GatewayCacheEntry& cacheEntry)
     lazyGatewayMap[cacheEntry.libraryPath] = cacheEntry;
     traceGateway(L"lazy", cacheEntry.libraryPath);
     return true;
+}
+//=============================================================================
+static void
+unregisterLazyGateway(const GatewayCacheEntry& cacheEntry)
+{
+    // a lookup may have cached a placeholder: drop that reference before deleting it
+    for (const auto& builtin : cacheEntry.builtins) {
+        FunctionsInMemory::getInstance()->deleteBuiltinFunctionReference(builtin.name);
+    }
+    BuiltInFunctionDefManager::getInstance()->removeByFilename(cacheEntry.libraryPath);
 }
 //=============================================================================
 // A lazy gateway runs its initializer when the first builtin call resolves
