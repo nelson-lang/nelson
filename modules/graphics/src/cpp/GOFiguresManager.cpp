@@ -646,9 +646,14 @@ notifyWebFigurePositionChanged(GOFigure* fig)
             std::vector<double> position
                 = fig->findVectorDoubleProperty(GO_POSITION_PROPERTY_NAME_STR);
             if (position.size() >= 4) {
+                // The size is the one the frames of the figure carry: the window tells a
+                // page that still shows an older frame by it.
+                const int width
+                    = fig->getWidth() > 0 ? fig->getWidth() : static_cast<int>(position[2]);
+                const int height
+                    = fig->getHeight() > 0 ? fig->getHeight() : static_cast<int>(position[3]);
                 WebDesktopBridge::getInstance()->pushWebFigurePosition(it.first,
-                    static_cast<int>(position[0]), static_cast<int>(position[1]),
-                    static_cast<int>(position[2]), static_cast<int>(position[3]));
+                    static_cast<int>(position[0]), static_cast<int>(position[1]), width, height);
             }
             return;
         }
