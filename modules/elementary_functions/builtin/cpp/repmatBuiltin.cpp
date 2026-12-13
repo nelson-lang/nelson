@@ -22,6 +22,7 @@
 #include "SparseArrayOf.hpp"
 #include "Decomplexify.hpp"
 #include <Eigen/Sparse>
+#include <algorithm>
 #include <vector>
 #include <cmath>
 //=============================================================================
@@ -134,6 +135,23 @@ repmat2D(const char* in, char* out, size_t es, indexType M, indexType N, indexTy
     }
 }
 //=============================================================================
+// 2-D tiling of handle references: each one is copied, so its reference count follows.
+static void
+repmatHandles2D(
+    const HandleRef* in, HandleRef* out, indexType M, indexType N, indexType rm, indexType cn)
+{
+    const indexType Mo = M * rm;
+    for (indexType c = 0; c < cn; ++c) {
+        for (indexType j = 0; j < N; ++j) {
+            const HandleRef* srccol = in + j * M;
+            HandleRef* dstcol = out + (c * N + j) * Mo;
+            for (indexType r = 0; r < rm; ++r) {
+                std::copy(srccol, srccol + M, dstcol + r * M);
+            }
+        }
+    }
+}
+//=============================================================================
 // A replication factor is a real finite integer value; a negative one counts
 // as zero. Anything else (NaN, Inf, fraction, empty, text) is rejected: such a
 // factor would size the result wrongly or overflow it.
@@ -210,10 +228,6 @@ Nelson::ElementaryFunctionsGateway::repmatBuiltin(int nLhs, const ArrayOfVector&
     Dimensions repcount;
     ArrayOf x = argIn[0];
     NelsonType classx = x.dataClass();
-    bool isNotSupportedType = (classx == NLS_HANDLE || classx == NLS_GO_HANDLE);
-    if (isNotSupportedType) {
-        Error(L"Nelson:repmat:typeNotSupported", L"Type not supported.");
-    }
     repcount = replicationCounts(argIn);
     Dimensions originalSize(x.dimensions());
     indexType outdim = (repcount.length()) > (originalSize.length()) ? (repcount.length())
@@ -223,6 +237,17 @@ Nelson::ElementaryFunctionsGateway::repmatBuiltin(int nLhs, const ArrayOfVector&
         outdims[i] = originalSize[i] * repcount[i];
     }
     outdims.simplify();
+    if ((classx == NLS_CLASSDEF_ARRAY || classx == NLS_HANDLE) && outdims.elementCount() != 1) {
+        const std::string className = classx == NLS_HANDLE ? x.handleCategory() : x.classType();
+        if (classdefIsA(className, NLS_MIXIN_SCALAR)) {
+            RaiseError(
+                "'" + className + "' objects can only be scalar.", "Nelson:class:scalarArray");
+        }
+    }
+    if (classx == NLS_HANDLE && outdims.isEmpty(false)) {
+        retval << ArrayOf::emptyHandle(x.handleCategory(), outdims);
+        return retval;
+    }
     if (x.isSparse()) {
         if (!x.is2D() || !outdims.is2D() || repcount.length() > 2) {
             Error(L"Nelson:elementary_functions:NDSparseArraysSupported",
@@ -290,14 +315,22 @@ Nelson::ElementaryFunctionsGateway::repmatBuiltin(int nLhs, const ArrayOfVector&
                 break;
             }
         } else {
-            if ((x.isVector() || x.is2D()) && outdims.is2D() && classx <= NLS_CHAR) {
+            if ((x.isVector() || x.is2D()) && outdims.is2D()
+                && (classx <= NLS_CHAR || classx == NLS_GO_HANDLE)) {
                 indexType M = x.rows();
                 indexType N = x.columns();
                 indexType rm = outdims.rows() / M;
                 indexType cn = outdims.columns() / N;
                 repmat2D(
                     (const char*)x.dataPointer(), (char*)dp, (size_t)x.elementSize(), M, N, rm, cn);
-                return ArrayOf(x.dataClass(), outdims, dp, false);
+                if (classx != NLS_GO_HANDLE) {
+                    return ArrayOf(x.dataClass(), outdims, dp, false);
+                }
+            } else if (x.is2D() && outdims.is2D() && classx == NLS_HANDLE) {
+                indexType M = x.rows();
+                indexType N = x.columns();
+                repmatHandles2D(static_cast<const HandleRef*>(x.dataPointer()),
+                    static_cast<HandleRef*>(dp), M, N, outdims.rows() / M, outdims.columns() / N);
             } else {
                 indexType colcount = originalSize.elementCount() / colsize;
                 Dimensions copySelection(outdim);
@@ -318,11 +351,6 @@ Nelson::ElementaryFunctionsGateway::repmatBuiltin(int nLhs, const ArrayOfVector&
             }
         }
     }
-    if (classx == NLS_CLASSDEF_ARRAY && outdims.elementCount() != 1
-        && classdefIsA(x.classType(), NLS_MIXIN_SCALAR)) {
-        RaiseError(
-            "'" + x.classType() + "' objects can only be scalar.", "Nelson:class:scalarArray");
-    }
     ArrayOf res;
     if (classx == NLS_STRUCT_ARRAY || classx == NLS_CLASS_ARRAY || classx == NLS_CLASSDEF_ARRAY
         || classx == NLS_FUNCTION_HANDLE) {
@@ -337,7 +365,9 @@ Nelson::ElementaryFunctionsGateway::repmatBuiltin(int nLhs, const ArrayOfVector&
         }
     } else {
         res = ArrayOf(classx, outdims, dp, false);
-        if (outdims.isEmpty(false) && res.isComplex()) {
+        if (classx == NLS_GO_HANDLE) {
+            res.setGraphicsObjectClassName(x.graphicsObjectClassName());
+        } else if (outdims.isEmpty(false) && res.isComplex()) {
             // replicating into an empty array gives an empty real array
             res = decomplexify(res);
         }

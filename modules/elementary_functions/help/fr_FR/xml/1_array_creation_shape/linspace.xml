@@ -12,29 +12,33 @@
     <param_input_item>
       <param_name>s</param_name>
       <param_description
-      >première valeur : un scalaire, single ou double.</param_description>
+      >première valeur : un scalaire, double ou single, réel ou complexe.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>e</param_name>
       <param_description
-      >dernière valeur : un scalaire, single ou double.</param_description>
+      >dernière valeur : un scalaire, double ou single, réel ou complexe.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>n</param_name>
       <param_description
-      >nombre de points : un scalaire, single ou double (100 par défaut).</param_description>
+      >nombre de points : un scalaire numérique, logique ou caractère (100 par défaut).</param_description>
     </param_input_item>
   </param_input>
   <param_output>
     <param_output_item>
       <param_name>V</param_name>
       <param_description
-      >résultat de linspace : un vecteur à espacement linéaire.</param_description>
+      >résultat de linspace : un vecteur ligne à espacement linéaire.</param_description>
     </param_output_item>
   </param_output>
   <description>
     <p>
-      <b>linspace</b> génère un vecteur à espacement linéaire.</p>
+      <b>linspace</b> génère un vecteur ligne de <b>n</b> points régulièrement espacés de <b>s</b> à <b>e</b> (100 points par défaut).</p>
+    <p>Le premier et le dernier point valent exactement <b>s</b> et <b>e</b>. Le point k (k = 0, ..., n - 1) est calculé par s + k * (e - s) / (n - 1), une opération après l'autre, si bien que le résultat est identique au dernier bit près sur toutes les plateformes.</p>
+    <p>Quand <b>e</b> vaut -<b>s</b>, le point k vaut (2k - (n - 1)) * (e / (n - 1)) et le vecteur est symétrique par rapport à 0. Quand <b>e</b> vaut <b>s</b>, tous les points valent <b>s</b>. Quand k * (e - s) ou e - s déborde, le pas (e - s) / (n - 1) ou e / (n - 1) - s / (n - 1) est utilisé pour que les points restent finis.</p>
+    <p>Si <b>s</b> ou <b>e</b> est single, le résultat est single et chaque opération est arrondie en simple précision. Un résultat complexe dont toutes les parties imaginaires sont nulles est renvoyé sous forme de vecteur réel.</p>
+    <p>Un <b>n</b> non entier est arrondi à l'entier inférieur. <b>n</b> = 1 renvoie <b>e</b>, <b>n</b> inférieur à 1 renvoie un vecteur vide 1x0 et <b>n</b> = NaN renvoie NaN. Un <b>n</b> complexe est accepté si sa partie imaginaire, arrondie à l'entier inférieur, est nulle ; sa partie réelle est alors utilisée.</p>
   </description>
   <used_function />
   <bibliography />
@@ -45,6 +49,14 @@
       <example_item_data
         runnable="cli"
       ><![CDATA[V = linspace(1+2i, 10+10i, 4)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Le 71e point des 91 points de 0.3 à 1.2 vaut exactement 1.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[V = linspace(0.3, 1.2, 91);
+V(71) == 1]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
