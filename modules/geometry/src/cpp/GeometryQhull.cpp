@@ -106,8 +106,8 @@ namespace {
     //=============================================================================
 } // namespace
 //=============================================================================
-static void
-validateInput(const QhullInput& input)
+void
+validatePointInput(const QhullInput& input)
 {
     if (input.pointCount == 0 || input.dimension < 2) {
         Error(L"Nelson:geometry:invalidPoints:leastOnePointTwoMoreCoordinates",
@@ -144,12 +144,22 @@ qhullInputIsDegenerate(const QhullInput& input)
     for (size_t j = 0; j < d; ++j) {
         mean[j] /= static_cast<double>(n);
     }
+    // each axis is scaled to a unit spread so that the test does not depend on units
+    std::vector<double> spread(d, 0.);
+    for (size_t i = 0; i < n; ++i) {
+        for (size_t j = 0; j < d; ++j) {
+            spread[j] = std::max(spread[j], std::fabs(input.coordinates[i * d + j] - mean[j]));
+        }
+    }
+    for (size_t j = 0; j < d; ++j) {
+        spread[j] = spread[j] > 0. ? 1. / spread[j] : 0.;
+    }
     std::vector<double> gram(d * d, 0.);
     for (size_t i = 0; i < n; ++i) {
         for (size_t j = 0; j < d; ++j) {
-            double vj = input.coordinates[i * d + j] - mean[j];
+            double vj = (input.coordinates[i * d + j] - mean[j]) * spread[j];
             for (size_t k = j; k < d; ++k) {
-                double vk = input.coordinates[i * d + k] - mean[k];
+                double vk = (input.coordinates[i * d + k] - mean[k]) * spread[k];
                 gram[j * d + k] += vj * vk;
             }
         }
@@ -218,31 +228,57 @@ facetVertices(qhT* qh, facetT* facet)
     return ids;
 }
 //=============================================================================
-static std::wstring
-degenerateInputMessage(bool delaunay)
+void
+raiseDegenerateInputError(bool delaunay)
 {
-    return delaunay
+    std::wstring message = delaunay
         ? Nelson::resolveMessageTemplate(L"Nelson:geometry:errorComputingDelaunayTriangulation",
               L"Error computing the Delaunay triangulation. The points may be collinear.")
         : Nelson::resolveMessageTemplate(L"Nelson:geometry:errorComputingConvexHull",
               L"Error computing the convex hull. The points may be collinear.");
+    RaiseError(message, L"Nelson:geometry:degenerateInput");
+}
+//=============================================================================
+// Points centered on their bounding box: qhull lifts them to a paraboloid, where an offset
+// far from the origin would swamp the differences between points.
+static QhullInput
+centeredInput(const QhullInput& input, std::vector<double>& center)
+{
+    QhullInput centered = input;
+    const size_t d = input.dimension;
+    center.assign(d, 0.);
+    for (size_t j = 0; j < d; ++j) {
+        double lo = input.coordinates[j];
+        double hi = input.coordinates[j];
+        for (size_t i = 1; i < input.pointCount; ++i) {
+            lo = std::min(lo, input.coordinates[i * d + j]);
+            hi = std::max(hi, input.coordinates[i * d + j]);
+        }
+        center[j] = lo + (hi - lo) / 2.;
+        for (size_t i = 0; i < input.pointCount; ++i) {
+            centered.coordinates[i * d + j] -= center[j];
+        }
+    }
+    return centered;
 }
 //=============================================================================
 static FacetResult
 runFacetQhull(const QhullInput& input, const std::string& options, bool delaunay)
 {
-    validateInput(input);
+    validatePointInput(input);
     if (qhullInputIsDegenerate(input)) {
         // qhull cannot build an initial simplex from degenerate inputs and its
         // error path is not recoverable: raise a clean error instead.
-        RaiseError(degenerateInputMessage(delaunay), L"Nelson:geometry:degenerateInput");
+        raiseDegenerateInputError(delaunay);
     }
+    std::vector<double> center;
+    QhullInput centered = centeredInput(input, center);
     FacetResult result;
     {
         QhullSession session;
         qhT* qh = session.handle();
-        if (!session.run(input, options)) {
-            RaiseError(degenerateInputMessage(delaunay), L"Nelson:geometry:degenerateInput");
+        if (!session.run(centered, options)) {
+            raiseDegenerateInputError(delaunay);
         }
         std::set<std::vector<int>> uniqueFacets;
         facetT* facet = nullptr;
@@ -260,11 +296,11 @@ runFacetQhull(const QhullInput& input, const std::string& options, bool delaunay
             }
         }
         if (result.facets.empty()) {
-            RaiseError(degenerateInputMessage(delaunay), L"Nelson:geometry:degenerateInput");
+            raiseDegenerateInputError(delaunay);
         }
         if (!delaunay) {
             if (!computeArea(qh)) {
-                RaiseError(degenerateInputMessage(delaunay), L"Nelson:geometry:degenerateInput");
+                raiseDegenerateInputError(delaunay);
             }
             result.area = qh->totarea;
             result.volume = qh->totvol;
@@ -288,19 +324,21 @@ qhullDelaunay(const QhullInput& input, const std::string& options)
 VoronoiResult
 qhullVoronoi(const QhullInput& input, const std::string& options)
 {
-    validateInput(input);
+    validatePointInput(input);
     if (qhullInputIsDegenerate(input)) {
-        RaiseError(degenerateInputMessage(true), L"Nelson:geometry:degenerateInput");
+        raiseDegenerateInputError(true);
     }
+    std::vector<double> center;
+    QhullInput centered = centeredInput(input, center);
     VoronoiResult result;
     {
         QhullSession session;
         qhT* qh = session.handle();
-        if (!session.run(input, options)) {
-            RaiseError(degenerateInputMessage(true), L"Nelson:geometry:degenerateInput");
+        if (!session.run(centered, options)) {
+            raiseDegenerateInputError(true);
         }
         if (!computeVoronoiCenters(qh)) {
-            RaiseError(degenerateInputMessage(true), L"Nelson:geometry:degenerateInput");
+            raiseDegenerateInputError(true);
         }
         const size_t centerDimension = static_cast<size_t>(qh->hull_dim - 1);
 
@@ -320,8 +358,9 @@ qhullVoronoi(const QhullInput& input, const std::string& options)
             }
             int index = static_cast<int>(result.vertexCount) + 1;
             facetToVertex[static_cast<int>(facet->id)] = index;
-            result.vertices.insert(
-                result.vertices.end(), facet->center, facet->center + input.dimension);
+            for (size_t j = 0; j < input.dimension; ++j) {
+                result.vertices.push_back(facet->center[j] + center[j]);
+            }
             result.vertexCount++;
         }
 

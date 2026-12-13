@@ -11,8 +11,16 @@
   </syntax>
   <description>
     <p><b>delaunay</b> calcule une triangulation de Delaunay à partir de vecteurs de coordonnées ou d'une matrice de points.</p>
+    <p>La triangulation est calculée en arithmétique exacte, si bien que le résultat ne dépend ni de la position des points ni de l'échelle de chaque axe.</p>
+    <p>Lorsque quatre points ou plus sont sur un même cercle, ou cinq ou plus sur une même sphère en 3-D, comme dans une grille régulière, l'égalité est tranchée comme si chaque point était relevé d'une quantité infinitésimale qui croît avec son rang lexicographique (x, puis y, puis z). Chaque carré d'une grille est alors coupé par la diagonale de (x, y + 1) à (x + 1, y), quel que soit l'ordre des points.</p>
+    <p>Chaque ligne de <b>T</b> liste ses sommets dans le sens trigonométrique en 2-D, et avec un volume positif en 3-D. Un point répété est utilisé par son premier indice.</p>
   </description>
   <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Le carré unité est coupé par la diagonale de (0, 1) à (1, 0).</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[T = delaunay([0 1 0 1], [0 0 1 1])]]></example_item_data>
+    </example_item>
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Tracer les triangles de Delaunay de points plans aléatoires.</example_item_description>

@@ -16,6 +16,7 @@
   </syntax>
   <description>
     <p><b>delaunayTriangulation</b> builds a triangulation object from points and provides related geometry queries.</p>
+    <p>The triangulation is the one returned by <b>delaunay</b>: it is exact, and points on a common circle or sphere are split in lexicographic order, so each square of a grid is cut by the diagonal from (x, y + 1) to (x + 1, y).</p>
   </description>
   <examples>
     <example_item>

@@ -11,6 +11,8 @@
   <description>
     <p><b>tsearchn</b> trouve le simplexe contenant chaque point de requête.</p>
     <p>Les points hors triangulation retournent <b>NaN</b>.</p>
+    <p>Un point appartient à un simplexe lorsque chacune de ses coordonnées barycentriques dépasse -1e4*eps fois le nombre de sommets du simplexe, soit -3e4*eps pour un triangle. Les coordonnées barycentriques sont calculées à partir du premier sommet du simplexe, et le test ne dépend ni de l'échelle ni de la position des points. Lorsque plusieurs simplexes contiennent un point, comme sur une arête ou un sommet commun, le dernier est renvoyé.</p>
+    <p>Un grand ensemble de points de requête en deux ou trois dimensions est recherché sur une grille de cellules dont les limites suivent la répartition des points, de sorte que chaque requête n'est testée que contre les quelques simplexes dont la boîte englobante touche sa cellule. Le résultat ne dépend pas du regroupement des requêtes : une requête obtient le même simplexe et les mêmes coordonnées seule ou avec d'autres.</p>
   </description>
   <examples>
     <example_item>

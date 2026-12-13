@@ -9,6 +9,7 @@
 //=============================================================================
 #include "delaunaynBuiltin.hpp"
 #include "GeometryBuiltinHelpers.hpp"
+#include "GeometryDelaunay.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 //=============================================================================
 using namespace Nelson;
@@ -19,6 +20,12 @@ Nelson::GeometryGateway::delaunaynBuiltin(int nLhs, const ArrayOfVector& argIn)
     nargoutcheck(nLhs, 0, 1);
     nargincheck(argIn, 1, 2);
     Geometry::QhullInput input = arrayToQhullInput(argIn[0]);
+    bool defaultOptions = argIn.size() < 2 || argIn[1].isEmpty();
+    if (defaultOptions && (input.dimension == 2 || input.dimension == 3)) {
+        ArrayOfVector retval;
+        retval << facetsToArray(Geometry::exactDelaunay(input).facets);
+        return retval;
+    }
     if (input.pointCount == input.dimension + 1 && !Geometry::qhullInputIsDegenerate(input)) {
         std::vector<std::vector<int>> simplex(1);
         for (size_t k = 0; k < input.pointCount; ++k) {

@@ -175,9 +175,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\dllMain.cpp" />
+    <ClCompile Include="..\cpp\GeometryDelaunay.cpp" />
+    <ClCompile Include="..\cpp\GeometryPredicates.cpp" />
     <ClCompile Include="..\cpp\GeometryQhull.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\include\GeometryDelaunay.hpp" />
+    <ClInclude Include="..\include\GeometryPredicates.hpp" />
     <ClInclude Include="..\include\GeometryQhull.hpp" />
     <ClInclude Include="..\include\nlsGeometry_exports.h" />
   </ItemGroup>

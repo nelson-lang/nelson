@@ -11,6 +11,8 @@
   <description>
     <p><b>tsearchn</b> finds the simplex containing each query point.</p>
     <p>Points outside the triangulation return <b>NaN</b>.</p>
+    <p>A point lies in a simplex when each of its barycentric coordinates is greater than -1e4*eps times the number of vertices of the simplex, so -3e4*eps for a triangle. The barycentric coordinates are computed from the first vertex of the simplex, and the test does not depend on the scale or the position of the points. When several simplices contain a point, as on a shared edge or vertex, the last one is returned.</p>
+    <p>A large set of query points in two or three dimensions is searched on a grid of cells whose bounds follow the distribution of the points, so that each query is tested against the few simplices whose bounding box meets its cell. The result does not depend on how the queries are grouped: a query gets the same simplex and the same coordinates alone or with others.</p>
   </description>
   <examples>
     <example_item>

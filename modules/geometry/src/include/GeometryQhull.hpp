@@ -37,6 +37,12 @@ struct VoronoiResult
     std::vector<std::vector<int>> cells;
 };
 //=============================================================================
+NLSGEOMETRY_IMPEXP void
+validatePointInput(const QhullInput& input);
+//=============================================================================
+NLSGEOMETRY_IMPEXP void
+raiseDegenerateInputError(bool delaunay);
+//=============================================================================
 NLSGEOMETRY_IMPEXP bool
 qhullInputIsDegenerate(const QhullInput& input);
 //=============================================================================

@@ -34,14 +34,22 @@ function [idx, dist] = dsearchn(points, varargin)
   if ~isempty(tri)
     outside = isnan(tsearchn(points, tri, query));
   end
-  for k = 1:size(query, 1)
-    if useOutside && outside(k)
-      idx(k) = outind;
-      continue
+  if useOutside
+    idx(outside) = outind;
+  end
+  rows = find(~(useOutside & outside));
+  % distances from every point to a block of queries, with at most 2^20 of them at once
+  blockSize = max(1, floor(2 ^ 20 / max(1, size(points, 1))));
+  for first = 1:blockSize:numel(rows)
+    block = rows(first:min(first + blockSize - 1, numel(rows)));
+    squared = 0;
+    for d = 1:size(points, 2)
+      delta = points(:, d) - query(block, d).';
+      squared = squared + delta .* delta;
     end
-    delta = points - query(k, :);
-    d = sqrt(sum(delta .* delta, 2));
-    [dist(k), idx(k)] = min(d);
+    [blockDist, blockIdx] = min(sqrt(squared), [], 1);
+    dist(block) = blockDist;
+    idx(block) = blockIdx;
   end
 end
 %=============================================================================

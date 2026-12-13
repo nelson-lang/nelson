@@ -11,6 +11,7 @@
   <description>
     <p><b>delaunayn</b> calcule une triangulation de Delaunay pour les points de <b>P</b>.</p>
     <p>Les lignes de <b>T</b> contiennent des indices à partir de un dans <b>P</b>.</p>
+    <p>Sans <b>options</b>, des points en 2-D ou en 3-D donnent la même triangulation que <b>delaunay</b>. Avec <b>options</b>, un vecteur de caractères ou un tableau de cellules d'options Qhull, ou en plus de trois dimensions, la triangulation est calculée par Qhull sur les points recentrés sur leur boîte englobante.</p>
   </description>
   <examples>
     <example_item>

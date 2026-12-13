@@ -16,6 +16,7 @@
   </syntax>
   <description>
     <p><b>delaunayTriangulation</b> construit un objet de triangulation depuis des points et fournit des requêtes géométriques associées.</p>
+    <p>La triangulation est celle renvoyée par <b>delaunay</b> : elle est exacte, et les points situés sur un même cercle ou une même sphère sont départagés dans l'ordre lexicographique, si bien que chaque carré d'une grille est coupé par la diagonale de (x, y + 1) à (x + 1, y).</p>
   </description>
   <examples>
     <example_item>

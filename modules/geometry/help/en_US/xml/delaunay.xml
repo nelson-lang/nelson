@@ -11,8 +11,16 @@
   </syntax>
   <description>
     <p><b>delaunay</b> computes a Delaunay triangulation from coordinate vectors or a point matrix.</p>
+    <p>The triangulation is computed with exact arithmetic, so the result does not depend on the position of the points or on the scale of each axis.</p>
+    <p>When four or more points lie on a common circle, or five or more on a common sphere in 3-D, as in a regular grid, the tie is broken as if each point were lifted by an infinitesimal amount that grows with its lexicographic order (x, then y, then z). Each square of a grid is then split by the diagonal from (x, y + 1) to (x + 1, y), whatever the order of the points.</p>
+    <p>Each row of <b>T</b> lists its vertices counterclockwise in 2-D, and with a positive volume in 3-D. A repeated point is used through its first index.</p>
   </description>
   <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>The unit square is split by the diagonal from (0, 1) to (1, 0).</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[T = delaunay([0 1 0 1], [0 0 1 1])]]></example_item_data>
+    </example_item>
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description>Plot Delaunay triangles of random planar points.</example_item_description>

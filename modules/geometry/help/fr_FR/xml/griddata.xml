@@ -13,6 +13,13 @@
   </syntax>
   <description>
     <p><b>griddata</b> interpole des échantillons dispersés aux coordonnées de requête.</p>
+    <p>'linear' (par défaut) interpole sur la triangulation de Delaunay des points et donne NaN hors de leur enveloppe convexe. Le test d'enveloppe convexe est exact : une requête sur l'enveloppe est à l'intérieur et une requête un pas d'arrondi au-delà est à l'extérieur. 'nearest' prend la valeur du point le plus proche, y compris hors de l'enveloppe convexe, et le dernier de plusieurs points également proches. 'natural' est l'interpolation par voisins naturels de Sibson, comme dans scatteredInterpolant, avec NaN hors de l'enveloppe convexe. Le nom de la méthode ne tient pas compte de la casse. Avec ces trois méthodes, une requête NaN donne NaN.</p>
+    <p>'cubic' construit une surface faite d'un carreau cubique par triangle de la triangulation de Delaunay, pour des données bidimensionnelles seulement. Le gradient en chaque point de données est la moyenne des gradients des plans des triangles qui l'entourent, pondérée par leurs aires. Sur chaque triangle, le carreau est le triangle de Bézier cubique qui passe par les valeurs et les gradients de ses sommets, dont le point de contrôle central reproduit les données quadratiques, plus un terme rationnel par arête qui rend la dérivée à travers l'arête linéaire le long de celle-ci. Les carreaux voisins se raccordent donc avec des gradients continus, chaque arête est une courbe d'Hermite cubique et des données linéaires sont reproduites exactement. Le résultat vaut NaN hors de l'enveloppe convexe, avec le même test exact que 'linear'. Les points de données doivent être de type double et finis, les valeurs de type double, réelles ou complexes, et les coordonnées de requête de type double et finies.</p>
+    <p>'linear' et 'cubic' utilisent la triangulation renvoyée par <b>delaunay</b>. Sur des données en grille, chaque carré de la grille est coupé par la diagonale de (x, y + 1) à (x + 1, y), qui fixe les valeurs à l'intérieur du carré.</p>
+    <p>'v4' construit une surface spline biharmonique passant par les données bidimensionnelles : une somme des fonctions de Green g(r) = r^2 (log(r) - 1), avec g(0) = 0, centrées sur les points de données. Leurs poids sont donnés par le système linéaire qui fait passer la surface par les valeurs des données. La surface donne des valeurs partout, y compris hors de l'enveloppe convexe et avec des points alignés. Les coordonnées ne sont pas normalisées, le résultat dépend donc de leur échelle. Les points et les valeurs de données doivent être de type double et finis, les coordonnées de requête de type double ou single, et le résultat est de type double. La résolution du système coûte n^3 opérations pour n points, cette méthode convient donc à quelques milliers de points.</p>
+    <p>Avec 'v4' et 'cubic', les points plus proches sur chaque axe que eps((max - min) / 2)^(1/3) de cet axe sont fusionnés en un seul point, à leur position moyenne et avec la moyenne de leurs valeurs, et un avertissement est émis. Dans l'ordre (y, x), le premier point non encore fusionné prend les points suivants qui en sont proches.</p>
+    <p>Un vecteur ligne xq et un vecteur colonne yq, ou un vecteur colonne xq et un vecteur ligne yq, décrivent la grille [Xq, Yq] = meshgrid(xq, yq), et la forme à trois sorties renvoie cette grille. De même, des vecteurs x et y dont les longueurs correspondent aux colonnes et aux lignes de V décrivent une grille d'échantillons. Les coordonnées des points doivent être réelles.</p>
+    <p>Avec 'linear', 'nearest' et 'natural', les coordonnées des points de données doivent être finies. Des points identiques sont conservés une seule fois, à leur première occurrence, avec la moyenne de leurs valeurs, et un avertissement est émis ; des points qui diffèrent d'un pas d'arrondi restent distincts. Des points alignés provoquent un avertissement et un résultat vide, avec toutes les méthodes sauf 'v4'. Une requête vide donne un résultat vide.</p>
   </description>
   <examples>
     <example_item>
@@ -22,6 +29,22 @@
 y = [0; 0; 1; 1];
 V = x + y;
 Vq = griddata(x, y, V, 0.25, 0.25)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Spline biharmonique sur une grille construite à partir d'un vecteur ligne et d'un vecteur colonne de coordonnées de requête. Les valeurs s'étendent au-delà de l'enveloppe convexe des données.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[x = [0; 1; 0; 1; 0.5];
+y = [0; 0; 1; 1; 0.5];
+V = [1; 2; 0; 1; 3];
+[Xq, Yq, Vq] = griddata(x, y, V, [-0.5, 0.5, 1.5], [0; 0.5; 1], 'v4')]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Interpolation cubique de données dispersées. La requête hors de l'enveloppe convexe donne NaN.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[x = [0; 1; 0; 1; 0.4];
+y = [0; 0; 1; 1; 0.6];
+V = [1; 2; 3; 4; 5];
+Vq = griddata(x, y, V, [0.3, 0.7, 1.5], [0.2, 0.9, 0.5], 'cubic')]]></example_item_data>
     </example_item>
   </examples>
   <see_also>

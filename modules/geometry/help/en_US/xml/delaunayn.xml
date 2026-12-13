@@ -11,6 +11,7 @@
   <description>
     <p><b>delaunayn</b> computes a Delaunay triangulation for the points in <b>P</b>.</p>
     <p>Rows of <b>T</b> contain one-based indices into <b>P</b>.</p>
+    <p>Without <b>options</b>, points in 2-D or 3-D give the same triangulation as <b>delaunay</b>. With <b>options</b>, a character vector or a cell array of Qhull options, or in more than three dimensions, the triangulation is computed by Qhull on the points centered on their bounding box.</p>
   </description>
   <examples>
     <example_item>

@@ -25,35 +25,45 @@ classdef scatteredInterpolant
         return
       end
       [points, values, method, extrap] = parseInputs(varargin{:});
-      obj.Points = double(points);
-      obj.Values = values(:);
+      [obj.Points, obj.Values] = prepareData(double(points), values(:));
       obj.Method = method;
       obj.ExtrapolationMethod = extrap;
-      if ~strcmp(obj.Method, 'nearest')
-        try
-          obj.Triangulation = delaunayn(obj.Points);
-        catch
-          warning('Nelson:scatteredInterpolant:emptyTriangulation', ...
-            'The underlying triangulation is empty - the points may be collinear.');
-          obj.Triangulation = [];
-        end
+      % every method needs the convex hull to tell the queries outside it
+      try
+        obj.Triangulation = delaunayn(obj.Points);
+      catch
+        warning('Nelson:scatteredInterpolant:emptyTriangulation', ...
+          'The underlying triangulation is empty - the points may be collinear.');
+        obj.Triangulation = [];
       end
+    end
+
+    function obj = set.Method(obj, value)
+      obj.Method = checkInterpolationMethod(value);
+    end
+
+    function obj = set.ExtrapolationMethod(obj, value)
+      obj.ExtrapolationMethod = checkExtrapolationMethod(value);
     end
 
     vq = evaluate(obj, varargin)
     varargout = subsref(obj, s)
   end
+
+  methods (Static, Hidden)
+    [outside, onHull] = outsideHull(points, tri, query)
+  end
 end
 %=============================================================================
 function [points, values, method, extrap] = parseInputs(varargin)
   method = 'linear';
-  extrap = 'none';
+  extrap = '';
   if nargin >= 3 && isText(varargin{end - 1})
-    method = lower(char(varargin{end - 1}));
-    extrap = lower(char(varargin{end}));
+    method = checkInterpolationMethod(varargin{end - 1});
+    extrap = checkExtrapolationMethod(varargin{end});
     varargin = varargin(1:end - 2);
   elseif nargin >= 2 && isText(varargin{end})
-    method = lower(char(varargin{end}));
+    method = checkInterpolationMethod(varargin{end});
     varargin = varargin(1:end - 1);
   end
   if length(varargin) == 2
@@ -68,12 +78,30 @@ function [points, values, method, extrap] = parseInputs(varargin)
   else
     error('Nelson:geometry:wrongNumberInputArguments', 'Wrong number of input arguments.');
   end
-  if strcmp(method, 'natural') || strcmp(method, 'cubic')
-    method = 'linear';
-  elseif strcmp(method, 'v4')
-    method = 'nearest';
-  elseif ~any(strcmp(method, {'linear', 'nearest'}))
-    error('Nelson:geometry:unsupportedInterpolationMethod', 'Unsupported "%s" option.', 'interpolation method');
+  if isempty(extrap)
+    % the 'nearest' method extrapolates with 'nearest' by default, the other methods with 'linear'
+    extrap = 'linear';
+    if strcmp(method, 'nearest')
+      extrap = 'nearest';
+    end
+  end
+end
+%=============================================================================
+function [points, values] = prepareData(points, values)
+  if size(points, 1) ~= numel(values)
+    error('Nelson:scatteredInterpolant:pointsValuesMismatch', ...
+      'The number of data points and values must match.');
+  end
+  if ~all(isfinite(points(:)))
+    error('Nelson:scatteredInterpolant:nonFiniteCoordinates', 'Data point coordinates must be finite.');
+  end
+  % identical points keep their first occurrence and the mean of their values
+  [uniquePoints, ~, group] = unique(points, 'rows', 'stable');
+  if size(uniquePoints, 1) < size(points, 1)
+    values = accumarray(group, values) ./ accumarray(group, 1);
+    points = uniquePoints;
+    warning('Nelson:scatteredInterpolant:duplicateDataPoints', ...
+      'Duplicate data points have been merged and their values averaged.');
   end
 end
 %=============================================================================
