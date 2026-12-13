@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>h5info</keyword>
+  <short_description
+  >Informations sur la structure d&apos;un fichier HDF5 ou de l&apos;un de ses groupes, jeux de données ou types nommés.</short_description>
+  <syntax>
+    <syntax_item>info = h5info(filename)</syntax_item>
+    <syntax_item>info = h5info(filename, location)</syntax_item>
+    <syntax_item
+    >info = h5info(filename, &apos;TextEncoding&apos;, encoding)</syntax_item>
+    <syntax_item
+    >info = h5info(filename, location, &apos;TextEncoding&apos;, encoding)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne scalaire : nom d&apos;un fichier HDF5 existant, absolu ou relatif au dossier courant.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>location</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne scalaire : chemin complet, dans le fichier, d&apos;un groupe, d&apos;un jeu de données ou d&apos;un type nommé. Il commence par &apos;/&apos;. Les caractères &apos;/&apos; en fin de chemin sont ignorés et une valeur vide signifie &apos;/&apos;. Par défaut : &apos;/&apos;, le groupe racine, qui décrit le fichier entier.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>encoding</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne scalaire : &apos;system&apos; ou &apos;UTF-8&apos; (sans distinction de casse). La valeur est vérifiée, mais les noms sont toujours décodés en UTF-8.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>info</param_name>
+      <param_description
+      >une structure scalaire qui décrit l&apos;objet situé à location. Ses champs dépendent de la nature de l&apos;objet (groupe, jeu de données ou type nommé) et sont donnés dans les tableaux ci-dessous.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>info = h5info(filename)</b> renvoie la structure d&apos;un fichier HDF5 entier : ses groupes, jeux de données, types nommés, liens et attributs. Les valeurs des attributs sont lues, mais pas les données des jeux de données : l&apos;appel reste rapide pour les gros fichiers.</p>
+    <p>
+      <b>info = h5info(filename, location)</b> décrit seulement l&apos;objet situé à location. Pour un groupe, la description comprend tous les objets placés sous lui.</p>
+    <p>
+      <b>info = h5info(..., &apos;TextEncoding&apos;, encoding)</b> vérifie le nom et la valeur de l&apos;option. L&apos;option n&apos;a pas d&apos;autre effet : les noms sont toujours décodés en UTF-8, dont l&apos;ASCII est un sous-ensemble.</p>
+    <p>
+      Un fichier HDF5 est organisé comme un système de fichiers. Les groupes jouent le rôle de dossiers et les jeux de données contiennent des tableaux de données. Un type nommé est un type de données enregistré dans le fichier sous un nom, pour que plusieurs jeux de données puissent le partager. Les groupes, les jeux de données et les types nommés peuvent porter des attributs : de petites valeurs nommées, comme une unité ou un numéro de version. Un lien associe un nom dans un groupe à un objet.</p>
+    <p>Règles générales de la structure renvoyée :</p>
+    <ul>
+      <li
+      >La structure renvoyée pour location a un premier champ <b>Filename</b> : le nom absolu du fichier. Les structures imbriquées n&apos;ont pas ce champ.</li>
+      <li
+      >Une collection sans élément (aucun sous-groupe, aucun jeu de données, aucun attribut, ...) est la matrice vide []. Sinon, c&apos;est un tableau de structures N x 1 trié par nom. Le tri compare les octets des noms en UTF-8 : les majuscules viennent donc avant les minuscules.</li>
+      <li
+      >HDF5 donne les dimensions dans l&apos;ordre du stockage par lignes. Elles sont inversées, pour que les tailles correspondent à la taille du tableau renvoyé par <b>h5read</b> et à la taille donnée à <b>h5create</b> : un jeu de données créé par h5create(filename, location, [10 20]) a la taille [10 20]. Cette règle s&apos;applique à Size, MaxSize, ChunkSize et aux dimensions des types tableaux.</li>
+    </ul>
+    <p>Champs d&apos;un groupe (le groupe racine décrit le fichier entier) :</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Champ</th>
+          <th>Contenu</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Filename</td>
+          <td
+          >nom absolu du fichier (seulement dans la structure renvoyée pour location).</td>
+        </tr>
+        <tr>
+          <td>Name</td>
+          <td>chemin complet du groupe, par exemple &apos;/&apos; ou &apos;/measures/raw&apos;.</td>
+        </tr>
+        <tr>
+          <td>Groups</td>
+          <td
+          >sous-groupes, chacun décrit avec les mêmes champs (sans Filename), ou [].</td>
+        </tr>
+        <tr>
+          <td>Datasets</td>
+          <td>jeux de données du groupe, avec les champs d&apos;un jeu de données, ou [].</td>
+        </tr>
+        <tr>
+          <td>Datatypes</td>
+          <td>types nommés du groupe, avec les champs d&apos;un type de données, ou [].</td>
+        </tr>
+        <tr>
+          <td>Links</td>
+          <td
+          >liens qui ne sont pas décrits comme des objets, avec les champs d&apos;un lien (voir le paragraphe sur les liens), ou [].</td>
+        </tr>
+        <tr>
+          <td>Attributes</td>
+          <td>attributs du groupe, avec les champs d&apos;un attribut, ou [].</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Champs d&apos;un jeu de données :</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Champ</th>
+          <th>Contenu</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Filename</td>
+          <td
+          >nom absolu du fichier (seulement dans la structure renvoyée pour location).</td>
+        </tr>
+        <tr>
+          <td>Name</td>
+          <td>nom du jeu de données dans son groupe, sans le chemin.</td>
+        </tr>
+        <tr>
+          <td>Datatype</td>
+          <td
+          >type des éléments, une structure avec les champs d&apos;un type de données.</td>
+        </tr>
+        <tr>
+          <td>Dataspace</td>
+          <td
+          >structure avec les champs Size (taille courante), MaxSize (taille maximale, Inf pour une dimension illimitée) et Type : &apos;simple&apos; pour un tableau, &apos;scalar&apos; pour un seul élément (Size et MaxSize valent 1) ou &apos;null&apos; pour aucun élément (Size et MaxSize valent 0).</td>
+        </tr>
+        <tr>
+          <td>ChunkSize</td>
+          <td
+          >taille d&apos;un bloc pour un jeu de données découpé en blocs, [] sinon. Les blocs sont des morceaux de données enregistrés séparément ; ils sont nécessaires pour la compression et pour les dimensions illimitées.</td>
+        </tr>
+        <tr>
+          <td>FillValue</td>
+          <td
+          >valeur des éléments qui n&apos;ont jamais été écrits : un scalaire de la classe entière du jeu de données (int8 à uint64) pour des données entières, single pour des données flottantes sur 32 bits, double pour les autres données flottantes, un vecteur de caractères pour des chaînes (&apos;&apos; pour les chaînes de longueur variable). Elle vaut [] pour les autres types de données et quand aucune valeur de remplissage n&apos;est définie.</td>
+        </tr>
+        <tr>
+          <td>Filters</td>
+          <td
+          >filtres appliqués aux blocs, dans l&apos;ordre où ils sont appliqués à l&apos;écriture des données, ou []. Chaque filtre a les champs Name (&apos;deflate&apos;, &apos;shuffle&apos;, &apos;fletcher32&apos;, &apos;szip&apos;, &apos;nbit&apos;, &apos;scaleoffset&apos;, le nom enregistré d&apos;un autre filtre, ou &apos;unrecognized filter&apos;) et Data (vecteur ligne des paramètres du filtre, par exemple le niveau de compression de &apos;deflate&apos;, ou []).</td>
+        </tr>
+        <tr>
+          <td>Attributes</td>
+          <td>attributs du jeu de données, avec les champs d&apos;un attribut, ou [].</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Champs d&apos;un type de données :</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Champ</th>
+          <th>Contenu</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Filename</td>
+          <td
+          >nom absolu du fichier (seulement dans la structure renvoyée pour location, quand c&apos;est un type nommé).</td>
+        </tr>
+        <tr>
+          <td>Name</td>
+          <td
+          >nom d&apos;un type nommé ; &apos;&apos; pour le type d&apos;un jeu de données, d&apos;un attribut ou d&apos;un membre.</td>
+        </tr>
+        <tr>
+          <td>Class</td>
+          <td
+          >classe HDF5 : &apos;H5T_INTEGER&apos;, &apos;H5T_FLOAT&apos;, &apos;H5T_STRING&apos;, &apos;H5T_BITFIELD&apos;, &apos;H5T_OPAQUE&apos;, &apos;H5T_COMPOUND&apos;, &apos;H5T_REFERENCE&apos;, &apos;H5T_ENUM&apos;, &apos;H5T_VLEN&apos;, &apos;H5T_ARRAY&apos; ou &apos;H5T_TIME&apos;.</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>détails qui dépendent de la classe, donnés dans le tableau suivant.</td>
+        </tr>
+        <tr>
+          <td>Size</td>
+          <td>taille d&apos;un élément, en octets.</td>
+        </tr>
+        <tr>
+          <td>Attributes</td>
+          <td>attributs d&apos;un type nommé ; [] dans les autres cas.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Contenu du champ Type d&apos;un type de données :</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Classe</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>H5T_INTEGER, H5T_FLOAT, H5T_BITFIELD, H5T_TIME</td>
+          <td
+          >nom du type prédéfini équivalent, construit à partir de la classe, de la taille en bits et de l&apos;ordre des octets (LE pour petit-boutiste, BE pour gros-boutiste). Exemples : &apos;H5T_STD_I32LE&apos; (entier signé sur 32 bits), &apos;H5T_STD_U8LE&apos; (entier non signé sur 8 bits), &apos;H5T_IEEE_F64LE&apos; (flottant sur 64 bits), &apos;H5T_STD_B8BE&apos; (champ de bits sur 8 bits), &apos;H5T_UNIX_D32LE&apos; (temps).</td>
+        </tr>
+        <tr>
+          <td>H5T_REFERENCE</td>
+          <td
+          >&apos;H5T_STD_REF_OBJ&apos; (référence à un objet), &apos;H5T_STD_REF_DSETREG&apos; (référence à une région d&apos;un jeu de données) ou &apos;H5T_STD_REF&apos;.</td>
+        </tr>
+        <tr>
+          <td>H5T_STRING</td>
+          <td
+          >structure avec les champs Length (nombre d&apos;octets d&apos;une chaîne de longueur fixe, ou &apos;H5T_VARIABLE&apos;), Padding (&apos;H5T_STR_NULLTERM&apos;, &apos;H5T_STR_NULLPAD&apos; ou &apos;H5T_STR_SPACEPAD&apos;), CharacterSet (&apos;H5T_CSET_ASCII&apos; ou &apos;H5T_CSET_UTF8&apos;) et CharacterType (&apos;H5T_C_S1&apos;).</td>
+        </tr>
+        <tr>
+          <td>H5T_COMPOUND</td>
+          <td
+          >structure avec un seul champ Member : un tableau de structures avec les champs Name et Datatype (type du membre), dans l&apos;ordre des membres.</td>
+        </tr>
+        <tr>
+          <td>H5T_ENUM</td>
+          <td
+          >structure avec les champs Type (nom du type entier de base) et Member : un tableau de structures avec les champs Name et Value (un double).</td>
+        </tr>
+        <tr>
+          <td>H5T_ARRAY</td>
+          <td
+          >structure avec les champs Datatype (type des éléments) et Dimensions (taille du tableau).</td>
+        </tr>
+        <tr>
+          <td>H5T_VLEN</td>
+          <td>type des éléments des séquences de longueur variable.</td>
+        </tr>
+        <tr>
+          <td>H5T_OPAQUE</td>
+          <td>étiquette du type opaque, un vecteur de caractères.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Champs d&apos;un attribut :</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Champ</th>
+          <th>Contenu</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Name</td>
+          <td>nom de l&apos;attribut.</td>
+        </tr>
+        <tr>
+          <td>Datatype</td>
+          <td
+          >type de la valeur, avec les champs d&apos;un type de données (Name vaut &apos;&apos;).</td>
+        </tr>
+        <tr>
+          <td>Dataspace</td>
+          <td
+          >structure avec les champs Size, MaxSize et Type, comme pour un jeu de données.</td>
+        </tr>
+        <tr>
+          <td>Value</td>
+          <td
+          >valeur de l&apos;attribut, telle que renvoyée par <b>h5readatt</b> ; [] quand la valeur ne peut pas être lue, par exemple pour un espace de données nul.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Champs d&apos;un lien :</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Champ</th>
+          <th>Contenu</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Name</td>
+          <td>nom du lien dans son groupe.</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td
+          >&apos;soft link&apos;, &apos;external link&apos;, &apos;hard link&apos; ou &apos;user-defined link&apos;.</td>
+        </tr>
+        <tr>
+          <td>Value</td>
+          <td
+          >tableau de cellules 1 x N de vecteurs de caractères : {chemin cible} pour un lien symbolique, {nom de fichier, chemin de l&apos;objet} pour un lien externe, {chemin où l&apos;objet est décrit} pour un lien physique, et une cellule vide 1 x 0 pour un lien défini par l&apos;utilisateur.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Liens.</b> Un lien symbolique (soft link) contient un chemin, et un lien externe contient un nom de fichier et un chemin dans ce fichier. Ces deux sortes de liens sont listées dans Links et ne sont pas suivies : la cible peut se trouver dans un autre fichier, ou peut manquer. Un lien physique (hard link) est la façon ordinaire de rattacher un objet à un groupe. Quand plusieurs liens physiques mènent au même objet, l&apos;objet est décrit une seule fois, au premier chemin rencontré (le parcours visite les noms de chaque groupe dans l&apos;ordre de tri). Les autres chemins sont listés dans Links avec le type &apos;hard link&apos; et, comme Value, le chemin où l&apos;objet est décrit. Cette règle arrête aussi le parcours quand un groupe contient un lien vers l&apos;un de ses parents.</p>
+    <p>
+      <b>Usages courants.</b> Vérifier le contenu d&apos;un fichier avant de le lire avec <b>h5read</b> et <b>h5readatt</b> ; trouver la taille et le type d&apos;un jeu de données, par exemple pour estimer la mémoire nécessaire à sa lecture ; écrire des programmes qui traitent des fichiers dont l&apos;organisation n&apos;est pas connue à l&apos;avance (voir le dernier exemple). <b>h5disp</b> affiche les mêmes informations sous forme de texte.</p>
+    <p><b>Limites et erreurs.</b> Les limites et les cas d&apos;erreur sont :</p>
+    <ul>
+      <li
+      >L&apos;option &apos;TextEncoding&apos; est acceptée, mais les noms sont toujours décodés en UTF-8.</li>
+      <li>Les liens symboliques et externes sont signalés et ne sont pas suivis.</li>
+      <li>Les données des jeux de données ne sont pas lues.</li>
+      <li
+      >Un fichier qui n&apos;existe pas lève l&apos;erreur <code>File does not exist.</code> (ou <code>Permission denied.</code> quand il n&apos;est pas accessible). Un fichier qui n&apos;est pas au format HDF5 lève <code>HDF5 format file expected.</code>, et un nom de fichier vide lève <code>Valid filename expected.</code>.</li>
+      <li
+      >Un filename ou un location qui n&apos;est pas du texte lève <code>Unable to convert supplied object to a string.</code>.</li>
+      <li
+      >Un location qui ne commence pas par &apos;/&apos; lève <code>Second argument must start with &apos;/&apos;.</code>. Un location où n&apos;existe aucun groupe, jeu de données ou type nommé lève <code>Specified HDF5 object location could not be opened.</code>.</li>
+      <li
+      >Un nom d&apos;option autre que &apos;TextEncoding&apos; lève <code>&apos;TextEncoding&apos; option expected.</code>, et un autre encodage lève <code>&apos;TextEncoding&apos; must be &apos;system&apos; or &apos;UTF-8&apos;.</code>.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Structure d&apos;un petit fichier avec un groupe, deux jeux de données et deux attributs.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5info_example_1.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+% a dataset at the root, and a chunked, compressed dataset in the group /measures
+h5write(filename, '/temperature', 280 + rand(10, 20));
+h5create(filename, '/measures/pressure', [Inf 4], 'ChunkSize', [4 4], 'Deflate', 6);
+h5writeatt(filename, '/temperature', 'unit', 'kelvin');
+h5writeatt(filename, '/', 'version', 3);
+info = h5info(filename)
+% one subgroup and one dataset at the root
+info.Groups.Name
+info.Datasets.Name
+% attribute of the root group
+info.Attributes.Value
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Description d&apos;un jeu de données : taille, taille maximale, type, blocs, filtres et valeur de remplissage.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5info_example_2.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5create(filename, '/signal', [Inf 3], 'ChunkSize', [3 3], 'Deflate', 9, ...
+  'Shuffle', true, 'Datatype', 'single', 'FillValue', single(-1));
+d = h5info(filename, '/signal')
+% current size 0x3, the first dimension can grow without limit
+d.Dataspace
+d.Datatype
+d.ChunkSize
+% filters in the order in which they are applied
+{d.Filters.Name}
+d.FillValue
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Attributs d&apos;un jeu de données : noms, types, tailles et valeurs.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5info_example_3.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5write(filename, '/data', magic(4));
+h5writeatt(filename, '/data', 'unit', 'volt');
+h5writeatt(filename, '/data', 'gain', int16([1 2 3]));
+h5writeatt(filename, '/data', 'calibration', eye(3));
+d = h5info(filename, '/data');
+% attributes are sorted by name
+{d.Attributes.Name}
+a = d.Attributes(strcmp({d.Attributes.Name}, 'gain'));
+a.Datatype.Type
+a.Dataspace.Size
+a.Value
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Parcours de tous les groupes d&apos;un fichier, avec la liste des jeux de données, leur taille et la mémoire nécessaire à leur lecture.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5info_example_4.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5create(filename, '/run1/raw', [1000 8], 'Datatype', 'int16');
+h5create(filename, '/run1/filtered/signal', [1000 8]);
+h5create(filename, '/run2/raw', [500 8], 'Datatype', 'int16');
+h5write(filename, '/summary', rand(2, 8));
+% list of the groups still to visit, starting with the root group
+toVisit = {h5info(filename)};
+while ~isempty(toVisit)
+  g = toVisit{1};
+  toVisit(1) = [];
+  for k = 1:numel(g.Datasets)
+    d = g.Datasets(k);
+    % full path of the dataset
+    if strcmp(g.Name, '/')
+      location = ['/', d.Name];
+    else
+      location = [g.Name, '/', d.Name];
+    end
+    bytes = prod(d.Dataspace.Size) * d.Datatype.Size;
+    fprintf('%-24s %-10s %8d bytes\n', location, mat2str(d.Dataspace.Size), bytes);
+  end
+  for k = 1:numel(g.Groups)
+    toVisit{end + 1} = g.Groups(k);
+  end
+end
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${hdf5}h5disp">h5disp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5ls">h5ls</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5dump">h5dump</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5read">h5read</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5readatt">h5readatt</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5create">h5create</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5writeatt">h5writeatt</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

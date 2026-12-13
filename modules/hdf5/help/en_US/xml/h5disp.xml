@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>h5disp</keyword>
+  <short_description
+  >Display the structure of an HDF5 file or of one of its objects as text.</short_description>
+  <syntax>
+    <syntax_item>h5disp(filename)</syntax_item>
+    <syntax_item>h5disp(filename, location)</syntax_item>
+    <syntax_item>h5disp(filename, location, mode)</syntax_item>
+    <syntax_item
+    >h5disp(..., &apos;TextEncoding&apos;, encoding)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description
+      >a character vector or a string scalar: name of an existing HDF5 file, absolute or relative to the current folder.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>location</param_name>
+      <param_description
+      >a character vector or a string scalar: full path, inside the file, of a group, a dataset or a named datatype. It starts with &apos;/&apos;. Default: &apos;/&apos;, the root group, which displays the whole file.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>mode</param_name>
+      <param_description
+      >a character vector or a string scalar: &apos;simple&apos; (default) or &apos;min&apos;, case insensitive. It selects the level of detail.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>encoding</param_name>
+      <param_description
+      >a character vector or a string scalar: &apos;system&apos; or &apos;UTF-8&apos; (case insensitive). The value is checked, but names are always decoded as UTF-8.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p>
+      <b>h5disp(filename)</b> prints a description of a whole HDF5 file in the command window: its groups, datasets, named datatypes, links and attributes. <b>h5disp(filename, location)</b> prints only the object at location: a group with all the objects below it, a dataset or a named datatype. <b>h5disp(filename, location, mode)</b> selects the level of detail. <b>h5disp(..., &apos;TextEncoding&apos;, encoding)</b> passes the option to <b>h5info</b>; the pair must be the last two arguments.</p>
+    <p>
+      The function reads the information with <b>h5info</b> and formats it as text. It returns no output. To use the information in a program, call <b>h5info</b>, which returns it in a structure.</p>
+    <p>
+      <b>Layout of the text.</b> The first line is HDF5 followed by the name of the file, without its folder. Then each object starts a line: Group &apos;full path&apos;, Dataset &apos;name&apos; or Datatype &apos;name&apos;. The content of a group is indented by four spaces. Inside a group, the attributes come first, then the datasets, the named datatypes, the links and the subgroups. Each list is sorted by name, as in <b>h5info</b>.</p>
+    <p>
+      <b>Mode &apos;simple&apos;.</b> This is the default mode. Each dataset is followed by these lines:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Line</th>
+          <th>Content</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Size</td>
+          <td
+          >current size, for example 10x20; scalar or null for these two kinds of dataspace.</td>
+        </tr>
+        <tr>
+          <td>MaxSize</td>
+          <td>maximum size, with Inf for an unlimited dimension, for example Infx4.</td>
+        </tr>
+        <tr>
+          <td>Datatype</td>
+          <td
+          >name of the HDF5 type. For 8, 16, 32 and 64-bit integers and for 32 and 64-bit floating-point numbers, the class of the values returned by <b>h5read</b> follows in parentheses, for example H5T_IEEE_F64LE (double) or H5T_STD_I32LE (int32). For strings, compound, enumeration, array and variable-length types, indented lines give the details: string length, padding and character set; members; base type and dimensions.</td>
+        </tr>
+        <tr>
+          <td>ChunkSize</td>
+          <td>size of one chunk, or [] when the dataset is not chunked.</td>
+        </tr>
+        <tr>
+          <td>Filters</td>
+          <td
+          >filters in the order in which they are applied, for example shuffle, deflate(9), where 9 is the compression level; none when there is no filter.</td>
+        </tr>
+        <tr>
+          <td>FillValue</td>
+          <td>fill value of the dataset, or [] when there is none.</td>
+        </tr>
+        <tr>
+          <td>Attributes</td>
+          <td>one line per attribute, when the dataset has attributes.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      An attribute is shown on one line: its name in quotes, then its value. A character vector is shown in quotes. A numeric or logical vector of at most 10 elements is shown with its values, and a cell array of at most 10 character vectors as a list of quoted texts. An empty value, or a value that cannot be read, is shown as []. Other values are summarized by their size and their HDF5 class, for example 20x20 H5T_FLOAT.</p>
+    <p>
+      A named datatype is followed by its Datatype line and its attributes. A link is shown on one line: Soft Link &apos;name&apos; to &apos;target&apos;, External Link &apos;name&apos; to file &apos;file&apos;, object &apos;path&apos;, Hard Link &apos;name&apos; to &apos;path&apos; (a second link to an object already displayed) or User-Defined Link &apos;name&apos;.</p>
+    <p>
+      <b>Mode &apos;min&apos;.</b> Only the names of the groups and of the datasets are shown, with the same indentation. Attributes, named datatypes inside groups and links are not shown. When location is a dataset or a named datatype, only its name is shown. This mode gives a short overview of large files.</p>
+    <p>
+      <b>Typical uses.</b> Look at the content of an unknown file at the command line before reading it with <b>h5read</b>; check the result of <b>h5create</b>, <b>h5write</b> and <b>h5writeatt</b>; keep a text summary of a file with <b>evalc</b> (see the last example).</p>
+    <p><b>Limits and errors.</b> The limits and the error conditions are:</p>
+    <ul>
+      <li
+      >The text layout is made to be read by a person and is specific to this function. Programs should not parse it: <b>h5info</b> returns the same information in a structure.</li>
+      <li
+      >Long attribute values are summarized by their size and class; read them with <b>h5readatt</b>.</li>
+      <li
+      >The &apos;TextEncoding&apos; option is accepted, but names are always decoded as UTF-8.</li>
+      <li
+      >A mode other than &apos;simple&apos; or &apos;min&apos; raises the error <code>Mode must be &apos;min&apos; or &apos;simple&apos;.</code>. More than three arguments before the &apos;TextEncoding&apos; pair raise <code>Too many input arguments.</code>, and an output argument raises <code>Too many output arguments.</code>.</li>
+      <li
+      >The errors of <b>h5info</b> also apply: for example <code>File does not exist.</code>, <code>HDF5 format file expected.</code>, <code>Second argument must start with &apos;/&apos;.</code> and <code>Specified HDF5 object location could not be opened.</code>.</li>
+    </ul>
+  </description>
+  <used_function>h5info</used_function>
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Display of a whole file in the default mode.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5disp_example_1.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5write(filename, '/temperature', 280 + rand(10, 20));
+h5create(filename, '/measures/pressure', [Inf 4], 'ChunkSize', [4 4], 'Deflate', 9);
+h5create(filename, '/measures/counts', [3 5], 'Datatype', 'uint16');
+h5writeatt(filename, '/temperature', 'unit', 'kelvin');
+h5writeatt(filename, '/', 'version', 3);
+% a 20-by-20 attribute is summarized by its size and class
+h5writeatt(filename, '/', 'calibration', eye(20));
+h5disp(filename)
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Mode &apos;min&apos;: only the names of the groups and of the datasets.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5disp_example_2.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5create(filename, '/run1/raw', [1000 8], 'Datatype', 'int16');
+h5create(filename, '/run1/filtered/signal', [1000 8]);
+h5create(filename, '/run2/raw', [500 8], 'Datatype', 'int16');
+h5writeatt(filename, '/run1', 'comment', 'first run');
+h5disp(filename, '/', 'min')
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Display of one group and of one dataset.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5disp_example_3.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5create(filename, '/run1/raw', [1000 8], 'Datatype', 'int16');
+h5create(filename, '/run1/filtered/signal', [1000 8]);
+h5writeatt(filename, '/run1/raw', 'sampling_rate', 2000);
+% a group: everything below /run1
+h5disp(filename, '/run1')
+% a dataset
+h5disp(filename, '/run1/raw')
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Keep the display in a character vector with evalc and save it in a text file.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5disp_example_4.h5'];
+summaryname = [tempdir(), 'h5disp_example_4.txt'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5write(filename, '/data', magic(4));
+h5writeatt(filename, '/data', 'unit', 'volt');
+% capture the text instead of printing it
+txt = evalc('h5disp(filename)');
+filewrite(summaryname, txt);
+% the text file holds the same lines
+disp(fileread(summaryname));
+rmfile(summaryname);
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${hdf5}h5info">h5info</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5ls">h5ls</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5dump">h5dump</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5read">h5read</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5readatt">h5readatt</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

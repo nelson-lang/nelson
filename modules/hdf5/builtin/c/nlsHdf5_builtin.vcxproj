@@ -217,6 +217,7 @@
   <ItemGroup>
     <ClInclude Include="..\include\h5createBuiltin.hpp" />
     <ClInclude Include="..\include\h5dumpBuiltin.hpp" />
+    <ClInclude Include="..\include\h5infoBuiltin.hpp" />
     <ClInclude Include="..\include\h5lsBuiltin.hpp" />
     <ClInclude Include="..\include\h5readattBuiltin.hpp" />
     <ClInclude Include="..\include\h5readBuiltin.hpp" />
@@ -234,6 +235,7 @@
     <ClCompile Include="..\cpp\Gateway.cpp" />
     <ClCompile Include="..\cpp\h5createBuiltin.cpp" />
     <ClCompile Include="..\cpp\h5dumpBuiltin.cpp" />
+    <ClCompile Include="..\cpp\h5infoBuiltin.cpp" />
     <ClCompile Include="..\cpp\h5lsBuiltin.cpp" />
     <ClCompile Include="..\cpp\h5readattBuiltin.cpp" />
     <ClCompile Include="..\cpp\h5readBuiltin.cpp" />

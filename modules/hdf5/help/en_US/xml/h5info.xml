@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>h5info</keyword>
+  <short_description
+  >Information about the structure of an HDF5 file or of one of its groups, datasets or named datatypes.</short_description>
+  <syntax>
+    <syntax_item>info = h5info(filename)</syntax_item>
+    <syntax_item>info = h5info(filename, location)</syntax_item>
+    <syntax_item
+    >info = h5info(filename, &apos;TextEncoding&apos;, encoding)</syntax_item>
+    <syntax_item
+    >info = h5info(filename, location, &apos;TextEncoding&apos;, encoding)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description
+      >a character vector or a string scalar: name of an existing HDF5 file, absolute or relative to the current folder.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>location</param_name>
+      <param_description
+      >a character vector or a string scalar: full path, inside the file, of a group, a dataset or a named datatype. It starts with &apos;/&apos;. Trailing &apos;/&apos; characters are ignored and an empty value means &apos;/&apos;. Default: &apos;/&apos;, the root group, which describes the whole file.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>encoding</param_name>
+      <param_description
+      >a character vector or a string scalar: &apos;system&apos; or &apos;UTF-8&apos; (case insensitive). The value is checked, but names are always decoded as UTF-8.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>info</param_name>
+      <param_description
+      >a scalar struct that describes the object at location. Its fields depend on the kind of object (group, dataset or named datatype) and are listed in the tables below.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>info = h5info(filename)</b> returns the structure of a whole HDF5 file: its groups, datasets, named datatypes, links and attributes. The values of the attributes are read, but the data of the datasets are not: the call stays fast for large files.</p>
+    <p>
+      <b>info = h5info(filename, location)</b> describes only the object at location. For a group, the description includes all the objects below it.</p>
+    <p>
+      <b>info = h5info(..., &apos;TextEncoding&apos;, encoding)</b> checks the name and the value of the option. The option has no other effect: names are always decoded as UTF-8, of which ASCII is a subset.</p>
+    <p>
+      An HDF5 file is organized like a file system. Groups play the role of folders and datasets hold arrays of data. A named datatype is a datatype stored in the file under a name, so that several datasets can share it. Groups, datasets and named datatypes can carry attributes: small named values such as a unit or a version number. A link attaches a name in a group to an object.</p>
+    <p>General rules for the returned structure:</p>
+    <ul>
+      <li
+      >The structure returned for location has a first field <b>Filename</b>: the absolute name of the file. The nested structures do not have this field.</li>
+      <li
+      >A collection with no element (no subgroup, no dataset, no attribute, ...) is the empty matrix []. Otherwise it is an N-by-1 struct array sorted by name. The sort compares the bytes of the UTF-8 names, so upper case letters come before lower case letters.</li>
+      <li
+      >HDF5 lists dimensions in row-major order. They are reversed, so that sizes match the size of the array returned by <b>h5read</b> and the size given to <b>h5create</b>: a dataset created with h5create(filename, location, [10 20]) has the size [10 20]. This rule applies to Size, MaxSize, ChunkSize and to the dimensions of array datatypes.</li>
+    </ul>
+    <p>Fields of a group (the root group describes the whole file):</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Content</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Filename</td>
+          <td>absolute name of the file (only in the structure returned for location).</td>
+        </tr>
+        <tr>
+          <td>Name</td>
+          <td>full path of the group, for example &apos;/&apos; or &apos;/measures/raw&apos;.</td>
+        </tr>
+        <tr>
+          <td>Groups</td>
+          <td>subgroups, each described with the same fields (without Filename), or [].</td>
+        </tr>
+        <tr>
+          <td>Datasets</td>
+          <td>datasets of the group, with the fields of a dataset, or [].</td>
+        </tr>
+        <tr>
+          <td>Datatypes</td>
+          <td>named datatypes of the group, with the fields of a datatype, or [].</td>
+        </tr>
+        <tr>
+          <td>Links</td>
+          <td
+          >links that are not described as objects, with the fields of a link (see the paragraph on links), or [].</td>
+        </tr>
+        <tr>
+          <td>Attributes</td>
+          <td>attributes of the group, with the fields of an attribute, or [].</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Fields of a dataset:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Content</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Filename</td>
+          <td>absolute name of the file (only in the structure returned for location).</td>
+        </tr>
+        <tr>
+          <td>Name</td>
+          <td>name of the dataset in its group, without the path.</td>
+        </tr>
+        <tr>
+          <td>Datatype</td>
+          <td>datatype of the elements, a structure with the fields of a datatype.</td>
+        </tr>
+        <tr>
+          <td>Dataspace</td>
+          <td
+          >structure with the fields Size (current size), MaxSize (maximum size, Inf for an unlimited dimension) and Type: &apos;simple&apos; for an array, &apos;scalar&apos; for a single element (Size and MaxSize are 1) or &apos;null&apos; for no element (Size and MaxSize are 0).</td>
+        </tr>
+        <tr>
+          <td>ChunkSize</td>
+          <td
+          >size of one chunk for a chunked dataset, [] otherwise. Chunks are blocks of data stored separately; they are required for compression and for unlimited dimensions.</td>
+        </tr>
+        <tr>
+          <td>FillValue</td>
+          <td
+          >value of the elements that were never written: a scalar of the integer class of the dataset (int8 to uint64) for integer data, single for 32-bit floating-point data, double for the other floating-point data, a character vector for string data (&apos;&apos; for variable-length strings). It is [] for the other datatypes and when no fill value is defined.</td>
+        </tr>
+        <tr>
+          <td>Filters</td>
+          <td
+          >filters applied to the chunks, in the order in which they are applied when data are written, or []. Each filter has the fields Name (&apos;deflate&apos;, &apos;shuffle&apos;, &apos;fletcher32&apos;, &apos;szip&apos;, &apos;nbit&apos;, &apos;scaleoffset&apos;, the registered name of another filter, or &apos;unrecognized filter&apos;) and Data (row vector of the parameters of the filter, for example the compression level of &apos;deflate&apos;, or []).</td>
+        </tr>
+        <tr>
+          <td>Attributes</td>
+          <td>attributes of the dataset, with the fields of an attribute, or [].</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Fields of a datatype:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Content</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Filename</td>
+          <td
+          >absolute name of the file (only in the structure returned for location, when it is a named datatype).</td>
+        </tr>
+        <tr>
+          <td>Name</td>
+          <td
+          >name of a named datatype; &apos;&apos; for the datatype of a dataset, of an attribute or of a member.</td>
+        </tr>
+        <tr>
+          <td>Class</td>
+          <td
+          >HDF5 class: &apos;H5T_INTEGER&apos;, &apos;H5T_FLOAT&apos;, &apos;H5T_STRING&apos;, &apos;H5T_BITFIELD&apos;, &apos;H5T_OPAQUE&apos;, &apos;H5T_COMPOUND&apos;, &apos;H5T_REFERENCE&apos;, &apos;H5T_ENUM&apos;, &apos;H5T_VLEN&apos;, &apos;H5T_ARRAY&apos; or &apos;H5T_TIME&apos;.</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td>details that depend on the class, given in the next table.</td>
+        </tr>
+        <tr>
+          <td>Size</td>
+          <td>size of one element, in bytes.</td>
+        </tr>
+        <tr>
+          <td>Attributes</td>
+          <td>attributes of a named datatype; [] in the other cases.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Content of the Type field of a datatype:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Class</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>H5T_INTEGER, H5T_FLOAT, H5T_BITFIELD, H5T_TIME</td>
+          <td
+          >name of the equivalent predefined type, built from the class, the size in bits and the byte order (LE for little endian, BE for big endian). Examples: &apos;H5T_STD_I32LE&apos; (signed 32-bit integer), &apos;H5T_STD_U8LE&apos; (unsigned 8-bit integer), &apos;H5T_IEEE_F64LE&apos; (64-bit floating point), &apos;H5T_STD_B8BE&apos; (8-bit bit field), &apos;H5T_UNIX_D32LE&apos; (time).</td>
+        </tr>
+        <tr>
+          <td>H5T_REFERENCE</td>
+          <td
+          >&apos;H5T_STD_REF_OBJ&apos; (reference to an object), &apos;H5T_STD_REF_DSETREG&apos; (reference to a region of a dataset) or &apos;H5T_STD_REF&apos;.</td>
+        </tr>
+        <tr>
+          <td>H5T_STRING</td>
+          <td
+          >structure with the fields Length (number of bytes of a fixed-length string, or &apos;H5T_VARIABLE&apos;), Padding (&apos;H5T_STR_NULLTERM&apos;, &apos;H5T_STR_NULLPAD&apos; or &apos;H5T_STR_SPACEPAD&apos;), CharacterSet (&apos;H5T_CSET_ASCII&apos; or &apos;H5T_CSET_UTF8&apos;) and CharacterType (&apos;H5T_C_S1&apos;).</td>
+        </tr>
+        <tr>
+          <td>H5T_COMPOUND</td>
+          <td
+          >structure with one field Member: a struct array with the fields Name and Datatype (datatype of the member), in the order of the members.</td>
+        </tr>
+        <tr>
+          <td>H5T_ENUM</td>
+          <td
+          >structure with the fields Type (name of the base integer type) and Member: a struct array with the fields Name and Value (a double).</td>
+        </tr>
+        <tr>
+          <td>H5T_ARRAY</td>
+          <td
+          >structure with the fields Datatype (datatype of the elements) and Dimensions (size of the array).</td>
+        </tr>
+        <tr>
+          <td>H5T_VLEN</td>
+          <td>datatype of the elements of the variable-length sequences.</td>
+        </tr>
+        <tr>
+          <td>H5T_OPAQUE</td>
+          <td>tag of the opaque type, a character vector.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Fields of an attribute:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Content</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Name</td>
+          <td>name of the attribute.</td>
+        </tr>
+        <tr>
+          <td>Datatype</td>
+          <td>datatype of the value, with the fields of a datatype (Name is &apos;&apos;).</td>
+        </tr>
+        <tr>
+          <td>Dataspace</td>
+          <td>structure with the fields Size, MaxSize and Type, as for a dataset.</td>
+        </tr>
+        <tr>
+          <td>Value</td>
+          <td
+          >value of the attribute, as returned by <b>h5readatt</b>; [] when the value cannot be read, for example for a null dataspace.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>Fields of a link:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Content</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Name</td>
+          <td>name of the link in its group.</td>
+        </tr>
+        <tr>
+          <td>Type</td>
+          <td
+          >&apos;soft link&apos;, &apos;external link&apos;, &apos;hard link&apos; or &apos;user-defined link&apos;.</td>
+        </tr>
+        <tr>
+          <td>Value</td>
+          <td
+          >1-by-N cell array of character vectors: {target path} for a soft link, {file name, object path} for an external link, {path where the object is described} for a hard link, and an empty 1-by-0 cell for a user-defined link.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      <b>Links.</b> A soft link stores a path, and an external link stores a file name and a path in that file. These two kinds of link are listed in Links and are not followed: the target can be in another file, or can be missing. A hard link is the ordinary way to attach an object to a group. When several hard links lead to the same object, the object is described once, at the first path met (the walk visits the names of each group in sorted order). The other paths are listed in Links with the type &apos;hard link&apos; and, as Value, the path where the object is described. This rule also ends the walk when a group contains a link to one of its parents.</p>
+    <p>
+      <b>Typical uses.</b> Check the content of a file before reading it with <b>h5read</b> and <b>h5readatt</b>; find the size and the datatype of a dataset, for example to estimate the memory needed to read it; write programs that process files whose layout is not known in advance (see the last example). <b>h5disp</b> prints the same information as text.</p>
+    <p><b>Limits and errors.</b> The limits and the error conditions are:</p>
+    <ul>
+      <li
+      >The &apos;TextEncoding&apos; option is accepted, but names are always decoded as UTF-8.</li>
+      <li>Soft and external links are reported and not followed.</li>
+      <li>The data of the datasets are not read.</li>
+      <li
+      >A file that does not exist raises the error <code>File does not exist.</code> (or <code>Permission denied.</code> when it cannot be accessed). A file that is not in the HDF5 format raises <code>HDF5 format file expected.</code>, and an empty file name raises <code>Valid filename expected.</code>.</li>
+      <li
+      >A filename or a location that is not text raises <code>Unable to convert supplied object to a string.</code>.</li>
+      <li
+      >A location that does not start with &apos;/&apos; raises <code>Second argument must start with &apos;/&apos;.</code>. A location where no group, dataset or named datatype exists raises <code>Specified HDF5 object location could not be opened.</code>.</li>
+      <li
+      >An option name other than &apos;TextEncoding&apos; raises <code>&apos;TextEncoding&apos; option expected.</code>, and another encoding raises <code>&apos;TextEncoding&apos; must be &apos;system&apos; or &apos;UTF-8&apos;.</code>.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Structure of a small file with one group, two datasets and two attributes.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5info_example_1.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+% a dataset at the root, and a chunked, compressed dataset in the group /measures
+h5write(filename, '/temperature', 280 + rand(10, 20));
+h5create(filename, '/measures/pressure', [Inf 4], 'ChunkSize', [4 4], 'Deflate', 6);
+h5writeatt(filename, '/temperature', 'unit', 'kelvin');
+h5writeatt(filename, '/', 'version', 3);
+info = h5info(filename)
+% one subgroup and one dataset at the root
+info.Groups.Name
+info.Datasets.Name
+% attribute of the root group
+info.Attributes.Value
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Description of one dataset: size, maximum size, datatype, chunks, filters and fill value.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5info_example_2.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5create(filename, '/signal', [Inf 3], 'ChunkSize', [3 3], 'Deflate', 9, ...
+  'Shuffle', true, 'Datatype', 'single', 'FillValue', single(-1));
+d = h5info(filename, '/signal')
+% current size 0x3, the first dimension can grow without limit
+d.Dataspace
+d.Datatype
+d.ChunkSize
+% filters in the order in which they are applied
+{d.Filters.Name}
+d.FillValue
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Attributes of a dataset: names, datatypes, sizes and values.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5info_example_3.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5write(filename, '/data', magic(4));
+h5writeatt(filename, '/data', 'unit', 'volt');
+h5writeatt(filename, '/data', 'gain', int16([1 2 3]));
+h5writeatt(filename, '/data', 'calibration', eye(3));
+d = h5info(filename, '/data');
+% attributes are sorted by name
+{d.Attributes.Name}
+a = d.Attributes(strcmp({d.Attributes.Name}, 'gain'));
+a.Datatype.Type
+a.Dataspace.Size
+a.Value
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Walk through all the groups of a file and list each dataset with its size and the memory needed to read it.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5info_example_4.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5create(filename, '/run1/raw', [1000 8], 'Datatype', 'int16');
+h5create(filename, '/run1/filtered/signal', [1000 8]);
+h5create(filename, '/run2/raw', [500 8], 'Datatype', 'int16');
+h5write(filename, '/summary', rand(2, 8));
+% list of the groups still to visit, starting with the root group
+toVisit = {h5info(filename)};
+while ~isempty(toVisit)
+  g = toVisit{1};
+  toVisit(1) = [];
+  for k = 1:numel(g.Datasets)
+    d = g.Datasets(k);
+    % full path of the dataset
+    if strcmp(g.Name, '/')
+      location = ['/', d.Name];
+    else
+      location = [g.Name, '/', d.Name];
+    end
+    bytes = prod(d.Dataspace.Size) * d.Datatype.Size;
+    fprintf('%-24s %-10s %8d bytes\n', location, mat2str(d.Dataspace.Size), bytes);
+  end
+  for k = 1:numel(g.Groups)
+    toVisit{end + 1} = g.Groups(k);
+  end
+end
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${hdf5}h5disp">h5disp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5ls">h5ls</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5dump">h5dump</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5read">h5read</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5readatt">h5readatt</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5create">h5create</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5writeatt">h5writeatt</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

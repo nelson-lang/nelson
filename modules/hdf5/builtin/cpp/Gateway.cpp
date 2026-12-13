@@ -21,6 +21,7 @@
 #include "nh5fileBuiltin.hpp"
 #include "h5lsBuiltin.hpp"
 #include "h5dumpBuiltin.hpp"
+#include "h5infoBuiltin.hpp"
 #include "HDF5_helpers.hpp"
 //=============================================================================
 using namespace Nelson;
@@ -40,6 +41,7 @@ static const nlsGateway gateway[] = {
     { "h5read", (ptrBuiltin)Nelson::Hdf5Gateway::h5readBuiltin, 1, 2 },
     { "h5ls", (ptrBuiltin)Nelson::Hdf5Gateway::h5lsBuiltin, 1, 2, CPP_BUILTIN_WITH_EVALUATOR },
     { "h5dump", (ptrBuiltin)Nelson::Hdf5Gateway::h5dumpBuiltin, 1, 2, CPP_BUILTIN_WITH_EVALUATOR },
+    { "h5info", (ptrBuiltin)Nelson::Hdf5Gateway::h5infoBuiltin, 1, 4 },
     { "h5create", (ptrBuiltin)Nelson::Hdf5Gateway::h5createBuiltin, 0, -4 },
     { "isnh5file", (ptrBuiltin)Nelson::Hdf5Gateway::isnh5fileBuiltin, 1, 1 },
     { "nelson.io.internal.h5fileRead", (ptrBuiltin)Nelson::Hdf5Gateway::nh5fileReadBuiltin, 1, 3,

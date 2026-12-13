@@ -261,6 +261,7 @@
     <ClInclude Include="..\include\h5Create.hpp" />
     <ClInclude Include="..\include\h5DumpFile.hpp" />
     <ClInclude Include="..\include\h5Load.hpp" />
+    <ClInclude Include="..\include\h5Info.hpp" />
     <ClInclude Include="..\include\h5LsFile.hpp" />
     <ClInclude Include="..\include\h5ReadDataset.hpp" />
     <ClInclude Include="..\include\h5ReadAttribute.hpp" />
@@ -279,6 +280,7 @@
     <ClCompile Include="..\cpp\h5Create.cpp" />
     <ClCompile Include="..\cpp\h5DumpFile.cpp" />
     <ClCompile Include="..\cpp\h5Load.cpp" />
+    <ClCompile Include="..\cpp\h5Info.cpp" />
     <ClCompile Include="..\cpp\h5LsFile.cpp" />
     <ClCompile Include="..\cpp\h5LoadCell.cpp" />
     <ClCompile Include="..\cpp\h5LoadDouble.cpp" />

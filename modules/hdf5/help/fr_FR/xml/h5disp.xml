@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>h5disp</keyword>
+  <short_description
+  >Affiche sous forme de texte la structure d&apos;un fichier HDF5 ou de l&apos;un de ses objets.</short_description>
+  <syntax>
+    <syntax_item>h5disp(filename)</syntax_item>
+    <syntax_item>h5disp(filename, location)</syntax_item>
+    <syntax_item>h5disp(filename, location, mode)</syntax_item>
+    <syntax_item
+    >h5disp(..., &apos;TextEncoding&apos;, encoding)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne scalaire : nom d&apos;un fichier HDF5 existant, absolu ou relatif au dossier courant.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>location</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne scalaire : chemin complet, dans le fichier, d&apos;un groupe, d&apos;un jeu de données ou d&apos;un type nommé. Il commence par &apos;/&apos;. Par défaut : &apos;/&apos;, le groupe racine, qui affiche le fichier entier.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>mode</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne scalaire : &apos;simple&apos; (par défaut) ou &apos;min&apos;, sans distinction de casse. Il choisit le niveau de détail.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>encoding</param_name>
+      <param_description
+      >un vecteur de caractères ou une chaîne scalaire : &apos;system&apos; ou &apos;UTF-8&apos; (sans distinction de casse). La valeur est vérifiée, mais les noms sont toujours décodés en UTF-8.</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p>
+      <b>h5disp(filename)</b> affiche dans la fenêtre de commande une description d&apos;un fichier HDF5 entier : ses groupes, jeux de données, types nommés, liens et attributs. <b>h5disp(filename, location)</b> affiche seulement l&apos;objet situé à location : un groupe avec tous les objets placés sous lui, un jeu de données ou un type nommé. <b>h5disp(filename, location, mode)</b> choisit le niveau de détail. <b>h5disp(..., &apos;TextEncoding&apos;, encoding)</b> transmet l&apos;option à <b>h5info</b> ; la paire doit être formée des deux derniers arguments.</p>
+    <p>
+      La fonction lit les informations avec <b>h5info</b> et les présente sous forme de texte. Elle ne renvoie aucune sortie. Pour utiliser les informations dans un programme, appelez <b>h5info</b>, qui les renvoie dans une structure.</p>
+    <p>
+      <b>Présentation du texte.</b> La première ligne est HDF5 suivi du nom du fichier, sans son dossier. Ensuite, chaque objet commence une ligne : Group &apos;chemin complet&apos;, Dataset &apos;nom&apos; ou Datatype &apos;nom&apos;. Le contenu d&apos;un groupe est décalé de quatre espaces. Dans un groupe viennent d&apos;abord les attributs, puis les jeux de données, les types nommés, les liens et les sous-groupes. Chaque liste est triée par nom, comme dans <b>h5info</b>.</p>
+    <p>
+      <b>Mode &apos;simple&apos;.</b> C&apos;est le mode par défaut. Chaque jeu de données est suivi de ces lignes :</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Ligne</th>
+          <th>Contenu</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Size</td>
+          <td
+          >taille courante, par exemple 10x20 ; scalar ou null pour ces deux sortes d&apos;espace de données.</td>
+        </tr>
+        <tr>
+          <td>MaxSize</td>
+          <td
+          >taille maximale, avec Inf pour une dimension illimitée, par exemple Infx4.</td>
+        </tr>
+        <tr>
+          <td>Datatype</td>
+          <td
+          >nom du type HDF5. Pour les entiers sur 8, 16, 32 et 64 bits et pour les flottants sur 32 et 64 bits, la classe des valeurs renvoyées par <b>h5read</b> suit entre parenthèses, par exemple H5T_IEEE_F64LE (double) ou H5T_STD_I32LE (int32). Pour les types chaîne, composé, énumération, tableau et de longueur variable, des lignes décalées donnent les détails : longueur de la chaîne, remplissage et jeu de caractères ; membres ; type de base et dimensions.</td>
+        </tr>
+        <tr>
+          <td>ChunkSize</td>
+          <td
+          >taille d&apos;un bloc, ou [] quand le jeu de données n&apos;est pas découpé en blocs.</td>
+        </tr>
+        <tr>
+          <td>Filters</td>
+          <td
+          >filtres dans l&apos;ordre où ils sont appliqués, par exemple shuffle, deflate(9), où 9 est le niveau de compression ; none quand il n&apos;y a aucun filtre.</td>
+        </tr>
+        <tr>
+          <td>FillValue</td>
+          <td>valeur de remplissage du jeu de données, ou [] quand il n&apos;y en a pas.</td>
+        </tr>
+        <tr>
+          <td>Attributes</td>
+          <td>une ligne par attribut, quand le jeu de données a des attributs.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>
+      Un attribut est affiché sur une ligne : son nom entre apostrophes, puis sa valeur. Un vecteur de caractères est affiché entre apostrophes. Un vecteur numérique ou logique d&apos;au plus 10 éléments est affiché avec ses valeurs, et un tableau de cellules d&apos;au plus 10 vecteurs de caractères sous forme d&apos;une liste de textes entre apostrophes. Une valeur vide, ou une valeur qui ne peut pas être lue, est affichée []. Les autres valeurs sont résumées par leur taille et leur classe HDF5, par exemple 20x20 H5T_FLOAT.</p>
+    <p>
+      Un type nommé est suivi de sa ligne Datatype et de ses attributs. Un lien est affiché sur une ligne : Soft Link &apos;nom&apos; to &apos;cible&apos;, External Link &apos;nom&apos; to file &apos;fichier&apos;, object &apos;chemin&apos;, Hard Link &apos;nom&apos; to &apos;chemin&apos; (un second lien vers un objet déjà affiché) ou User-Defined Link &apos;nom&apos;.</p>
+    <p>
+      <b>Mode &apos;min&apos;.</b> Seuls les noms des groupes et des jeux de données sont affichés, avec le même décalage. Les attributs, les types nommés placés dans les groupes et les liens ne sont pas affichés. Quand location est un jeu de données ou un type nommé, seul son nom est affiché. Ce mode donne un aperçu court des gros fichiers.</p>
+    <p>
+      <b>Usages courants.</b> Regarder le contenu d&apos;un fichier inconnu en ligne de commande avant de le lire avec <b>h5read</b> ; vérifier le résultat de <b>h5create</b>, <b>h5write</b> et <b>h5writeatt</b> ; garder un résumé textuel d&apos;un fichier avec <b>evalc</b> (voir le dernier exemple).</p>
+    <p><b>Limites et erreurs.</b> Les limites et les cas d&apos;erreur sont :</p>
+    <ul>
+      <li
+      >La présentation du texte est faite pour être lue par une personne et est propre à cette fonction. Les programmes ne doivent pas l&apos;analyser : <b>h5info</b> renvoie les mêmes informations dans une structure.</li>
+      <li
+      >Les valeurs d&apos;attribut longues sont résumées par leur taille et leur classe ; lisez-les avec <b>h5readatt</b>.</li>
+      <li
+      >L&apos;option &apos;TextEncoding&apos; est acceptée, mais les noms sont toujours décodés en UTF-8.</li>
+      <li
+      >Un mode autre que &apos;simple&apos; ou &apos;min&apos; lève l&apos;erreur <code>Mode must be &apos;min&apos; or &apos;simple&apos;.</code>. Plus de trois arguments avant la paire &apos;TextEncoding&apos; lèvent <code>Too many input arguments.</code>, et un argument de sortie lève <code>Too many output arguments.</code>.</li>
+      <li
+      >Les erreurs de <b>h5info</b> s&apos;appliquent aussi : par exemple <code>File does not exist.</code>, <code>HDF5 format file expected.</code>, <code>Second argument must start with &apos;/&apos;.</code> et <code>Specified HDF5 object location could not be opened.</code>.</li>
+    </ul>
+  </description>
+  <used_function>h5info</used_function>
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Affichage d&apos;un fichier entier dans le mode par défaut.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5disp_example_1.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5write(filename, '/temperature', 280 + rand(10, 20));
+h5create(filename, '/measures/pressure', [Inf 4], 'ChunkSize', [4 4], 'Deflate', 9);
+h5create(filename, '/measures/counts', [3 5], 'Datatype', 'uint16');
+h5writeatt(filename, '/temperature', 'unit', 'kelvin');
+h5writeatt(filename, '/', 'version', 3);
+% a 20-by-20 attribute is summarized by its size and class
+h5writeatt(filename, '/', 'calibration', eye(20));
+h5disp(filename)
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Mode &apos;min&apos; : seulement les noms des groupes et des jeux de données.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5disp_example_2.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5create(filename, '/run1/raw', [1000 8], 'Datatype', 'int16');
+h5create(filename, '/run1/filtered/signal', [1000 8]);
+h5create(filename, '/run2/raw', [500 8], 'Datatype', 'int16');
+h5writeatt(filename, '/run1', 'comment', 'first run');
+h5disp(filename, '/', 'min')
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Affichage d&apos;un groupe et d&apos;un jeu de données.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5disp_example_3.h5'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5create(filename, '/run1/raw', [1000 8], 'Datatype', 'int16');
+h5create(filename, '/run1/filtered/signal', [1000 8]);
+h5writeatt(filename, '/run1/raw', 'sampling_rate', 2000);
+% a group: everything below /run1
+h5disp(filename, '/run1')
+% a dataset
+h5disp(filename, '/run1/raw')
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Garder l&apos;affichage dans un vecteur de caractères avec evalc et l&apos;enregistrer dans un fichier texte.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[filename = [tempdir(), 'h5disp_example_4.h5'];
+summaryname = [tempdir(), 'h5disp_example_4.txt'];
+if isfile(filename)
+  rmfile(filename);
+end
+h5write(filename, '/data', magic(4));
+h5writeatt(filename, '/data', 'unit', 'volt');
+% capture the text instead of printing it
+txt = evalc('h5disp(filename)');
+filewrite(summaryname, txt);
+% the text file holds the same lines
+disp(fileread(summaryname));
+rmfile(summaryname);
+rmfile(filename);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${hdf5}h5info">h5info</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5ls">h5ls</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5dump">h5dump</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5read">h5read</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${hdf5}h5readatt">h5readatt</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
