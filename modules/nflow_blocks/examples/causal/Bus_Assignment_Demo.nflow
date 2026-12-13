@@ -14,7 +14,7 @@
       "id": "pos",
       "type": "Constant",
       "x": 60,
-      "y": 60,
+      "y": 200,
       "rotation": 0,
       "params": {
         "Value": [1, 2]
@@ -24,7 +24,7 @@
       "id": "cnt",
       "type": "Constant",
       "x": 60,
-      "y": 180,
+      "y": 80,
       "rotation": 0,
       "params": {
         "Value": 7
@@ -34,7 +34,7 @@
       "id": "bc",
       "type": "BusCreator",
       "x": 220,
-      "y": 135,
+      "y": 205,
       "rotation": 0,
       "params": {
         "MemberNames": ["pos", "count"]
@@ -44,8 +44,8 @@
     {
       "id": "newcnt",
       "type": "Constant",
-      "x": 60,
-      "y": 300,
+      "x": 220,
+      "y": 320,
       "rotation": 0,
       "params": {
         "Value": 99
@@ -77,7 +77,7 @@
       "id": "scope_pos",
       "type": "Scope",
       "x": 730,
-      "y": 60,
+      "y": 260,
       "rotation": 0,
       "params": {
         "Title": "pos (unchanged)"
@@ -87,7 +87,7 @@
       "id": "scope_cnt",
       "type": "Scope",
       "x": 730,
-      "y": 260,
+      "y": 60,
       "rotation": 0,
       "params": {
         "Title": "count (replaced)"

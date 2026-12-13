@@ -14,8 +14,8 @@
     {
       "id": "ch",
       "type": "chirp",
-      "x": 80,
-      "y": 300,
+      "x": 60,
+      "y": 130,
       "rotation": 0,
       "params": {
         "Amplitude": 1,
@@ -27,8 +27,8 @@
     {
       "id": "lp",
       "type": "TransferFcn",
-      "x": 360,
-      "y": 360,
+      "x": 220,
+      "y": 90,
       "rotation": 0,
       "params": {
         "Numerator": [1],
@@ -38,8 +38,8 @@
     {
       "id": "sc",
       "type": "Scope",
-      "x": 640,
-      "y": 300,
+      "x": 380,
+      "y": 60,
       "rotation": 0,
       "params": {
         "Title": "Chirp in vs low-pass out",

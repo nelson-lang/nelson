@@ -14,8 +14,8 @@
     {
       "id": "r1",
       "type": "Step",
-      "x": 80,
-      "y": 300,
+      "x": 60,
+      "y": 180,
       "rotation": 0,
       "params": {
         "Time": 0
@@ -24,8 +24,8 @@
     {
       "id": "p_under",
       "type": "TransferFcn",
-      "x": 340,
-      "y": 140,
+      "x": 220,
+      "y": 300,
       "rotation": 0,
       "params": {
         "Numerator": [1],
@@ -35,8 +35,8 @@
     {
       "id": "p_over",
       "type": "TransferFcn",
-      "x": 340,
-      "y": 300,
+      "x": 220,
+      "y": 60,
       "rotation": 0,
       "params": {
         "Numerator": [1],
@@ -46,8 +46,8 @@
     {
       "id": "p_res",
       "type": "TransferFcn",
-      "x": 340,
-      "y": 460,
+      "x": 220,
+      "y": 180,
       "rotation": 0,
       "params": {
         "Numerator": [4],
@@ -57,8 +57,8 @@
     {
       "id": "sc",
       "type": "Scope",
-      "x": 620,
-      "y": 280,
+      "x": 380,
+      "y": 60,
       "rotation": 0,
       "params": {
         "Title": "Underdamped / Overdamped / Resonant",

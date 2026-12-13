@@ -13,8 +13,8 @@
     {
       "id": "note",
       "type": "comment",
-      "x": 60,
-      "y": 20,
+      "x": 120,
+      "y": 795,
       "rotation": 0,
       "params": {
         "CommentText": "WGS-84: normal gravity on and above the reference ellipsoid\ng = ge * (1 + k * sin(latitude)^2) / sqrt(1 - e2 * sin(latitude)^2)\ng_h = g * (1 - 2*(1 + f + m - 2*f*sin(latitude)^2)*(h/a) + 3*(h/a)^2)\nLatitude in radians; gravity in m/s^2.",
@@ -28,7 +28,7 @@
       "id": "latitude",
       "type": "Constant",
       "x": 60,
-      "y": 200,
+      "y": 280,
       "rotation": 0,
       "params": {
         "Value": 0.6
@@ -39,8 +39,8 @@
     {
       "id": "sine",
       "type": "Trigonometry",
-      "x": 230,
-      "y": 200,
+      "x": 220,
+      "y": 280,
       "rotation": 0,
       "params": {
         "Function": "sin"
@@ -51,8 +51,8 @@
     {
       "id": "square",
       "type": "Math",
-      "x": 390,
-      "y": 200,
+      "x": 380,
+      "y": 280,
       "rotation": 0,
       "params": {
         "Function": "square"
@@ -63,8 +63,8 @@
     {
       "id": "k",
       "type": "Gain",
-      "x": 550,
-      "y": 125,
+      "x": 540,
+      "y": 280,
       "rotation": 0,
       "params": {
         "Gain": 0.00193185265241
@@ -75,8 +75,8 @@
     {
       "id": "num",
       "type": "Bias",
-      "x": 710,
-      "y": 125,
+      "x": 720,
+      "y": 280,
       "rotation": 0,
       "params": {
         "Bias": 1
@@ -87,8 +87,8 @@
     {
       "id": "ge",
       "type": "Gain",
-      "x": 870,
-      "y": 125,
+      "x": 880,
+      "y": 280,
       "rotation": 0,
       "params": {
         "Gain": 9.7803253359
@@ -99,8 +99,8 @@
     {
       "id": "e2",
       "type": "Gain",
-      "x": 550,
-      "y": 300,
+      "x": 540,
+      "y": 160,
       "rotation": 0,
       "params": {
         "Gain": -0.00669437999013
@@ -111,8 +111,8 @@
     {
       "id": "den",
       "type": "Bias",
-      "x": 710,
-      "y": 300,
+      "x": 720,
+      "y": 160,
       "rotation": 0,
       "params": {
         "Bias": 1
@@ -123,8 +123,8 @@
     {
       "id": "root",
       "type": "Sqrt",
-      "x": 870,
-      "y": 300,
+      "x": 880,
+      "y": 160,
       "rotation": 0,
       "params": {},
       "inputs": 1,
@@ -133,8 +133,8 @@
     {
       "id": "gravity",
       "type": "Product",
-      "x": 1050,
-      "y": 210,
+      "x": 1060,
+      "y": 240,
       "rotation": 0,
       "params": { "Inputs": "*/" },
       "inputs": 2,
@@ -143,8 +143,8 @@
     {
       "id": "view",
       "type": "Scope",
-      "x": 1220,
-      "y": 150,
+      "x": 1240,
+      "y": 60,
       "rotation": 0,
       "params": {
         "Title": "Normal gravity [m/s^2]",
@@ -157,8 +157,8 @@
     {
       "id": "h",
       "type": "Constant",
-      "x": 50,
-      "y": 700,
+      "x": 540,
+      "y": 640,
       "rotation": 0,
       "params": {
         "Value": 1000
@@ -169,8 +169,8 @@
     {
       "id": "axis",
       "type": "Constant",
-      "x": 50,
-      "y": 870,
+      "x": 540,
+      "y": 520,
       "rotation": 0,
       "params": {
         "Value": 6378137
@@ -181,8 +181,8 @@
     {
       "id": "ratio",
       "type": "Product",
-      "x": 230,
-      "y": 750,
+      "x": 720,
+      "y": 520,
       "rotation": 0,
       "params": { "Inputs": "*/" },
       "inputs": 2,
@@ -191,8 +191,8 @@
     {
       "id": "factor",
       "type": "Gain",
-      "x": 550,
-      "y": 500,
+      "x": 540,
+      "y": 400,
       "rotation": 0,
       "params": {
         "Gain": -0.006705621329494961
@@ -203,8 +203,8 @@
     {
       "id": "correction",
       "type": "Bias",
-      "x": 710,
-      "y": 500,
+      "x": 720,
+      "y": 400,
       "rotation": 0,
       "params": {
         "Bias": 1.0068025971715875
@@ -215,8 +215,8 @@
     {
       "id": "mixed",
       "type": "Product",
-      "x": 870,
-      "y": 560,
+      "x": 880,
+      "y": 460,
       "rotation": 0,
       "params": {
         "Inputs": 2
@@ -227,8 +227,8 @@
     {
       "id": "twoneg",
       "type": "Gain",
-      "x": 1040,
-      "y": 560,
+      "x": 1060,
+      "y": 440,
       "rotation": 0,
       "params": {
         "Gain": -2
@@ -239,8 +239,8 @@
     {
       "id": "ratiosq",
       "type": "Math",
-      "x": 550,
-      "y": 800,
+      "x": 880,
+      "y": 560,
       "rotation": 0,
       "params": {
         "Function": "square"
@@ -251,8 +251,8 @@
     {
       "id": "triple",
       "type": "Gain",
-      "x": 710,
-      "y": 800,
+      "x": 1060,
+      "y": 560,
       "rotation": 0,
       "params": {
         "Gain": 3
@@ -263,8 +263,8 @@
     {
       "id": "one",
       "type": "Constant",
-      "x": 1040,
-      "y": 760,
+      "x": 1060,
+      "y": 320,
       "rotation": 0,
       "params": {
         "Value": 1
@@ -275,8 +275,8 @@
     {
       "id": "height_factor",
       "type": "Sum",
-      "x": 1220,
-      "y": 650,
+      "x": 1240,
+      "y": 410,
       "rotation": 0,
       "params": {
         "Inputs": "+++"
@@ -287,8 +287,8 @@
     {
       "id": "gravity_height",
       "type": "Product",
-      "x": 1400,
-      "y": 380,
+      "x": 1580,
+      "y": 350,
       "rotation": 0,
       "params": {
         "Inputs": 2
@@ -299,8 +299,8 @@
     {
       "id": "view_height",
       "type": "Scope",
-      "x": 1580,
-      "y": 340,
+      "x": 1690,
+      "y": 290,
       "rotation": 0,
       "params": {
         "Title": "Gravity above ellipsoid [m/s^2]",

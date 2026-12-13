@@ -14,8 +14,8 @@
     {
       "id": "msg",
       "type": "Sin",
-      "x": 80,
-      "y": 300,
+      "x": 60,
+      "y": 240,
       "rotation": 0,
       "params": {
         "Amplitude": 1,
@@ -26,8 +26,8 @@
     {
       "id": "car",
       "type": "Sin",
-      "x": 80,
-      "y": 520,
+      "x": 60,
+      "y": 120,
       "rotation": 0,
       "params": {
         "Amplitude": 1,
@@ -38,16 +38,16 @@
     {
       "id": "mul",
       "type": "Product",
-      "x": 380,
-      "y": 440,
+      "x": 220,
+      "y": 180,
       "rotation": 0,
       "params": {}
     },
     {
       "id": "sc",
       "type": "Scope",
-      "x": 640,
-      "y": 300,
+      "x": 330,
+      "y": 60,
       "rotation": 0,
       "params": {
         "Title": "Message / Carrier / Product",

@@ -13,8 +13,8 @@
     {
       "id": "dashboard_scope",
       "type": "DashboardScope",
-      "x": 640,
-      "y": 1280,
+      "x": 430,
+      "y": 698,
       "rotation": 0,
       "params": {
         "LabelPosition": "Hide",
@@ -43,8 +43,8 @@
     {
       "id": "dashboard_display",
       "type": "DashboardDisplay",
-      "x": 80,
-      "y": 1280,
+      "x": 1050,
+      "y": 220,
       "rotation": 0,
       "params": {
         "LabelPosition": "Hide",
@@ -67,8 +67,8 @@
     {
       "id": "dashboard_edit",
       "type": "Edit",
-      "x": 360,
-      "y": 1280,
+      "x": 1360,
+      "y": 225,
       "rotation": 0,
       "params": {
         "LabelPosition": "Hide",
@@ -87,8 +87,8 @@
     {
       "id": "dashboard_gauge",
       "type": "Gauge",
-      "x": 80,
-      "y": 80,
+      "x": 120,
+      "y": 300,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -109,8 +109,8 @@
     {
       "id": "dashboard_half_gauge",
       "type": "HalfGauge",
-      "x": 80,
-      "y": 320,
+      "x": 430,
+      "y": 296,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -131,8 +131,8 @@
     {
       "id": "dashboard_knob",
       "type": "Knob",
-      "x": 360,
-      "y": 320,
+      "x": 740,
+      "y": 303,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -151,8 +151,8 @@
     {
       "id": "dashboard_lamp",
       "type": "Lamp",
-      "x": 640,
-      "y": 320,
+      "x": 1050,
+      "y": 300,
       "rotation": 0,
       "params": {
         "LabelPosition": "Hide",
@@ -176,8 +176,8 @@
     {
       "id": "dashboard_linear_gauge",
       "type": "LinearGauge",
-      "x": 920,
-      "y": 320,
+      "x": 1360,
+      "y": 305,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -198,8 +198,8 @@
     {
       "id": "dashboard_multi_state_image",
       "type": "MultiStateImage",
-      "x": 80,
-      "y": 560,
+      "x": 120,
+      "y": 480,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -229,8 +229,8 @@
     {
       "id": "dashboard_push_button",
       "type": "PushButton",
-      "x": 360,
-      "y": 560,
+      "x": 430,
+      "y": 478,
       "rotation": 0,
       "params": {
         "LabelPosition": "Hide",
@@ -257,8 +257,8 @@
     {
       "id": "dashboard_quarter_gauge",
       "type": "QuarterGauge",
-      "x": 640,
-      "y": 560,
+      "x": 740,
+      "y": 480,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -279,8 +279,8 @@
     {
       "id": "dashboard_radio_button",
       "type": "RadioButton",
-      "x": 920,
-      "y": 560,
+      "x": 1050,
+      "y": 483,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -315,8 +315,8 @@
     {
       "id": "dashboard_rocker_switch",
       "type": "RockerSwitch",
-      "x": 80,
-      "y": 800,
+      "x": 1360,
+      "y": 480,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -343,8 +343,8 @@
     {
       "id": "dashboard_rotary_switch",
       "type": "RotarySwitch",
-      "x": 360,
-      "y": 800,
+      "x": 120,
+      "y": 700,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -381,8 +381,8 @@
     {
       "id": "dashboard_slider",
       "type": "Slider",
-      "x": 640,
-      "y": 800,
+      "x": 740,
+      "y": 705,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -401,8 +401,8 @@
     {
       "id": "dashboard_slider_switch",
       "type": "SliderSwitch",
-      "x": 920,
-      "y": 800,
+      "x": 1050,
+      "y": 698,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -429,8 +429,8 @@
     {
       "id": "dashboard_toggle_switch",
       "type": "ToggleSwitch",
-      "x": 80,
-      "y": 1040,
+      "x": 1360,
+      "y": 700,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -457,8 +457,8 @@
     {
       "id": "dashboard_callback_button",
       "type": "CallbackButton",
-      "x": 360,
-      "y": 1040,
+      "x": 120,
+      "y": 223,
       "rotation": 0,
       "params": {
         "LabelPosition": "Top",
@@ -478,8 +478,8 @@
     {
       "id": "dashboard_check_box",
       "type": "CheckBox",
-      "x": 640,
-      "y": 1040,
+      "x": 430,
+      "y": 225,
       "rotation": 0,
       "params": {
         "LabelPosition": "Hide",
@@ -499,8 +499,8 @@
     {
       "id": "dashboard_combo_box",
       "type": "ComboBox",
-      "x": 920,
-      "y": 1040,
+      "x": 740,
+      "y": 218,
       "rotation": 0,
       "params": {
         "LabelPosition": "Hide",
@@ -534,8 +534,8 @@
     {
       "id": "gallery_source",
       "type": "Sin",
-      "x": 1200,
-      "y": 80,
+      "x": 60,
+      "y": 60,
       "rotation": 0,
       "params": {
         "Amplitude": 40,
@@ -546,8 +546,8 @@
     {
       "id": "gallery_gain",
       "type": "Gain",
-      "x": 1340,
-      "y": 80,
+      "x": 220,
+      "y": 60,
       "rotation": 0,
       "params": {
         "Gain": 1
@@ -556,8 +556,8 @@
     {
       "id": "gallery_sink",
       "type": "Display",
-      "x": 1500,
-      "y": 90,
+      "x": 400,
+      "y": 70,
       "rotation": 0,
       "params": {
         "Label": "Display",

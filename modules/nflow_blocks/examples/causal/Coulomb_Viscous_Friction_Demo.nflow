@@ -14,7 +14,7 @@
       "id": "vel",
       "type": "Sin",
       "x": 60,
-      "y": 200,
+      "y": 180,
       "rotation": 0,
       "params": {
         "Amplitude": 2,
@@ -35,8 +35,8 @@
     {
       "id": "scope_in",
       "type": "Scope",
-      "x": 380,
-      "y": 260,
+      "x": 220,
+      "y": 220,
       "rotation": 0,
       "params": {
         "Title": "velocity"
@@ -45,7 +45,7 @@
     {
       "id": "scope_out",
       "type": "Scope",
-      "x": 380,
+      "x": 520,
       "y": 60,
       "rotation": 0,
       "params": {
@@ -58,37 +58,19 @@
       "from": "vel",
       "to": "fric",
       "fromIndex": 0,
-      "toIndex": 0,
-      "points": [
-        [140, 240],
-        [200, 240],
-        [200, 140],
-        [220, 140]
-      ]
+      "toIndex": 0
     },
     {
       "from": "vel",
       "to": "scope_in",
       "fromIndex": 0,
-      "toIndex": 0,
-      "points": [
-        [140, 240],
-        [360, 240],
-        [360, 300],
-        [380, 300]
-      ]
+      "toIndex": 0
     },
     {
       "from": "fric",
       "to": "scope_out",
       "fromIndex": 0,
-      "toIndex": 0,
-      "points": [
-        [300, 140],
-        [360, 140],
-        [360, 100],
-        [380, 100]
-      ]
+      "toIndex": 0
     }
   ],
   "variables": "",

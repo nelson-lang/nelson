@@ -17,7 +17,7 @@
       "id": "r1",
       "type": "Step",
       "x": 60,
-      "y": 340,
+      "y": 660,
       "rotation": 0,
       "params": {
         "Time": 1
@@ -27,7 +27,7 @@
       "id": "e1",
       "type": "Sum",
       "x": 220,
-      "y": 120,
+      "y": 230,
       "rotation": 0,
       "params": {
         "Inputs": "-+"
@@ -36,8 +36,8 @@
     {
       "id": "c1",
       "type": "PID1dof",
-      "x": 360,
-      "y": 120,
+      "x": 660,
+      "y": 310,
       "rotation": 0,
       "params": {
         "P": 2,
@@ -51,8 +51,8 @@
     {
       "id": "p1",
       "type": "TransferFcn",
-      "x": 560,
-      "y": 120,
+      "x": 60,
+      "y": 150,
       "rotation": 0,
       "params": {
         "Numerator": [1],
@@ -63,7 +63,7 @@
       "id": "e2",
       "type": "Sum",
       "x": 220,
-      "y": 340,
+      "y": 690,
       "rotation": 0,
       "params": {
         "Inputs": "-+"
@@ -72,8 +72,8 @@
     {
       "id": "c2",
       "type": "PID1dof",
-      "x": 360,
-      "y": 340,
+      "x": 660,
+      "y": 430,
       "rotation": 0,
       "params": {
         "P": 2,
@@ -87,8 +87,8 @@
     {
       "id": "p2",
       "type": "TransferFcn",
-      "x": 560,
-      "y": 340,
+      "x": 60,
+      "y": 510,
       "rotation": 0,
       "params": {
         "Numerator": [1],
@@ -99,7 +99,7 @@
       "id": "e3",
       "type": "Sum",
       "x": 220,
-      "y": 560,
+      "y": 770,
       "rotation": 0,
       "params": {
         "Inputs": "-+"
@@ -108,8 +108,8 @@
     {
       "id": "c3",
       "type": "PID1dof",
-      "x": 360,
-      "y": 560,
+      "x": 660,
+      "y": 650,
       "rotation": 0,
       "params": {
         "P": 3,
@@ -123,8 +123,8 @@
     {
       "id": "p3",
       "type": "TransferFcn",
-      "x": 560,
-      "y": 560,
+      "x": 60,
+      "y": 780,
       "rotation": 0,
       "params": {
         "Numerator": [1],
@@ -134,8 +134,8 @@
     {
       "id": "sc1",
       "type": "Scope",
-      "x": 900,
-      "y": 240,
+      "x": 220,
+      "y": 310,
       "rotation": 0,
       "params": {
         "TMin": "",
@@ -150,8 +150,8 @@
     {
       "id": "sc2",
       "type": "Scope",
-      "x": 1360,
-      "y": 240,
+      "x": 820,
+      "y": 390,
       "rotation": 0,
       "params": {
         "TMin": "",
@@ -166,8 +166,8 @@
     {
       "id": "ls_p_out",
       "type": "Outport",
-      "x": 720,
-      "y": 120,
+      "x": 220,
+      "y": 58,
       "rotation": 0,
       "params": {
         "name": "p_plant_out",
@@ -177,8 +177,8 @@
     {
       "id": "ls_pi_out",
       "type": "Outport",
-      "x": 720,
-      "y": 340,
+      "x": 220,
+      "y": 168,
       "rotation": 0,
       "params": {
         "name": "pi_plant_out",
@@ -188,8 +188,8 @@
     {
       "id": "ls_pid_out",
       "type": "Outport",
-      "x": 720,
-      "y": 560,
+      "x": 220,
+      "y": 848,
       "rotation": 0,
       "params": {
         "name": "pid_plant_out",
@@ -199,8 +199,8 @@
     {
       "id": "ls_p_ctrl",
       "type": "Outport",
-      "x": 360,
-      "y": 40,
+      "x": 820,
+      "y": 168,
       "rotation": 0,
       "params": {
         "name": "p_ctrl",
@@ -210,8 +210,8 @@
     {
       "id": "ls_pi_ctrl",
       "type": "Outport",
-      "x": 360,
-      "y": 260,
+      "x": 820,
+      "y": 328,
       "rotation": 0,
       "params": {
         "name": "pi_ctrl",
@@ -221,8 +221,8 @@
     {
       "id": "ls_pid_ctrl",
       "type": "Outport",
-      "x": 360,
-      "y": 480,
+      "x": 820,
+      "y": 838,
       "rotation": 0,
       "params": {
         "name": "pid_ctrl",

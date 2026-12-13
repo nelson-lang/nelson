@@ -14,7 +14,7 @@
     {
       "id": "s1",
       "type": "Sin",
-      "x": 80,
+      "x": 60,
       "y": 180,
       "rotation": 0,
       "params": {
@@ -26,8 +26,8 @@
     {
       "id": "sa",
       "type": "Saturate",
-      "x": 360,
-      "y": 300,
+      "x": 220,
+      "y": 180,
       "rotation": 0,
       "params": {
         "LowerLimit": -1,
@@ -37,8 +37,8 @@
     {
       "id": "dz",
       "type": "DeadZone",
-      "x": 360,
-      "y": 440,
+      "x": 220,
+      "y": 60,
       "rotation": 0,
       "params": {
         "LowerValue": -0.5,
@@ -48,8 +48,8 @@
     {
       "id": "sc",
       "type": "Scope",
-      "x": 640,
-      "y": 300,
+      "x": 380,
+      "y": 150,
       "rotation": 0,
       "params": {
         "Title": "Input / Saturation / Dead-zone",

@@ -13,8 +13,8 @@
     {
       "id": "b1",
       "type": "lpf",
-      "x": 440,
-      "y": 200,
+      "x": 700,
+      "y": 220,
       "rotation": 0,
       "params": {
         "Cutoff": 0.5
@@ -23,8 +23,8 @@
     {
       "id": "b2",
       "type": "hpf",
-      "x": 800,
-      "y": 360,
+      "x": 700,
+      "y": 100,
       "rotation": 0,
       "params": {
         "Cutoff": 0.5
@@ -33,7 +33,7 @@
     {
       "id": "b3",
       "type": "Sum",
-      "x": 940,
+      "x": 860,
       "y": 240,
       "rotation": 0,
       "params": {
@@ -43,8 +43,8 @@
     {
       "id": "b4",
       "type": "Derivative",
-      "x": 240,
-      "y": 360,
+      "x": 220,
+      "y": 60,
       "rotation": 0,
       "params": {}
     },
@@ -52,7 +52,7 @@
       "id": "b5",
       "type": "Sin",
       "x": 60,
-      "y": 60,
+      "y": 260,
       "rotation": 0,
       "params": {
         "Amplitude": 1,
@@ -63,8 +63,8 @@
     {
       "id": "b6",
       "type": "Constant",
-      "x": 60,
-      "y": 440,
+      "x": 220,
+      "y": 180,
       "rotation": 0,
       "params": {
         "Value": 0.2,
@@ -74,8 +74,8 @@
     {
       "id": "b7",
       "type": "UniformRandomNumber",
-      "x": 60,
-      "y": 200,
+      "x": 380,
+      "y": 180,
       "rotation": 0,
       "params": {
         "Amplitude": 1
@@ -84,8 +84,8 @@
     {
       "id": "b8",
       "type": "Sum",
-      "x": 240,
-      "y": 200,
+      "x": 540,
+      "y": 270,
       "rotation": 0,
       "params": {
         "Inputs": "+++"
@@ -94,8 +94,8 @@
     {
       "id": "b9",
       "type": "Sum",
-      "x": 440,
-      "y": 360,
+      "x": 380,
+      "y": 80,
       "rotation": 0,
       "params": {
         "Inputs": "+++"
@@ -104,8 +104,8 @@
     {
       "id": "b10",
       "type": "Integrator",
-      "x": 620,
-      "y": 360,
+      "x": 540,
+      "y": 100,
       "rotation": 0,
       "params": {
         "InitialCondition": 0,
@@ -116,8 +116,8 @@
     {
       "id": "b11",
       "type": "Scope",
-      "x": 1060,
-      "y": 60,
+      "x": 970,
+      "y": 260,
       "rotation": 0,
       "params": {
         "TMin": "",
