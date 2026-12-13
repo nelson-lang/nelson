@@ -527,6 +527,24 @@ PortableEngine::start(const PortableConfiguration& configuration)
             },
             nullptr);
     }
+    // A figure destroyed then another one created under its number in the same command:
+    // the page learns each when it happens, between the frames, as on the native desktop.
+    if (EM_ASM_INT({ return typeof Module['onNelsonFigureLifecycle'] == 'function'; })) {
+        WebDesktopBridge::getInstance()->setWebFigureLifecycleHook(
+            [](void*, long long handle, bool created, FigureWindowStyle) {
+                // clang-format off
+                EM_ASM(
+                    {
+                        const callback = Module['onNelsonFigureLifecycle'];
+                        if (typeof callback == 'function') {
+                            callback($0, $1 != 0);
+                        }
+                    },
+                    static_cast<double>(handle), created ? 1 : 0);
+                // clang-format on
+            },
+            nullptr);
+    }
     if (EM_ASM_INT({ return typeof Module['onNelsonPollCommand'] == 'function'; })) {
         WebDesktopBridge::getInstance()->setWebEventPumpHook(
             [](void* context) {
@@ -737,6 +755,7 @@ PortableEngine::stop()
     WebDesktopBridge::getInstance()->setWebEditorOpener(nullptr, nullptr);
 #ifdef __EMSCRIPTEN__
     WebDesktopBridge::getInstance()->setWebNotebookOpener(nullptr, nullptr);
+    WebDesktopBridge::getInstance()->setWebFigureLifecycleHook(nullptr, nullptr);
 #endif
     WebDesktopBridge::getInstance()->setWebNFlowOpener(nullptr, nullptr);
 #ifdef __EMSCRIPTEN__
