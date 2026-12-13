@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>cplxpair</keyword>
+  <short_description
+  >Sort complex numbers into complex conjugate pairs.</short_description>
+  <syntax>
+    <syntax_item>B = cplxpair(A)</syntax_item>
+    <syntax_item>B = cplxpair(A, tol)</syntax_item>
+    <syntax_item>B = cplxpair(A, [], dim)</syntax_item>
+    <syntax_item>B = cplxpair(A, tol, dim)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >a numeric or logical array of any size: vector, matrix or N-dimensional array, real or complex. Integer and logical values are converted to double.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tol</param_name>
+      <param_description
+      >relative tolerance: a real scalar with 0 &lt;= tol &lt; 1. Default: 100 * eps(class(A)), that is about 2.2e-14 in double precision and 1.2e-5 in single precision. [] selects the default.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>dim</param_name>
+      <param_description
+      >dimension along which to operate: a positive integer scalar. Default: the first dimension whose size is not 1.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>B</param_name>
+      <param_description
+      >an array with the same size as A, double or single: the elements of each vector of A along dim, ordered in complex conjugate pairs followed by the real elements. B is real when all its elements are real.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>B = cplxpair(A)</b> reorders the elements of a vector so that each complex number is next to its complex conjugate. This order is useful when a set of zeros or poles of a real system is split into real factors of degree 2: each conjugate pair c, conj(c) gives a polynomial with real coefficients:</p>
+    <latex>(x - c)(x - \bar{c}) = x^2 - 2 \, \mathrm{Re}(c) \, x + |c|^2</latex>
+    <p>
+      The roots of a polynomial with real coefficients, the eigenvalues of a real matrix and the zeros and poles of a real filter come in conjugate pairs, but the functions that compute them return these values in an order that depends on the algorithm. cplxpair gives a fixed order. It is used for example by <b>zp2ss</b>.</p>
+    <p>
+      <b>Ordering rule.</b> For each vector along dim:</p>
+    <ul>
+      <li
+      >an element v is real when |imag(v)| &lt;= tol * |v|. Its imaginary part is then removed.</li>
+      <li
+      >the complex elements are split into two groups: negative imaginary part and positive imaginary part. Each group is sorted by increasing real part. Elements whose real parts differ by at most tol * |v| are sorted by increasing magnitude of their imaginary part, so that both groups get the same order.</li>
+      <li
+      >the k-th element of the first group and the k-th element of the second group form a pair. The pair is accepted when |u - conj(w)| &lt;= tol * |u|, where u is the element with negative imaginary part and w its partner.</li>
+      <li
+      >B contains the pairs first, by increasing real part, with the element of negative imaginary part first in each pair. The real elements follow, in increasing order.</li>
+    </ul>
+    <p>
+      The two elements of a pair are returned as exact conjugates: the second element is conj(u), even when the input contains only an approximate conjugate w. The elements of B are therefore not always elements of A.</p>
+    <p>
+      <b>Matrices and arrays.</b> Each vector along dim is processed independently. For a matrix, the default is to process each column, except for a row vector, which is processed as a whole. <b>cplxpair(A, [], dim)</b> selects the dimension and keeps the default tolerance. When dim is larger than the number of dimensions of A, each vector has one element: all the elements must then be real, and B = real(A). An empty A is returned unchanged.</p>
+    <p>
+      <b>Choice of the tolerance.</b> Values computed in double precision, such as the roots of a polynomial, are usually conjugate to a relative accuracy of about 1e-15, which the default tolerance accepts. Values obtained from measured data or from an iterative computation can need a larger tol. A tol that is too large can pair or make real elements that should stay separate.</p>
+    <p>
+      <b>Errors.</b> An error is raised when the complex elements cannot be paired: a complex element without a conjugate partner within the tolerance, or two groups of different sizes. An error is also raised when A is not numeric or logical (for example a character array), when tol is not a real scalar in [0, 1), and when dim is not a positive integer scalar.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Pairs by increasing real part, negative imaginary part first, then the real elements.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[B = cplxpair([1 + 2i, 3, 1 - 2i, -1, 0.5 - 0.1i, 0.5 + 0.1i])
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Roots of a polynomial with real coefficients, and the five fifth roots of unity.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% roots returns the values in the order of its algorithm
+r = roots([1 2 3 4 5 6])
+B = cplxpair(r)
+% fifth roots of unity: two pairs and the real root 1
+B = cplxpair(exp(2i * pi * (0:4) / 5))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Matrix: each column is ordered by default, each row with dim = 2.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = [1 + 1i, 2; 1 - 1i, 3i; 5, -3i]
+% each column
+cplxpair(M)
+% each row of the transposed matrix
+cplxpair(M.', [], 2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Approximate conjugates: the default tolerance rejects them, a larger tolerance pairs them as exact conjugates.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[v = [1 + 1i, 1 - 1i + 1e-10, 2];
+try
+  cplxpair(v)
+catch err
+  disp(err.message)
+end
+B = cplxpair(v, 1e-6);
+% the second element of the pair is the exact conjugate of the first one
+B(2) - conj(B(1))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Practical use: split a polynomial with real coefficients into real factors of degree 2 and 1.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[a = poly([0.9 * exp(1i * pi / 4), 0.9 * exp(-1i * pi / 4), 0.5, 0.7 * exp(2i), 0.7 * exp(-2i)]);
+p = cplxpair(roots(a))
+% one real quadratic factor per conjugate pair
+q1 = real(poly(p(1:2)))
+q2 = real(poly(p(3:4)))
+% the product of the factors gives the polynomial again
+max(abs(conv(conv(q1, q2), [1, -p(5)]) - a))
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${elementary_functions}conj">conj</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}real">real</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}imag">imag</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${data_analysis}sort">sort</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2ss">zp2ss</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

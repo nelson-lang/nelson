@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>cplxpair</keyword>
+  <short_description
+  >Trie des nombres complexes en paires complexes conjuguées.</short_description>
+  <syntax>
+    <syntax_item>B = cplxpair(A)</syntax_item>
+    <syntax_item>B = cplxpair(A, tol)</syntax_item>
+    <syntax_item>B = cplxpair(A, [], dim)</syntax_item>
+    <syntax_item>B = cplxpair(A, tol, dim)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >un tableau numérique ou logique de taille quelconque : vecteur, matrice ou tableau à N dimensions, réel ou complexe. Les valeurs entières et logiques sont converties en double.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tol</param_name>
+      <param_description
+      >tolérance relative : un scalaire réel avec 0 &lt;= tol &lt; 1. Par défaut : 100 * eps(class(A)), soit environ 2.2e-14 en double précision et 1.2e-5 en simple précision. [] choisit la valeur par défaut.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>dim</param_name>
+      <param_description
+      >dimension selon laquelle opérer : un entier scalaire positif. Par défaut : la première dimension dont la taille n&apos;est pas 1.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>B</param_name>
+      <param_description
+      >un tableau de même taille que A, en double ou en simple précision : les éléments de chaque vecteur de A selon dim, rangés en paires complexes conjuguées suivies des éléments réels. B est réel quand tous ses éléments sont réels.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>B = cplxpair(A)</b> réordonne les éléments d&apos;un vecteur de sorte que chaque nombre complexe soit voisin de son conjugué. Cet ordre est utile quand un ensemble de zéros ou de pôles d&apos;un système réel est découpé en facteurs réels de degré 2 : chaque paire conjuguée c, conj(c) donne un polynôme à coefficients réels :</p>
+    <latex>(x - c)(x - \bar{c}) = x^2 - 2 \, \mathrm{Re}(c) \, x + |c|^2</latex>
+    <p>
+      Les racines d&apos;un polynôme à coefficients réels, les valeurs propres d&apos;une matrice réelle et les zéros et pôles d&apos;un filtre réel vont par paires conjuguées, mais les fonctions qui les calculent rendent ces valeurs dans un ordre qui dépend de l&apos;algorithme. cplxpair donne un ordre fixe. Elle est utilisée par exemple par <b>zp2ss</b>.</p>
+    <p>
+      <b>Règle de tri.</b> Pour chaque vecteur selon dim :</p>
+    <ul>
+      <li
+      >un élément v est réel quand |imag(v)| &lt;= tol * |v|. Sa partie imaginaire est alors supprimée.</li>
+      <li
+      >les éléments complexes sont séparés en deux groupes : partie imaginaire négative et partie imaginaire positive. Chaque groupe est trié par partie réelle croissante. Les éléments dont les parties réelles diffèrent d&apos;au plus tol * |v| sont triés par module croissant de leur partie imaginaire, afin que les deux groupes reçoivent le même ordre.</li>
+      <li
+      >le k-ième élément du premier groupe et le k-ième élément du second groupe forment une paire. La paire est acceptée quand |u - conj(w)| &lt;= tol * |u|, où u est l&apos;élément de partie imaginaire négative et w son partenaire.</li>
+      <li
+      >B contient d&apos;abord les paires, par partie réelle croissante, avec l&apos;élément de partie imaginaire négative en premier dans chaque paire. Les éléments réels suivent, par ordre croissant.</li>
+    </ul>
+    <p>
+      Les deux éléments d&apos;une paire sont rendus sous forme de conjugués exacts : le second élément est conj(u), même quand l&apos;entrée ne contient qu&apos;un conjugué approché w. Les éléments de B ne sont donc pas toujours des éléments de A.</p>
+    <p>
+      <b>Matrices et tableaux.</b> Chaque vecteur selon dim est traité indépendamment. Pour une matrice, chaque colonne est traitée par défaut, sauf pour un vecteur ligne, qui est traité en entier. <b>cplxpair(A, [], dim)</b> choisit la dimension et garde la tolérance par défaut. Quand dim est plus grand que le nombre de dimensions de A, chaque vecteur a un seul élément : tous les éléments doivent alors être réels, et B = real(A). Un A vide est rendu sans changement.</p>
+    <p>
+      <b>Choix de la tolérance.</b> Les valeurs calculées en double précision, comme les racines d&apos;un polynôme, sont en général conjuguées à une précision relative d&apos;environ 1e-15, que la tolérance par défaut accepte. Des valeurs issues de données mesurées ou d&apos;un calcul itératif peuvent demander un tol plus grand. Un tol trop grand peut apparier ou rendre réels des éléments qui devraient rester séparés.</p>
+    <p>
+      <b>Erreurs.</b> Une erreur est levée quand les éléments complexes ne peuvent pas être appariés : un élément complexe sans partenaire conjugué dans la tolérance, ou deux groupes de tailles différentes. Une erreur est aussi levée quand A n&apos;est ni numérique ni logique (par exemple un tableau de caractères), quand tol n&apos;est pas un scalaire réel dans [0, 1), et quand dim n&apos;est pas un entier scalaire positif.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Paires par partie réelle croissante, partie imaginaire négative en premier, puis les éléments réels.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[B = cplxpair([1 + 2i, 3, 1 - 2i, -1, 0.5 - 0.1i, 0.5 + 0.1i])
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Racines d&apos;un polynôme à coefficients réels, et les cinq racines cinquièmes de l&apos;unité.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% roots returns the values in the order of its algorithm
+r = roots([1 2 3 4 5 6])
+B = cplxpair(r)
+% fifth roots of unity: two pairs and the real root 1
+B = cplxpair(exp(2i * pi * (0:4) / 5))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Matrice : chaque colonne est ordonnée par défaut, chaque ligne avec dim = 2.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[M = [1 + 1i, 2; 1 - 1i, 3i; 5, -3i]
+% each column
+cplxpair(M)
+% each row of the transposed matrix
+cplxpair(M.', [], 2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Conjugués approchés : la tolérance par défaut les refuse, une tolérance plus grande les apparie en conjugués exacts.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[v = [1 + 1i, 1 - 1i + 1e-10, 2];
+try
+  cplxpair(v)
+catch err
+  disp(err.message)
+end
+B = cplxpair(v, 1e-6);
+% the second element of the pair is the exact conjugate of the first one
+B(2) - conj(B(1))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Usage pratique : découper un polynôme à coefficients réels en facteurs réels de degré 2 et 1.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[a = poly([0.9 * exp(1i * pi / 4), 0.9 * exp(-1i * pi / 4), 0.5, 0.7 * exp(2i), 0.7 * exp(-2i)]);
+p = cplxpair(roots(a))
+% one real quadratic factor per conjugate pair
+q1 = real(poly(p(1:2)))
+q2 = real(poly(p(3:4)))
+% the product of the factors gives the polynomial again
+max(abs(conv(conv(q1, q2), [1, -p(5)]) - a))
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${elementary_functions}conj">conj</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}real">real</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}imag">imag</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${data_analysis}sort">sort</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2ss">zp2ss</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
