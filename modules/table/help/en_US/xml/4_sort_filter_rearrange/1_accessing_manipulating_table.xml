@@ -16,6 +16,7 @@
     </p>
     <p
     >You can extract specific rows, columns, or individual elements using indexing or by referencing variable names.</p>
+    <p><b>T(rows, vars)</b> returns a table. A string ":" selects all the rows or all the variables (inside braces, only all the variables). A selection without variables keeps the number of rows, the table properties and the custom properties.</p>
     <p>see examples: <b>Extracting Specific Columns</b> and<b>Extracting Specific Rows</b>
     </p>
     <p />
@@ -24,6 +25,7 @@
     </p>
     <p
     >In Nelson, you can remove rows, columns, or specific elements from a table by using indexing or the removevars function. Rows or columns can be removed by setting the indices to empty brackets [].</p>
+    <p><b>T(:, vars) = []</b> removes variables, <b>T(rows, :) = []</b> removes rows, and <b>T(:, :) = []</b> removes all the rows and keeps the variables.</p>
     <p>see examples: <b>Removing Rows</b> and <b>Removing Columns</b>
     </p>
     <p />
@@ -40,6 +42,7 @@
     </p>
     <p
     >You can concatenate tables vertically (one below the other) using the vertcat function. This function combines tables by appending the rows of one table to the rows of another table.</p>
+    <p>The variables are matched by name and keep the order of the first table. The result keeps the properties of the first table; a Description, UserData, dimension names, per-variable metadata or custom property that the first table leaves empty is taken from the next table that sets it. A table without variables nor rows, such as table(), adds no variable.</p>
     <p>see examples: <b>Vertical Concatenation</b>
     </p>
     <p />

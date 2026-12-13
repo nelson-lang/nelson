@@ -9,6 +9,7 @@
     <syntax_item>T = table(var1, ... , varN)</syntax_item>
     <syntax_item>T = table(... , Name, Value)</syntax_item>
     <syntax_item>T = table('Size', sz, 'VariableTypes', types)</syntax_item>
+    <syntax_item>T = table('Size', [n 0])</syntax_item>
     <syntax_item>T = table(..., 'VariableNames', names, 'RowNames', rowNames)</syntax_item>
   </syntax>
   <param_input>
@@ -22,11 +23,11 @@
     </param_input_item>
     <param_input_item>
       <param_name>sz</param_name>
-      <param_description>Vecteur à deux éléments qui spécifie le nombre de lignes et de variables pour une table préallouée.</param_description>
+      <param_description>Deux entiers positifs ou nuls : le nombre de lignes et le nombre de variables d'une table préallouée.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>types</param_name>
-      <param_description>Types de variables utilisés avec <b>Size</b>. Les valeurs prises en charge incluent les types entiers, les types flottants, logical, string, cell, cellstr et char.</param_description>
+      <param_description>Types de variables utilisés avec <b>Size</b>. Les valeurs prises en charge incluent les types entiers, les types flottants, logical, string, cell, cellstr et char. Ils peuvent être omis quand sz(2) vaut 0.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>names</param_name>
@@ -63,6 +64,8 @@
     <p>Par exemple, vous pouvez définir des noms de variables personnalisés avec 'VariableNames'.</p>
     <p>Les métadonnées publiques sont exposées par <b>T.Properties</b>. Cette structure contient <b>VariableNames</b>, <b>VariableTypes</b>, <b>RowNames</b>, <b>DimensionNames</b>, <b>Description</b>, <b>UserData</b>, les métadonnées de variables et <b>CustomProperties</b>.</p>
     <p>Une table peut être préallouée avec <b>Size</b> et <b>VariableTypes</b>. Le constructeur crée les variables avec les types demandes et des noms par défaut ou fournis par l'utilisateur.</p>
+    <p>Une table sans variables (sz(2) égal à 0) n'a pas besoin de <b>VariableTypes</b> : table('Size', [n 0]) a n lignes et aucune variable.</p>
+    <p><b>Size</b> et <b>VariableTypes</b> peuvent être combinés avec les arguments nom-valeur <b>VariableNames</b>, <b>RowNames</b> et <b>DimensionNames</b>, mais pas avec des variables de données var1, ..., varN.</p>
     <p />
     <p><b>T = table()</b> crée une table vide avec 0 lignes et 0 colonnes.</p>
   </description>

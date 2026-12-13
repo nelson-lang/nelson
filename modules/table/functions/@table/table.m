@@ -24,6 +24,16 @@ classdef table < tabular
       obj.data = struct();
       obj.Version = 2;
       obj.VariableCustomProperties = {};
+      if nargin == 2 || nargin == 4 || nargin == 6
+        [isZeroWidth, nRows] = isZeroWidthPreallocation(obj, varargin);
+        if isZeroWidth
+          % The first value stored in Properties is not validated: a table
+          % without variables gets its default properties at once.
+          obj.data = repmat(struct(), nRows, 0);
+          obj.Properties = defaultProperties(obj);
+          return
+        end
+      end
       obj.Properties = defaultProperties(obj);
       if nargin == 0
         return
@@ -55,8 +65,12 @@ classdef table < tabular
       dataNames = parsedArgs.dataNames;
       opts = parsedArgs.opts;
 
-      if ~isempty(opts.Size) || ~(isnumeric(opts.VariableTypes) && isempty(opts.VariableTypes))
-        obj = preallocate(obj, opts);
+      if parsedArgs.hasSize || parsedArgs.hasVariableTypes
+        if ~isempty(dataArgs)
+          error('Nelson:table:invalidSyntax:sizeWithDataVariables', ...
+            'Size and VariableTypes cannot be combined with data variables.');
+        end
+        obj = preallocate(obj, opts, parsedArgs.hasSize, parsedArgs.hasVariableTypes);
         return
       end
 
@@ -141,6 +155,10 @@ classdef table < tabular
             R = parenSubsref(obj, st, sref);
             return
         end
+      end
+      if strcmp(sref(1).type, '()') && table.isRefreshedZeroWidth(st)
+        R = parenSubsref(obj, st, sref); % its refresh would change nothing
+        return
       end
       if ~(strcmp(sref(1).type, '.') && strcmp(sref(1).subs, 'Properties'))
         obj = validateAndRefresh(obj);
@@ -312,6 +330,10 @@ classdef table < tabular
       end
       stR = struct(R);
       nR = table.heightFromStruct(stR);
+      [isZeroWidth, R] = table.vertcatRefreshedZeroWidth(stR, nR, varargin);
+      if isZeroWidth
+        return
+      end
       for k = 2:nargin
         if ~istable(varargin{k})
           error('Nelson:table:invalidType:allInputsValue', 'All inputs must be %s.', 'tables');
@@ -1187,6 +1209,86 @@ classdef table < tabular
       end
     end
 
+    function tf = isRefreshedZeroWidth(st)
+      % st = struct(T) of a table without variables nor row names, stored as
+      % validateAndRefresh leaves it, with the per-variable metadata and
+      % custom properties of a new table: refreshing it again, or building
+      % a table of other height from it, changes nothing else.
+      tf = false;
+      props = st.Properties;
+      if ~isstruct(st.data) || ~isempty(fieldnames(st.data)) || ~isstruct(props) || ~isscalar(props) ...
+          || ~isequal(fieldnames(props), table.refreshedPropertyNames())
+        return
+      end
+      % value, class and size of each stored value
+      expected = {st.Version, 'double', [1 1]; st.VariableCustomProperties, 'cell', [0 0]; ...
+        props.VariableNames, 'cell', [1 0]; props.VariableTypes, 'string', [1 0]; ...
+        props.VariableDescriptions, 'cell', [0 0]; props.VariableUnits, 'cell', [0 0]; ...
+        props.VariableContinuity, 'double', [0 0]; props.RowNames, 'cell', [0 0]; ...
+        props.CustomProperties, 'struct', [1 1]; props.DimensionNames, 'cell', [1 2]};
+      for k = 1:size(expected, 1)
+        if ~strcmp(class(expected{k, 1}), expected{k, 2}) || ~isequal(size(expected{k, 1}), expected{k, 3})
+          return
+        end
+      end
+      names = props.DimensionNames;
+      tf = st.Version == 2 && isreal(st.Version) && ~issparse(st.Version) ...
+        && isreal(props.VariableContinuity) && ~issparse(props.VariableContinuity) ...
+        && isempty(fieldnames(props.CustomProperties)) && iscellstr(names) ...
+        && ~isempty(names{1}) && ~isempty(names{2}) && ~strcmp(names{1}, names{2});
+    end
+
+    function [tf, R] = vertcatRefreshedZeroWidth(st, nRows, tables)
+      % [T1; ...; Tn] of tables accepted by isRefreshedZeroWidth, st and
+      % nRows being the structure and height of T1: tableVertcatStructs
+      % keeps T1 with field-less data for all the rows, its empty
+      % Description and UserData and its default dimension names replaced
+      % by the first ones another table sets, which fromStruct leaves as it
+      % is. tf is false, and R empty, for any other input.
+      tf = false;
+      R = [];
+      if ~strcmp(class(tables{1}), 'table') || ~table.isRefreshedZeroWidth(st)
+        return
+      end
+      props = st.Properties;
+      isMerged = false;
+      total = nRows;
+      for k = 2:numel(tables)
+        if ~strcmp(class(tables{k}), 'table')
+          return
+        end
+        stB = struct(tables{k});
+        if ~table.isRefreshedZeroWidth(stB)
+          return
+        end
+        total = total + table.heightFromStruct(stB);
+        [props, isChanged] = tableVertcatTableProperties(props, stB.Properties);
+        isMerged = isMerged || isChanged;
+      end
+      tf = true;
+      R = tables{1};
+      if total ~= nRows
+        R.data = repmat(struct(), total, 0);
+      end
+      if isMerged
+        R.Properties = props;
+      end
+    end
+
+    function names = refreshedPropertyNames()
+      % Properties fields of a refreshed table, in defaultProperties order.
+      names = {'DimensionNames'; 'Description'; 'UserData'; 'VariableNames'; 'VariableTypes'; ...
+        'VariableDescriptions'; 'VariableUnits'; 'VariableContinuity'; 'RowNames'; 'CustomProperties'};
+    end
+
+    function sub = stringColonAsColon(sub)
+      % A string ":" reading rows or variables selects all of them
+      % (variables only, with braces).
+      if isstring(sub) && isscalar(sub) && ~ismissing(sub) && strcmp(sub, ':')
+        sub = ':';
+      end
+    end
+
     function validateArrayOperand(value, nRows, nVars)
       if ~(isnumeric(value) || islogical(value))
         error('Nelson:table:invalidType:otherOperandNumericLogical', 'Other operand must be numeric or logical.');
@@ -1451,13 +1553,53 @@ classdef table < tabular
       props.DimensionNames = {'Row', 'Variables'};
       props.Description = '';
       props.UserData = [];
-      props.VariableNames = {};
-      props.VariableTypes = string([]);
+      props.VariableNames = cell(1, 0);
+      props.VariableTypes = strings(1, 0);
       props.VariableDescriptions = {};
       props.VariableUnits = {};
       props.VariableContinuity = [];
       props.RowNames = {};
       props.CustomProperties = struct();
+    end
+
+    function [tf, nRows] = isZeroWidthPreallocation(obj, args)
+      % args are the name-value pairs 'Size', [n 0], with possibly
+      % 'VariableTypes', <empty> and 'VariableNames', <empty>, in any order:
+      % what parseConstructorArguments and preallocate turn into a table of
+      % n rows without variables, with the default properties. Other
+      % arguments are left to them (tf is false), errors included.
+      tf = false;
+      nRows = 0;
+      sz = [];
+      for k = 1:2:numel(args)
+        name = args{k};
+        if ~ischar(name)
+          if ~isstring(name) || ~isscalar(name) || ismissing(name)
+            return
+          end
+          name = char(name);
+        end
+        if size(name, 1) ~= 1
+          return
+        end
+        value = args{k + 1};
+        if strcmpi(name, 'Size')
+          sz = value;
+        elseif ~any(strcmpi(name, {'VariableTypes', 'VariableNames'})) || isnumeric(value) || ~isempty(value)
+          return
+        end
+      end
+      if ~isValidSize(obj, sz) || sz(2) ~= 0
+        return
+      end
+      tf = true;
+      nRows = double(sz(1));
+    end
+
+    function tf = isValidSize(obj, sz)
+      % Size: the numbers of rows and of variables, two nonnegative integers.
+      tf = isnumeric(sz) && isreal(sz) && numel(sz) == 2 && all(isfinite(sz)) && all(sz >= 0) ...
+        && all(sz == fix(sz));
     end
 
     function props = completeProperties(obj, props)
@@ -1488,7 +1630,7 @@ classdef table < tabular
         props.VariableTypes = string(props.VariableTypes);
       end
       if isempty(props.VariableTypes)
-        props.VariableTypes = string([]);
+        props.VariableTypes = strings(1, 0);
       end
     end
 
@@ -1505,22 +1647,26 @@ classdef table < tabular
 
     function result = parseConstructorArguments(obj, args, argNames)
       result = struct();
-      result.opts = defaultConstructorOptions(obj);
+      opts = defaultConstructorOptions(obj);
       % Accumulate into local cells, not struct fields: result.dataArgs{end+1}
       % reads and rewrites the whole cell through the struct on every append,
       % which made parsing a wide table's arguments O(numArgs^2).
       dataArgs = {};
       dataNames = {};
       nArgNames = length(argNames);
+      result.hasSize = false;
+      result.hasVariableTypes = false;
       k = 1;
       while k <= length(args)
-        option = isConstructorOption(obj, args{k});
-        if option.isOption
+        optionName = constructorOptionName(obj, args{k});
+        if ~isempty(optionName)
           if k == length(args)
             error('Nelson:table:nameValuePair:nameValueArgumentFollowedByA', ...
               'Name-value argument must be followed by a value.');
           end
-          result.opts.(option.name) = args{k + 1};
+          opts.(optionName) = args{k + 1};
+          result.hasSize = result.hasSize || strcmp(optionName, 'Size');
+          result.hasVariableTypes = result.hasVariableTypes || strcmp(optionName, 'VariableTypes');
           k = k + 2;
         else
           dataArgs{end + 1} = args{k};
@@ -1532,6 +1678,7 @@ classdef table < tabular
           k = k + 1;
         end
       end
+      result.opts = opts;
       result.dataArgs = dataArgs;
       result.dataNames = dataNames;
     end
@@ -1550,29 +1697,25 @@ classdef table < tabular
       opts.VariableTypes = [];
     end
 
-    function option = isConstructorOption(obj, value)
-      option = struct();
-      option.isOption = false;
-      option.name = '';
+    function name = constructorOptionName(obj, value)
+      % The constructor option that value names, '' when value is data.
+      name = '';
       if isstring(value)
-        if ~isscalar(value)
+        % a missing string is data, never an option name
+        if ~isscalar(value) || ismissing(value)
           return
         end
         value = char(value);
       end
-      if ~ischar(value)
-        return
-      end
-      if ~isrow(value)
+      if ~ischar(value) || size(value, 1) ~= 1 || ndims(value) ~= 2
         return
       end
       optionNames = {'VariableNames', 'RowNames', 'DimensionNames', 'Description', ...
         'UserData', 'VariableDescriptions', 'VariableUnits', 'VariableContinuity', ...
         'Size', 'VariableTypes'};
-      idx = find(strcmpi(value, optionNames));
+      idx = find(strcmpi(value, optionNames), 1);
       if ~isempty(idx)
-        option.isOption = true;
-        option.name = optionNames{idx(1)};
+        name = optionNames{idx};
       end
     end
 
@@ -1652,17 +1795,26 @@ classdef table < tabular
       obj.Properties = completeProperties(obj, obj.Properties);
     end
 
-    function obj = preallocate(obj, opts)
-      if isempty(opts.Size) || (isnumeric(opts.VariableTypes) && isempty(opts.VariableTypes))
+    function obj = preallocate(obj, opts, hasSize, hasVariableTypes)
+      % A table without variables needs no VariableTypes.
+      if ~hasSize
         error('Nelson:table:invalidSyntax:sizeVariableTypesSpecifiedTogether', ...
           'Size and VariableTypes must be specified together.');
       end
-      if ~isnumeric(opts.Size) || length(opts.Size) ~= 2
-        error('Nelson:table:invalidValue:sizeATwoElementNumericVector', 'Size must be a two-element numeric vector.');
+      if ~isValidSize(obj, opts.Size)
+        error('Nelson:table:invalidValue:sizeNonnegativeIntegers', ...
+          'Size must be two nonnegative integers: the number of rows and the number of variables.');
       end
-      nRows = opts.Size(1);
-      nVars = opts.Size(2);
-      variableTypes = toCellstrRow(obj, opts.VariableTypes);
+      nRows = double(opts.Size(1));
+      nVars = double(opts.Size(2));
+      if hasVariableTypes
+        variableTypes = toCellstrRow(obj, opts.VariableTypes);
+      elseif nVars == 0
+        variableTypes = {};
+      else
+        error('Nelson:table:invalidSyntax:sizeVariableTypesSpecifiedTogether', ...
+          'Size and VariableTypes must be specified together.');
+      end
       if length(variableTypes) ~= nVars
         error('Nelson:table:dimagree:valueMatchNumberVariables', '%s must match the number of variables.', ...
           'VariableTypes');
@@ -1729,6 +1881,10 @@ classdef table < tabular
     end
 
     function obj = validateAndRefresh(obj)
+      % a table without rows keeps the 0-by-1 marker of its row names
+      props = obj.Properties;
+      hasRowNamesMarker = isstruct(props) && isfield(props, 'RowNames') && iscell(props.RowNames) ...
+        && isequal(size(props.RowNames), [0 1]);
       obj.Properties = completeProperties(obj, obj.Properties);
       validateNames(obj, obj.Properties.VariableNames, sprintf('%s names must be nonempty and distinct.', 'Variable'));
       checkDimensionVariableNames(obj, obj.Properties);
@@ -1795,6 +1951,9 @@ classdef table < tabular
       obj.data = data;
       obj.Properties.VariableTypes = variableTypes(obj, data);
       obj.Version = 2;
+      if hasRowNamesMarker && tableHeight(obj, struct(obj)) == 0
+        obj.Properties.RowNames = cell(0, 1);
+      end
     end
 
     function value = castVariable(obj, value, typeName)
@@ -1841,7 +2000,7 @@ classdef table < tabular
       names = obj.Properties.VariableNames;
       n = length(names);
       if n == 0
-        types = string([]);
+        types = strings(1, 0);
         return
       end
       % Read the variables by position. data.(names{k}) looks a field up with
@@ -1918,8 +2077,8 @@ classdef table < tabular
           '%s indexing requires row and variable subscripts.', 'Brace');
       end
       nRows = tableHeight(obj, st);
-      rows = tableResolveRows(st, sref(1).subs{1}, nRows);
-      vars = resolveVars(obj, st, sref(1).subs{2});
+      rows = tableResolveRows(st, sref(1).subs{1}, nRows); % a string ":" names a row here
+      vars = resolveVars(obj, st, table.stringColonAsColon(sref(1).subs{2}));
       tableCheckRowIndex(rows, nRows);
       R = [];
       for k = 1:length(vars)
@@ -1942,19 +2101,12 @@ classdef table < tabular
           '%s indexing requires row and variable subscripts.', 'Parentheses');
       end
       nRows = tableHeight(obj, st);
-      rows = tableResolveRows(st, sref(1).subs{1}, nRows);
-      vars = resolveVars(obj, st, sref(1).subs{2});
+      rows = tableResolveRows(st, table.stringColonAsColon(sref(1).subs{1}), nRows);
+      vars = resolveVars(obj, st, table.stringColonAsColon(sref(1).subs{2}));
       tableCheckRowIndex(rows, nRows);
-      if isempty(vars)
-        R = table();
+      if isempty(vars) && table.isRefreshedZeroWidth(st)
+        R = obj; % what subsetTable gives: only the height changes
         R.data = repmat(struct(), numel(rows), 0);
-        if ~isempty(st.Properties.RowNames)
-          R.Properties.RowNames = tableRenameRepeated(st.Properties.RowNames(rows), rows);
-        end
-        R.Properties.DimensionNames = st.Properties.DimensionNames;
-        R.Properties.Description = st.Properties.Description;
-        R.Properties.UserData = st.Properties.UserData;
-        R = validateAndRefresh(R);
       else
         R = subsetTable(obj, st, rows, vars);
       end
@@ -1964,23 +2116,29 @@ classdef table < tabular
     end
 
     function R = subsetTable(obj, st, rows, vars)
+      hasRowNames = tableHasRowNames(st.Properties.RowNames, tableHeight(obj, st));
       st.Properties = completeProperties(obj, st.Properties);
       vars = vars(:)';
       sourceNames = st.Properties.VariableNames;
       names = sourceNames(vars);
       names = tableRenameRepeated(names(:)', vars, namelengthmax());
-      data = struct();
+      if isempty(names)
+        data = repmat(struct(), numel(rows), 0); % the height of a table without variables
+      else
+        data = struct();
+      end
       for k = 1:length(names)
         data.(names{k}) = sliceRows(obj, st.data.(sourceNames{vars(k)}), rows);
       end
-      % per-variable metadata set (one entry per variable) follows the
-      % selection; the properties are assigned at once to stay consistent
+      % per-variable metadata set (one entry per variable, a 0-by-0 value
+      % meaning unset) follows the selection; the properties are assigned
+      % at once to stay consistent
       props = st.Properties;
       props.VariableNames = names;
       perVariable = {'VariableTypes', 'VariableDescriptions', 'VariableUnits', 'VariableContinuity'};
       for k = 1:length(perVariable)
         field = perVariable{k};
-        if numel(props.(field)) == numel(sourceNames)
+        if numel(props.(field)) == numel(sourceNames) && ~isequal(size(props.(field)), [0 0])
           props.(field) = reshape(props.(field)(vars), 1, []);
         end
       end
@@ -1988,12 +2146,15 @@ classdef table < tabular
       if ~isempty(props.RowNames)
         props.RowNames = tableRenameRepeated(props.RowNames(rows), rows);
       end
+      if hasRowNames && isempty(rows)
+        props.RowNames = cell(0, 1); % no rows, still row names
+      end
       R = obj;
       R.data = data;
       R.Version = 2;
       R.Properties = props;
       if length(props.VariableTypes) ~= length(names)
-        R.Properties.VariableTypes = variableTypes(R);
+        R.Properties.VariableTypes = variableTypes(R, data);
       end
     end
 
@@ -2091,9 +2252,11 @@ classdef table < tabular
       varSub = sasgn(1).subs{2};
       if isDeletion
         vars = resolveVars(obj, st, varSub);
-        if ischar(sasgn(1).subs{1}) && strcmp(sasgn(1).subs{1}, ':')
+        isAllRows = ischar(sasgn(1).subs{1}) && strcmp(sasgn(1).subs{1}, ':');
+        isAllVariables = ischar(varSub) && strcmp(varSub, ':');
+        if isAllRows && ~isAllVariables
           st = tableDeleteVariables(st, vars);
-        elseif ischar(sasgn(1).subs{2}) && strcmp(sasgn(1).subs{2}, ':')
+        elseif isAllVariables % T(:, :) = [] deletes the rows
           keep = true(nRows, 1);
           keep(rows) = false;
           nRows = nnz(keep);

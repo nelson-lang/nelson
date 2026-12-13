@@ -9,7 +9,7 @@
 %=============================================================================
 % <--REUSE PROCESS-->
 T = table();
-asserts.isequal(T.Properties.VariableTypes, string([]));
+asserts.isequal(T.Properties.VariableTypes, strings(1, 0));
 %=============================================================================
 A = 1;
 B = 2;

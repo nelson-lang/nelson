@@ -17,6 +17,7 @@
     </p>
     <p
     >Vous pouvez extraire des lignes, colonnes ou éléments individuels en utilisant l&apos;indexation ou en référant les noms de variables.</p>
+    <p><b>T(rows, vars)</b> renvoie une table. Une chaîne ":" sélectionne toutes les lignes ou toutes les variables (entre accolades, seulement toutes les variables). Une sélection sans variables garde le nombre de lignes, les propriétés de la table et les propriétés personnalisées.</p>
     <p>voir exemples : <b>Extraction de colonnes spécifiques</b> et <b>Extraction de lignes spécifiques</b>
     </p>
     <p />
@@ -25,6 +26,7 @@
     </p>
     <p
     >Dans Nelson, vous pouvez supprimer des lignes, colonnes ou éléments spécifiques d&apos;une table en utilisant l&apos;indexation ou la fonction removevars. Les lignes ou colonnes peuvent être supprimées en définissant les indices sur des crochets vides [].</p>
+    <p><b>T(:, vars) = []</b> supprime des variables, <b>T(rows, :) = []</b> supprime des lignes, et <b>T(:, :) = []</b> supprime toutes les lignes et garde les variables.</p>
     <p>voir exemples : <b>Suppression de lignes</b> et <b>Suppression de colonnes</b>
     </p>
     <p />
@@ -41,6 +43,7 @@
     </p>
     <p
     >Vous pouvez concaténer des tables verticalement (l&apos;une sous l&apos;autre) en utilisant la fonction vertcat. Cette fonction combine les tables en ajoutant les lignes d&apos;une table aux lignes d&apos;une autre.</p>
+    <p>Les variables sont associées par nom et gardent l'ordre de la première table. Le résultat garde les propriétés de la première table ; une Description, des UserData, des noms de dimensions, des métadonnées par variable ou une propriété personnalisée que la première table laisse vides sont pris dans la table suivante qui les définit. Une table sans variables ni lignes, comme table(), n'ajoute aucune variable.</p>
     <p>voir exemples : <b>Concaténation verticale</b>
     </p>
     <p />
