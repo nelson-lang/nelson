@@ -24,9 +24,11 @@ lh = addlistener(c, 'CountChanged', @(src, eventData) src.recordEvent(eventData.
 delete(c);
 asserts.isfalse(isvalid(lh));
 %=============================================================================
-% listener lifetime follows the returned listener object only
+% listener lifetime follows the returned listener object only: a quiet call
+% keeps it in ans, so clearing ans drops the last reference
 c2 = ClassdefCounter(0);
 listener(c2, 'CountChanged', @(src, eventData) src.recordEvent(eventData.EventName));
+clear ans
 c2.increment();
 asserts.isequal(c2.LastEvent, '');
 %=============================================================================
