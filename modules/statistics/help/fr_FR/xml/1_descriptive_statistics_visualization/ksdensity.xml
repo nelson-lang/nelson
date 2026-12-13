@@ -3,17 +3,91 @@
   <copyright>SAME AS NELSON SOFTWARE</copyright>
   <language>fr_FR</language>
   <keyword>ksdensity</keyword>
-  <short_description>Estimation par lissage a noyau.</short_description>
+  <short_description>Estimation par lissage à noyau.</short_description>
   <syntax>
     <syntax_item>[f, xi] = ksdensity(x)</syntax_item>
     <syntax_item>[f, xi] = ksdensity(x, pts)</syntax_item>
     <syntax_item>[f, xi, bw] = ksdensity(...)</syntax_item>
     <syntax_item>[...] = ksdensity(..., Name, Value)</syntax_item>
     <syntax_item>ksdensity(...)</syntax_item>
+    <syntax_item>ksdensity(ax, ...)</syntax_item>
   </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x</param_name>
+      <param_description>échantillon : vecteur réel non vide, ou matrice à deux colonnes avec une observation par ligne, de classe double ou single. Les valeurs NaN sont retirées, et avec deux colonnes une ligne contenant un NaN est retirée.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>pts</param_name>
+      <param_description>points d'évaluation, ou probabilités lorsque Function vaut 'icdf'. Les sorties prennent la forme et la classe de pts. Pour des données à deux colonnes, pts est une matrice à deux colonnes avec un point par ligne, et f est un vecteur colonne.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes utilisés pour le tracé.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Bandwidth</param_name>
+      <param_description>scalaire positif, 'normal-approx' (par défaut) ou 'plug-in'. Un nom de méthode peut être abrégé. Width est un alias. Pour des données à deux colonnes, un scalaire ou un vecteur à deux éléments donne la largeur de bande de chaque colonne, et 'plug-in' n'est pas disponible.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Function</param_name>
+      <param_description>'pdf' (par défaut), 'cdf', 'survivor', 'cumhazard' ou 'icdf'. Les données à deux colonnes acceptent seulement 'pdf', 'cdf' et 'survivor'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NumPoints</param_name>
+      <param_description>nombre de points de la grille par défaut, arrondi à l'entier inférieur. Par défaut : 100. Non disponible pour des données à deux colonnes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Kernel</param_name>
+      <param_description>'normal' (par défaut), 'box', 'triangle', 'epanechnikov', ou un handle de fonction ou un nom de fonction pour un noyau personnalisé.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Support</param_name>
+      <param_description>'unbounded' (par défaut), 'positive', 'nonnegative', 'negative', ou un vecteur croissant à deux éléments [L U]. Pour des données à deux colonnes, une matrice 2x2 [L1 L2; U1 U2] donne les bornes de chaque colonne.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>BoundaryCorrection</param_name>
+      <param_description>'log' (par défaut) ou 'reflection'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Weights</param_name>
+      <param_description>poids, un par observation, normalisés à une somme unité. Par défaut : poids égaux.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Censoring</param_name>
+      <param_description>vecteur de valeurs 0 et 1, 1 pour une observation censurée à droite. Par défaut : aucune censure. Non disponible pour des données à deux colonnes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>PlotFcn</param_name>
+      <param_description>tracé des données à deux colonnes sans argument de sortie : 'surf' (par défaut), 'contour', 'surfc' ou 'plot3'. Non disponible pour des données vectorielles.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>f</param_name>
+      <param_description>valeurs estimées.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>xi</param_name>
+      <param_description>points d'évaluation, ou probabilités pour 'icdf'.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>bw</param_name>
+      <param_description>largeur de bande, dans les unités des données transformées lorsque Support est borné et que BoundaryCorrection vaut 'log'.</param_description>
+    </param_output_item>
+  </param_output>
   <description>
-    <p><b>ksdensity</b> estime une fonction de distribution lissée à partir de données univariées avec un noyau normal.</p>
-    <p>Les arguments nom-valeur incluent Bandwidth, Width, Function, NumPoints, Support, Weights, Frequency, Censoring, Kernel et BoundaryCorrection. Les types de fonction pris en charge sont pdf, cdf, survivor, cumhazard et icdf.</p>
+    <p><b>ksdensity</b> estime la densité de probabilité, la fonction de répartition, la fonction de survie, le risque cumulé ou la fonction de répartition inverse de données univariées ou bivariées par lissage à noyau.</p>
+    <p>La largeur de bande par défaut vaut sigma*(4/(3*n))^(1/5), où sigma = median(abs(x - median(x)))/0.6745 et n est le nombre d'observations. Lorsque sigma est nul, l'étendue des données le remplace, et la largeur de bande vaut 1 si l'étendue est nulle aussi. Avec une censure, sigma provient des quartiles de l'estimateur de Kaplan-Meier et n est le nombre d'observations non censurées.</p>
+    <p>Avec 'plug-in', la largeur de bande provient de la règle de Sheather-Jones améliorée. Les données, ou les valeurs non censurées distinctes avec une censure, sont comptées sur 2^14 classes égales de [L, U]. Une borne finie du support est utilisée telle quelle, y compris avec la correction 'log', et une borne infinie est remplacée par min - sigma ou max + sigma, avec le sigma de la règle par défaut. Les données hors de [L, U] ne sont pas comptées. Avec la transformée en cosinus des effectifs et N le nombre de valeurs distinctes, le temps t résout l'équation de point fixe de la règle. La racine est cherchée à partir de t = 0 ; si la recherche échoue, t minimise le résidu absolu sur [0, 0.1] avec une tolérance de 1e-4. La largeur de bande vaut sqrt(t)*(U - L). Les poids et le noyau ne la modifient pas. Des données constantes donnent une largeur de bande nulle : la densité vaut alors 0, la fonction de répartition est une marche à la valeur des données et la fonction de répartition inverse renvoie cette valeur.</p>
+    <p>Les noyaux ont une variance unité. La grille par défaut est un vecteur ligne de NumPoints points de min(x) - c*bw à max(x) + c*bw, avec c = 3 pour les noyaux normal et personnalisés, sqrt(3) pour 'box', sqrt(6) pour 'triangle' et sqrt(5) pour 'epanechnikov'. Pour 'icdf', les probabilités par défaut valent (1:NumPoints)/(NumPoints + 1).</p>
+    <p>Avec un support borné et la correction 'log', les données sont transformées par log(x - L) pour 'positive' et par log(x - L) - log(U - x) pour [L U], et la densité inclut la dérivée de la transformation. Les données doivent être strictement à l'intérieur du support, et la densité est nulle en dehors. Avec 'reflection', les données réfléchies par rapport à chaque borne finie sont ajoutées aux données. 'nonnegative' et 'negative' exigent 'reflection'.</p>
+    <p>Avec une censure, chaque observation non censurée est pondérée par son saut de Kaplan-Meier. Lorsque la plus grande observation est censurée, la masse au-delà de la dernière valeur non censurée est repliée à l'observation suivante, et la densité est nulle au-delà.</p>
+    <p>La fonction de répartition est l'intégrale de l'estimation à noyau, la fonction de survie vaut 1 - cdf et le risque cumulé vaut -log(1 - cdf). La fonction de répartition inverse résout cdf = p ; elle n'est pas disponible pour un noyau personnalisé.</p>
+    <p>Avec le noyau normal, une observation située plus de 4 largeurs de bande sous un point ajoute tout son poids à la fonction de répartition en ce point, et une observation située plus de 4 largeurs de bande au-dessus n'ajoute rien, sauf la première au-delà de cet intervalle. La densité ignore les mêmes observations lorsque le nombre d'observations multiplié par le nombre de points dépasse 30000. Une copie réfléchie suit son observation, et la fonction de répartition inverse utilise les sommes complètes.</p>
+    <p>Pour des données à deux colonnes, l'estimation est un noyau produit : f(p) = sum(w_i*K((p1 - x_i1)/h1)*K((p2 - x_i2)/h2))/(h1*h2), avec des poids normalisés à une somme unité. La fonction de répartition est la probabilité jointe P(X1 &lt;= p1, X2 &lt;= p2). La largeur de bande par défaut d'une colonne vaut sigma*n^(-1/6), avec sigma calculé comme ci-dessus pour cette colonne et n le nombre de lignes ; lorsque le sigma d'une colonne reste nul après l'emploi de son étendue, les deux largeurs de bande valent 1. Les points par défaut sont les 900 nœuds d'une grille 30x30 issue de meshgrid, construite à partir de l'étendue de chaque colonne prolongée de c fois sa largeur de bande ; la première colonne de xi varie le plus lentement. Avec une largeur de bande en vecteur 2x1, l'étendue de la seconde colonne de la grille provient de la première colonne des données. Kernel, Support et BoundaryCorrection s'appliquent à chaque colonne. Avec le noyau normal, une ligne située plus de 4 largeurs de bande d'un point dans l'une des colonnes n'ajoute rien à la densité lorsque le nombre de lignes multiplié par le nombre de points dépasse 30000. Sans réflexion, une ligne ajoute tout son poids à la fonction de répartition lorsqu'elle est plus de 4 largeurs de bande sous le point dans les deux colonnes, et rien lorsqu'elle est plus de 4 largeurs de bande au-dessus dans l'une des colonnes.</p>
+    <p>Des données single donnent des résultats single.</p>
+    <p>Sans argument de sortie, <b>ksdensity</b> trace l'estimation et ne renvoie rien : un appel sans point-virgule n'affiche pas ans. Avec des arguments de sortie, rien n'est tracé. Pour des données à deux colonnes, PlotFcn trace l'estimation interpolée linéairement sur une grille 100x100 couvrant l'étendue des points. Avec des données single, moins de trois points ou des points alignés, l'estimation est tracée comme des marqueurs aux points.</p>
   </description>
   <examples>
     <example_item>
@@ -21,6 +95,29 @@
       <example_item_description />
       <example_item_data runnable="cli"><![CDATA[x = [0 1 2];
 [f, xi, bw] = ksdensity(x)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Densité de données positives et fonction de répartition en des points donnés.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[x = [3 1 4 1 5 9 2 6 5 3 5];
+f = ksdensity(x, [0.5 1 2 8], 'Support', 'positive')
+F = ksdensity(x, [2 4 6], 'Function', 'cdf')]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Largeurs de bande par défaut et plug-in de données bimodales.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[u = ((1:300) - 0.5) / 300;
+x = [norminv(u) - 3, norminv(u) + 3];
+[~, ~, bwDefault] = ksdensity(x)
+[~, ~, bwPlugIn] = ksdensity(x, 'Bandwidth', 'plug-in')]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Densité jointe et fonction de répartition jointe de données à deux colonnes.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[x = [1 2; 2 3; 3 3; 4 6; 5 5; 2.5 1; 3.5 4];
+pts = [2 3; 3 4; 4.5 5.5];
+[f, xi, bw] = ksdensity(x, pts)
+F = ksdensity(x, pts, 'Function', 'cdf')]]></example_item_data>
     </example_item>
   </examples>
   <see_also>

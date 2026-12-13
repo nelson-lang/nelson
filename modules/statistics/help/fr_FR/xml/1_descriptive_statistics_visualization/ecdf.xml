@@ -11,15 +11,92 @@
     <syntax_item>ecdf(...)</syntax_item>
     <syntax_item>ecdf(ax, ...)</syntax_item>
   </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>y</param_name>
+      <param_description>échantillon de classe double ou single : un vecteur, ou une matrice à deux colonnes [L R] de données censurées par intervalle.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes utilisés pour le tracé.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Function</param_name>
+      <param_description>'cdf' (par défaut), 'survivor', 'cumulative hazard' ou 'cumhazard'. Un nom peut être abrégé ; 'c' sélectionne le risque cumulé.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Censoring</param_name>
+      <param_description>vecteur avec une valeur par observation : 0 pour une valeur exacte, 1 pour une valeur censurée à droite, -1 pour une valeur censurée à gauche. Par défaut : aucune censure. Ignoré pour des données à deux colonnes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Frequency</param_name>
+      <param_description>effectifs ou poids positifs ou nuls, un par observation. Par défaut : tous égaux à un.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Alpha</param_name>
+      <param_description>scalaire dans (0, 1) : les bornes ont le niveau de confiance 100*(1 - Alpha) pour cent. Par défaut : 0.05.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Bounds</param_name>
+      <param_description>'off' (par défaut) ou 'on' : trace les bornes de confiance lorsqu'aucune sortie n'est demandée.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>IterationLimit</param_name>
+      <param_description>entier positif, nombre maximal d'itérations de l'estimation du maximum de vraisemblance. Par défaut : 1000.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Tolerance</param_name>
+      <param_description>scalaire positif : les itérations s'arrêtent lorsque la norme 2 de la variation des masses cumulées est inférieure à cette valeur. Par défaut : 1e-7.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ICMFrequency</param_name>
+      <param_description>entier positif ou nul : une étape ICM remplace l'étape EM toutes les ICMFrequency itérations, 0 ne garde que des étapes EM. Par défaut : 10.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>f</param_name>
+      <param_description>vecteur colonne des valeurs estimées.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>x</param_name>
+      <param_description>vecteur colonne des points d'évaluation, ou matrice n x 2 d'intervalles pour des données à deux colonnes.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>flo</param_name>
+      <param_description>bornes de confiance inférieures.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>fup</param_name>
+      <param_description>bornes de confiance supérieures.</param_description>
+    </param_output_item>
+  </param_output>
   <description>
-    <p><b>ecdf</b> calcule les valeurs empiriques de distribution à partir d&apos;un échantillon.</p>
-    <p>Les arguments nom-valeur incluent Function, Censoring, Frequency, Alpha et Bounds. Les types de fonction pris en charge sont cdf, survivor et cumhazard. Bounds peut valoir on ou off pour le trace.</p>
+    <p><b>ecdf</b> estime la fonction de répartition, la fonction de survie ou la fonction de risque cumulé à partir d'un échantillon.</p>
+    <p>Pour un vecteur sans censure ou avec une censure à droite, <b>ecdf</b> renvoie l'estimateur de Kaplan-Meier aux valeurs distinctes non censurées. Le premier point de x est la plus petite observation, où la fonction de répartition vaut 0. Les bornes de la fonction de répartition et de la fonction de survie utilisent la formule de Greenwood et sont ramenées dans [0, 1]. Le risque cumulé est l'estimateur de Nelson-Aalen, la somme de d/n sur les instants de défaillance, de variance sum(d/n^2) ; sa borne inférieure est ramenée à 0. Les bornes valent NaN sur la première ligne et là où la variance n'est pas définie, par exemple à un instant où tous les sujets à risque défaillent.</p>
+    <p>Avec une censure à gauche seule, l'estimateur de Kaplan-Meier est calculé sur le temps inversé. Avec des censures à gauche et à droite ensemble, l'estimation est celle du maximum de vraisemblance sur des cellules qui se terminent aux valeurs non censurées et censurées à gauche, et les bornes utilisent l'information observée. Dans ces deux cas, le risque cumulé vaut -log(1 - f) et ses bornes gardent la demi-largeur des bornes de la fonction de répartition.</p>
+    <p>Chaque ligne [L R] d'une matrice à deux colonnes est l'intervalle (L, R]. Une ligne où L est égal à R est une valeur exacte x, stockée comme l'intervalle (x - eps(x), x]. Une ligne peut contenir -Inf ou Inf, mais pas les deux. Les lignes contenant NaN sont retirées. <b>ecdf</b> renvoie l'estimation du maximum de vraisemblance sur les intervalles les plus internes : les itérations EM partent de masses égales, avec une étape ICM toutes les ICMFrequency itérations. Un avertissement est émis lorsque IterationLimit est atteint avant la convergence. La première ligne de x vaut [min(L), extrémité gauche du premier intervalle] ; les lignes suivantes sont les intervalles de masse positive, et f est la fonction de répartition après chacun d'eux. Les bornes de confiance ne sont pas disponibles pour des données à deux colonnes.</p>
+    <p>Des données single donnent des résultats single.</p>
+    <p>Sans argument de sortie, <b>ecdf</b> trace la fonction en escalier (avec les bornes de confiance quand Bounds vaut on) et ne renvoie rien : un appel sans point-virgule n'affiche pas ans. Pour des données à deux colonnes, le tracé relie l'estimation avant chaque intervalle à l'estimation après celui-ci. Avec des arguments de sortie, rien n'est tracé.</p>
   </description>
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description />
       <example_item_data runnable="cli"><![CDATA[y = [3 1 2 2];
+[f, x] = ecdf(y)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Données censurées à droite avec bornes de confiance.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[y = [3 1 4 1 5 9 2 6 5 3 5];
+censored = [0 0 1 0 0 1 0 0 0 0 0];
+[f, x, flo, fup] = ecdf(y, 'Censoring', censored)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Données censurées par intervalle.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[y = [1 2; 3 4; 2 2; 5 Inf; -Inf 3];
 [f, x] = ecdf(y)]]></example_item_data>
     </example_item>
   </examples>

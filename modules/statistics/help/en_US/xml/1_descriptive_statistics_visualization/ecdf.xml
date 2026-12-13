@@ -11,15 +11,92 @@
     <syntax_item>ecdf(...)</syntax_item>
     <syntax_item>ecdf(ax, ...)</syntax_item>
   </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>y</param_name>
+      <param_description>sample data of class double or single: a vector, or a two-column matrix [L R] of interval-censored data.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description>axes used for the plot.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Function</param_name>
+      <param_description>'cdf' (default), 'survivor', 'cumulative hazard' or 'cumhazard'. A name can be shortened; 'c' selects the cumulative hazard.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Censoring</param_name>
+      <param_description>vector with one value per observation: 0 for an exact value, 1 for a right-censored value, -1 for a left-censored value. Default: no censoring. Ignored for two-column data.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Frequency</param_name>
+      <param_description>nonnegative counts or weights, one per observation. Default: all ones.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Alpha</param_name>
+      <param_description>scalar in (0, 1): the bounds have the confidence level 100*(1 - Alpha) percent. Default: 0.05.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Bounds</param_name>
+      <param_description>'off' (default) or 'on': plot the confidence bounds when no output is requested.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>IterationLimit</param_name>
+      <param_description>positive integer, maximum number of iterations of the maximum likelihood estimate. Default: 1000.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Tolerance</param_name>
+      <param_description>positive scalar: the iterations stop when the 2-norm of the change of the cumulative masses is below this value. Default: 1e-7.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ICMFrequency</param_name>
+      <param_description>nonnegative integer: an ICM step replaces the EM step every ICMFrequency iterations, 0 keeps EM steps only. Default: 10.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>f</param_name>
+      <param_description>column vector of estimated values.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>x</param_name>
+      <param_description>column vector of evaluation points, or n-by-2 matrix of intervals for two-column data.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>flo</param_name>
+      <param_description>lower confidence bounds.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>fup</param_name>
+      <param_description>upper confidence bounds.</param_description>
+    </param_output_item>
+  </param_output>
   <description>
-    <p><b>ecdf</b> computes empirical distribution values from sample data.</p>
-    <p>Name-value arguments include Function, Censoring, Frequency, Alpha, and Bounds. Supported function types are cdf, survivor, and cumhazard. Bounds can be on or off for plotting.</p>
+    <p><b>ecdf</b> estimates the cumulative distribution function, the survivor function or the cumulative hazard function from sample data.</p>
+    <p>For a vector without censoring or with right censoring, <b>ecdf</b> returns the Kaplan-Meier estimate at the distinct uncensored values. The first point of x is the smallest observation, where the cdf is 0. The cdf and survivor bounds use Greenwood's formula and are clipped to [0, 1]. The cumulative hazard is the Nelson-Aalen estimate, the sum of d/n over the failure times, with the variance sum(d/n^2); its lower bound is clipped at 0. The bounds are NaN on the first row and where the variance is not defined, for example at a time where every subject at risk fails.</p>
+    <p>With left censoring only, the Kaplan-Meier estimate is computed on reversed time. With left and right censoring together, the estimate is the maximum likelihood estimate on cells that end at the uncensored and left-censored values, and the bounds use the observed information. In these two cases the cumulative hazard is -log(1 - f) and its bounds keep the half width of the cdf bounds.</p>
+    <p>Each row [L R] of a two-column matrix is the interval (L, R]. A row with L equal to R is an exact value x, stored as the interval (x - eps(x), x]. A row may contain -Inf or Inf, but not both. Rows with NaN values are removed. <b>ecdf</b> returns the maximum likelihood estimate on the innermost intervals: EM iterations start from equal masses, with an ICM step every ICMFrequency iterations. A warning is issued when IterationLimit is reached before convergence. The first row of x is [min(L), left end of the first interval]; the next rows are the intervals with a positive mass, and f is the cdf after each of them. Confidence bounds are not available for two-column data.</p>
+    <p>Single data give single results.</p>
+    <p>Without output arguments, <b>ecdf</b> plots the function as stairs (with the confidence bounds when Bounds is on) and returns nothing, so a call without a semicolon displays no ans. For two-column data, the plot joins the estimate before each interval to the estimate after it. With output arguments, nothing is plotted.</p>
   </description>
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
       <example_item_description />
       <example_item_data runnable="cli"><![CDATA[y = [3 1 2 2];
+[f, x] = ecdf(y)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Right-censored data with confidence bounds.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[y = [3 1 4 1 5 9 2 6 5 3 5];
+censored = [0 0 1 0 0 1 0 0 0 0 0];
+[f, x, flo, fup] = ecdf(y, 'Censoring', censored)]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Interval-censored data.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[y = [1 2; 3 4; 2 2; 5 Inf; -Inf 3];
 [f, x] = ecdf(y)]]></example_item_data>
     </example_item>
   </examples>
