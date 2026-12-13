@@ -30,15 +30,15 @@ R = evalc('cellfun(@(x) error(''bad''), {1, 2}, ''ErrorHandler'', @(e, x) disp(x
 assert_isequal(R, EXPECTED);
 %=============================================================================
 clear ans
-evalc('cellfun(@(x) x + 1, {1, 2})');
+R = evalc('cellfun(@(x) x + 1, {1, 2})');
 assert_isequal(ans, [2 3]);
 %=============================================================================
 clear ans
-evalc('cellfun(@(x) x + 1, {1, 2}, ''UniformOutput'', true)');
+R = evalc('cellfun(@(x) x + 1, {1, 2}, ''UniformOutput'', true)');
 assert_isequal(ans, [2 3]);
 %=============================================================================
 clear ans
-evalc('cellfun(@(x) x + 1, {1, 2}, ''UniformOutput'', false)');
+R = evalc('cellfun(@(x) x + 1, {1, 2}, ''UniformOutput'', false)');
 assert_isequal(ans, {2, 3});
 %=============================================================================
 R = cellfun(@(x) x * 2, {1, 2});

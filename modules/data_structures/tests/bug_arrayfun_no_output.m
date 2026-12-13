@@ -27,11 +27,11 @@ R = evalc('arrayfun(@(x) error(''bad''), [1 2], ''ErrorHandler'', @(e, x) disp(x
 assert_isequal(R, EXPECTED);
 %=============================================================================
 clear ans
-evalc('arrayfun(@(x) x + 1, [1 2])');
+R = evalc('arrayfun(@(x) x + 1, [1 2])');
 assert_isequal(ans, [2 3]);
 %=============================================================================
 clear ans
-evalc('arrayfun(@(x) numel(num2str(x)), [1 22])');
+R = evalc('arrayfun(@(x) numel(num2str(x)), [1 22])');
 assert_isequal(ans, [1 2]);
 %=============================================================================
 R = arrayfun(@(x) x * 2, [1 2]);

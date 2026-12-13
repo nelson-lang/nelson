@@ -25,7 +25,7 @@ R = evalc('structfun(@disp, S);');
 assert_isequal(R, EXPECTED);
 %=============================================================================
 clear ans
-evalc('structfun(@(x) x + 1, S)');
+R = evalc('structfun(@(x) x + 1, S)');
 assert_isequal(ans, [2; 3]);
 %=============================================================================
 R = structfun(@(x) x * 2, S);
