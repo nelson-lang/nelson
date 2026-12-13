@@ -8,6 +8,8 @@
     <syntax_item>H = simplify(G)</syntax_item>
     <syntax_item>H = simplify(G, pickmethod)</syntax_item>
     <syntax_item>H = simplify(G, aggregationmethod)</syntax_item>
+    <syntax_item>H = simplify(G, pickmethod, &apos;PickVariable&apos;, var)</syntax_item>
+    <syntax_item>H = simplify(G, aggregationmethod, &apos;AggregationVariables&apos;, vars)</syntax_item>
     <syntax_item>H = simplify(..., &apos;keepselfloops&apos;)</syntax_item>
     <syntax_item>[H, eind, ecount] = simplify(...)</syntax_item>
   </syntax>
@@ -18,11 +20,19 @@
     </param_input_item>
     <param_input_item>
       <param_name>pickmethod</param_name>
-      <param_description>&apos;first&apos; (défaut), &apos;last&apos;, &apos;min&apos; ou &apos;max&apos; : arête gardée parmi les arêtes parallèles (&apos;min&apos; et &apos;max&apos; utilisent Weight).</param_description>
+      <param_description>&apos;first&apos; (défaut), &apos;last&apos;, &apos;min&apos; ou &apos;max&apos; : arête gardée parmi les arêtes parallèles (&apos;min&apos; et &apos;max&apos; comparent la variable PickVariable).</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>aggregationmethod</param_name>
-      <param_description>&apos;sum&apos; ou &apos;mean&apos; : Weight de l&apos;arête gardée.</param_description>
+      <param_description>&apos;sum&apos; ou &apos;mean&apos; : les variables AggregationVariables des arêtes fusionnées sont combinées.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>var</param_name>
+      <param_description>variable d&apos;arête comparée par &apos;min&apos; et &apos;max&apos; : nom ou indice dans la table Edges (2 ou plus) ; Weight par défaut.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>vars</param_name>
+      <param_description>variables d&apos;arêtes numériques ou logiques combinées par &apos;sum&apos; et &apos;mean&apos; : noms ou indices dans la table Edges (2 ou plus) ; Weight par défaut.</param_description>
     </param_input_item>
   </param_input>
   <param_output>
@@ -41,6 +51,7 @@
   </param_output>
   <description>
     <p><b>simplify</b> fusionne les arêtes parallèles et supprime les boucles.</p>
+    <p>Avec &apos;first&apos;, &apos;last&apos;, &apos;min&apos; et &apos;max&apos;, l&apos;arête gardée conserve toutes ses variables. Avec &apos;sum&apos; et &apos;mean&apos;, la table Edges de H ne contient que les extrémités et les variables combinées. Pour un graphe sans variable Weight, &apos;min&apos;, &apos;max&apos;, &apos;sum&apos; et &apos;mean&apos; exigent l&apos;option PickVariable ou AggregationVariables.</p>
   </description>
   <examples>
     <example_item>

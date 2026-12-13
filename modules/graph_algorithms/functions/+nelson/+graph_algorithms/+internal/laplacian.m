@@ -8,14 +8,17 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function L = laplacian(EndNodesData, N)
-  % Internal: graph Laplacian D - A of the underlying simple graph (no self-loops).
+  % Internal: graph Laplacian D - A of a simple undirected graph.
   S = EndNodesData(:, 1);
   T = EndNodesData(:, 2);
-  keep = S ~= T;
-  S = S(keep);
-  T = T(keep);
+  if any(S == T)
+    error('Nelson:graph_algorithms:selfLoopsNotSupported', _('The Laplacian matrix needs a graph without self-loops.'));
+  end
+  if nelson.graph_algorithms.internal.query('ismultigraph', N, S, T, false)
+    error('Nelson:graph_algorithms:multigraphNotSupported', ...
+      _('The Laplacian matrix needs a graph without multiple edges.'));
+  end
   A = sparse([S; T], [T; S], 1, N, N);
-  A = spones(A);
   L = diag(sum(A, 2)) - A;
   L = sparse(L);
 end

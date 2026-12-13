@@ -76,11 +76,13 @@ classdef graph
     end
     %-------------------------------------------------------------------------
     function varargout = findedge(G, varargin)
-      [varargout{1:max(nargout, 1)}] = nelson.graph_algorithms.internal.findEdge(G.EndNodesData, G.NodeData, G.NodeCount, false, nargout, varargin{:});
+      [varargout{1:max(nargout, 1)}] = nelson.graph_algorithms.internal.findEdge(G.EndNodesData, G.NodeData, ...
+        G.NodeCount, false, nargout, false, varargin{:});
     end
     %-------------------------------------------------------------------------
     function c = edgecount(G, s, t)
-      [idx, pairs] = nelson.graph_algorithms.internal.findEdge(G.EndNodesData, G.NodeData, G.NodeCount, false, 2, s, t, 'all');
+      [idx, pairs] = nelson.graph_algorithms.internal.findEdge(G.EndNodesData, G.NodeData, G.NodeCount, false, 2, ...
+        true, s, t);
       sId = findnode(G, s);
       tId = findnode(G, t);
       nbPairs = max(numel(sId), numel(tId));
@@ -91,7 +93,7 @@ classdef graph
     end
     %-------------------------------------------------------------------------
     function tf = ismultigraph(G)
-      tf = nelson.graph_algorithms.internal.query('ismultigraph', G.NodeCount, G.EndNodesData(:, 1), G.EndNodesData(:, 2), false);
+      tf = nelson.graph_algorithms.internal.query('ismultigraph', G.NodeCount, G.EndNodesData, [], false);
     end
     %-------------------------------------------------------------------------
     function G = addedge(G, varargin)
@@ -139,9 +141,9 @@ classdef graph
     end
     %-------------------------------------------------------------------------
     function d = degree(G, nodeIDs)
-      [d, ~] = nelson.graph_algorithms.internal.query('degree', G.NodeCount, G.EndNodesData(:, 1), G.EndNodesData(:, 2), false);
+      [d, ~] = nelson.graph_algorithms.internal.query('degree', G.NodeCount, G.EndNodesData, [], false);
       if nargin > 1
-        d = d(nelson.graph_algorithms.internal.nodeIndex(G.NodeData, G.NodeCount, nodeIDs));
+        d = nelson.graph_algorithms.internal.degreeOf(d, G.NodeData, G.NodeCount, nodeIDs);
       end
     end
     %-------------------------------------------------------------------------
@@ -150,7 +152,7 @@ classdef graph
     end
     %-------------------------------------------------------------------------
     function varargout = bfsearch(G, s, varargin)
-      [T, E] = nelson.graph_algorithms.internal.graphSearch(G, false, false, s, varargin{:});
+      [T, E] = nelson.graph_algorithms.internal.graphSearch(G, false, false, s, nargout > 1, varargin{:});
       varargout{1} = T;
       if nargout > 1
         varargout{2} = E;
@@ -158,7 +160,7 @@ classdef graph
     end
     %-------------------------------------------------------------------------
     function varargout = dfsearch(G, s, varargin)
-      [T, E] = nelson.graph_algorithms.internal.graphSearch(G, false, true, s, varargin{:});
+      [T, E] = nelson.graph_algorithms.internal.graphSearch(G, false, true, s, nargout > 1, varargin{:});
       varargout{1} = T;
       if nargout > 1
         varargout{2} = E;
@@ -208,8 +210,7 @@ classdef graph
     %-------------------------------------------------------------------------
     function tf = isisomorphic(G1, G2, varargin)
       if ~strcmp(class(G1), class(G2))
-        tf = false;
-        return
+        error('Nelson:graph_algorithms:graphTypeMismatch', _('Both graphs must be of the same type.'));
       end
       if numnodes(G1) ~= numnodes(G2) || numedges(G1) ~= numedges(G2)
         tf = false;

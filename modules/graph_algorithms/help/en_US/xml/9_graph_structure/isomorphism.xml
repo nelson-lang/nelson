@@ -26,7 +26,7 @@
     </param_output_item>
     <param_output_item>
       <param_name>edgeperm</param_name>
-      <param_description>edgeperm(k) is the edge of G2 matched with the edge k of G1.</param_description>
+      <param_description>edgeperm(k) is the index, in reordernodes(G2, P), of the edge matched with the edge k of G1.</param_description>
     </param_output_item>
   </param_output>
   <description>

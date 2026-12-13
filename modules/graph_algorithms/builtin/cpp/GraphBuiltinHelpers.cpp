@@ -24,9 +24,14 @@ toZeroBasedIndices(const ArrayOf& value, const std::wstring& name)
         Error(L"Nelson:graph_algorithms:invalidEndNodes",
             L"%s must be a real numeric vector of positive integers.", name.c_str());
     }
-    std::vector<double> values = value.asDoubleVector();
-    std::vector<GraphAlgorithms::index_t> nodes(values.size());
-    for (size_t k = 0; k < values.size(); ++k) {
+    ArrayOf asDouble(value);
+    if (!asDouble.isDoubleClass()) {
+        asDouble.promoteType(NLS_DOUBLE);
+    }
+    const double* values = static_cast<const double*>(asDouble.dataPointer());
+    const size_t count = static_cast<size_t>(asDouble.elementCount());
+    std::vector<GraphAlgorithms::index_t> nodes(count);
+    for (size_t k = 0; k < count; ++k) {
         const double v = values[k];
         if (!std::isfinite(v) || v < 1 || v != std::floor(v)) {
             Error(L"Nelson:graph_algorithms:invalidEndNodes",
@@ -127,7 +132,7 @@ graphFromArguments(const ArrayOfVector& argIn, size_t first)
         }
     }
     const bool directed = argIn[first + 3].asLogicalScalar();
-    return GraphAlgorithms::Graph(nbNodes, s, t, directed);
+    return GraphAlgorithms::Graph(nbNodes, std::move(s), std::move(t), directed);
 }
 //=============================================================================
 } // namespace Nelson::GraphAlgorithmsGateway

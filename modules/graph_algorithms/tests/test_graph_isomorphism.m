@@ -28,13 +28,16 @@ asserts.isequal(isomorphism(G1, G2, 'NodeVariables', 'Color'), [3; 1; 2]);
 G1.Edges.Weight = [1; 2; 3];
 G2.Edges.Weight = [3; 1; 2];
 [p, edgeperm] = isomorphism(G1, G2, 'EdgeVariables', 'Weight');
-asserts.isequal(G2.Edges.Weight(edgeperm), G1.Edges.Weight);
+% edgeperm indexes the edges of G2 reordered by p
+H = reordernodes(G2, p);
+asserts.isequal(H.Edges.Weight(edgeperm), G1.Edges.Weight);
 asserts.isequal(isempty(isomorphism(G1, G2, 'EdgeVariables', 'Weight', 'NodeVariables', 'Color')), false);
 %=============================================================================
 % not isomorphic
 asserts.isequal(isomorphism(graph([1 2], [2 3]), graph([1 2 3], [2 3 1])), []);
 asserts.isequal(isisomorphic(graph([1 2 3], [2 3 4]), graph([1 1 1], [2 3 4])), false);
-asserts.isequal(isisomorphic(graph([1 2], [2 3]), digraph([1 2], [2 3])), false);
+asserts.checkerror('isisomorphic(graph([1 2], [2 3]), digraph([1 2], [2 3]))', ...
+  _('Both graphs must be of the same type.'));
 asserts.istrue(isisomorphic(graph(), graph()));
 % multigraph and self-loops
 asserts.istrue(isisomorphic(graph([1 1 2], [2 2 2]), graph([2 2 1], [1 1 1])));

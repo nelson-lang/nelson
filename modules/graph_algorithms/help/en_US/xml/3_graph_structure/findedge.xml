@@ -40,6 +40,7 @@
   </param_output>
   <description>
     <p><b>findedge</b> returns the indices of the edges between s and t, or the end nodes of edges.</p>
+    <p>For a multigraph, every edge between each pair (s, t) is returned, pair after pair: idx can then have more elements than s and t, and the second output m gives the pair of each edge. A pair without edge gives 0.</p>
   </description>
   <examples>
     <example_item>

@@ -19,10 +19,15 @@ function layout(H, varargin)
   directed = strcmp(char(get(H, 'GraphDirected')), 'on');
   weights = get(H, 'EdgeWeights');
   [x, y, z, edgeCoords] = nelson.graph_algorithms.internal.layoutCoords(n, endNodes, directed, weights, nodeNames, method, opts{:});
+  is3d = ~isempty(z);
+  if ~is3d
+    % 2-D layouts have a zero ZData
+    z = zeros(n, 1);
+  end
   set(H, 'XData', reshape(x, 1, []), 'YData', reshape(y, 1, []), 'ZData', reshape(z, 1, []), 'EdgeCoordinates', edgeCoords);
   ax = ancestor(H, 'axes');
   if ~isempty(ax)
-    if isempty(z)
+    if ~is3d
       view(ax, 2);
     else
       view(ax, 3);

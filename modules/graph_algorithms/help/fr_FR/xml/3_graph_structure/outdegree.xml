@@ -25,7 +25,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>outdegree</b> renvoie le nombre d&apos;arêtes qui partent de chaque nœud.</p>
+    <p><b>outdegree</b> renvoie le nombre d&apos;arêtes qui partent de chaque nœud. Le résultat a la forme de nodeIDs ; sans nodeIDs c&apos;est un vecteur colonne.</p>
   </description>
   <examples>
     <example_item>

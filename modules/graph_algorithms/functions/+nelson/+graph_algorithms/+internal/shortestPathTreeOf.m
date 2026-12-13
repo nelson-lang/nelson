@@ -35,14 +35,14 @@ function [TR, D, E] = shortestPathTreeOf(G, directed, s, varargin)
   end
   [Dall, Pr, Er] = nelson.graph_algorithms.internal.shortestTree(G, directed, weights, method, root, reverse);
   D = reshape(Dall(others), 1, []);
-  % nodes on the paths between root and the other nodes
+  % nodes on the paths between root and the other nodes, climbed one level at a time
   onTree = false(1, N);
   onTree(root) = true;
-  for v = reshape(others, 1, [])
-    while ~isinf(Dall(v)) && ~onTree(v)
-      onTree(v) = true;
-      v = Pr(v);
-    end
+  current = reshape(others(~isinf(Dall(others))), 1, []);
+  while ~isempty(current)
+    current = unique(current(~onTree(current)));
+    onTree(current) = true;
+    current = Pr(current);
   end
   members = find(onTree);
   members(members == root) = [];
@@ -54,7 +54,7 @@ function [TR, D, E] = shortestPathTreeOf(G, directed, s, varargin)
       else
         TR = nelson.graph_algorithms.internal.digraphFromPairs(G, Pr(members), members, Er(members));
       end
-      E = false(1, size(G.EndNodesData, 1));
+      E = false(size(G.EndNodesData, 1), 1);
       E(Er(members)) = true;
     case 'cell'
       TR = cell(numel(others), 1);

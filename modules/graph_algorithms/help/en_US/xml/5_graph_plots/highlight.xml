@@ -42,7 +42,7 @@
     </param_input_item>
   </param_input>
   <description>
-    <p><b>highlight</b> changes the style of the selected nodes and edges only. Without Name, Value pairs, it enlarges the selected markers and thickens the selected edges.</p>
+    <p><b>highlight</b> changes the style of the selected nodes and edges only. Without Name, Value pairs, it doubles the size of the selected markers and adds 2 points to the width of the selected edges. With edge options and a list of nodes, the options also apply to the edges between consecutive nodes of the list.</p>
   </description>
   <examples>
     <example_item>

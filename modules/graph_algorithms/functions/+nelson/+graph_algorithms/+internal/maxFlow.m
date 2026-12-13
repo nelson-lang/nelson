@@ -76,7 +76,8 @@ function [mf, GF, cs, ct] = maxFlow(G, directed, s, t, varargin)
   if isempty(nodes.Properties.VariableNames)
     nodes = N;
   end
-  GF = digraph(pairs(:, 1), pairs(:, 2), w, nodes);
+  % the Weight variable holds the flows, even when there is none
+  GF = digraph(pairs(:, 1), pairs(:, 2), table(double(w(:)), 'VariableNames', {'Weight'}), nodes);
   side = logical(reshape(side, [], 1));
   cs = find(side);
   ct = find(~side);

@@ -7,8 +7,8 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function [T, E] = graphSearch(G, directed, depthFirst, s, varargin)
-  % Internal: bfsearch and dfsearch.
+function [T, E] = graphSearch(G, directed, depthFirst, s, withEdgeIndices, varargin)
+  % Internal: bfsearch and dfsearch; edge indices are given for a single edge event only.
   eventNames = {'startnode', 'discovernode', 'finishnode', 'edgetonew', 'edgetodiscovered', 'edgetofinished'};
   [src, byName] = nelson.graph_algorithms.internal.resolveNodes(G, s, false);
   if numel(src) ~= 1
@@ -25,7 +25,6 @@ function [T, E] = graphSearch(G, directed, depthFirst, s, varargin)
   if ~(islogical(restart) || isnumeric(restart)) || ~isscalar(restart)
     error('Nelson:graph_algorithms:invalidOptionValue', _('Invalid value for option %s.'), 'Restart');
   end
-  asTable = iscell(events) || (isstring(events) && ~isscalar(events));
   if isstring(events)
     events = cellstr(events);
   elseif ischar(events)
@@ -35,6 +34,7 @@ function [T, E] = graphSearch(G, directed, depthFirst, s, varargin)
     error('Nelson:graph_algorithms:invalidEvents', _('Events must be event names.'));
   end
   codes = [];
+  asTable = false;
   for k = 1:numel(events)
     if strcmpi(events{k}, 'allevents')
       codes = [codes, 0:5];
@@ -47,7 +47,13 @@ function [T, E] = graphSearch(G, directed, depthFirst, s, varargin)
       codes = [codes, c - 1];
     end
   end
+  % a single event gives a vector, several events or allevents give a table
+  asTable = asTable || numel(events) > 1;
   codes = unique(codes);
+  if withEdgeIndices && (asTable || codes < 3)
+    error('Nelson:graph_algorithms:edgeIndicesNeedEdgeEvent', ...
+      _('Edge indices are returned only for a single edgetonew, edgetodiscovered or edgetofinished event.'));
+  end
   mask = sum(2 .^ codes);
   EN = G.EndNodesData;
   [ev, nd, fr, to, ed] = nelson.graph_algorithms.internal.search(numnodes(G), EN(:, 1), EN(:, 2), directed, src, depthFirst, mask, logical(restart));
@@ -71,8 +77,9 @@ function [T, E] = graphSearch(G, directed, depthFirst, s, varargin)
   Node = nd;
   Edge = [fr, to];
   if byName
-    Node = num2cell(nd);
-    Edge = num2cell(Edge);
+    % events without node or edge hold []
+    Node = cell(size(nd));
+    Edge = cell(size(Edge));
     hasNode = ~isnan(nd);
     Node(hasNode) = nelson.graph_algorithms.internal.nodeNamesOf(G, nd(hasNode));
     hasEdge = ~isnan(fr);

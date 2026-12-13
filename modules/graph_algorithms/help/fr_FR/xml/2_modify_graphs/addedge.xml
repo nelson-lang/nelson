@@ -39,7 +39,8 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>addedge</b> ajoute des arêtes et garde la table des arêtes triée. Les nœuds absents sont créés : par indice si les nœuds n&apos;ont pas de nom, par nom sinon.</p>
+    <p><b>addedge</b> ajoute des arêtes et garde la table des arêtes triée. Les nœuds absents sont créés : par indice si les nœuds n&apos;ont pas de nom, par nom sinon. Si les nœuds ont des noms, un nouveau nœud donné par son indice K reçoit le nom par défaut NodeK.</p>
+    <p>Les poids sont obligatoires si le graphe a une variable Weight, et refusés si ses arêtes n&apos;ont pas de variable Weight ; un graphe sans arête et sans variable d&apos;arête reçoit une variable Weight à partir des poids de ses premières arêtes. Les autres variables des nouvelles arêtes prennent des valeurs par défaut (0, texte vide, false).</p>
   </description>
   <examples>
     <example_item>

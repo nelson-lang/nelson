@@ -17,11 +17,13 @@ function [EndNodesData, EdgeData, NodeData, N] = addEdge(EndNodesData, EdgeData,
     s = newTable.EndNodes(:, 1);
     t = newTable.EndNodes(:, 2);
     newData = newTable(:, 2:end);
+    hasData = true;
   elseif numel(varargin) == 2 || numel(varargin) == 3
     s = varargin{1};
     t = varargin{2};
     newData = [];
-    if numel(varargin) == 3
+    hasData = numel(varargin) == 3;
+    if hasData
       third = varargin{3};
       if istable(third)
         newData = third;
@@ -35,14 +37,11 @@ function [EndNodesData, EdgeData, NodeData, N] = addEdge(EndNodesData, EdgeData,
   else
     error('Nelson:graph_algorithms:invalidSyntax', _('Wrong number of input arguments.'));
   end
-  hasNames = ~isempty(NodeData) && any(strcmp(NodeData.Properties.VariableNames, 'Name'));
+  hasNames = istable(NodeData) && any(strcmp(NodeData.Properties.VariableNames, 'Name'));
   isName = nelson.graph_algorithms.internal.isNameQuery(s) || nelson.graph_algorithms.internal.isNameQuery(t);
   if isName
     if ~nelson.graph_algorithms.internal.isNameQuery(s) || ~nelson.graph_algorithms.internal.isNameQuery(t)
       error('Nelson:graph_algorithms:mixedEndNodes', _('Source and target nodes must both be numeric or both be node names.'));
-    end
-    if ~hasNames && N > 0
-      error('Nelson:graph_algorithms:noNodeNames', _('Node names cannot be used: the graph nodes have no names.'));
     end
     sNames = cellstr(s);
     tNames = cellstr(t);
@@ -58,7 +57,7 @@ function [EndNodesData, EdgeData, NodeData, N] = addEdge(EndNodesData, EdgeData,
     [~, first] = unique(candidates, 'first');
     candidates = candidates(sort(first));
     newNames = candidates(~ismember(candidates, known));
-    if ~isempty(newNames)
+    if ~isempty(newNames) || ~hasNames
       [NodeData, N] = nelson.graph_algorithms.internal.addNode(NodeData, N, newNames);
       known = NodeData.Name;
     end
@@ -76,16 +75,24 @@ function [EndNodesData, EdgeData, NodeData, N] = addEdge(EndNodesData, EdgeData,
     end
     maxNode = max([s; t; 0]);
     if maxNode > N
-      if hasNames
-        error('Nelson:graph_algorithms:noNodeNames', _('New nodes must be given by name when the graph nodes have names.'));
-      end
       [NodeData, N] = nelson.graph_algorithms.internal.addNode(NodeData, N, maxNode - N);
     end
   end
   m = numel(s);
   % data of the new edges, aligned with the existing edge variables
   oldVars = EdgeData.Properties.VariableNames;
-  if isempty(newData)
+  if ~hasData && isempty(oldVars)
+    % no edge variable: only the number of rows changes
+    [S, T] = nelson.graph_algorithms.internal.sort_edges([EndNodesData(:, 1); s], [EndNodesData(:, 2); t], directed);
+    EndNodesData = [S, T];
+    EdgeData = nelson.graph_algorithms.internal.emptyTable(numel(S));
+    return
+  end
+  if ~hasData
+    if any(strcmp(oldVars, 'Weight'))
+      error('Nelson:graph_algorithms:missingWeights', ...
+        _('Weights of the new edges are required: the graph has a Weight variable.'));
+    end
     if ~isempty(oldVars)
       newData = defaultRows(EdgeData, m);
     else
@@ -109,8 +116,13 @@ function [EndNodesData, EdgeData, NodeData, N] = addEdge(EndNodesData, EdgeData,
     if height(newData) ~= m
       error('Nelson:graph_algorithms:invalidEdgeTable', _('The edge table must have one row per edge.'));
     end
-    if size(EndNodesData, 1) > 0 && ~isempty(oldVars)
-      newData = mergeRows(EdgeData, newData, m);
+    if ~isempty(oldVars)
+      newVars = newData.Properties.VariableNames;
+      if numel(newVars) ~= numel(oldVars) || ~all(ismember(newVars, oldVars))
+        error('Nelson:graph_algorithms:unknownEdgeVariable', ...
+          _('The new edges must have the same variables as the graph edges.'));
+      end
+      newData = newData(:, oldVars);
     end
   end
   if size(EndNodesData, 1) == 0 && isempty(oldVars)
@@ -152,9 +164,9 @@ end
 %=============================================================================
 function c = defaultColumn(v, m)
   if iscell(v)
-    c = repmat({''}, m, size(v, 2));
+    c = repmat({[]}, m, size(v, 2));
   elseif isstring(v)
-    c = repmat("", m, size(v, 2));
+    c = repmat(string(missing), m, size(v, 2));
   elseif islogical(v)
     c = false(m, size(v, 2));
   elseif isnumeric(v)

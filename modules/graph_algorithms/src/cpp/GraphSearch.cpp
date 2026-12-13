@@ -54,10 +54,9 @@ graphSearch(const Graph& graph, index_t start, bool depthFirst, unsigned mask, b
         return out.records;
     }
     const Adjacency& adj = graph.outAdjacency();
-    const bool undirected = !graph.isDirected();
     std::vector<unsigned char> state(n, Undiscovered);
-    std::vector<bool> edgeSeen(undirected ? graph.numEdges() : 0, false);
-    // classify the edge (c -> w); returns true when w is new
+    // classify the edge (c -> w); returns true when w is new. An undirected edge
+    // is examined from both of its end nodes, a self-loop once.
     auto examine = [&](index_t c, index_t w, index_t e) {
         if (state[w] == Undiscovered) {
             out.edge(SearchEvent::EdgeToNew, c, w, e);
@@ -66,16 +65,6 @@ graphSearch(const Graph& graph, index_t start, bool depthFirst, unsigned mask, b
         out.edge(
             state[w] == Discovered ? SearchEvent::EdgeToDiscovered : SearchEvent::EdgeToFinished, c,
             w, e);
-        return false;
-    };
-    auto skipEdge = [&](index_t e) {
-        if (!undirected) {
-            return false;
-        }
-        if (edgeSeen[e]) {
-            return true;
-        }
-        edgeSeen[e] = true;
         return false;
     };
     auto breadthFrom = [&](index_t s) {
@@ -89,9 +78,6 @@ graphSearch(const Graph& graph, index_t start, bool depthFirst, unsigned mask, b
             for (index_t k = adj.offsets[c]; k < adj.offsets[c + 1]; ++k) {
                 const index_t w = adj.targets[k];
                 const index_t e = adj.edges[k];
-                if (skipEdge(e)) {
-                    continue;
-                }
                 if (examine(c, w, e)) {
                     state[w] = Discovered;
                     out.node(SearchEvent::DiscoverNode, w);
@@ -118,9 +104,6 @@ graphSearch(const Graph& graph, index_t start, bool depthFirst, unsigned mask, b
                 stack.back().second++;
                 const index_t w = adj.targets[k];
                 const index_t e = adj.edges[k];
-                if (skipEdge(e)) {
-                    continue;
-                }
                 if (examine(c, w, e)) {
                     discover(w);
                 }

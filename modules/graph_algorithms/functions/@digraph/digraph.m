@@ -76,11 +76,13 @@ classdef digraph
     end
     %-------------------------------------------------------------------------
     function varargout = findedge(G, varargin)
-      [varargout{1:max(nargout, 1)}] = nelson.graph_algorithms.internal.findEdge(G.EndNodesData, G.NodeData, G.NodeCount, true, nargout, varargin{:});
+      [varargout{1:max(nargout, 1)}] = nelson.graph_algorithms.internal.findEdge(G.EndNodesData, G.NodeData, ...
+        G.NodeCount, true, nargout, false, varargin{:});
     end
     %-------------------------------------------------------------------------
     function c = edgecount(G, s, t)
-      [idx, pairs] = nelson.graph_algorithms.internal.findEdge(G.EndNodesData, G.NodeData, G.NodeCount, true, 2, s, t, 'all');
+      [idx, pairs] = nelson.graph_algorithms.internal.findEdge(G.EndNodesData, G.NodeData, G.NodeCount, true, 2, ...
+        true, s, t);
       sId = findnode(G, s);
       tId = findnode(G, t);
       nbPairs = max(numel(sId), numel(tId));
@@ -91,7 +93,7 @@ classdef digraph
     end
     %-------------------------------------------------------------------------
     function tf = ismultigraph(G)
-      tf = nelson.graph_algorithms.internal.query('ismultigraph', G.NodeCount, G.EndNodesData(:, 1), G.EndNodesData(:, 2), true);
+      tf = nelson.graph_algorithms.internal.query('ismultigraph', G.NodeCount, G.EndNodesData, [], true);
     end
     %-------------------------------------------------------------------------
     function G = addedge(G, varargin)
@@ -130,25 +132,21 @@ classdef digraph
       I = nelson.graph_algorithms.internal.incidence(G.EndNodesData, G.NodeCount);
     end
     %-------------------------------------------------------------------------
-    function nodeIDs = neighbors(G, nodeID)
-      nodeIDs = nelson.graph_algorithms.internal.neighbors(G, nodeID, 'neighbors', true);
-    end
-    %-------------------------------------------------------------------------
     function [eid, nid] = outedges(G, nodeID)
       [eid, nid] = nelson.graph_algorithms.internal.incidentEdges(G, nodeID, 'out', true);
     end
     %-------------------------------------------------------------------------
     function d = indegree(G, nodeIDs)
-      [~, d] = nelson.graph_algorithms.internal.query('degree', G.NodeCount, G.EndNodesData(:, 1), G.EndNodesData(:, 2), true);
+      [~, d] = nelson.graph_algorithms.internal.query('degree', G.NodeCount, G.EndNodesData, [], true);
       if nargin > 1
-        d = d(nelson.graph_algorithms.internal.nodeIndex(G.NodeData, G.NodeCount, nodeIDs));
+        d = nelson.graph_algorithms.internal.degreeOf(d, G.NodeData, G.NodeCount, nodeIDs);
       end
     end
     %-------------------------------------------------------------------------
     function d = outdegree(G, nodeIDs)
-      [d, ~] = nelson.graph_algorithms.internal.query('degree', G.NodeCount, G.EndNodesData(:, 1), G.EndNodesData(:, 2), true);
+      [d, ~] = nelson.graph_algorithms.internal.query('degree', G.NodeCount, G.EndNodesData, [], true);
       if nargin > 1
-        d = d(nelson.graph_algorithms.internal.nodeIndex(G.NodeData, G.NodeCount, nodeIDs));
+        d = nelson.graph_algorithms.internal.degreeOf(d, G.NodeData, G.NodeCount, nodeIDs);
       end
     end
     %-------------------------------------------------------------------------
@@ -169,7 +167,7 @@ classdef digraph
     end
     %-------------------------------------------------------------------------
     function varargout = bfsearch(G, s, varargin)
-      [T, E] = nelson.graph_algorithms.internal.graphSearch(G, true, false, s, varargin{:});
+      [T, E] = nelson.graph_algorithms.internal.graphSearch(G, true, false, s, nargout > 1, varargin{:});
       varargout{1} = T;
       if nargout > 1
         varargout{2} = E;
@@ -177,7 +175,7 @@ classdef digraph
     end
     %-------------------------------------------------------------------------
     function varargout = dfsearch(G, s, varargin)
-      [T, E] = nelson.graph_algorithms.internal.graphSearch(G, true, true, s, varargin{:});
+      [T, E] = nelson.graph_algorithms.internal.graphSearch(G, true, true, s, nargout > 1, varargin{:});
       varargout{1} = T;
       if nargout > 1
         varargout{2} = E;
@@ -250,8 +248,7 @@ classdef digraph
     %-------------------------------------------------------------------------
     function tf = isisomorphic(G1, G2, varargin)
       if ~strcmp(class(G1), class(G2))
-        tf = false;
-        return
+        error('Nelson:graph_algorithms:graphTypeMismatch', _('Both graphs must be of the same type.'));
       end
       if numnodes(G1) ~= numnodes(G2) || numedges(G1) ~= numedges(G2)
         tf = false;
@@ -296,6 +293,12 @@ classdef digraph
       [weights, nodeNames] = nelson.graph_algorithms.internal.plotData(G);
       [x, y, z, edgeCoords] = nelson.graph_algorithms.internal.layoutCoords(G.NodeCount, G.EndNodesData, true, weights, nodeNames, method, opts{:});
       nodeCoords = [x, y, z];
+    end
+  end
+  methods (Hidden)
+    function nodeIDs = neighbors(G, nodeID)
+      error('Nelson:graph_algorithms:directedNeighbors', ...
+        _('neighbors is not defined for a directed graph: use successors or predecessors.'));
     end
   end
 end

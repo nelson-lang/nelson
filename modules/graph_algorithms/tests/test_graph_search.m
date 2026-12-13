@@ -47,8 +47,19 @@ assert_istrue(isdag(flipedge(g, idx)));
 %=============================================================================
 % undirected graph: each edge is examined once
 G = graph([1 2 3], [2 3 1]);
-[~, E] = bfsearch(G, 1, {'edgetonew', 'edgetodiscovered', 'edgetofinished'});
-assert_isequal(sort(E), [1; 2; 3]);
+T = bfsearch(G, 1, {'edgetonew', 'edgetodiscovered', 'edgetofinished'});
+assert_isequal(T.EdgeIndex, [1; 2; 1; 3; 2; 3]);
+T = dfsearch(G, 1, {'edgetonew', 'edgetodiscovered', 'edgetofinished'});
+assert_isequal(T.EdgeIndex, [1; 1; 3; 2; 3; 2]);
+% a single event gives a vector, edge indices only for an edge event
+assert_isequal(bfsearch(G, 1, {'discovernode'}), [1; 2; 3]);
+[T, E] = bfsearch(G, 1, 'edgetonew');
+assert_isequal(T, [1 2; 1 3]);
+assert_isequal(E, [1; 2]);
+msg = _('Edge indices are returned only for a single edgetonew, edgetodiscovered or edgetofinished event.');
+assert_checkerror('[T, E] = bfsearch(G, 1);', msg);
+assert_checkerror('[T, E] = dfsearch(G, 1, ''allevents'');', msg);
+assert_checkerror('[T, E] = bfsearch(G, 1, {''edgetonew'', ''edgetofinished''});', msg);
 %=============================================================================
 % node names
 G = graph({'a', 'a', 'b'}, {'b', 'c', 'd'});

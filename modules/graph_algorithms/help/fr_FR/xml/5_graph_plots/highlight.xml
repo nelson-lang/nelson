@@ -42,7 +42,7 @@
     </param_input_item>
   </param_input>
   <description>
-    <p><b>highlight</b> change le style des seuls nœuds et arêtes sélectionnés. Sans paires Name, Value, il grossit les marqueurs et épaissit les arêtes sélectionnés.</p>
+    <p><b>highlight</b> change le style des seuls nœuds et arêtes sélectionnés. Sans paires Name, Value, il double la taille des marqueurs sélectionnés et ajoute 2 points à l&apos;épaisseur des arêtes sélectionnées. Avec des options d&apos;arêtes et une liste de nœuds, les options s&apos;appliquent aussi aux arêtes entre nœuds consécutifs de la liste.</p>
   </description>
   <examples>
     <example_item>

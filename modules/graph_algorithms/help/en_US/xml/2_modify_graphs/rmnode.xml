@@ -24,7 +24,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>rmnode</b> removes nodes and every edge incident to them. The remaining nodes are renumbered.</p>
+    <p><b>rmnode</b> removes nodes and every edge incident to them. The remaining nodes are renumbered. Node indices larger than the number of nodes and unknown node names are ignored; numeric identifiers must be positive integers.</p>
   </description>
   <examples>
     <example_item>

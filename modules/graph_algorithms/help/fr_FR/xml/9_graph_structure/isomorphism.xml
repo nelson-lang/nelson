@@ -26,7 +26,7 @@
     </param_output_item>
     <param_output_item>
       <param_name>edgeperm</param_name>
-      <param_description>edgeperm(k) est l’arête de G2 associée à l’arête k de G1.</param_description>
+      <param_description>edgeperm(k) est l’indice, dans reordernodes(G2, P), de l’arête associée à l’arête k de G1.</param_description>
     </param_output_item>
   </param_output>
   <description>

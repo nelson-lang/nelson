@@ -34,7 +34,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>flipedge</b> reverses every edge, the edges idx or the edges from s to t of a directed graph. Edge variables follow their edges.</p>
+    <p><b>flipedge</b> reverses every edge, the edges idx or the edges from s to t of a directed graph. Edge variables follow their edges. A repeated edge index reverses the edge once. With s and t, every edge from s to t is reversed, parallel edges included; a pair (s, t) that is not an edge is an error.</p>
   </description>
   <examples>
     <example_item>

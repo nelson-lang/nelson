@@ -13,6 +13,10 @@ function [bins, iC] = biconnectedOf(G, varargin)
   form = nelson.graph_algorithms.internal.optionChoice(opts.OutputForm, 'OutputForm', {'vector', 'cell'});
   EN = G.EndNodesData;
   [b, iC, count] = nelson.graph_algorithms.internal.structure('biconncomp', numnodes(G), EN(:, 1), EN(:, 2), false);
+  if any(strcmp(G.Nodes.Properties.VariableNames, 'Name'))
+    % cut vertices by name
+    iC = nelson.graph_algorithms.internal.nodeNamesOf(G, reshape(iC, 1, []));
+  end
   if strcmp(form, 'vector')
     bins = b;
     return

@@ -17,7 +17,7 @@ function nodeIDs = neighbors(G, nodeID, mode, directed)
   if ~directed
     mode = 'successors';
   end
-  nodeIDs = nelson.graph_algorithms.internal.query(mode, N, G.EndNodesData(:, 1), G.EndNodesData(:, 2), directed, id);
+  nodeIDs = nelson.graph_algorithms.internal.query(mode, N, G.EndNodesData, [], directed, id);
   if nelson.graph_algorithms.internal.isNameQuery(nodeID)
     nodeIDs = G.NodeData.Name(nodeIDs);
   end

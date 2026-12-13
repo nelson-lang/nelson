@@ -35,7 +35,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>distances</b> computes the shortest path distances between nodes. The &apos;acyclic&apos; method is not available here.</p>
+    <p><b>distances</b> computes the shortest path distances between nodes. Without a Weight variable, &apos;acyclic&apos; gives the breadth-first distances.</p>
     <p>Methods: &apos;auto&apos; (default: &apos;unweighted&apos; without Weight variable, &apos;positive&apos; with nonnegative weights, &apos;mixed&apos; for a digraph with negative weights), &apos;unweighted&apos; (breadth-first search, each edge counts 1), &apos;positive&apos; (Dijkstra, nonnegative weights), &apos;mixed&apos; (Bellman-Ford, digraph, no negative cycle) and &apos;acyclic&apos; (digraph without cycles, negative weights allowed). Undirected graphs with negative weights are not supported. Among equal shortest paths, one is returned.</p>
   </description>
   <examples>

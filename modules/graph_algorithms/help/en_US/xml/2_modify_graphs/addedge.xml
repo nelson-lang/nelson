@@ -39,7 +39,8 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>addedge</b> adds edges and keeps the edge table sorted. Missing nodes are created: by index when nodes have no names, by name otherwise.</p>
+    <p><b>addedge</b> adds edges and keeps the edge table sorted. Missing nodes are created: by index when nodes have no names, by name otherwise. When the nodes have names, a new node given by its index K gets the default name NodeK.</p>
+    <p>Weights are required when the graph has a Weight variable, and refused when its edges have no Weight variable; a graph without edges and without edge variables gets a Weight variable from the weights of its first edges. The other edge variables of the new edges take default values (0, empty text, false).</p>
   </description>
   <examples>
     <example_item>

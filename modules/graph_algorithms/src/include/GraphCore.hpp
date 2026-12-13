@@ -59,8 +59,8 @@ public:
      * The edge list is kept as given; use canonicalize() to put it in the
      * standard order (see sortEdges).
      */
-    Graph(index_t nbNodes, const std::vector<index_t>& source, const std::vector<index_t>& target,
-        bool directed, const std::vector<std::uint64_t>& ids = {});
+    Graph(index_t nbNodes, std::vector<index_t> source, std::vector<index_t> target, bool directed,
+        std::vector<std::uint64_t> ids = {});
 
     index_t
     numNodes() const

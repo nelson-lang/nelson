@@ -22,11 +22,12 @@
   <param_output>
     <param_output_item>
       <param_name>A</param_name>
-      <param_description>matrice creuse N par N ; les arêtes parallèles sont additionnées.</param_description>
+      <param_description>matrice creuse N par N.</param_description>
     </param_output_item>
   </param_output>
   <description>
-    <p><b>adjacency</b> renvoie une matrice creuse où A(i, j) est le nombre d&apos;arêtes (ou leur poids total avec &apos;weighted&apos;) du nœud i vers le nœud j. Pour un graph, A est symétrique et une boucle apparaît une fois sur la diagonale.</p>
+    <p><b>adjacency</b> renvoie une matrice creuse où A(i, j) vaut 1 si une arête va du nœud i vers le nœud j, ou le poids de cette arête avec &apos;weighted&apos; ou weights. Pour un graph, A est symétrique et une boucle apparaît une fois sur la diagonale.</p>
+    <p>Des arêtes parallèles donnent un seul élément non nul dans la matrice sans poids. Une matrice d&apos;adjacence pondérée exige un graphe sans arêtes parallèles : appeler simplify d&apos;abord.</p>
   </description>
   <examples>
     <example_item>

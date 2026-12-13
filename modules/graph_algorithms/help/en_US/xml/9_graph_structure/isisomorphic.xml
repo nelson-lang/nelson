@@ -25,7 +25,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>isisomorphic</b> returns true when G1 and G2 have the same structure up to a renumbering of their nodes; a graph and a digraph are never isomorphic.</p>
+    <p><b>isisomorphic</b> returns true when G1 and G2 have the same structure up to a renumbering of their nodes. G1 and G2 must be both graphs or both digraphs.</p>
   </description>
   <examples>
     <example_item>

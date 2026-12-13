@@ -253,6 +253,9 @@ spectralCentrality(const Graph& graph, const std::vector<double>& weights, Spect
     for (index_t v = 0; v < n; ++v) {
         cur[v] = 1.0 / static_cast<double>(size[bins[v]]);
     }
+    // authorities a = A' h, normalized per component, converge on their own change
+    const bool authorities = kind == SpectralKind::Authorities;
+    std::vector<double> authority(authorities ? cur : std::vector<double>());
     const bool eigen = kind == SpectralKind::Eigenvector;
     const index_t iterations = eigen ? std::max<index_t>(maxIterations, 1000) : maxIterations;
     const double tol = eigen ? 1e-12 : tolerance;
@@ -300,6 +303,25 @@ spectralCentrality(const Graph& graph, const std::vector<double>& weights, Spect
             change[c] = std::max(change[c], std::fabs(y - cur[v]));
             cur[v] = y;
         }
+        if (authorities) {
+            transposeProduct(cur, tmp, false);
+            std::fill(total.begin(), total.end(), 0.0);
+            std::fill(change.begin(), change.end(), 0.0);
+            for (index_t v = 0; v < n; ++v) {
+                if (active[bins[v]]) {
+                    total[bins[v]] += tmp[v];
+                }
+            }
+            for (index_t v = 0; v < n; ++v) {
+                index_t c = bins[v];
+                if (!active[c] || total[c] == 0) {
+                    continue;
+                }
+                double y = tmp[v] / total[c];
+                change[c] = std::max(change[c], std::fabs(y - authority[v]));
+                authority[v] = y;
+            }
+        }
         for (index_t c = 0; c < count; ++c) {
             if (active[c] && (total[c] == 0 || change[c] <= tol)) {
                 active[c] = false;
@@ -307,10 +329,8 @@ spectralCentrality(const Graph& graph, const std::vector<double>& weights, Spect
             }
         }
     }
-    if (kind == SpectralKind::Authorities) {
-        std::fill(active.begin(), active.end(), true);
-        transposeProduct(cur, next, false);
-        cur.swap(next);
+    if (authorities) {
+        cur.swap(authority);
     }
     std::fill(total.begin(), total.end(), 0.0);
     for (index_t v = 0; v < n; ++v) {

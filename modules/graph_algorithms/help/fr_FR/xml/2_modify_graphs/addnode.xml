@@ -35,6 +35,7 @@
   </param_output>
   <description>
     <p><b>addnode</b> ajoute des nœuds en fin de table. Les variables des nouveaux nœuds prennent des valeurs par défaut (0, texte vide, false).</p>
+    <p>Si les nœuds ont des noms, les nœuds ajoutés par nombre reçoivent les noms par défaut NodeK, K étant leur indice ; un nom par défaut déjà utilisé par un nœud est une erreur. addnode(G, 0) et une liste de noms vide renvoient G inchangé.</p>
   </description>
   <examples>
     <example_item>

@@ -21,7 +21,12 @@ function d = distancesMatrix(G, directed, varargin)
     end
   end
   opts = nelson.graph_algorithms.internal.nameValueOptions(args, struct('Method', 'auto'));
-  [weights, method] = nelson.graph_algorithms.internal.pathMethod(G, directed, opts.Method, {'unweighted', 'positive', 'mixed'});
+  [weights, method] = nelson.graph_algorithms.internal.pathMethod(G, directed, opts.Method, {'unweighted', ...
+    'positive', 'mixed', 'acyclic'});
+  if isempty(weights) && strcmp(method, 'acyclic')
+    % without edge weights, the distances are the breadth-first ones
+    method = 'unweighted';
+  end
   src = nelson.graph_algorithms.internal.resolveNodes(G, sources, true);
   dst = nelson.graph_algorithms.internal.resolveNodes(G, targets, true);
   D = nelson.graph_algorithms.internal.shortestTree(G, directed, weights, method, src, false);

@@ -9,10 +9,9 @@
 %=============================================================================
 function [EndNodesData, EdgeData, NodeData, N] = rmNode(EndNodesData, EdgeData, NodeData, N, nodeIDs)
   % Internal: remove nodes and their incident edges; remaining nodes are renumbered.
-  if islogical(nodeIDs)
-    nodeIDs = find(nodeIDs);
-  end
-  ids = nelson.graph_algorithms.internal.nodeIndex(NodeData, N, nodeIDs);
+  % Identifiers of nodes that are not in the graph are ignored.
+  ids = nelson.graph_algorithms.internal.findNode(NodeData, N, nodeIDs);
+  ids = ids(ids > 0);
   keepNode = true(N, 1);
   keepNode(ids) = false;
   newIndex = cumsum(keepNode);

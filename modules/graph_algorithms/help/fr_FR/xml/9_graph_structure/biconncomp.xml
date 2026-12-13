@@ -26,7 +26,7 @@
     </param_output_item>
     <param_output_item>
       <param_name>iC</param_name>
-      <param_description>points d’articulation : nœuds dont le retrait déconnecte leur composante (ligne).</param_description>
+      <param_description>points d’articulation : nœuds dont le retrait déconnecte leur composante (ligne) ; noms de nœuds si les nœuds ont des noms.</param_description>
     </param_output_item>
   </param_output>
   <description>

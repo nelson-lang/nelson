@@ -25,7 +25,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>isisomorphic</b> renvoie true si G1 et G2 ont la même structure à une renumérotation des nœuds près ; un graph et un digraph ne sont jamais isomorphes.</p>
+    <p><b>isisomorphic</b> renvoie true si G1 et G2 ont la même structure à une renumérotation des nœuds près. G1 et G2 doivent être tous deux des graph ou tous deux des digraph.</p>
   </description>
   <examples>
     <example_item>

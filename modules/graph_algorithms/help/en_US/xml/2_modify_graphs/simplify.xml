@@ -8,6 +8,8 @@
     <syntax_item>H = simplify(G)</syntax_item>
     <syntax_item>H = simplify(G, pickmethod)</syntax_item>
     <syntax_item>H = simplify(G, aggregationmethod)</syntax_item>
+    <syntax_item>H = simplify(G, pickmethod, &apos;PickVariable&apos;, var)</syntax_item>
+    <syntax_item>H = simplify(G, aggregationmethod, &apos;AggregationVariables&apos;, vars)</syntax_item>
     <syntax_item>H = simplify(..., &apos;keepselfloops&apos;)</syntax_item>
     <syntax_item>[H, eind, ecount] = simplify(...)</syntax_item>
   </syntax>
@@ -18,11 +20,19 @@
     </param_input_item>
     <param_input_item>
       <param_name>pickmethod</param_name>
-      <param_description>&apos;first&apos; (default), &apos;last&apos;, &apos;min&apos; or &apos;max&apos;: edge kept among parallel edges (&apos;min&apos; and &apos;max&apos; use Weight).</param_description>
+      <param_description>&apos;first&apos; (default), &apos;last&apos;, &apos;min&apos; or &apos;max&apos;: edge kept among parallel edges (&apos;min&apos; and &apos;max&apos; compare the PickVariable variable).</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>aggregationmethod</param_name>
-      <param_description>&apos;sum&apos; or &apos;mean&apos;: Weight of the kept edge.</param_description>
+      <param_description>&apos;sum&apos; or &apos;mean&apos;: the AggregationVariables variables of the merged edges are combined.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>var</param_name>
+      <param_description>edge variable compared by &apos;min&apos; and &apos;max&apos;: name or index in the Edges table (2 or more); Weight by default.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>vars</param_name>
+      <param_description>numeric or logical edge variables combined by &apos;sum&apos; and &apos;mean&apos;: names or indices in the Edges table (2 or more); Weight by default.</param_description>
     </param_input_item>
   </param_input>
   <param_output>
@@ -41,6 +51,7 @@
   </param_output>
   <description>
     <p><b>simplify</b> merges parallel edges and removes self-loops.</p>
+    <p>With &apos;first&apos;, &apos;last&apos;, &apos;min&apos; and &apos;max&apos;, the kept edge keeps all its edge variables. With &apos;sum&apos; and &apos;mean&apos;, the Edges table of H holds only the end nodes and the combined variables. For a graph without Weight variable, &apos;min&apos;, &apos;max&apos;, &apos;sum&apos; and &apos;mean&apos; need the PickVariable or AggregationVariables option.</p>
   </description>
   <examples>
     <example_item>

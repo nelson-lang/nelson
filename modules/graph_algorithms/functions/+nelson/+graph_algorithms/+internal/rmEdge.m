@@ -19,7 +19,8 @@ function [EndNodesData, EdgeData] = rmEdge(EndNodesData, EdgeData, NodeData, N, 
       error('Nelson:graph_algorithms:invalidEdgeIndex', _('Edge indices must be positive integers not greater than the number of edges.'));
     end
   elseif numel(varargin) == 2
-    [idx, ~] = nelson.graph_algorithms.internal.findEdge(EndNodesData, NodeData, N, directed, 2, varargin{1}, varargin{2});
+    idx = nelson.graph_algorithms.internal.findEdge(EndNodesData, NodeData, N, directed, 1, true, varargin{1}, ...
+      varargin{2});
   else
     error('Nelson:graph_algorithms:invalidSyntax', _('Wrong number of input arguments.'));
   end

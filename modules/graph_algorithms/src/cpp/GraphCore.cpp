@@ -15,9 +15,13 @@
 //=============================================================================
 namespace Nelson::GraphAlgorithms {
 //=============================================================================
-Graph::Graph(index_t nbNodes_, const std::vector<index_t>& source,
-    const std::vector<index_t>& target, bool directed_, const std::vector<std::uint64_t>& ids_)
-    : nbNodes(nbNodes_), directed(directed_), src(source), dst(target), ids(ids_)
+Graph::Graph(index_t nbNodes_, std::vector<index_t> source, std::vector<index_t> target,
+    bool directed_, std::vector<std::uint64_t> ids_)
+    : nbNodes(nbNodes_)
+    , directed(directed_)
+    , src(std::move(source))
+    , dst(std::move(target))
+    , ids(std::move(ids_))
 {
     if (src.size() != dst.size()) {
         throw std::invalid_argument("source and target must have the same size.");
@@ -78,52 +82,88 @@ Graph::buildAdjacency(bool incoming) const
     }
     adj.targets.resize(adj.offsets[nbNodes]);
     adj.edges.resize(adj.offsets[nbNodes]);
-    std::vector<index_t> cursor(adj.offsets.begin(), adj.offsets.end() - 1);
-    auto put = [&](index_t from, index_t to, index_t e) {
-        adj.targets[cursor[from]] = to;
-        adj.edges[cursor[from]] = e;
-        cursor[from]++;
-    };
-    for (index_t e = 0; e < nbEdges; ++e) {
-        if (directed) {
-            if (incoming) {
-                put(dst[e], src[e], e);
+    // edges in the standard order (sorted pairs, source <= target when undirected) fill each
+    // row already sorted by (neighbour, edge position)
+    bool standardOrder = true;
+    for (index_t e = 0; e < nbEdges && standardOrder; ++e) {
+        if (!directed && src[e] > dst[e]) {
+            standardOrder = false;
+        } else if (e > 0
+            && (src[e - 1] > src[e] || (src[e - 1] == src[e] && dst[e - 1] > dst[e]))) {
+            standardOrder = false;
+        }
+    }
+    if (standardOrder) {
+        std::vector<index_t> cursor(adj.offsets.begin(), adj.offsets.end() - 1);
+        auto put = [&](index_t from, index_t to, index_t e) {
+            adj.targets[cursor[from]] = to;
+            adj.edges[cursor[from]] = e;
+            cursor[from]++;
+        };
+        for (index_t e = 0; e < nbEdges; ++e) {
+            if (directed) {
+                if (incoming) {
+                    put(dst[e], src[e], e);
+                } else {
+                    put(src[e], dst[e], e);
+                }
             } else {
                 put(src[e], dst[e], e);
+                if (src[e] != dst[e]) {
+                    put(dst[e], src[e], e);
+                }
             }
-        } else {
-            put(src[e], dst[e], e);
-            if (src[e] != dst[e]) {
-                put(dst[e], src[e], e);
+        }
+        return adj;
+    }
+    // otherwise half-edges (from, to, e) are bucketed by their end first, then by their start:
+    // each row is sorted by (neighbour, edge position) in linear time
+    std::vector<index_t> byEnd(adj.offsets[nbNodes]);
+    {
+        std::vector<index_t> endCursor(nbNodes + 1, 0);
+        auto countEnd = [&](index_t to) { endCursor[to + 1]++; };
+        for (index_t e = 0; e < nbEdges; ++e) {
+            if (directed) {
+                countEnd(incoming ? src[e] : dst[e]);
+            } else {
+                countEnd(dst[e]);
+                if (src[e] != dst[e]) {
+                    countEnd(src[e]);
+                }
+            }
+        }
+        for (index_t v = 0; v < nbNodes; ++v) {
+            endCursor[v + 1] += endCursor[v];
+        }
+        // a half-edge is coded 2 e (from src to dst) or 2 e + 1 (from dst to src)
+        auto placeEnd = [&](index_t to, index_t code) { byEnd[endCursor[to]++] = code; };
+        for (index_t e = 0; e < nbEdges; ++e) {
+            if (directed) {
+                placeEnd(incoming ? src[e] : dst[e], 2 * e);
+            } else {
+                placeEnd(dst[e], 2 * e);
+                if (src[e] != dst[e]) {
+                    placeEnd(src[e], 2 * e + 1);
+                }
             }
         }
     }
-    // sort each row by (neighbour, edge position): deterministic whatever the edge order
-    std::vector<index_t> order;
-    std::vector<index_t> tmpTargets;
-    std::vector<index_t> tmpEdges;
-    for (index_t v = 0; v < nbNodes; ++v) {
-        const index_t b = adj.offsets[v];
-        const index_t n = adj.offsets[v + 1] - b;
-        if (n < 2) {
-            continue;
+    std::vector<index_t> cursor(adj.offsets.begin(), adj.offsets.end() - 1);
+    for (index_t code : byEnd) {
+        const index_t e = code / 2;
+        const bool reversedHalf = (code % 2) == 1;
+        index_t from = 0;
+        index_t to = 0;
+        if (directed) {
+            from = incoming ? dst[e] : src[e];
+            to = incoming ? src[e] : dst[e];
+        } else {
+            from = reversedHalf ? dst[e] : src[e];
+            to = reversedHalf ? src[e] : dst[e];
         }
-        order.resize(n);
-        std::iota(order.begin(), order.end(), static_cast<index_t>(0));
-        std::sort(order.begin(), order.end(), [&](index_t x, index_t y) {
-            if (adj.targets[b + x] != adj.targets[b + y]) {
-                return adj.targets[b + x] < adj.targets[b + y];
-            }
-            return adj.edges[b + x] < adj.edges[b + y];
-        });
-        tmpTargets.resize(n);
-        tmpEdges.resize(n);
-        for (index_t k = 0; k < n; ++k) {
-            tmpTargets[k] = adj.targets[b + order[k]];
-            tmpEdges[k] = adj.edges[b + order[k]];
-        }
-        std::copy(tmpTargets.begin(), tmpTargets.end(), adj.targets.begin() + b);
-        std::copy(tmpEdges.begin(), tmpEdges.end(), adj.edges.begin() + b);
+        adj.targets[cursor[from]] = to;
+        adj.edges[cursor[from]] = e;
+        cursor[from]++;
     }
     return adj;
 }

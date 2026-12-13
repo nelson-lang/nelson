@@ -45,6 +45,7 @@
   <description>
     <p><b>dfsearch</b> goes as deep as possible from s before backtracking, and records the requested events in the order they occur. The edges reported by &apos;edgetodiscovered&apos; close the cycles of a digraph.</p>
     <p>Events: &apos;startnode&apos; (a search starts at the node), &apos;discovernode&apos; (first visit of a node), &apos;finishnode&apos; (all the edges of the node were examined), &apos;edgetonew&apos; (the edge leads to a new node), &apos;edgetodiscovered&apos; (to a node discovered but not finished), &apos;edgetofinished&apos; (to a finished node), and &apos;allevents&apos;. Neighbors are visited in increasing node index; an undirected edge is examined once. With &apos;Restart&apos;, true, the search goes on from the smallest undiscovered node until every node is discovered.</p>
+    <p>A single event gives a vector of nodes, or an m-by-2 matrix of end nodes for an edge event. Several events or &apos;allevents&apos; give a table with the variables Event, Node, Edge and EdgeIndex. The second output, the edge indices, is available only for a single &apos;edgetonew&apos;, &apos;edgetodiscovered&apos; or &apos;edgetofinished&apos; event.</p>
   </description>
   <examples>
     <example_item>

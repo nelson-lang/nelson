@@ -103,7 +103,14 @@ function h = plotGraph(G, directed, varargin)
   arrowSize = 7;
   if n > 100
     markerSize = 2;
-    arrowSize = 4;
+    if directed
+      arrowSize = 4;
+    end
+  end
+  is3d = ~isempty(z);
+  if ~is3d
+    % 2-D layouts have a zero ZData
+    z = zeros(n, 1);
   end
   if isempty(weights)
     weights = zeros(0, 1);
@@ -115,8 +122,13 @@ function h = plotGraph(G, directed, varargin)
   if n > 100
     set(h, 'NodeLabel', {}, 'NodeLabelMode', 'manual');
   end
-  if ~isempty(z)
+  if is3d
     view(ax, 3);
+  end
+  % the box is drawn; a drawing placed by a layout in a new axes shows no ticks
+  set(ax, 'Box', 'on');
+  if ~ishold(ax) && isempty(xData)
+    set(ax, 'XTick', [], 'YTick', [], 'ZTick', []);
   end
   if ~isempty(styleProps)
     set(h, styleProps{:});

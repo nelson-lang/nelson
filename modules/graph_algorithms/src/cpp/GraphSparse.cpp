@@ -9,7 +9,7 @@
 //=============================================================================
 #include <algorithm>
 #include <cmath>
-#include <deque>
+#include <cstddef>
 #include <limits>
 #include "GraphAlgorithmsCore.hpp"
 //=============================================================================
@@ -108,70 +108,251 @@ matchPairs(
     return pairs;
 }
 //=============================================================================
+namespace {
+    //=============================================================================
+    SparsePattern
+    transposePattern(const SparsePattern& A)
+    {
+        // rows of A become columns, entries of each column in ascending order
+        SparsePattern T;
+        T.rows = A.cols;
+        T.cols = A.rows;
+        T.colPtr.assign(A.rows + 1, 0);
+        T.rowInd.resize(A.rowInd.size());
+        for (index_t i : A.rowInd) {
+            ++T.colPtr[i + 1];
+        }
+        for (index_t i = 0; i < A.rows; ++i) {
+            T.colPtr[i + 1] += T.colPtr[i];
+        }
+        std::vector<index_t> fill(T.colPtr.begin(), T.colPtr.end() - 1);
+        for (index_t j = 0; j < A.cols; ++j) {
+            for (index_t p = A.colPtr[j]; p < A.colPtr[j + 1]; ++p) {
+                T.rowInd[fill[A.rowInd[p]]++] = j;
+            }
+        }
+        return T;
+    }
+    //=============================================================================
+    void
+    augmentFrom(index_t k, const SparsePattern& C, std::vector<index_t>& rowMatch,
+        std::vector<index_t>& cheap, std::vector<index_t>& mark, std::vector<index_t>& js,
+        std::vector<index_t>& is, std::vector<index_t>& ps)
+    {
+        // augmenting path from column k: cheap assignment first, then depth-first
+        // search through the matched rows; the path is flipped when found
+        bool found = false;
+        index_t i = invalidIndex;
+        std::ptrdiff_t head = 0;
+        js[0] = k;
+        while (head >= 0) {
+            const index_t j = js[head];
+            if (mark[j] != k) {
+                mark[j] = k;
+                index_t p = cheap[j];
+                for (; p < C.colPtr[j + 1] && !found; ++p) {
+                    i = C.rowInd[p];
+                    found = rowMatch[i] == invalidIndex;
+                }
+                cheap[j] = p;
+                if (found) {
+                    is[head] = i;
+                    break;
+                }
+                ps[head] = C.colPtr[j];
+            }
+            index_t p = ps[head];
+            for (; p < C.colPtr[j + 1]; ++p) {
+                i = C.rowInd[p];
+                if (rowMatch[i] == invalidIndex || mark[rowMatch[i]] == k) {
+                    continue;
+                }
+                ps[head] = p + 1;
+                is[head] = i;
+                js[++head] = rowMatch[i];
+                break;
+            }
+            if (p == C.colPtr[j + 1]) {
+                --head;
+            }
+        }
+        if (found) {
+            for (; head >= 0; --head) {
+                rowMatch[is[head]] = js[head];
+            }
+        }
+    }
+    //=============================================================================
+    void
+    maximumTransversal(
+        const SparsePattern& A, std::vector<index_t>& rowMatch, std::vector<index_t>& colMatch)
+    {
+        // rowMatch[i]: column matched to row i, colMatch[j]: row matched to column j
+        const index_t m = A.rows, n = A.cols;
+        rowMatch.assign(m, invalidIndex);
+        colMatch.assign(n, invalidIndex);
+        index_t nonEmptyCols = 0, nonEmptyRows = 0, diagonal = 0;
+        std::vector<bool> rowUsed(m, false);
+        for (index_t j = 0; j < n; ++j) {
+            nonEmptyCols += A.colPtr[j] < A.colPtr[j + 1] ? 1 : 0;
+            for (index_t p = A.colPtr[j]; p < A.colPtr[j + 1]; ++p) {
+                rowUsed[A.rowInd[p]] = true;
+                diagonal += A.rowInd[p] == j ? 1 : 0;
+            }
+        }
+        if (diagonal == std::min(m, n)) {
+            // zero-free diagonal: matched to itself
+            for (index_t k = 0; k < diagonal; ++k) {
+                rowMatch[k] = k;
+                colMatch[k] = k;
+            }
+            return;
+        }
+        for (index_t i = 0; i < m; ++i) {
+            nonEmptyRows += rowUsed[i] ? 1 : 0;
+        }
+        // match the columns of the side with fewer nonempty lines
+        const bool transposed = nonEmptyRows < nonEmptyCols;
+        SparsePattern T;
+        if (transposed) {
+            T = transposePattern(A);
+        }
+        const SparsePattern& C = transposed ? T : A;
+        std::vector<index_t>& cRowMatch = transposed ? colMatch : rowMatch;
+        std::vector<index_t>& cColMatch = transposed ? rowMatch : colMatch;
+        const index_t cn = C.cols;
+        std::vector<index_t> cheap(C.colPtr.begin(), C.colPtr.end() - 1);
+        std::vector<index_t> mark(cn, invalidIndex), js(cn), is(cn), ps(cn);
+        for (index_t k = 0; k < cn; ++k) {
+            augmentFrom(k, C, cRowMatch, cheap, mark, js, is, ps);
+        }
+        for (index_t i = 0; i < C.rows; ++i) {
+            if (cRowMatch[i] != invalidIndex) {
+                cColMatch[cRowMatch[i]] = i;
+            }
+        }
+    }
+    //=============================================================================
+    void
+    alternatingMarks(const SparsePattern& G, index_t count, std::vector<int>& wi,
+        std::vector<int>& wj, const std::vector<index_t>& imatch,
+        const std::vector<index_t>& jmatch, int mark)
+    {
+        // breadth-first search along alternating paths from the unmatched columns
+        // of G: reached rows and their matched columns receive mark
+        std::vector<index_t> queue;
+        queue.reserve(count);
+        for (index_t j = 0; j < count; ++j) {
+            if (imatch[j] == invalidIndex) {
+                wj[j] = 0;
+                queue.push_back(j);
+            }
+        }
+        for (index_t head = 0; head < queue.size(); ++head) {
+            const index_t j = queue[head];
+            for (index_t p = G.colPtr[j]; p < G.colPtr[j + 1]; ++p) {
+                const index_t i = G.rowInd[p];
+                if (wi[i] >= 0) {
+                    continue;
+                }
+                wi[i] = mark;
+                const index_t j2 = jmatch[i];
+                if (j2 == invalidIndex || wj[j2] >= 0) {
+                    continue;
+                }
+                wj[j2] = mark;
+                queue.push_back(j2);
+            }
+        }
+    }
+    //=============================================================================
+    index_t
+    depthFirstFinish(index_t j, const SparsePattern& G, index_t top, std::vector<index_t>& xi,
+        std::vector<index_t>& pstack, std::vector<bool>& marked)
+    {
+        // non-recursive depth-first search: xi[0..head] is the stack, finished
+        // nodes are stored downwards from xi[top - 1]
+        std::ptrdiff_t head = 0;
+        xi[0] = j;
+        while (head >= 0) {
+            j = xi[head];
+            if (!marked[j]) {
+                marked[j] = true;
+                pstack[head] = G.colPtr[j];
+            }
+            bool done = true;
+            for (index_t p = pstack[head]; p < G.colPtr[j + 1]; ++p) {
+                const index_t i = G.rowInd[p];
+                if (marked[i]) {
+                    continue;
+                }
+                pstack[head] = p;
+                xi[++head] = i;
+                done = false;
+                break;
+            }
+            if (done) {
+                --head;
+                xi[--top] = j;
+            }
+        }
+        return top;
+    }
+    //=============================================================================
+    void
+    strongBlocks(const SparsePattern& C, std::vector<index_t>& perm, std::vector<index_t>& blocks)
+    {
+        // strongly connected components (edge j -> i for each entry C(i, j)):
+        // finish times on C, then searches on C' in decreasing finish time. The
+        // blocks come out in reverse order; nodes of a block in natural order.
+        const index_t n = C.cols;
+        SparsePattern CT = transposePattern(C);
+        std::vector<index_t> xi(n), pstack(n), p(n), r(n + 1, 0);
+        std::vector<bool> marked(n, false), markedT(n, false);
+        index_t top = n;
+        for (index_t i = 0; i < n; ++i) {
+            if (!marked[i]) {
+                top = depthFirstFinish(i, C, top, xi, pstack, marked);
+            }
+        }
+        top = n;
+        index_t nb = n;
+        for (index_t k = 0; k < n; ++k) {
+            const index_t i = xi[k];
+            if (markedT[i]) {
+                continue;
+            }
+            r[nb--] = top;
+            top = depthFirstFinish(i, CT, top, p, pstack, markedT);
+        }
+        r[nb] = 0;
+        for (index_t k = nb; k <= n; ++k) {
+            r[k - nb] = r[k];
+        }
+        nb = n - nb;
+        r.resize(nb + 1);
+        std::vector<index_t> blockOf(n);
+        for (index_t b = 0; b < nb; ++b) {
+            for (index_t k = r[b]; k < r[b + 1]; ++k) {
+                blockOf[p[k]] = b;
+            }
+        }
+        std::vector<index_t> next(r.begin(), r.end());
+        for (index_t i = 0; i < n; ++i) {
+            p[next[blockOf[i]]++] = i;
+        }
+        perm = p;
+        blocks = r;
+    }
+    //=============================================================================
+} // namespace
+//=============================================================================
 std::vector<index_t>
 maximumMatching(const SparsePattern& A)
 {
-    // jmatch[j]: row matched to column j. Cheap assignment, then depth-first
-    // augmenting paths from each unmatched column in increasing order.
-    const index_t m = A.rows, n = A.cols;
-    std::vector<index_t> jmatch(n, invalidIndex), imatch(m, invalidIndex);
-    for (index_t j = 0; j < n; ++j) {
-        for (index_t p = A.colPtr[j]; p < A.colPtr[j + 1]; ++p) {
-            index_t i = A.rowInd[p];
-            if (imatch[i] == invalidIndex) {
-                imatch[i] = j;
-                jmatch[j] = i;
-                break;
-            }
-        }
-    }
-    std::vector<index_t> visited(n, invalidIndex);
-    std::vector<index_t> next(n);
-    std::vector<index_t> stack, rowStack;
-    for (index_t k = 0; k < n; ++k) {
-        if (jmatch[k] != invalidIndex) {
-            continue;
-        }
-        stack.assign(1, k);
-        rowStack.clear();
-        visited[k] = k;
-        next[k] = A.colPtr[k];
-        bool found = false;
-        while (!stack.empty() && !found) {
-            index_t j = stack.back();
-            if (next[j] >= A.colPtr[j + 1]) {
-                stack.pop_back();
-                if (!rowStack.empty()) {
-                    rowStack.pop_back();
-                }
-                continue;
-            }
-            index_t i = A.rowInd[next[j]++];
-            if (imatch[i] == invalidIndex) {
-                rowStack.push_back(i);
-                found = true;
-                break;
-            }
-            index_t j2 = imatch[i];
-            if (visited[j2] == k) {
-                continue;
-            }
-            visited[j2] = k;
-            next[j2] = A.colPtr[j2];
-            rowStack.push_back(i);
-            stack.push_back(j2);
-        }
-        if (found) {
-            // stack[t] is matched to rowStack[t]
-            for (index_t t = 0; t < stack.size(); ++t) {
-                index_t j = stack[t];
-                index_t i = rowStack[t];
-                jmatch[j] = i;
-                imatch[i] = j;
-            }
-        }
-    }
-    return jmatch;
+    std::vector<index_t> rowMatch, colMatch;
+    maximumTransversal(A, rowMatch, colMatch);
+    return colMatch;
 }
 //=============================================================================
 DulmageMendelsohn
@@ -179,191 +360,100 @@ dulmageMendelsohn(const SparsePattern& A)
 {
     const index_t m = A.rows, n = A.cols;
     DulmageMendelsohn dm;
-    std::vector<index_t> jmatch = maximumMatching(A);
-    std::vector<index_t> imatch(m, invalidIndex);
-    for (index_t j = 0; j < n; ++j) {
-        if (jmatch[j] != invalidIndex) {
-            imatch[jmatch[j]] = j;
-        }
+    std::vector<index_t> rowMatch, colMatch;
+    maximumTransversal(A, rowMatch, colMatch);
+    // coarse decomposition: columns reached from the unmatched columns (set 1),
+    // rows reached from the unmatched rows (set 3), the rest (set 2)
+    std::vector<int> wi(m, -1), wj(n, -1);
+    alternatingMarks(A, n, wi, wj, colMatch, rowMatch, 1);
+    if (std::find(rowMatch.begin(), rowMatch.end(), invalidIndex) != rowMatch.end()) {
+        alternatingMarks(transposePattern(A), m, wj, wi, rowMatch, colMatch, 3);
     }
-    // row lists for the transpose
-    std::vector<index_t> rowPtr(m + 1, 0), colInd(A.rowInd.size());
-    for (index_t i : A.rowInd) {
-        ++rowPtr[i + 1];
-    }
-    for (index_t i = 0; i < m; ++i) {
-        rowPtr[i + 1] += rowPtr[i];
-    }
-    {
-        std::vector<index_t> fill(rowPtr.begin(), rowPtr.end() - 1);
-        for (index_t j = 0; j < n; ++j) {
-            for (index_t p = A.colPtr[j]; p < A.colPtr[j + 1]; ++p) {
-                colInd[fill[A.rowInd[p]]++] = j;
-            }
-        }
-    }
-    // set of each row / column: 1 underdetermined, 3 overdetermined, 2 square
-    std::vector<int> colSet(n, 2), rowSet(m, 2);
-    {
-        // from unmatched columns: column -> its rows -> their matched columns
-        std::deque<index_t> queue;
-        for (index_t j = 0; j < n; ++j) {
-            if (jmatch[j] == invalidIndex) {
-                colSet[j] = 1;
-                queue.push_back(j);
-            }
-        }
-        while (!queue.empty()) {
-            index_t j = queue.front();
-            queue.pop_front();
-            for (index_t p = A.colPtr[j]; p < A.colPtr[j + 1]; ++p) {
-                index_t i = A.rowInd[p];
-                if (rowSet[i] != 2) {
-                    continue;
-                }
-                rowSet[i] = 1;
-                index_t j2 = imatch[i];
-                if (j2 != invalidIndex && colSet[j2] == 2) {
-                    colSet[j2] = 1;
-                    queue.push_back(j2);
-                }
-            }
-        }
-        // from unmatched rows: row -> its columns -> their matched rows
-        for (index_t i = 0; i < m; ++i) {
-            if (imatch[i] == invalidIndex && rowSet[i] == 2) {
-                rowSet[i] = 3;
-                queue.push_back(i);
-            }
-        }
-        while (!queue.empty()) {
-            index_t i = queue.front();
-            queue.pop_front();
-            for (index_t p = rowPtr[i]; p < rowPtr[i + 1]; ++p) {
-                index_t j = colInd[p];
-                if (colSet[j] != 2) {
-                    continue;
-                }
-                colSet[j] = 3;
-                index_t i2 = jmatch[j];
-                if (i2 != invalidIndex && rowSet[i2] == 2) {
-                    rowSet[i2] = 3;
-                    queue.push_back(i2);
-                }
-            }
-        }
-    }
-    // coarse ordering. Columns: unmatched of set 1, matched of set 1, set 2,
-    // set 3. Rows: matched of set 1 (with their columns), set 2, matched of
-    // set 3, unmatched rows.
-    std::vector<index_t> q, p;
-    for (index_t j = 0; j < n; ++j) {
-        if (colSet[j] == 1 && jmatch[j] == invalidIndex) {
-            q.push_back(j);
-        }
-    }
+    std::vector<index_t> p(m, 0), q(n, 0);
+    index_t kc = 0, kr = 0;
     dm.cc[0] = 0;
     dm.rr[0] = 0;
-    dm.cc[1] = q.size();
     for (index_t j = 0; j < n; ++j) {
-        if (colSet[j] == 1 && jmatch[j] != invalidIndex) {
-            q.push_back(j);
-            p.push_back(jmatch[j]);
+        if (wj[j] == 0) {
+            q[kc++] = j;
         }
     }
-    dm.cc[2] = q.size();
-    dm.rr[1] = p.size();
-    // square part: strongly connected components of the matched submatrix
-    std::vector<index_t> square;
-    for (index_t j = 0; j < n; ++j) {
-        if (colSet[j] == 2) {
-            square.push_back(j);
-        }
-    }
-    std::vector<index_t> local(n, invalidIndex);
-    for (index_t k = 0; k < square.size(); ++k) {
-        local[square[k]] = k;
-    }
-    std::vector<index_t> src, dst;
-    for (index_t k = 0; k < square.size(); ++k) {
-        index_t j = square[k];
-        // column j depends on the columns matched to the rows of column j
-        for (index_t pp = A.colPtr[j]; pp < A.colPtr[j + 1]; ++pp) {
-            index_t i = A.rowInd[pp];
-            if (rowSet[i] != 2) {
-                continue;
-            }
-            index_t j2 = imatch[i];
-            if (j2 != j) {
-                // A(p,q) upper triangular: the block of j2 comes before the block of j
-                src.push_back(local[j2]);
-                dst.push_back(k);
+    dm.cc[1] = kc;
+    const int sets[3] = { 1, -1, 3 };
+    for (int s = 0; s < 3; ++s) {
+        for (index_t j = 0; j < n; ++j) {
+            if (wj[j] == sets[s]) {
+                p[kr++] = colMatch[j];
+                q[kc++] = j;
             }
         }
+        dm.cc[s + 2] = kc;
+        dm.rr[s + 1] = kr;
     }
-    Graph sq(square.size(), src, dst, true);
-    index_t blocks = 0;
-    std::vector<index_t> bins = strongComponents(sq, blocks);
-    std::vector<std::vector<index_t>> members(blocks);
-    for (index_t k = 0; k < square.size(); ++k) {
-        members[bins[k]].push_back(square[k]);
-    }
-    std::vector<index_t> fineR, fineS;
-    fineR.push_back(0);
-    fineS.push_back(0);
-    if (dm.rr[1] > 0 || dm.cc[2] > 0) {
-        fineR.push_back(p.size());
-        fineS.push_back(q.size());
-    }
-    for (index_t b = 0; b < blocks; ++b) {
-        for (index_t j : members[b]) {
-            q.push_back(j);
-            p.push_back(jmatch[j]);
-        }
-        fineR.push_back(p.size());
-        fineS.push_back(q.size());
-    }
-    dm.cc[3] = q.size();
-    dm.rr[2] = p.size();
-    for (index_t j = 0; j < n; ++j) {
-        if (colSet[j] == 3) {
-            q.push_back(j);
-            p.push_back(jmatch[j]);
-        }
-    }
-    dm.cc[4] = q.size();
-    dm.rr[3] = p.size();
     for (index_t i = 0; i < m; ++i) {
-        if (rowSet[i] == 3 && imatch[i] == invalidIndex) {
-            p.push_back(i);
+        if (wi[i] == 0) {
+            p[kr++] = i;
         }
     }
-    // rows of set 1 that are unmatched cannot exist; rows of set 2 unmatched
-    // cannot exist either. Remaining rows (none expected) keep their order.
-    {
-        std::vector<bool> placed(m, false);
-        for (index_t i : p) {
-            placed[i] = true;
-        }
-        for (index_t i = 0; i < m; ++i) {
-            if (!placed[i]) {
-                p.push_back(i);
+    dm.rr[4] = kr;
+    // fine decomposition of the square part A(R2, C2)
+    std::vector<index_t> pinv(m, 0);
+    for (index_t k = 0; k < m; ++k) {
+        pinv[p[k]] = k;
+    }
+    const index_t nc = dm.cc[3] - dm.cc[2];
+    SparsePattern C;
+    C.rows = nc;
+    C.cols = nc;
+    C.colPtr.assign(nc + 1, 0);
+    for (index_t k = 0; k < nc; ++k) {
+        const index_t j = q[dm.cc[2] + k];
+        for (index_t pp = A.colPtr[j]; pp < A.colPtr[j + 1]; ++pp) {
+            const index_t i = pinv[A.rowInd[pp]];
+            if (i >= dm.rr[1] && i < dm.rr[2]) {
+                C.rowInd.push_back(i - dm.rr[1]);
             }
         }
+        C.colPtr[k + 1] = C.rowInd.size();
     }
-    dm.rr[4] = m;
-    if (dm.rr[4] > dm.rr[2] || dm.cc[4] > dm.cc[3]) {
-        fineR.push_back(m);
-        fineS.push_back(n);
+    std::vector<index_t> ps, rs;
+    strongBlocks(C, ps, rs);
+    {
+        std::vector<index_t> tmp(nc);
+        for (index_t k = 0; k < nc; ++k) {
+            tmp[k] = q[ps[k] + dm.cc[2]];
+        }
+        std::copy(tmp.begin(), tmp.end(), q.begin() + dm.cc[2]);
+        for (index_t k = 0; k < nc; ++k) {
+            tmp[k] = p[ps[k] + dm.rr[1]];
+        }
+        std::copy(tmp.begin(), tmp.end(), p.begin() + dm.rr[1]);
     }
-    if (fineR.size() == 1) {
-        fineR.push_back(m);
-        fineS.push_back(n);
+    std::vector<index_t> r(1, 0), s(1, 0);
+    if (dm.cc[2] > 0) {
+        // leading coarse block A(R1, [C0 C1])
+        r.push_back(0);
+        s.push_back(0);
     }
+    for (index_t k = 0; k + 1 < rs.size(); ++k) {
+        r.back() = rs[k] + dm.rr[1];
+        s.back() = rs[k] + dm.cc[2];
+        r.push_back(0);
+        s.push_back(0);
+    }
+    if (dm.rr[2] < m) {
+        // trailing coarse block A([R3 R0], C3)
+        r.back() = dm.rr[2];
+        s.back() = dm.cc[3];
+        r.push_back(0);
+        s.push_back(0);
+    }
+    r.back() = m;
+    s.back() = n;
     dm.p = p;
     dm.q = q;
-    dm.r = fineR;
-    dm.s = fineS;
+    dm.r = r;
+    dm.s = s;
     return dm;
 }
 //=============================================================================
@@ -442,7 +532,8 @@ treeLayout(const std::vector<index_t>& parent, const std::vector<index_t>& post)
     TreeLayout layout;
     layout.x.assign(n, 0.0);
     layout.y.assign(n, 0.0);
-    std::vector<index_t> firstLeaf(n + 1, invalidIndex), lastLeaf(n + 1, 0);
+    // a node met before any of its leaves (user postorder) keeps the bounds [n, 0]
+    std::vector<index_t> firstLeaf(n + 1, n), lastLeaf(n + 1, 0);
     std::vector<index_t> height(n + 1, 0), children(n + 1, 0);
     std::vector<bool> leaf(n, true);
     for (index_t v = 0; v < n; ++v) {

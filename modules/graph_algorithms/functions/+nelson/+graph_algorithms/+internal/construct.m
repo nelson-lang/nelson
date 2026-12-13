@@ -11,21 +11,15 @@ function [S, T, EdgeData, NodeData, N] = construct(directed, varargin)
   % Internal: parse every graph/digraph constructor syntax.
   % Returns 1-based end nodes S, T (column vectors, canonical order), the edge
   % table without EndNodes, the node table and the number of nodes.
-  args = varargin;
-  omitSelfLoops = false;
-  if ~isempty(args) && isFlag(args{end}, 'omitselfloops')
-    omitSelfLoops = true;
-    args(end) = [];
-  end
-  if directed
-    className = 'digraph';
-  else
-    className = 'graph';
-  end
+  [args, omitSelfLoops, type] = trailingOptions(varargin);
   EdgeData = [];
   NodeData = [];
   nbNodes = [];
   weights = [];
+  hasWeights = false;
+  if ~isempty(type) && (isempty(args) || ~isAdjacencyForm(args))
+    error('Nelson:graph_algorithms:invalidSyntax', _('The upper and lower options require an adjacency matrix.'));
+  end
   if isempty(args)
     s = zeros(0, 1);
     t = zeros(0, 1);
@@ -51,7 +45,7 @@ function [S, T, EdgeData, NodeData, N] = construct(directed, varargin)
       [NodeData, nbNodes] = nodeTableFromArgument(args{2});
     end
   elseif isAdjacencyForm(args)
-    [s, t, weights, NodeData, nbNodes] = fromAdjacency(args, directed, className);
+    [s, t, weights, hasWeights, NodeData, nbNodes] = fromAdjacency(args, type, directed);
   else
     % graph(s, t, ...)
     if numel(args) < 2
@@ -68,6 +62,7 @@ function [S, T, EdgeData, NodeData, N] = construct(directed, varargin)
         EdgeData = third;
       elseif ~isempty(third) || ~isnumeric(third)
         weights = checkWeights(third);
+        hasWeights = true;
       end
     end
     if numel(args) == 4
@@ -85,7 +80,7 @@ function [S, T, EdgeData, NodeData, N] = construct(directed, varargin)
   % node names given as end nodes
   [s, t, NodeData, nbNodes] = resolveEndNodes(s, t, NodeData, nbNodes);
   M = numel(s);
-  if ~isempty(weights)
+  if hasWeights
     if isscalar(weights)
       weights = repmat(weights, M, 1);
     elseif numel(weights) ~= M
@@ -93,7 +88,7 @@ function [S, T, EdgeData, NodeData, N] = construct(directed, varargin)
     end
     weights = weights(:);
   end
-  if ~isempty(EdgeData)
+  if istable(EdgeData)
     if height(EdgeData) ~= M
       error('Nelson:graph_algorithms:invalidEdgeTable', _('The edge table must have one row per edge.'));
     end
@@ -103,17 +98,17 @@ function [S, T, EdgeData, NodeData, N] = construct(directed, varargin)
     keep = (s ~= t);
     s = s(keep);
     t = t(keep);
-    if ~isempty(weights)
+    if hasWeights
       weights = weights(keep);
     end
-    if ~isempty(EdgeData)
+    if istable(EdgeData)
       EdgeData = EdgeData(keep, :);
     end
     M = numel(s);
   end
   [S, T, idx] = nelson.graph_algorithms.internal.sort_edges(s, t, directed);
-  if isempty(EdgeData)
-    if ~isempty(weights)
+  if ~istable(EdgeData)
+    if hasWeights
       EdgeData = table(weights(idx), 'VariableNames', {'Weight'});
     else
       EdgeData = nelson.graph_algorithms.internal.emptyTable(M);
@@ -122,15 +117,36 @@ function [S, T, EdgeData, NodeData, N] = construct(directed, varargin)
     EdgeData = EdgeData(idx, :);
   end
   N = nbNodes;
-  if isempty(NodeData)
+  if ~istable(NodeData)
     NodeData = nelson.graph_algorithms.internal.emptyTable(N);
   end
 end
 %=============================================================================
-function tf = isFlag(value, flag)
+function [args, omitSelfLoops, type] = trailingOptions(args)
+  % 'omitselfloops' and 'upper' / 'lower' close the argument list, in any order
+  omitSelfLoops = false;
+  type = '';
+  while numel(args) > 1 && isOption(args{end})
+    option = lower(char(args{end}));
+    if strcmp(option, 'omitselfloops')
+      if omitSelfLoops
+        error('Nelson:graph_algorithms:invalidSyntax', _('Option omitselfloops is given more than once.'));
+      end
+      omitSelfLoops = true;
+    else
+      if ~isempty(type)
+        error('Nelson:graph_algorithms:invalidSyntax', _('Only one of the upper and lower options can be given.'));
+      end
+      type = option;
+    end
+    args(end) = [];
+  end
+end
+%=============================================================================
+function tf = isOption(value)
   tf = (ischar(value) && isrow(value)) || (isstring(value) && isscalar(value));
   if tf
-    tf = strcmpi(char(value), flag);
+    tf = any(strcmpi(char(value), {'omitselfloops', 'upper', 'lower'}));
   end
 end
 %=============================================================================
@@ -153,19 +169,20 @@ function tf = isAdjacencyForm(args)
   tf = true;
 end
 %=============================================================================
-function [s, t, weights, NodeData, nbNodes] = fromAdjacency(args, directed, className)
+function [s, t, weights, hasWeights, NodeData, nbNodes] = fromAdjacency(args, type, directed)
   A = args{1};
   rest = args(2:end);
-  type = '';
-  if ~isempty(rest) && (isFlag(rest{end}, 'upper') || isFlag(rest{end}, 'lower'))
-    if directed
-      error('Nelson:graph_algorithms:invalidSyntax', _('The upper and lower options are only valid for graph.'));
-    end
-    type = lower(char(rest{end}));
-    rest(end) = [];
+  if ~isempty(type) && directed
+    error('Nelson:graph_algorithms:invalidSyntax', _('The upper and lower options are only valid for graph.'));
   end
   if numel(rest) > 1
+    if isOption(rest{end})
+      error('Nelson:graph_algorithms:invalidSyntax', _('Options must come after the node names.'));
+    end
     error('Nelson:graph_algorithms:invalidSyntax', _('Too many input arguments.'));
+  end
+  if ~(isa(A, 'double') || isa(A, 'single') || islogical(A))
+    error('Nelson:graph_algorithms:invalidAdjacency', _('Adjacency matrix type must be double, single or logical.'));
   end
   if ~isreal(A)
     error('Nelson:graph_algorithms:invalidAdjacency', _('Adjacency matrix must be real.'));
@@ -186,7 +203,8 @@ function [s, t, weights, NodeData, nbNodes] = fromAdjacency(args, directed, clas
   [i, j, v] = find(A);
   s = i(:);
   t = j(:);
-  if islogical(A)
+  hasWeights = ~islogical(A);
+  if ~hasWeights
     weights = [];
   else
     if isa(A, 'single')
@@ -257,22 +275,19 @@ function [s, t, NodeData, nbNodes] = resolveEndNodes(s, t, NodeData, nbNodes)
     s = toCellNames(s);
     t = toCellNames(t);
     [s, t] = expandScalar(s, t);
-    known = {};
-    if ~isempty(NodeData) && any(strcmp(NodeData.Properties.VariableNames, 'Name'))
+    if istable(NodeData) && any(strcmp(NodeData.Properties.VariableNames, 'Name'))
       known = NodeData.Name;
-    end
-    if isempty(known)
+    else
+      if istable(NodeData)
+        error('Nelson:graph_algorithms:invalidNodeNames', _('Node table must have a Name variable when end nodes are names.'));
+      end
       % order of first appearance in s(1), t(1), s(2), t(2), ...
       pairs = [reshape(s, 1, []); reshape(t, 1, [])];
       allNames = [categoriesNames(:); pairs(:)];
       [~, first] = unique(allNames, 'first');
       known = allNames(sort(first));
-      known = nelson.graph_algorithms.internal.checkNames(known);
-      if isempty(NodeData)
-        NodeData = table(known, 'VariableNames', {'Name'});
-      else
-        error('Nelson:graph_algorithms:invalidNodeNames', _('Node table must have a Name variable when end nodes are names.'));
-      end
+      known = nelson.graph_algorithms.internal.checkNames(reshape(known, [], 1));
+      NodeData = table(known, 'VariableNames', {'Name'});
       nbNodes = numel(known);
     end
     [okS, s] = ismember(s(:), known);

@@ -38,6 +38,8 @@
   <description>
     <p><b>plot</b> draws the nodes and edges of a graph or digraph in the current axes and returns a <b>GraphPlot</b> object. Directed edges show an arrow. Nodes are labeled with their names, or their indices when they have no names; graphs with more than 100 nodes are drawn without labels and with smaller markers.</p>
     <p>The layout methods are &apos;auto&apos; (layered for an acyclic graph, force otherwise, subspace above 100 nodes), &apos;circle&apos;, &apos;force&apos; (spring model), &apos;layered&apos; (nodes in layers, edges going down), &apos;subspace&apos; (spectral projection), and the 3-D methods &apos;force3&apos; and &apos;subspace3&apos;. Options: &apos;circle&apos; accepts Center; &apos;force&apos; and &apos;force3&apos; accept Iterations, WeightEffect (&apos;none&apos;, &apos;direct&apos;, &apos;inverse&apos;), UseGravity, XStart, YStart and ZStart; &apos;layered&apos; accepts Direction (&apos;down&apos;, &apos;up&apos;, &apos;left&apos;, &apos;right&apos;), Sources, Sinks and AssignLayers (&apos;auto&apos;, &apos;asap&apos;, &apos;alap&apos;); &apos;subspace&apos; and &apos;subspace3&apos; accept Dimension.</p>
+    <p>With &apos;layered&apos;, each layer is a line: with Direction &apos;down&apos;, the first layer is at y equal to the number of layers and the last one at y = 1, and the positions in a layer start at 1. An edge that crosses layers is a smooth curve through one point per crossed layer, sampled ten times between two layers. The given Sources alone fill the first layer and the given Sinks alone the last one; an edge between two sources or between two sinks does not separate their layers. In an undirected graph, the edges point away from the sources, or toward the sinks when only sinks are given.</p>
+    <p>The axes get a box. When the node coordinates come from a layout method in axes that are not held, the axes have no ticks; with XData and YData given, the ticks stay automatic. The axes limits leave around the nodes a margin of 16% of their extent on each axis (1 when all the nodes have the same coordinate).</p>
   </description>
   <examples>
     <example_item>
@@ -53,7 +55,7 @@ labelnode(h, 1, 'root');]]></example_item_data>
     <see_also_item><link linkend="${graph_algorithms}layout">layout</link></see_also_item>
     <see_also_item><link linkend="${graph_algorithms}layoutcoords">layoutcoords</link></see_also_item>
     <see_also_item><link linkend="${graph_algorithms}highlight">highlight</link></see_also_item>
-    <see_also_item><link linkend="${graph_algorithms}GraphPlot_properties">GraphPlot properties</link></see_also_item>
+    <see_also_item><link linkend="${graph_algorithms}5_graph_plots/GraphPlot_properties">GraphPlot properties</link></see_also_item>
   </see_also>
   <history>
     <history_item><history_version>2.1.0</history_version><history_description>Initial version.</history_description></history_item>

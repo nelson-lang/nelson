@@ -19,6 +19,13 @@ namespace Nelson::GraphAlgorithms {
 //=============================================================================
 static const double pi = 3.14159265358979323846;
 //=============================================================================
+static std::vector<double>
+balancedCoordinates(const std::vector<std::vector<index_t>>& layers,
+    const std::vector<std::vector<index_t>>& vpred, const std::vector<std::vector<index_t>>& vsucc,
+    index_t realNodes);
+static std::vector<Point3>
+smoothedLongEdge(const std::vector<Point3>& path, bool layersAlongY);
+//=============================================================================
 // Undirected neighbour lists (self-loops removed, duplicates removed).
 static std::vector<std::vector<index_t>>
 undirectedNeighbors(const Graph& graph)
@@ -658,31 +665,39 @@ layeredLayout(const Graph& graph, const LayeredOptions& options)
             }
         }
     } else {
-        // undirected: orient along a breadth-first search from the sources (or node 0 of each
-        // component)
+        // undirected: orient along the discovery order of a depth-first search from the
+        // sources (or the first node of each component)
         auto nb = undirectedNeighbors(graph);
         std::vector<index_t> order(n, invalidIndex);
         index_t counter = 0;
-        std::deque<index_t> queue;
+        std::vector<std::pair<index_t, size_t>> stack;
         auto visit = [&](index_t root) {
             if (order[root] != invalidIndex) {
                 return;
             }
             order[root] = counter++;
-            queue.push_back(root);
-            while (!queue.empty()) {
-                index_t u = queue.front();
-                queue.pop_front();
-                for (index_t w : nb[u]) {
+            stack.push_back({ root, 0 });
+            while (!stack.empty()) {
+                auto& top = stack.back();
+                if (top.second < nb[top.first].size()) {
+                    const index_t w = nb[top.first][top.second++];
                     if (order[w] == invalidIndex) {
                         order[w] = counter++;
-                        queue.push_back(w);
+                        stack.push_back({ w, 0 });
                     }
+                } else {
+                    stack.pop_back();
                 }
             }
         };
+        // given sinks without sources: the search starts from the sinks and the edges point
+        // toward them
+        const bool anySource = std::find(isSource.begin(), isSource.end(), 1) != isSource.end();
+        const bool towardRoots
+            = !anySource && std::find(isSink.begin(), isSink.end(), 1) != isSink.end();
+        const std::vector<char>& starts = towardRoots ? isSink : isSource;
         for (index_t v = 0; v < n; ++v) {
-            if (isSource[v]) {
+            if (starts[v]) {
                 visit(v);
             }
         }
@@ -692,7 +707,14 @@ layeredLayout(const Graph& graph, const LayeredOptions& options)
         for (index_t e = 0; e < m; ++e) {
             index_t s = graph.edgeSource(e);
             index_t t = graph.edgeTarget(e);
-            if (order[s] <= order[t]) {
+            bool forward = towardRoots ? order[s] >= order[t] : order[s] <= order[t];
+            // as for a directed graph, no edge leaves a sink or enters a source
+            const index_t a = forward ? s : t;
+            const index_t b = forward ? t : s;
+            if ((isSink[a] && !isSink[b]) || (isSource[b] && !isSource[a])) {
+                forward = !forward;
+            }
+            if (forward) {
                 from[e] = s;
                 to[e] = t;
             } else {
@@ -702,12 +724,44 @@ layeredLayout(const Graph& graph, const LayeredOptions& options)
             }
         }
     }
-    // 2. layer assignment on the acyclic orientation
+    // 2. layer assignment on the acyclic orientation; an edge between two sources or between
+    // two sinks does not constrain the layers
     std::vector<std::vector<index_t>> succ(n), pred(n);
     for (index_t e = 0; e < m; ++e) {
-        if (from[e] != to[e]) {
-            succ[from[e]].push_back(to[e]);
-            pred[to[e]].push_back(from[e]);
+        const index_t a = from[e];
+        const index_t b = to[e];
+        if (a != b && !(isSource[a] && isSource[b]) && !(isSink[a] && isSink[b])) {
+            succ[a].push_back(b);
+            pred[b].push_back(a);
+        }
+    }
+    // the given sources alone fill the first layer and the given sinks alone the last one:
+    // the other nodes without predecessor (successor) get one, for the layering only
+    {
+        const auto firstSource = std::find(isSource.begin(), isSource.end(), 1);
+        const auto firstSink = std::find(isSink.begin(), isSink.end(), 1);
+        std::vector<char> noPred(n), noSucc(n);
+        for (index_t v = 0; v < n; ++v) {
+            noPred[v] = pred[v].empty();
+            noSucc[v] = succ[v].empty();
+        }
+        if (firstSource != isSource.end()) {
+            const index_t s0 = static_cast<index_t>(firstSource - isSource.begin());
+            for (index_t v = 0; v < n; ++v) {
+                if (!isSource[v] && noPred[v]) {
+                    succ[s0].push_back(v);
+                    pred[v].push_back(s0);
+                }
+            }
+        }
+        if (firstSink != isSink.end()) {
+            const index_t t0 = static_cast<index_t>(firstSink - isSink.begin());
+            for (index_t v = 0; v < n; ++v) {
+                if (!isSink[v] && noSucc[v]) {
+                    succ[v].push_back(t0);
+                    pred[t0].push_back(v);
+                }
+            }
         }
     }
     auto topoOrder = [&]() {
@@ -841,7 +895,15 @@ layeredLayout(const Graph& graph, const LayeredOptions& options)
     for (index_t v = 0; v < nv; ++v) {
         layers[vlayer[v]].push_back(v);
     }
-    // 4. crossing reduction: barycenter sweeps
+    // 4. crossing reduction: barycenter sweeps; the connected components stay side by side
+    index_t nbComponents = 0;
+    std::vector<index_t> component = weakComponents(graph, nbComponents);
+    component.resize(nv, 0);
+    for (index_t e = 0; e < m; ++e) {
+        for (index_t d : chain[e]) {
+            component[d] = component[from[e]];
+        }
+    }
     std::vector<double> pos(nv, 0.);
     auto updatePos = [&]() {
         for (auto& L : layers) {
@@ -851,49 +913,76 @@ layeredLayout(const Graph& graph, const LayeredOptions& options)
         }
     };
     updatePos();
+    // two segments between adjacent layers cross when their ends are in strictly opposite
+    // orders: sorted by (upper, lower) end, the crossings are the inversions of the lower ends,
+    // counted with a Fenwick tree
+    std::vector<std::pair<index_t, index_t>> segs;
+    std::vector<index_t> fenwick;
     auto countCrossings = [&]() {
         double total = 0;
         for (index_t l = 0; l + 1 < nbLayers; ++l) {
-            std::vector<std::pair<double, double>> segs;
+            segs.clear();
             for (index_t a : layers[l]) {
                 for (index_t b : vsucc[a]) {
-                    segs.push_back({ pos[a], pos[b] });
+                    segs.push_back({ static_cast<index_t>(pos[a]), static_cast<index_t>(pos[b]) });
                 }
             }
-            for (size_t i = 0; i < segs.size(); ++i) {
-                for (size_t j = i + 1; j < segs.size(); ++j) {
-                    if ((segs[i].first - segs[j].first) * (segs[i].second - segs[j].second) < 0) {
-                        total += 1;
-                    }
+            std::sort(segs.begin(), segs.end());
+            const index_t width = layers[l + 1].size();
+            fenwick.assign(width + 1, 0);
+            index_t seen = 0;
+            for (const auto& seg : segs) {
+                index_t notAfter = 0;
+                for (index_t i = seg.second + 1; i > 0; i &= i - 1) {
+                    notAfter += fenwick[i];
                 }
+                total += static_cast<double>(seen - notAfter);
+                for (index_t i = seg.second + 1; i <= width; i += i & (~i + 1)) {
+                    fenwick[i]++;
+                }
+                ++seen;
             }
         }
         return total;
     };
     std::vector<std::vector<index_t>> bestLayers = layers;
     double bestCross = countCrossings();
-    for (int sweep = 0; sweep < 12 && bestCross > 0; ++sweep) {
+    for (int sweep = 0; sweep < 12; ++sweep) {
         bool down = (sweep % 2 == 0);
         for (index_t k = 1; k < nbLayers; ++k) {
             index_t l = down ? k : nbLayers - 1 - k;
             auto& L = layers[l];
+            // a node without neighbours on the swept side takes the mean of the other side
+            // and goes before the nodes of equal mean
             std::vector<double> bary(L.size());
+            std::vector<char> linked(L.size(), 1);
             for (index_t i = 0; i < L.size(); ++i) {
-                const auto& refs = down ? vpred[L[i]] : vsucc[L[i]];
-                if (refs.empty()) {
+                const auto* refs = down ? &vpred[L[i]] : &vsucc[L[i]];
+                if (refs->empty()) {
+                    linked[i] = 0;
+                    refs = down ? &vsucc[L[i]] : &vpred[L[i]];
+                }
+                if (refs->empty()) {
                     bary[i] = pos[L[i]];
                 } else {
                     double acc = 0;
-                    for (index_t q : refs) {
+                    for (index_t q : *refs) {
                         acc += pos[q];
                     }
-                    bary[i] = acc / static_cast<double>(refs.size());
+                    bary[i] = acc / static_cast<double>(refs->size());
                 }
             }
             std::vector<index_t> idx(L.size());
             std::iota(idx.begin(), idx.end(), static_cast<index_t>(0));
-            std::stable_sort(
-                idx.begin(), idx.end(), [&](index_t a, index_t b) { return bary[a] < bary[b]; });
+            std::stable_sort(idx.begin(), idx.end(), [&](index_t a, index_t b) {
+                if (component[L[a]] != component[L[b]]) {
+                    return component[L[a]] < component[L[b]];
+                }
+                if (bary[a] != bary[b]) {
+                    return bary[a] < bary[b];
+                }
+                return linked[a] < linked[b];
+            });
             std::vector<index_t> sorted(L.size());
             for (index_t i = 0; i < L.size(); ++i) {
                 sorted[i] = L[idx[i]];
@@ -904,92 +993,46 @@ layeredLayout(const Graph& graph, const LayeredOptions& options)
             }
         }
         double cross = countCrossings();
-        if (cross < bestCross) {
+        if (cross <= bestCross) {
             bestCross = cross;
             bestLayers = layers;
         }
     }
     layers = bestLayers;
     updatePos();
-    // 5. coordinates: centre each layer, then pull nodes toward their neighbours' mean
-    //    while keeping order and a unit spacing.
-    std::vector<double> xc(nv, 0.);
-    for (auto& L : layers) {
-        double offset = -(static_cast<double>(L.size()) - 1) / 2;
-        for (index_t i = 0; i < L.size(); ++i) {
-            xc[L[i]] = offset + static_cast<double>(i);
-        }
-    }
-    auto median = [](std::vector<double>& values) {
-        std::sort(values.begin(), values.end());
-        const size_t k = values.size();
-        return (k % 2) ? values[k / 2] : (values[k / 2 - 1] + values[k / 2]) / 2;
-    };
-    for (int it = 0; it < 24; ++it) {
-        const bool down = (it % 2 == 0);
-        for (index_t step = 0; step < nbLayers; ++step) {
-            const index_t l = down ? step : nbLayers - 1 - step;
-            auto& L = layers[l];
-            std::vector<double> desired(L.size());
-            for (index_t i = 0; i < L.size(); ++i) {
-                std::vector<double> refs;
-                for (index_t q : (down ? vpred[L[i]] : vsucc[L[i]])) {
-                    refs.push_back(xc[q]);
-                }
-                if (refs.empty()) {
-                    for (index_t q : (down ? vsucc[L[i]] : vpred[L[i]])) {
-                        refs.push_back(xc[q]);
-                    }
-                }
-                desired[i] = refs.empty() ? xc[L[i]] : median(refs);
-            }
-            // left-to-right then right-to-left to respect the unit spacing
-            for (index_t i = 0; i < L.size(); ++i) {
-                double x = desired[i];
-                if (i > 0) {
-                    x = std::max(x, xc[L[i - 1]] + 1.0);
-                }
-                xc[L[i]] = x;
-            }
-            for (index_t i = L.size(); i-- > 1;) {
-                if (xc[L[i - 1]] > xc[L[i]] - 1.0) {
-                    xc[L[i - 1]] = xc[L[i]] - 1.0;
-                }
-            }
-        }
-    }
-    // recentre the drawing on x = 0
+    // 5. coordinates: four aligned compactions balanced (Brandes and Koepf)
+    std::vector<double> xc = balancedCoordinates(layers, vpred, vsucc, n);
+    // the drawing starts at 1 across the layers
     {
-        double low = 0, high = 0;
+        double low = 0;
         for (index_t v = 0; v < nv; ++v) {
             low = (v == 0) ? xc[v] : std::min(low, xc[v]);
-            high = (v == 0) ? xc[v] : std::max(high, xc[v]);
         }
-        const double middle = (low + high) / 2;
         for (index_t v = 0; v < nv; ++v) {
-            xc[v] -= middle;
+            xc[v] += 1.0 - low;
         }
     }
-    // 6. output, oriented by direction
+    // 6. output, oriented by direction: layers at 1, 2, ..., nbLayers
     auto place = [&](index_t v, double& px, double& py) {
-        double along = static_cast<double>(vlayer[v]);
+        const double first = static_cast<double>(vlayer[v]) + 1.0;
+        const double last = static_cast<double>(nbLayers - vlayer[v]);
         double across = xc[v];
         switch (options.direction) {
         case LayerDirection::Up:
             px = across;
-            py = along;
+            py = first;
             break;
         case LayerDirection::Left:
-            px = -along;
+            px = last;
             py = across;
             break;
         case LayerDirection::Right:
-            px = along;
+            px = first;
             py = across;
             break;
         default:
             px = across;
-            py = -along;
+            py = last;
             break;
         }
         // no negative zero in the output
@@ -1015,9 +1058,334 @@ layeredLayout(const Graph& graph, const LayeredOptions& options)
             path.push_back({ px, py, 0. });
         }
         path.push_back({ r.x[t], r.y[t], 0. });
+        if (path.size() > 2) {
+            const bool layersAlongY = options.direction != LayerDirection::Left
+                && options.direction != LayerDirection::Right;
+            path = smoothedLongEdge(path, layersAlongY);
+        }
         r.edgePaths[e] = path;
     }
     return r;
+}
+//=============================================================================
+// One alignment and compaction of Brandes and Koepf, toward the top-left: each node is
+// aligned with a median upper neighbour, blocks are packed to the left with a unit spacing.
+// upper[v] holds the upper neighbours of v sorted by position.
+static std::vector<double>
+alignedCompaction(const std::vector<std::vector<index_t>>& layers,
+    const std::vector<std::vector<index_t>>& upper, const std::vector<index_t>& pos,
+    const std::vector<char>& conflicts, const std::vector<std::vector<index_t>>& conflictUpper)
+{
+    const index_t nv = pos.size();
+    std::vector<index_t> root(nv), align(nv);
+    std::iota(root.begin(), root.end(), static_cast<index_t>(0));
+    std::iota(align.begin(), align.end(), static_cast<index_t>(0));
+    auto isMarked = [&](index_t u, index_t v) {
+        if (!conflicts[v]) {
+            return false;
+        }
+        const auto& marks = conflictUpper[v];
+        return std::find(marks.begin(), marks.end(), u) != marks.end();
+    };
+    for (size_t l = 1; l < layers.size(); ++l) {
+        double r = -1;
+        for (index_t v : layers[l]) {
+            const auto& ups = upper[v];
+            const size_t d = ups.size();
+            if (d == 0) {
+                continue;
+            }
+            const size_t lowMedian = (d - 1) / 2;
+            const size_t highMedian = d / 2;
+            for (size_t m = lowMedian; m <= highMedian; ++m) {
+                if (align[v] != v) {
+                    break;
+                }
+                const index_t u = ups[m];
+                if (!isMarked(u, v) && r < static_cast<double>(pos[u])) {
+                    align[u] = v;
+                    root[v] = root[u];
+                    align[v] = root[v];
+                    r = static_cast<double>(pos[u]);
+                }
+            }
+        }
+    }
+    // left neighbour of each node in its layer
+    std::vector<index_t> leftOf(nv, invalidIndex);
+    for (const auto& L : layers) {
+        for (size_t i = 1; i < L.size(); ++i) {
+            leftOf[L[i]] = L[i - 1];
+        }
+    }
+    const double undefinedX = std::numeric_limits<double>::quiet_NaN();
+    std::vector<double> x(nv, undefinedX);
+    std::vector<index_t> sink(nv);
+    std::iota(sink.begin(), sink.end(), static_cast<index_t>(0));
+    // separation constraints between classes: shift[left class] <= shift[right class] + gap
+    std::vector<std::vector<std::pair<index_t, double>>> classGaps(nv);
+    // iterative place_block: a frame per block root, walking its block
+    struct Frame
+    {
+        index_t v;
+        index_t w;
+        bool waiting;
+    };
+    std::vector<Frame> stack;
+    auto placeBlock = [&](index_t start) {
+        if (!std::isnan(x[start])) {
+            return;
+        }
+        x[start] = 0;
+        stack.push_back({ start, start, false });
+        while (!stack.empty()) {
+            Frame& f = stack.back();
+            const index_t v = f.v;
+            const index_t w = f.w;
+            if (leftOf[w] != invalidIndex) {
+                const index_t u = root[leftOf[w]];
+                if (!f.waiting && std::isnan(x[u])) {
+                    f.waiting = true;
+                    x[u] = 0;
+                    stack.push_back({ u, u, false });
+                    continue;
+                }
+                f.waiting = false;
+                if (sink[v] == v) {
+                    sink[v] = sink[u];
+                }
+                if (sink[v] != sink[u]) {
+                    classGaps[sink[u]].push_back({ sink[v], x[v] - x[u] - 1.0 });
+                } else {
+                    x[v] = std::max(x[v], x[u] + 1.0);
+                }
+            }
+            f.w = align[w];
+            if (f.w == v) {
+                stack.pop_back();
+            }
+        }
+    };
+    for (const auto& L : layers) {
+        for (index_t v : L) {
+            if (root[v] == v) {
+                placeBlock(v);
+            }
+        }
+    }
+    // class shifts: as far right as the classes on their right allow
+    const double unset = std::numeric_limits<double>::infinity();
+    std::vector<double> shift(nv, unset);
+    std::vector<char> state(nv, 0);
+    std::vector<std::pair<index_t, size_t>> walk;
+    for (index_t c = 0; c < nv; ++c) {
+        if (sink[c] != c || state[c] != 0) {
+            continue;
+        }
+        walk.push_back({ c, 0 });
+        state[c] = 1;
+        while (!walk.empty()) {
+            auto& top = walk.back();
+            const index_t k = top.first;
+            if (top.second < classGaps[k].size()) {
+                const index_t next = classGaps[k][top.second++].first;
+                if (state[next] == 0) {
+                    state[next] = 1;
+                    walk.push_back({ next, 0 });
+                }
+                continue;
+            }
+            double value = classGaps[k].empty() ? 0.0 : unset;
+            for (const auto& gap : classGaps[k]) {
+                const double right = (shift[gap.first] == unset) ? 0.0 : shift[gap.first];
+                value = std::min(value, right + gap.second);
+            }
+            shift[k] = value;
+            state[k] = 2;
+            walk.pop_back();
+        }
+    }
+    std::vector<double> result(nv, 0.);
+    for (index_t v = 0; v < nv; ++v) {
+        const index_t c = sink[root[v]];
+        result[v] = x[root[v]] + ((shift[c] == unset) ? 0.0 : shift[c]);
+    }
+    return result;
+}
+//=============================================================================
+// Horizontal coordinates of a layered drawing: the four alignments of Brandes and Koepf
+// (upper or lower medians, packed left or right), aligned on the narrowest one, then the
+// mean of the two middle candidates of each node. Inner segments (between two virtual
+// nodes) keep their vertical alignment.
+static std::vector<double>
+balancedCoordinates(const std::vector<std::vector<index_t>>& layers,
+    const std::vector<std::vector<index_t>>& vpred, const std::vector<std::vector<index_t>>& vsucc,
+    index_t realNodes)
+{
+    const index_t nv = vpred.size();
+    const size_t h = layers.size();
+    std::vector<index_t> pos(nv, 0);
+    for (const auto& L : layers) {
+        for (size_t i = 0; i < L.size(); ++i) {
+            pos[L[i]] = static_cast<index_t>(i);
+        }
+    }
+    auto isVirtual = [&](index_t v) { return v >= realNodes; };
+    // type 1 conflicts: a non-inner segment crossing an inner segment is not aligned
+    std::vector<char> conflicts(nv, 0);
+    std::vector<std::vector<index_t>> conflictUpper(nv);
+    for (size_t i = 0; i + 1 < h; ++i) {
+        const auto& upperLayer = layers[i];
+        const auto& lowerLayer = layers[i + 1];
+        double k0 = -1;
+        size_t l = 0;
+        for (size_t l1 = 0; l1 < lowerLayer.size(); ++l1) {
+            const index_t v = lowerLayer[l1];
+            index_t innerUpper = invalidIndex;
+            if (isVirtual(v)) {
+                for (index_t u : vpred[v]) {
+                    if (isVirtual(u)) {
+                        innerUpper = u;
+                    }
+                }
+            }
+            if (l1 + 1 == lowerLayer.size() || innerUpper != invalidIndex) {
+                double k1 = static_cast<double>(upperLayer.size());
+                if (innerUpper != invalidIndex) {
+                    k1 = static_cast<double>(pos[innerUpper]);
+                }
+                for (; l <= l1; ++l) {
+                    const index_t w = lowerLayer[l];
+                    for (index_t u : vpred[w]) {
+                        const double k = static_cast<double>(pos[u]);
+                        if ((k < k0 || k > k1) && !(isVirtual(u) && isVirtual(w))) {
+                            conflicts[w] = 1;
+                            conflictUpper[w].push_back(u);
+                            conflicts[u] = 1;
+                            conflictUpper[u].push_back(w);
+                        }
+                    }
+                }
+                k0 = k1;
+            }
+        }
+    }
+    std::vector<std::vector<double>> candidates;
+    for (int vertical = 0; vertical < 2; ++vertical) {
+        for (int horizontal = 0; horizontal < 2; ++horizontal) {
+            // bring the wanted direction back to top-left: reverse the layer list for a
+            // bottom alignment, reverse each layer for a right packing
+            std::vector<std::vector<index_t>> L(layers);
+            if (vertical == 1) {
+                std::reverse(L.begin(), L.end());
+            }
+            if (horizontal == 1) {
+                for (auto& row : L) {
+                    std::reverse(row.begin(), row.end());
+                }
+            }
+            std::vector<index_t> p(nv, 0);
+            for (const auto& row : L) {
+                for (size_t i = 0; i < row.size(); ++i) {
+                    p[row[i]] = static_cast<index_t>(i);
+                }
+            }
+            std::vector<std::vector<index_t>> upper(vertical == 0 ? vpred : vsucc);
+            for (auto& row : upper) {
+                std::sort(
+                    row.begin(), row.end(), [&](index_t a, index_t b) { return p[a] < p[b]; });
+            }
+            std::vector<double> xs = alignedCompaction(L, upper, p, conflicts, conflictUpper);
+            if (horizontal == 1) {
+                for (double& value : xs) {
+                    value = -value;
+                }
+            }
+            candidates.push_back(xs);
+        }
+    }
+    // align on the narrowest candidate: left packings on its minimum, right ones on its maximum
+    std::vector<double> low(4), high(4);
+    size_t narrowest = 0;
+    for (size_t c = 0; c < 4; ++c) {
+        low[c] = *std::min_element(candidates[c].begin(), candidates[c].end());
+        high[c] = *std::max_element(candidates[c].begin(), candidates[c].end());
+        if (high[c] - low[c] < high[narrowest] - low[narrowest]) {
+            narrowest = c;
+        }
+    }
+    for (size_t c = 0; c < 4; ++c) {
+        const bool right = (c % 2) == 1;
+        const double delta = right ? high[narrowest] - high[c] : low[narrowest] - low[c];
+        for (double& value : candidates[c]) {
+            value += delta;
+        }
+    }
+    std::vector<double> xc(nv, 0.);
+    for (index_t v = 0; v < nv; ++v) {
+        double values[4]
+            = { candidates[0][v], candidates[1][v], candidates[2][v], candidates[3][v] };
+        std::sort(values, values + 4);
+        xc[v] = (values[1] + values[2]) / 2;
+    }
+    return xc;
+}
+//=============================================================================
+// A long edge crosses one layer per point of path: its cross-layer coordinate is a monotone
+// piecewise cubic Hermite curve (pchip slopes) of the layer coordinate, sampled ten times
+// between two layers.
+static std::vector<Point3>
+smoothedLongEdge(const std::vector<Point3>& path, bool layersAlongY)
+{
+    const size_t np = path.size();
+    const int layerAxis = layersAlongY ? 1 : 0;
+    const int crossAxis = layersAlongY ? 0 : 1;
+    std::vector<double> a(np), delta(np - 1), slope(np, 0.);
+    for (size_t k = 0; k < np; ++k) {
+        a[k] = path[k][crossAxis];
+    }
+    for (size_t k = 0; k + 1 < np; ++k) {
+        delta[k] = a[k + 1] - a[k];
+    }
+    auto sign = [](double v) { return (v > 0) - (v < 0); };
+    for (size_t k = 1; k + 1 < np; ++k) {
+        if (sign(delta[k - 1]) * sign(delta[k]) > 0) {
+            slope[k] = 2. / (1. / delta[k - 1] + 1. / delta[k]);
+        }
+    }
+    // three-point end slopes, kept shape-preserving
+    auto endSlope = [&](double d0, double d1) {
+        double d = (3. * d0 - d1) / 2.;
+        if (sign(d) != sign(d0)) {
+            return 0.;
+        }
+        if (sign(d0) != sign(d1) && std::fabs(d) > std::fabs(3. * d0)) {
+            return 3. * d0;
+        }
+        return d;
+    };
+    slope[0] = endSlope(delta[0], delta[1]);
+    slope[np - 1] = endSlope(delta[np - 2], delta[np - 3]);
+    const int samples = 10;
+    std::vector<Point3> curve;
+    curve.reserve((np - 1) * samples + 1);
+    for (size_t k = 0; k + 1 < np; ++k) {
+        const double l0 = path[k][layerAxis];
+        const double l1 = path[k + 1][layerAxis];
+        for (int j = 0; j < samples; ++j) {
+            const double t = static_cast<double>(j) / samples;
+            const double t2 = t * t;
+            const double t3 = t2 * t;
+            const double across = (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * slope[k]
+                + (-2 * t3 + 3 * t2) * a[k + 1] + (t3 - t2) * slope[k + 1];
+            Point3 p = { 0., 0., 0. };
+            p[layerAxis] = l0 + (l1 - l0) * t;
+            p[crossAxis] = across;
+            curve.push_back(p);
+        }
+    }
+    curve.push_back(path[np - 1]);
+    return curve;
 }
 //=============================================================================
 } // namespace Nelson::GraphAlgorithms

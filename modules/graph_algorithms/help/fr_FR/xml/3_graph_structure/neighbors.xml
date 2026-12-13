@@ -10,7 +10,7 @@
   <param_input>
     <param_input_item>
       <param_name>G</param_name>
-      <param_description>objet graph ou digraph.</param_description>
+      <param_description>objet graph.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>nodeID</param_name>
@@ -24,7 +24,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>neighbors</b> renvoie les nœuds reliés à nodeID par une arête, quel que soit son sens.</p>
+    <p><b>neighbors</b> renvoie les nœuds reliés à nodeID par une arête d&apos;un graphe non orienté ; une boucle fait de nodeID son propre voisin. Pour un digraph, utiliser successors et predecessors.</p>
   </description>
   <examples>
     <example_item>

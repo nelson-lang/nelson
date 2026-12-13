@@ -7,18 +7,14 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function varargout = findEdge(EndNodesData, NodeData, N, directed, nOut, varargin)
+function varargout = findEdge(EndNodesData, NodeData, N, directed, nOut, allMatches, varargin)
   % Internal: every form of findedge.
   %   [s, t] = findedge(G)          all end nodes
   %   [s, t] = findedge(G, idx)     end nodes of edges idx
-  %   idx = findedge(G, s, t)       first matching edge (0 when none)
-  %   [idx, m] = findedge(G, s, t)  all matching edges, m: index of the pair
+  %   [idx, m] = findedge(G, s, t)  all matching edges (0 for a pair without edge),
+  %                                 m: index of the pair
+  % allMatches leaves out the pairs without edge.
   args = varargin;
-  allMatches = false;
-  if ~isempty(args) && ischar(args{end}) && strcmp(args{end}, 'all')
-    allMatches = true;
-    args(end) = [];
-  end
   if numel(args) <= 1
     if isempty(args)
       idx = (1:size(EndNodesData, 1)).';
@@ -35,29 +31,30 @@ function varargout = findEdge(EndNodesData, NodeData, N, directed, nOut, varargi
     end
     return
   end
-  s = nelson.graph_algorithms.internal.findNode(NodeData, N, args{1});
-  t = nelson.graph_algorithms.internal.findNode(NodeData, N, args{2});
+  s = nelson.graph_algorithms.internal.nodeIndex(NodeData, N, args{1});
+  t = nelson.graph_algorithms.internal.nodeIndex(NodeData, N, args{2});
   [s, t] = expandPairs(s, t);
-  valid = (s > 0) & (t > 0);
-  S = EndNodesData(:, 1);
-  T = EndNodesData(:, 2);
-  if nOut > 1 || allMatches
-    if any(valid)
-      [idx, pair] = nelson.graph_algorithms.internal.query('findedges', N, S, T, directed, s(valid), t(valid));
-      validPos = find(valid);
-      pair = validPos(pair);
-    else
-      idx = zeros(0, 1);
-      pair = zeros(0, 1);
-    end
-    varargout{1} = idx;
-    varargout{2} = pair;
+  if isempty(s)
+    idx = zeros(0, 1);
+    pair = zeros(0, 1);
   else
-    idx = zeros(numel(s), 1);
-    if any(valid)
-      idx(valid) = nelson.graph_algorithms.internal.query('findedge', N, S, T, directed, s(valid), t(valid));
+    [idx, pair] = nelson.graph_algorithms.internal.query('findedges', N, EndNodesData(:, 1), EndNodesData(:, 2), ...
+      directed, s, t);
+  end
+  if ~allMatches
+    % a pair without edge gives the edge index 0
+    missing = find(accumarray([pair; 0] + 1, 1, [numel(s) + 1, 1]) == 0) - 1;
+    if ~isempty(missing)
+      pair = [pair; missing];
+      idx = [idx; zeros(numel(missing), 1)];
+      [~, order] = sortrows([pair, (1:numel(pair)).']);
+      pair = pair(order);
+      idx = idx(order);
     end
-    varargout{1} = idx;
+  end
+  varargout{1} = idx;
+  if nOut > 1
+    varargout{2} = pair;
   end
 end
 %=============================================================================

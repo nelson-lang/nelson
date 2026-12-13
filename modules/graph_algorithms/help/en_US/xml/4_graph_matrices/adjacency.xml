@@ -22,11 +22,12 @@
   <param_output>
     <param_output_item>
       <param_name>A</param_name>
-      <param_description>sparse N-by-N matrix; parallel edges are summed.</param_description>
+      <param_description>N-by-N sparse matrix.</param_description>
     </param_output_item>
   </param_output>
   <description>
-    <p><b>adjacency</b> returns a sparse matrix where A(i, j) is the number of edges (or their total weight with &apos;weighted&apos;) from node i to node j. For a graph, A is symmetric and a self-loop appears once on the diagonal.</p>
+    <p><b>adjacency</b> returns a sparse matrix where A(i, j) is 1 when an edge goes from node i to node j, or the weight of that edge with &apos;weighted&apos; or weights. For a graph, A is symmetric and a self-loop appears once on the diagonal.</p>
+    <p>Parallel edges give a single nonzero entry in the unweighted matrix. A weighted adjacency matrix needs a graph without parallel edges: call simplify first.</p>
   </description>
   <examples>
     <example_item>

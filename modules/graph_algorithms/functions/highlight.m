@@ -29,6 +29,7 @@ function highlight(H, varargin)
   options = args(firstOption:end);
   nodes = [];
   edges = [];
+  pathEdges = [];
   switch numel(positional)
     case 0
     case 1
@@ -41,9 +42,14 @@ function highlight(H, varargin)
         for k = 1:size(sub, 1)
           edges = [edges; nelson.graph_algorithms.internal.graphPlotPairEdges(endNodes, sub(k, 1), sub(k, 2), directed)];
         end
-        nodes = unique(sub(:));
+        nodes = (1:n).';
       else
         nodes = nelson.graph_algorithms.internal.graphPlotNodeIndex(target, n, nodeNames);
+        % edge options apply to the edges between consecutive nodes
+        for k = 1:numel(nodes) - 1
+          pathEdges = [pathEdges; nelson.graph_algorithms.internal.graphPlotPairEdges(endNodes, nodes(k), ...
+            nodes(k + 1), directed)];
+        end
       end
     case 2
       s = nelson.graph_algorithms.internal.graphPlotNodeIndex(positional{1}, n, nodeNames);
@@ -71,21 +77,22 @@ function highlight(H, varargin)
     end
   end
   nodes = unique(nodes(:));
-  edges = unique(edges(:));
   if isempty(nodeSettings) && isempty(edgeSettings)
-    % default: larger markers and thicker edges
+    % default: markers twice as large, edges 2 points wider
+    edges = unique(edges(:));
     if ~isempty(nodes)
       sizes = perElement(get(H, 'MarkerSize'), n);
-      sizes(nodes) = max(2 * sizes(nodes), 6);
+      sizes(nodes) = 2 * sizes(nodes);
       set(H, 'MarkerSize', sizes);
     end
     if ~isempty(edges)
       widths = perElement(get(H, 'LineWidth'), m);
-      widths(edges) = max(4 * widths(edges), 2);
+      widths(edges) = widths(edges) + 2;
       set(H, 'LineWidth', widths);
     end
     return
   end
+  edges = unique([edges(:); pathEdges(:)]);
   applySettings(H, nodeSettings, nodes, n, 'NodeCData');
   applySettings(H, edgeSettings, edges, m, 'EdgeCData');
 end
@@ -128,9 +135,10 @@ function applySettings(H, settings, selection, count, cdataName)
 end
 %=============================================================================
 function values = perElement(values, count)
-  values = double(values(:));
+  % one value per element, as a row vector
+  values = double(reshape(values, 1, []));
   if numel(values) == 1
-    values = repmat(values, count, 1);
+    values = repmat(values, 1, count);
   end
 end
 %=============================================================================
@@ -171,7 +179,7 @@ function colors = perElementColor(H, name, count, cdataName)
     colors = repmat(double(reshape(current, 1, 3)), count, 1);
     return
   end
-  colors = repmat([0 0.4470 0.7410], count, 1);
+  colors = repmat([0.066 0.443 0.745], count, 1);
   if ischar(current) && strcmp(current, 'flat') && any(strcmp(name, {'NodeColor', 'EdgeColor'}))
     % colors of the colormap, as drawn
     cdata = double(get(H, cdataName));

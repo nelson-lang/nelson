@@ -17,8 +17,8 @@ function [P, edgeperm] = isomorphismOf(G1, G2, directed, varargin)
   N2 = numnodes(G2);
   E1 = G1.EndNodesData;
   E2 = G2.EndNodesData;
-  [n1, n2] = labels(G1.Nodes, G2.Nodes, opts.NodeVariables, N1, N2);
-  [e1, e2] = labels(G1.Edges, G2.Edges, opts.EdgeVariables, size(E1, 1), size(E2, 1));
+  [n1, n2] = labels(G1, G2, 'Nodes', opts.NodeVariables, N1, N2);
+  [e1, e2] = labels(G1, G2, 'Edges', opts.EdgeVariables, size(E1, 1), size(E2, 1));
   if N1 == 0 && N2 == 0
     P = zeros(0, 1);
     edgeperm = zeros(0, 1);
@@ -28,16 +28,27 @@ function [P, edgeperm] = isomorphismOf(G1, G2, directed, varargin)
   if isempty(P)
     P = [];
     edgeperm = [];
+    return
+  end
+  % edgeperm(k): index, in reordernodes(G2, P), of the edge matched with edge k of G1
+  if nargout > 1
+    [~, order] = reordernodes(G2, P);
+    position = zeros(numel(order), 1);
+    position(order) = 1:numel(order);
+    edgeperm = position(edgeperm);
   end
 end
 %=============================================================================
-function [c1, c2] = labels(T1, T2, vars, n1, n2)
-  % integer codes, common to both tables, of the rows of the variables vars
+function [c1, c2] = labels(G1, G2, tableName, vars, n1, n2)
+  % integer codes, common to both graphs, of the rows of the variables vars of their Nodes or
+  % Edges tables (built only when variables are given)
   c1 = [];
   c2 = [];
   if isempty(vars)
     return
   end
+  T1 = G1.(tableName);
+  T2 = G2.(tableName);
   vars = cellstr(vars);
   codes = zeros(n1 + n2, numel(vars));
   for k = 1:numel(vars)

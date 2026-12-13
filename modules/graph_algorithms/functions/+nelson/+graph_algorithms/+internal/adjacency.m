@@ -12,7 +12,8 @@ function A = adjacency(EndNodesData, EdgeData, N, directed, varargin)
   S = EndNodesData(:, 1);
   T = EndNodesData(:, 2);
   M = numel(S);
-  if isempty(varargin)
+  weighted = ~isempty(varargin);
+  if ~weighted
     w = ones(M, 1);
   else
     opt = varargin{1};
@@ -31,12 +32,20 @@ function A = adjacency(EndNodesData, EdgeData, N, directed, varargin)
     else
       error('Nelson:graph_algorithms:invalidOption', _('Invalid adjacency option.'));
     end
+    if nelson.graph_algorithms.internal.query('ismultigraph', N, S, T, directed)
+      error('Nelson:graph_algorithms:multigraphNotSupported', ...
+        _('A weighted adjacency matrix needs a graph without multiple edges: call simplify first.'));
+    end
   end
   if directed
     A = sparse(S, T, w, N, N);
   else
     loops = (S == T);
     A = sparse([S; T(~loops)], [T; S(~loops)], [w; w(~loops)], N, N);
+  end
+  if ~weighted
+    % parallel edges give a single nonzero entry
+    A = spones(A);
   end
 end
 %=============================================================================

@@ -9,7 +9,7 @@
 %=============================================================================
 G = graph([1 1 2 3], [2 3 3 4]);
 asserts.isequal(degree(G), [2; 2; 3; 1]);
-asserts.isequal(degree(G, [1 4]), [2; 1]);
+asserts.isequal(degree(G, [1 4]), [2 1]);
 asserts.isequal(neighbors(G, 3), [1; 2; 4]);
 asserts.isequal(findnode(G, [4 9]), [4; 0]);
 asserts.isequal(findedge(G, 2, 3), 3);

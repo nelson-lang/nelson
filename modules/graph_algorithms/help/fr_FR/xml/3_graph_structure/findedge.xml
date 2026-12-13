@@ -40,6 +40,7 @@
   </param_output>
   <description>
     <p><b>findedge</b> renvoie les indices des arêtes entre s et t, ou les extrémités d&apos;arêtes.</p>
+    <p>Pour un multigraphe, toutes les arêtes de chaque paire (s, t) sont renvoyées, paire après paire : idx peut alors avoir plus d&apos;éléments que s et t, et la deuxième sortie m donne la paire de chaque arête. Une paire sans arête donne 0.</p>
   </description>
   <examples>
     <example_item>

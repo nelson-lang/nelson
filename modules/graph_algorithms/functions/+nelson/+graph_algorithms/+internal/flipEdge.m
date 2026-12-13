@@ -18,7 +18,11 @@ function [EndNodesData, EdgeData] = flipEdge(EndNodesData, EdgeData, NodeData, N
       error('Nelson:graph_algorithms:invalidEdgeIndex', _('Edge indices must be positive integers not greater than the number of edges.'));
     end
   elseif numel(varargin) == 2
-    [idx, ~] = nelson.graph_algorithms.internal.findEdge(EndNodesData, NodeData, N, true, 2, varargin{1}, varargin{2});
+    idx = nelson.graph_algorithms.internal.findEdge(EndNodesData, NodeData, N, true, 1, false, varargin{1}, ...
+      varargin{2});
+    if any(idx == 0)
+      error('Nelson:graph_algorithms:edgeNotFound', _('Every (source, target) pair must be an edge of the graph.'));
+    end
   else
     error('Nelson:graph_algorithms:invalidSyntax', _('Wrong number of input arguments.'));
   end

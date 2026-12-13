@@ -45,6 +45,7 @@
   <description>
     <p><b>dfsearch</b> descend le plus loin possible depuis s avant de revenir en arrière, et enregistre les événements demandés dans l’ordre où ils se produisent. Les arêtes signalées par &apos;edgetodiscovered&apos; ferment les cycles d’un digraph.</p>
     <p>Événements : &apos;startnode&apos; (une recherche démarre au nœud), &apos;discovernode&apos; (première visite d&apos;un nœud), &apos;finishnode&apos; (toutes les arêtes du nœud ont été examinées), &apos;edgetonew&apos; (l&apos;arête mène à un nouveau nœud), &apos;edgetodiscovered&apos; (à un nœud découvert mais pas terminé), &apos;edgetofinished&apos; (à un nœud terminé), et &apos;allevents&apos;. Les voisins sont visités par indice de nœud croissant ; une arête non orientée est examinée une fois. Avec &apos;Restart&apos;, true, la recherche reprend au plus petit nœud non découvert jusqu&apos;à ce que tous les nœuds soient découverts.</p>
+    <p>Un seul événement donne un vecteur de nœuds, ou une matrice m par 2 d&apos;extrémités pour un événement d&apos;arête. Plusieurs événements ou &apos;allevents&apos; donnent une table avec les variables Event, Node, Edge et EdgeIndex. La deuxième sortie, les indices d&apos;arêtes, n&apos;existe que pour un seul événement &apos;edgetonew&apos;, &apos;edgetodiscovered&apos; ou &apos;edgetofinished&apos;.</p>
   </description>
   <examples>
     <example_item>

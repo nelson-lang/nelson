@@ -16,21 +16,31 @@ assert_isapprox(nc(1, :), [1 0], 1e-12);
 nc = layoutcoords(G, 'circle', 'Center', 3);
 assert_isapprox(nc(3, :), [0 0], 1e-12);
 %=============================================================================
-% layered: one layer per level, edges going down
+% layered: one layer per level from the top, edges going down
 D = digraph([1 1 2 3], [2 3 4 4]);
 [nc, ec] = layoutcoords(D, 'layered');
-assert_isequal(nc(:, 2), [0; -1; -1; -2]);
+assert_isequal(nc, [1.5 3; 1 2; 2 2; 1.5 1]);
 assert_isequal(size(ec), [4 1]);
-assert_isequal(size(ec{1}), [2 2]);
+assert_isequal(ec{1}, [1.5 3; 1 2]);
 [nc, ec] = layoutcoords(D, 'layered', 'Direction', 'right');
-assert_isequal(nc(:, 1), [0; 1; 1; 2]);
-% long edge: routed through one intermediate point
+assert_isequal(nc, [1 1.5; 2 1; 2 2; 3 1.5]);
+% long edge: a smooth curve through one point per crossed layer, ten samples between layers
 D2 = digraph([1 2 1], [2 3 3]);
 [nc, ec] = layoutcoords(D2, 'layered');
 idx = findedge(D2, 1, 3);
-assert_isequal(size(ec{idx}), [3 2]);
+assert_isequal(size(ec{idx}), [21 2]);
 assert_isequal(ec{idx}(1, :), nc(1, :));
 assert_isequal(ec{idx}(end, :), nc(3, :));
+assert_isapprox(ec{idx}(11, :), [2 2], 1e-12);
+assert_isapprox(ec{idx}(2:5, 1), [1.595; 1.68; 1.755; 1.82], 1e-12);
+assert_isapprox(ec{idx}(2:5, 2), [2.9; 2.8; 2.7; 2.6], 1e-12);
+% between two crossed layers the curve is straight
+D3 = digraph([1 2 3 1], [2 3 4 4]);
+[nc, ec] = layoutcoords(D3, 'layered');
+idx = findedge(D3, 1, 4);
+assert_isequal(size(ec{idx}), [31 2]);
+assert_isapprox(ec{idx}(11:21, 1), 2 * ones(11, 1), 1e-12);
+assert_isapprox(ec{idx}([3 5 7 9], 1), [1.648; 1.784; 1.896; 1.972], 1e-12);
 % cycles are laid out too
 C = digraph([1 2 3], [2 3 1]);
 nc = layoutcoords(C, 'layered');
@@ -62,5 +72,5 @@ nc = layoutcoords(W, 'force', 'WeightEffect', 'inverse');
 assert_isequal(size(nc), [3 2]);
 N = digraph({'a', 'b'}, {'b', 'c'});
 nc = layoutcoords(N, 'layered', 'Sources', 'c');
-assert_isequal(nc(3, 2), 0);
+assert_isequal(nc, [1 2; 1.5 1; 2 3]);
 %=============================================================================

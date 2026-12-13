@@ -27,10 +27,10 @@ function ids = findNode(NodeData, N, nodeIDs)
   if ~iscellstr(nodeIDs)
     error('Nelson:graph_algorithms:invalidNodeID', _('Node identifiers must be node indices or node names.'));
   end
-  ids = zeros(numel(nodeIDs), 1);
-  if ~isempty(NodeData) && any(strcmp(NodeData.Properties.VariableNames, 'Name'))
-    [~, loc] = ismember(nodeIDs(:), NodeData.Name);
-    ids = double(loc(:));
+  if ~(istable(NodeData) && any(strcmp(NodeData.Properties.VariableNames, 'Name')))
+    error('Nelson:graph_algorithms:noNodeNames', _('Node names cannot be used: the graph nodes have no names.'));
   end
+  [~, loc] = ismember(nodeIDs(:), NodeData.Name);
+  ids = double(loc(:));
 end
 %=============================================================================

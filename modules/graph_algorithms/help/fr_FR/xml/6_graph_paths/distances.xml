@@ -35,7 +35,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>distances</b> calcule les distances de plus court chemin entre des nœuds. La méthode &apos;acyclic&apos; n’est pas disponible ici.</p>
+    <p><b>distances</b> calcule les distances de plus court chemin entre des nœuds. Sans variable Weight, &apos;acyclic&apos; donne les distances du parcours en largeur.</p>
     <p>Méthodes : &apos;auto&apos; (par défaut : &apos;unweighted&apos; sans variable Weight, &apos;positive&apos; avec des poids positifs ou nuls, &apos;mixed&apos; pour un digraph avec des poids négatifs), &apos;unweighted&apos; (parcours en largeur, chaque arête compte 1), &apos;positive&apos; (Dijkstra, poids positifs ou nuls), &apos;mixed&apos; (Bellman-Ford, digraph, sans cycle négatif) et &apos;acyclic&apos; (digraph sans cycle, poids négatifs acceptés). Les graphes non orientés à poids négatifs ne sont pas acceptés. Parmi des plus courts chemins de même longueur, un seul est renvoyé.</p>
   </description>
   <examples>

@@ -35,6 +35,7 @@
   </param_output>
   <description>
     <p><b>addnode</b> appends nodes at the end of the node table. Node variables of the new nodes take default values (0, empty text, false).</p>
+    <p>When the nodes have names, the nodes added by number get the default names NodeK, K being their index; a default name that is already a node name is an error. addnode(G, 0) and an empty list of names return G unchanged.</p>
   </description>
   <examples>
     <example_item>

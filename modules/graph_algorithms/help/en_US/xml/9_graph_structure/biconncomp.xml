@@ -26,7 +26,7 @@
     </param_output_item>
     <param_output_item>
       <param_name>iC</param_name>
-      <param_description>cut vertices: nodes whose removal disconnects their component (row).</param_description>
+      <param_description>cut vertices: nodes whose removal disconnects their component (row); node names when the nodes have names.</param_description>
     </param_output_item>
   </param_output>
   <description>

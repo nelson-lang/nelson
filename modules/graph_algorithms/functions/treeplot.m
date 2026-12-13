@@ -25,12 +25,13 @@ function treeplot(parent, nodeSpec, edgeSpec)
   Y = [y(child); y(parent(child)); NaN(1, numel(child))];
   ax = newplot();
   wasHold = ishold(ax);
-  if ~isempty(edgeSpec)
-    plot(ax, X(:), Y(:), edgeSpec);
-    hold(ax, 'on');
-  end
+  % nodes first: the edges line is the first child of the axes
   if ~isempty(nodeSpec)
     plot(ax, x, y, nodeSpec);
+    hold(ax, 'on');
+  end
+  if ~isempty(edgeSpec)
+    plot(ax, X(:), Y(:), edgeSpec);
   end
   if ~wasHold
     hold(ax, 'off');

@@ -34,7 +34,7 @@
     </param_output_item>
   </param_output>
   <description>
-    <p><b>flipedge</b> inverse toutes les arêtes, les arêtes idx ou les arêtes de s vers t d&apos;un graphe orienté. Les variables d&apos;arêtes suivent leurs arêtes.</p>
+    <p><b>flipedge</b> inverse toutes les arêtes, les arêtes idx ou les arêtes de s vers t d&apos;un graphe orienté. Les variables d&apos;arêtes suivent leurs arêtes. Un indice d&apos;arête répété inverse l&apos;arête une seule fois. Avec s et t, toutes les arêtes de s vers t sont inversées, arêtes parallèles comprises ; une paire (s, t) qui n&apos;est pas une arête est une erreur.</p>
   </description>
   <examples>
     <example_item>
