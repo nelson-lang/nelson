@@ -304,11 +304,17 @@ HorzCat(const ArrayOfVector& argIn, NelsonType commonType)
         if (allEmptyOperandsDimensions(argIn, HORZCAT_AXIS, dims)) {
             ArrayOf res = HorzCatOperands(argIn, commonType);
             res.reshape(dims);
+            settleGraphicsConcatenationClass(res, argIn);
             return res;
         }
         checkNdOperandsDimensions(argIn, HORZCAT_AXIS);
     }
-    return HorzCatOperands(argIn, commonType);
+    if (commonType != NLS_GO_HANDLE) {
+        return HorzCatOperands(argIn, commonType);
+    }
+    ArrayOf res = HorzCatOperands(argIn, commonType);
+    settleGraphicsConcatenationClass(res, argIn);
+    return res;
 }
 //=============================================================================
 template <class T>

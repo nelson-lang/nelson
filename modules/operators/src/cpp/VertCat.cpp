@@ -318,11 +318,17 @@ VertCat(const ArrayOfVector& argIn, NelsonType commonType)
         if (allEmptyOperandsDimensions(argIn, VERTCAT_AXIS, dims)) {
             ArrayOf res = VertCatOperands(argIn, commonType);
             res.reshape(dims);
+            settleGraphicsConcatenationClass(res, argIn);
             return res;
         }
         checkNdOperandsDimensions(argIn, VERTCAT_AXIS);
     }
-    return VertCatOperands(argIn, commonType);
+    if (commonType != NLS_GO_HANDLE) {
+        return VertCatOperands(argIn, commonType);
+    }
+    ArrayOf res = VertCatOperands(argIn, commonType);
+    settleGraphicsConcatenationClass(res, argIn);
+    return res;
 }
 //=============================================================================
 template <class T>

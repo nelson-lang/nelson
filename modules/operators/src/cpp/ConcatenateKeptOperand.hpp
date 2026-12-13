@@ -60,5 +60,37 @@ sparseEmptyPlaceholders(
     return true;
 }
 //=============================================================================
+// A graphics concatenation takes the class its nonempty operands share (Graphics
+// when they differ); with no element, the class of its first graphics operand.
+// The cost grows with the operand count, never with the element count.
+inline void
+settleGraphicsConcatenationClass(ArrayOf& result, const ArrayOfVector& operands)
+{
+    if (!result.isGraphicsObject()) {
+        return;
+    }
+    const bool noElement = result.isEmpty();
+    std::string commonClassName;
+    for (const auto& arg : operands) {
+        if (!arg.isGraphicsObject() || (arg.isEmpty() && !noElement)) {
+            continue;
+        }
+        std::string className = arg.graphicsObjectClassName();
+        if (noElement) {
+            result.setGraphicsObjectClassName(className);
+            return;
+        }
+        if (commonClassName.empty()) {
+            commonClassName = std::move(className);
+        } else if (commonClassName != className) {
+            commonClassName = NLS_GRAPHICS_OBJECT_CLASS_STR;
+            break;
+        }
+    }
+    if (!commonClassName.empty()) {
+        result.setGraphicsObjectClassName(commonClassName);
+    }
+}
+//=============================================================================
 } // namespace Nelson
 //=============================================================================
