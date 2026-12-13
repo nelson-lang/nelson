@@ -11,11 +11,14 @@
     <syntax_item>status = test_run(&apos;-stoponfail&apos;)</syntax_item>
     <syntax_item>status = test_run(modules)</syntax_item>
     <syntax_item>status = test_run(file_to_test)</syntax_item>
+    <syntax_item>status = test_run(tests_directory)</syntax_item>
     <syntax_item>status = test_run(module_name, test_name)</syntax_item>
     <syntax_item>status = test_run(modules, &apos;-stoponfail&apos;)</syntax_item>
     <syntax_item>status = test_run(file_to_test, &apos;-stoponfail&apos;)</syntax_item>
+    <syntax_item>status = test_run(tests_directory, &apos;-stoponfail&apos;)</syntax_item>
     <syntax_item>status = test_run(modules, option)</syntax_item>
     <syntax_item>status = test_run(file_to_test, option)</syntax_item>
+    <syntax_item>status = test_run(tests_directory, option)</syntax_item>
     <syntax_item>status = test_run(&apos;minimal_tests&apos;, &apos;-stoponfail&apos;)</syntax_item>
     <syntax_item>status = test_run(&apos;minimal_tests&apos;, option)</syntax_item>
     <syntax_item>status = test_run([], &apos;-stoponfail&apos;)</syntax_item>
@@ -41,6 +44,15 @@
       <param_description
       >une chaîne ou une cellule de chaînes : fichier à tester ou liste de noms de fichiers. Les cellules
         sont parcourues dans l&apos;ordre des indices linéaires, y compris les vecteurs ligne et colonne.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tests_directory</param_name>
+      <param_description
+      >une chaîne ou une cellule de chaînes : un répertoire (ou une liste de répertoires) contenant des
+        fichiers de test. Tous les fichiers &apos;test_*.m&apos;, &apos;bug_*.m&apos; et, avec l&apos;option
+        &apos;all&apos; ou &apos;benchs&apos;, &apos;bench_*.m&apos; trouvés directement dans le répertoire sont
+        exécutés. Une valeur qui est un nom de module ou un fichier est traitée comme telle ; seul un chemin
+        qui n&apos;est ni l&apos;un ni l&apos;autre est traité comme un répertoire.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>test_name</param_name>
@@ -101,6 +113,10 @@
     >Cela permet également aux tests d&apos;être indépendants les uns des autres.</p>
     <p>Utilisez <b>test_run(module_name, test_name)</b> pour exécuter un fichier de test du répertoire tests
       d&apos;un module.</p>
+    <p>Utilisez <b>test_run(tests_directory)</b> pour exécuter tous les tests trouvés directement dans un
+      répertoire quelconque, sans que ce répertoire soit un module enregistré. Les mêmes valeurs
+      d&apos;<b>option</b> s&apos;appliquent, ainsi <b>test_run(tests_directory, &apos;all&apos;)</b> exécute
+      aussi les fichiers &apos;bench_*.m&apos; qu&apos;il contient.</p>
     <p
     >Certains tags spéciaux peuvent être insérés dans les fichiers .m pour aider au traitement du test
       correspondant.</p>
@@ -277,6 +293,11 @@
     </example_item>
     <example_item>
       <example_item_type>nelson</example_item_type>
+      <example_item_description>Exécuter tous les tests trouvés directement dans un répertoire.</example_item_description>
+      <example_item_data><![CDATA[test_run([nelsonroot(), '/modules/core/tests'])]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
       <example_item_description />
       <example_item_data
         runnable="cli"
@@ -337,6 +358,11 @@ nelson.unittest.tuneWeights([], ...
       <history_version>1.12.0</history_version>
       <history_description
       >JULIA ENVIRONMENT REQUIRED tag added</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description
+      >un répertoire peut être utilisé comme cible</history_description>
     </history_item>
   </history>
   <authors>

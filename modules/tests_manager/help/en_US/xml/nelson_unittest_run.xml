@@ -30,6 +30,9 @@
   <description>
     <p><b>nelson.unittest.run</b> executes each test or bench in a supervised child process. There is no
       in-process execution mode for tests or benches.</p>
+    <p>A target that is a directory (and neither a module nor a file) is discovered directly: the
+      <b>test_*.m</b>, <b>bug_*.m</b> and <b>bench_*.m</b> files it contains are selected according to the
+      <b>Kind</b> option, without that directory being a registered module.</p>
     <p>Tests and benches run in separated child processes by default. A file can authorize process reuse with
       the <b>&lt;--REUSE PROCESS--&gt;</b> tag.</p>
     <p>The native supervisor uses a dynamic weighted queue. The optional <b>&lt;--WEIGHT N--&gt;</b> tag gives
@@ -55,6 +58,13 @@
       <example_item_data><![CDATA[
 results = nelson.unittest.run('core', 'Workers', 4, 'Format', 'json', ...
   'OutputFile', [tempdir(), 'core.json']);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Run every test found directly in a directory.</example_item_description>
+      <example_item_data><![CDATA[
+results = nelson.unittest.run([nelsonroot(), '/modules/core/tests']);
 ]]></example_item_data>
     </example_item>
   </examples>

@@ -8,10 +8,10 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 %#ok<NLS0002,NLS0026>
-function [modules_list, files_to_test, result_outputfile, option, stoponfail] = ...
+function [modules_list, files_to_test, result_outputfile, option, stoponfail, directories_list] = ...
     parseTwoArguments(param1, param2)
   result_outputfile = [];
-  [modules_list, files_to_test] = parseTarget(param1); %#ok<NLS0004>
+  [modules_list, files_to_test, directories_list] = parseTarget(param1); %#ok<NLS0004>
   if ~isempty(modules_list) && ~isempty(files_to_test)
     error('Nelson:tests_manager:invalidArgument:nArgumentCellModulesFilenamesExpected', ...
       '#%d argument: cell of modules or filenames expected.', 1);

@@ -7,9 +7,9 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function [modules_list, files_to_test, result_outputfile, option, stoponfail] = ...
+function [modules_list, files_to_test, result_outputfile, option, stoponfail, directories_list] = ...
     parseFourArguments(param1, param2, param3, param4)
-  [modules_list, files_to_test] = parseTarget(param1); %#ok<NLS0004>
+  [modules_list, files_to_test, directories_list] = parseTarget(param1); %#ok<NLS0004>
   if ~isempty(modules_list) && ~isempty(files_to_test)
     error('Nelson:tests_manager:invalidArgument:nArgumentCellModulesFilenamesExpected', ...
       '#%d argument: cell of modules or filenames expected.', 1);

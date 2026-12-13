@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `imtile`, `divergence` and `clipboard`.
 - `openfig` opens `.fig` files stored as MAT-files (level 5) by other programs: figures, axes, lines, surfaces, patches, texts, images, bars and legends.
 
+#### Developer tools
+
+- `test_run` accepts a directory (or a cell of directories) as a target: every `test_*.m`, `bug_*.m` and, with the `all` or `benchs` option, `bench_*.m` file found directly in it is executed, without that directory being a registered module.
+
 ### Changed
 
 - The desktop, figures, editor and dialogs run in a webview window: Qt is no longer used.

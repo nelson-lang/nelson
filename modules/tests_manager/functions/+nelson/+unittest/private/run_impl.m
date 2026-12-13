@@ -14,19 +14,22 @@ function [status, test_suites] = run_impl(varargin)
     __totalTimeBegin = time();
     tests_manager_trace('run', 'start');
     [varargin, runtimeOptions] = extractRuntimeOptions(varargin); %#ok<NLS0004>
-    [modules_list, files_to_test, result_outputfile, option, stoponfail] = ...
+    [modules_list, files_to_test, result_outputfile, option, stoponfail, directories_list] = ...
       test_run_parse_input_arguments(length(varargin), varargin);
     tests_manager_trace('run', ['arguments elapsed=', ...
       sprintf('%.3fs', time() - __totalTimeBegin)]);
     nelson_version = version('-number');
     nelson_version_str = sprintf('Nelson-%d.%d.%d.%d', nelson_version(1), ...
       nelson_version(2), nelson_version(3), nelson_version(4));
-    if isempty(files_to_test)
-      test_suites = run_impl_modules(...
-        modules_list, option, nbWorkers, runtimeOptions, stoponfail, nelson_version_str);
-    else
+    if ~isempty(files_to_test)
       test_suites = run_impl_files(...
         files_to_test, nbWorkers, runtimeOptions, stoponfail, nelson_version_str);
+    elseif ~isempty(directories_list)
+      test_suites = run_impl_directories(...
+        directories_list, option, nbWorkers, runtimeOptions, stoponfail, nelson_version_str);
+    else
+      test_suites = run_impl_modules(...
+        modules_list, option, nbWorkers, runtimeOptions, stoponfail, nelson_version_str);
     end
     if cleanupOnExit
       run_cleanupProcesses(false);

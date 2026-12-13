@@ -11,11 +11,14 @@
     <syntax_item>status = test_run(&apos;-stoponfail&apos;)</syntax_item>
     <syntax_item>status = test_run(modules)</syntax_item>
     <syntax_item>status = test_run(file_to_test)</syntax_item>
+    <syntax_item>status = test_run(tests_directory)</syntax_item>
     <syntax_item>status = test_run(module_name, test_name)</syntax_item>
     <syntax_item>status = test_run(modules, &apos;-stoponfail&apos;)</syntax_item>
     <syntax_item>status = test_run(file_to_test, &apos;-stoponfail&apos;)</syntax_item>
+    <syntax_item>status = test_run(tests_directory, &apos;-stoponfail&apos;)</syntax_item>
     <syntax_item>status = test_run(modules, option)</syntax_item>
     <syntax_item>status = test_run(file_to_test, option)</syntax_item>
+    <syntax_item>status = test_run(tests_directory, option)</syntax_item>
     <syntax_item>status = test_run(&apos;minimal_tests&apos;, &apos;-stoponfail&apos;)</syntax_item>
     <syntax_item>status = test_run(&apos;minimal_tests&apos;, option)</syntax_item>
     <syntax_item>status = test_run([], &apos;-stoponfail&apos;)</syntax_item>
@@ -41,6 +44,14 @@
       <param_description
       >a string or a cell of string: file to test or list of filenames. Cell arrays are processed in
         linear index order, including row and column vectors.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tests_directory</param_name>
+      <param_description
+      >a string or a cell of string: a directory (or list of directories) holding test files. All
+        &apos;test_*.m&apos;, &apos;bug_*.m&apos; and, with the &apos;all&apos; or &apos;benchs&apos; option,
+        &apos;bench_*.m&apos; files found directly in the directory are executed. A value that is a module
+        name or a file is handled as such; only a path that is neither is treated as a directory.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>test_name</param_name>
@@ -97,6 +108,10 @@
     >That enables the current command to continue, even if the test as created an unstable environment.</p>
     <p>It also enables the tests to be independent from one another.</p>
     <p>Use <b>test_run(module_name, test_name)</b> to run one test file from a module tests directory.</p>
+    <p>Use <b>test_run(tests_directory)</b> to run every test found directly in an arbitrary directory,
+      without that directory being a registered module. The same <b>option</b> values apply, so
+      <b>test_run(tests_directory, &apos;all&apos;)</b> also runs the &apos;bench_*.m&apos; files it
+      contains.</p>
     <p
     >Some special tags can be inserted in the .m files to help the processing of the corresponding test.</p>
     <p>These tags are expected to be found in Nelson comments:</p>
@@ -267,6 +282,11 @@
     </example_item>
     <example_item>
       <example_item_type>nelson</example_item_type>
+      <example_item_description>Run every test found directly in a directory.</example_item_description>
+      <example_item_data><![CDATA[test_run([nelsonroot(), '/modules/core/tests'])]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
       <example_item_description />
       <example_item_data
         runnable="cli"
@@ -326,6 +346,11 @@ nelson.unittest.tuneWeights([], ...
       <history_version>1.12.0</history_version>
       <history_description
       >JULIA ENVIRONMENT REQUIRED tag added</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description
+      >a directory can be used as a target</history_description>
     </history_item>
   </history>
   <authors>
