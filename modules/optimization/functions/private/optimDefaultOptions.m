@@ -73,11 +73,14 @@ function opts = optimDefaultOptions(solver)
   opts.TolProjCG = 0.01;
   opts.TolProjCGAbs = 1e-10;
   switch lower(solver)
-    case {'fminsearch', 'fminbnd', 'fzero'}
+    case {'fminsearch', 'fminbnd'}
+      % StepTolerance and FunctionTolerance stay empty so that TolX and TolFun set by the caller apply
       opts.MaxFunEvals = 500;
       opts.MaxIter = 500;
-      opts.FunctionTolerance = opts.TolFun;
-      opts.StepTolerance = opts.TolX;
+    case 'fzero'
+      % no limit on iterations or evaluations, and a tolerance of eps on the bracket
+      opts.TolX = eps;
+      opts.TolFun = [];
     case 'lsqnonneg'
       opts.MaxIter = [];
       opts.TolX = 10 * eps;

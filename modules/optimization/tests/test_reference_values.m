@@ -19,7 +19,7 @@ asserts.istrue(output.funcCount > 0);
 asserts.isapprox(x, 2, 1e-8);
 asserts.istrue(abs(fval) < 1e-8);
 asserts.istrue(exitflag > 0);
-asserts.isequal(output.algorithm, 'Brent-Dekker zero search');
+asserts.isequal(output.algorithm, 'bisection, interpolation');
 %=============================================================================
 C = [1 0; 0 1; 1 1];
 d = [1; 2; 3];

@@ -6,44 +6,75 @@
   <short_description>Zero of a scalar function.</short_description>
   <syntax>
     <syntax_item>x = fzero(fun, x0)</syntax_item>
-    <syntax_item>[x, fval, exitflag, output] = fzero(fun, x0, options)</syntax_item>
+    <syntax_item>x = fzero(fun, x0, options)</syntax_item>
+    <syntax_item>x = fzero(fun, x0, options, p1, ..., pn)</syntax_item>
+    <syntax_item>[x, fval, exitflag, output] = fzero(...)</syntax_item>
     <syntax_item>x = fzero(problem)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
       <param_name>fun</param_name>
-      <param_description>scalar function.</param_description>
+      <param_description>function handle or function name. fun(x) must return a scalar of type double or single.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>x0</param_name>
-      <param_description>initial scalar value or two-point bracketing interval.</param_description>
+      <param_description>finite start point of type double, or two-element interval [a, b] where fun changes sign.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>options</param_name>
-      <param_description>solver options.</param_description>
+      <param_description>structure created by optimset. fzero uses TolX (default eps), Display (default 'notify'), FunValCheck (default 'off') and OutputFcn. MaxFunEvals and MaxIter are not used.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p1, ..., pn</param_name>
+      <param_description>extra arguments passed to fun as fun(x, p1, ..., pn). Use [] for options to keep the defaults.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>problem</param_name>
+      <param_description>structure with fields objective, x0, solver ('fzero') and options.</param_description>
     </param_input_item>
   </param_input>
   <param_output>
     <param_output_item>
       <param_name>x</param_name>
-      <param_description>estimated zero.</param_description>
+      <param_description>point where fun is zero or changes sign, of type double. NaN when no sign change is found.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>fval</param_name>
-      <param_description>function value at x.</param_description>
+      <param_description>fun(x), of the class returned by fun.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>exitflag</param_name>
-      <param_description>termination indicator.</param_description>
+      <param_description>1: zero found. -1: stopped by the output function. -3: NaN or Inf value met while searching for a sign change. -4: complex value met while searching for a sign change. -5: x is likely a singular point. -6: no sign change found before the search reached infinity.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>output</param_name>
-      <param_description>diagnostics.</param_description>
+      <param_description>structure with fields intervaliterations (steps of the sign change search), iterations (steps of the zero search), funcCount, algorithm and message.</param_description>
     </param_output_item>
   </param_output>
   <description>
     <p>
-      <b>fzero</b> uses a Brent-Dekker bracketing method. If x0 is scalar, Nelson searches a sign-changing interval around it. A problem structure can contain objective, x0 and options fields.</p>
+      <b>fzero</b> finds a point where a scalar function of one variable changes sign. It works in two phases: it first finds an interval [a, b] where fun(a) and fun(b) have opposite signs, then it shrinks this interval with the Brent-Dekker method.</p>
+    <p>
+      With a scalar x0, fun is evaluated at x0 first. If this value is zero, x0 is returned after one evaluation. If it is not finite or not real, an error is raised. The search step starts at x0/50 (1/50 when x0 is 0) and is multiplied by sqrt(2) before each try. Each try evaluates fun at x0 - step and compares its sign with the value at the right point, then evaluates fun at x0 + step and compares its sign with the value at the new left point. The search stops at the first sign change. When x0 is negative the step is negative, so the first new point lies to the right of x0.</p>
+    <p>
+      The search fails when a value is NaN or Inf (exit flag -3), when a value is complex (exit flag -4), or when the points reach infinity without a sign change (exit flag -6). In that case x and fval are NaN. When the failing value comes from the right point, that evaluation is not counted in output.funcCount.</p>
+    <p>
+      With a two-element x0, fun is evaluated at both ends. The two values must be finite and real. If one of them is zero, the matching end is returned. Otherwise the two values must have opposite signs.</p>
+    <p>
+      In the second phase, each step uses inverse quadratic interpolation, or linear interpolation when only two distinct points are known. The interpolated point is rejected for a bisection step when it falls outside the interval or when the interval does not shrink fast enough. A NaN value is treated as nonpositive. The iterations stop when the half-width of the interval is at most 2*TolX*max(abs(x), 1), or when fun(x) is exactly zero.</p>
+    <p>
+      The final point is checked against the values at the ends of the interval found in the first phase. If abs(fun(x)) is larger than both, the function changes sign at x without crossing zero, as 1/x does at 0, and the exit flag is -5.</p>
+    <p>Display levels:</p>
+    <ul>
+      <li>'notify' (default) prints the exit message when no zero is found (exit flags -1, -3, -4 and -6).</li>
+      <li>'final' always prints the exit message.</li>
+      <li>'iter' prints the steps of each phase, then the exit message.</li>
+      <li>'off' and 'none' print nothing.</li>
+    </ul>
+    <p>
+      The output function is called as stop = outfun(x, optimValues, state), with state 'init', then 'iter' after each step, then 'done'. optimValues contains funccount, fval, intervaliteration, iteration, procedure, intervala, intervalb, fvala and fvalb. During the sign change search, x is x0 and procedure is 'initial interval' or 'search'. During the zero search, x is the best point and procedure is 'initial', 'interpolation' or 'bisection'. When outfun returns true, fzero stops with exit flag -1 and returns the best point found so far.</p>
+    <p>
+      With FunValCheck set to 'on', a NaN or complex value returned by fun raises an error. Inf values are accepted.</p>
   </description>
   <used_function>
     <used_function_item>optimset</used_function_item>
@@ -53,12 +84,28 @@ R. P. Brent, Algorithms for Minimization Without Derivatives, Prentice-Hall, 197
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description />
+      <example_item_description>Zero in an interval.</example_item_description>
       <example_item_data runnable="cli"><![CDATA[[x, fval] = fzero(@(x) x^2 - 4, [0 5])
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Zero near a start point, with the steps of both phases.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[options = optimset('Display', 'iter');
+[x, fval, exitflag, output] = fzero(@(t) cos(t) - t, 0.5, options)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Extra argument passed to the function.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[x = fzero(@(t, c) t^3 - c, 1, [], 10)
 ]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
+    <see_also_item>
+      <link linkend="${optimization}fminbnd">fminbnd</link>
+    </see_also_item>
     <see_also_item>
       <link linkend="${optimization}fsolve">fsolve</link>
     </see_also_item>

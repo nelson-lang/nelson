@@ -6,44 +6,69 @@
   <short_description>Minimisation scalaire bornée.</short_description>
   <syntax>
     <syntax_item>x = fminbnd(fun, x1, x2)</syntax_item>
-    <syntax_item>[x, fval, exitflag, output] = fminbnd(fun, x1, x2, options)</syntax_item>
+    <syntax_item>x = fminbnd(fun, x1, x2, options)</syntax_item>
+    <syntax_item>x = fminbnd(fun, x1, x2, options, p1, ..., pn)</syntax_item>
+    <syntax_item>[x, fval, exitflag, output] = fminbnd(...)</syntax_item>
     <syntax_item>x = fminbnd(problem)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
       <param_name>fun</param_name>
-      <param_description>fonction objectif scalaire.</param_description>
+      <param_description>handle de fonction ou nom de fonction. fun(x) doit retourner un scalaire de type double ou single.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>x1, x2</param_name>
-      <param_description>bornes finies de l'intervalle.</param_description>
+      <param_description>bornes de l'intervalle : scalaires réels finis de type double.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>options</param_name>
-      <param_description>options du solveur.</param_description>
+      <param_description>structure créée par optimset. fminbnd utilise TolX (1e-4 par défaut), MaxFunEvals (500 par défaut), MaxIter (500 par défaut), Display ('notify' par défaut), FunValCheck ('off' par défaut) et OutputFcn.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p1, ..., pn</param_name>
+      <param_description>arguments supplémentaires passés à fun sous la forme fun(x, p1, ..., pn). Utiliser [] pour options afin de garder les valeurs par défaut.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>problem</param_name>
+      <param_description>structure avec les champs objective, x1, x2, solver ('fminbnd') et options.</param_description>
     </param_input_item>
   </param_input>
   <param_output>
     <param_output_item>
       <param_name>x</param_name>
-      <param_description>minimiseur estimé dans l'intervalle.</param_description>
+      <param_description>point de [x1, x2] ayant la plus petite valeur de fonction trouvée.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>fval</param_name>
-      <param_description>valeur de l'objectif.</param_description>
+      <param_description>fun(x).</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>exitflag</param_name>
-      <param_description>indicateur de terminaison.</param_description>
+      <param_description>1 : x respecte le critère TolX. 0 : MaxFunEvals ou MaxIter atteint. -1 : arrêt par la fonction de sortie. -2 : x1 est supérieur à x2.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>output</param_name>
-      <param_description>diagnostics.</param_description>
+      <param_description>structure avec les champs iterations, funcCount, algorithm et message.</param_description>
     </param_output_item>
   </param_output>
   <description>
     <p>
-      <b>fminbnd</b> applique la méthode bornée de Brent, combinant recherche par section dorée et interpolation parabolique. Une structure problem peut contenir les champs objective, x1, x2 et options.</p>
+      <b>fminbnd</b> cherche un minimum local d'une fonction scalaire d'une variable sur l'intervalle [x1, x2]. Il utilise la méthode de Brent : des étapes de section dorée, remplacées par des étapes d'interpolation parabolique quand la parabole passant par les trois derniers points donne un point acceptable. Les bornes elles-mêmes ne sont jamais évaluées.</p>
+    <p>
+      Le premier point est x1 + g*(x2 - x1), avec g = (3 - sqrt(5))/2. Chaque itération évalue fun en un nouveau point. Avec tol = sqrt(eps)*abs(x) + TolX/3, un nouveau point n'est jamais plus proche que tol du meilleur point courant x, et les itérations s'arrêtent quand l'intervalle courant est à moins de 2*tol de x.</p>
+    <p>
+      MaxFunEvals et MaxIter sont testés à la fin de chaque itération, avant le test de convergence. Les limites ne sont pas testées avant la première itération : avec MaxFunEvals ou MaxIter à 0 ou 1, une itération et deux évaluations ont tout de même lieu. Quand x1 est égal à x2, fun est évaluée une fois et x1 est retourné. Quand x1 est supérieur à x2, fun n'est pas évaluée, x et fval sont vides et exitflag vaut -2.</p>
+    <p>
+      Une valeur NaN n'est jamais retenue comme meilleur point. Les valeurs Inf sont acceptées mais ne remplacent jamais une valeur finie. Avec FunValCheck à 'on', une valeur NaN ou complexe retournée par fun lève une erreur. Quand fun retourne des valeurs de type single, x et fval peuvent être de type single.</p>
+    <p>Niveaux d'affichage :</p>
+    <ul>
+      <li>'notify' (par défaut) affiche le message de sortie quand exitflag vaut 0, -1 ou -2.</li>
+      <li>'final' affiche toujours le message de sortie.</li>
+      <li>'iter' affiche une ligne par évaluation, puis le message de sortie.</li>
+      <li>'off' et 'none' n'affichent rien.</li>
+    </ul>
+    <p>
+      La fonction de sortie est appelée sous la forme stop = outfun(x, optimValues, state), avec state valant 'init', puis 'iter' après chaque évaluation, puis 'done'. optimValues contient funccount, fval, iteration et procedure ('initial', 'golden' ou 'parabolic'). Avec state 'iter', x et fval sont le point qui vient d'être évalué et sa valeur ; avec state 'done', ce sont le meilleur point et sa valeur. Quand outfun retourne true, fminbnd s'arrête avec exitflag -1 et retourne le point qui vient d'être évalué.</p>
   </description>
   <used_function>
     <used_function_item>optimset</used_function_item>
@@ -52,8 +77,15 @@
   <examples>
     <example_item>
       <example_item_type>nelson</example_item_type>
-      <example_item_description />
+      <example_item_description>Minimum d'une fonction quadratique.</example_item_description>
       <example_item_data runnable="cli"><![CDATA[[x, fval] = fminbnd(@(x) (x - 1.5)^2, -2, 4)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Minimum de sin sur [0, 2*pi], avec les points évalués.</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[options = optimset('Display', 'iter');
+[x, fval, exitflag, output] = fminbnd(@sin, 0, 2 * pi, options)
 ]]></example_item_data>
     </example_item>
   </examples>
@@ -63,6 +95,9 @@
     </see_also_item>
     <see_also_item>
       <link linkend="${optimization}fzero">fzero</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${optimization}optimset">optimset</link>
     </see_also_item>
   </see_also>
   <history>
