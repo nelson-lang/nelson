@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ellipke</keyword>
+  <short_description
+  >Intégrales elliptiques complètes de première et de deuxième espèce.</short_description>
+  <syntax>
+    <syntax_item>K = ellipke(M)</syntax_item>
+    <syntax_item>[K, E] = ellipke(M)</syntax_item>
+    <syntax_item>[...] = ellipke(M, tol)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>M</param_name>
+      <param_description
+      >le paramètre m : un tableau réel plein (scalaire, vecteur, matrice ou tableau N-D) de classe double ou single. Chaque élément doit être dans l&apos;intervalle [0, 1]. Les éléments NaN sont acceptés.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tol</param_name>
+      <param_description
+      >un scalaire numérique réel positif ou nul : la tolérance qui arrête l&apos;itération. Par défaut : eps de la classe de M, c&apos;est-à-dire eps pour double et eps(&apos;single&apos;) pour single. Une valeur plus grande donne un résultat plus rapide et moins précis.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>K</param_name>
+      <param_description
+      >l&apos;intégrale elliptique complète de première espèce K(m) de chaque élément de M : un tableau de même taille et de même classe que M.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>E</param_name>
+      <param_description
+      >l&apos;intégrale elliptique complète de deuxième espèce E(m) de chaque élément de M : un tableau de même taille et de même classe que M. Elle n&apos;est calculée que si elle est demandée.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>K = ellipke(M)</b> renvoie l&apos;intégrale elliptique complète de première espèce de chaque élément de M. <b>[K, E] = ellipke(M)</b> renvoie aussi l&apos;intégrale elliptique complète de deuxième espèce. <b>[K, E] = ellipke(M, tol)</b> fait le même calcul avec la tolérance tol au lieu de la tolérance par défaut.</p>
+    <p>Pour un paramètre m dans [0, 1], les deux intégrales sont définies par :</p>
+    <latex>K(m) = \int_0^{\pi/2} \frac{d\theta}{\sqrt{1 - m \sin^2\theta}}, \qquad E(m) = \int_0^{\pi/2} \sqrt{1 - m \sin^2\theta}\,d\theta</latex>
+    <p>
+      Cette fonction utilise le paramètre m. Les tables et les manuels décrivent aussi les mêmes intégrales avec le module elliptique k ou avec l&apos;angle modulaire alpha. Ils sont liés à m par m = k^2 = sin(alpha)^2. Pour un module k, appelez ellipke(k^2) ; pour un angle modulaire alpha, appelez ellipke(sin(alpha)^2).</p>
+    <p>
+      <b>Valeurs particulières.</b> K(0) = E(0) = pi/2. Quand m tend vers 1, E(m) tend vers 1 et K(m) croît sans limite, comme log(4 / sqrt(1 - m)). Pour m = 1, ellipke renvoie K = Inf et E = 1. Les deux intégrales sont liées par la relation de Legendre :</p>
+    <latex>E(m)\,K(1-m) + E(1-m)\,K(m) - K(m)\,K(1-m) = \frac{\pi}{2}</latex>
+    <p>
+      <b>Usages courants.</b> Le périmètre d&apos;une ellipse de demi-grand axe a et de demi-petit axe b vaut 4 a E(m), où m = 1 - (b/a)^2 est le carré de l&apos;excentricité. La période d&apos;un pendule simple de longueur L, lâché sans vitesse depuis l&apos;angle theta0, vaut 4 sqrt(L/g) K(m) avec m = sin(theta0/2)^2 ; pour les petits angles, elle tend vers la valeur classique 2 pi sqrt(L/g). K(m) est aussi le quart de période des fonctions elliptiques de Jacobi calculées par <b>ellipj</b>.</p>
+    <p>
+      <b>Méthode.</b> Les intégrales sont calculées avec la moyenne arithmético-géométrique (AGM) de 1 et de sqrt(1 - m) [1, section 17.6]. Les trois suites partent de :</p>
+    <latex>a_0 = 1, \qquad b_0 = \sqrt{1 - m}, \qquad c_0 = \sqrt{m}</latex>
+    <p>et sont mises à jour par :</p>
+    <latex>a_i = \frac{a_{i-1} + b_{i-1}}{2}, \qquad b_i = \sqrt{a_{i-1}\,b_{i-1}}, \qquad c_i = \frac{a_{i-1} - b_{i-1}}{2}</latex>
+    <p>Après N étapes, les deux intégrales valent :</p>
+    <latex>K(m) = \frac{\pi}{2\,a_N}, \qquad E(m) = K(m) \left(1 - \frac{1}{2} \sum_{i=0}^{N} 2^i c_i^2\right)</latex>
+    <p>
+      Les suites a_i et b_i convergent vers une limite commune, et la convergence est quadratique : le nombre de chiffres exacts double à peu près à chaque étape. En double précision, quelques étapes suffisent, sauf si m est très proche de 1. L&apos;itération s&apos;arrête à la première étape N pour laquelle le dernier terme de la somme, 2^N c_N^2, n&apos;est pas plus grand que tol. Le nombre d&apos;étapes est calculé une seule fois, pour le plus grand élément de M inférieur à 1, qui est le plus lent à converger, et le même nombre d&apos;étapes est appliqué à chaque élément. Les éléments égaux à 1 sont traités à part.</p>
+    <p>
+      <b>Tolérance.</b> tol borne le dernier terme de correction, pas l&apos;erreur finale. Avec la tolérance par défaut, les résultats sont exacts aux derniers chiffres de la classe de M près. Une tolérance plus grande arrête l&apos;itération plus tôt : par exemple, ellipke(0.5, 1e-3) a une erreur relative d&apos;environ 1e-5. Pour un M en simple précision, la tolérance et le calcul sont en simple précision.</p>
+    <p>
+      <b>Taille et classe.</b> K et E ont la taille et la classe de M. Pour un M vide, K et E sont des tableaux vides de même taille et de même classe. Un élément NaN donne NaN dans K et E.</p>
+    <p><b>Limites et erreurs.</b> Les limites et les cas d&apos;erreur sont :</p>
+    <ul>
+      <li
+      >Seul l&apos;intervalle [0, 1] est pris en charge. Un élément de M inférieur à 0 ou supérieur à 1, Inf compris, lève l&apos;erreur <code>M must be in the range 0 &lt;= M &lt;= 1.</code>. Les intégrales peuvent être définies hors de cet intervalle par des formules de transformation, mais ellipke ne les calcule pas.</li>
+      <li
+      >Un M complexe ou creux lève l&apos;erreur <code>Input argument must be dense and real.</code>.</li>
+      <li
+      >Un M de classe entière, logique ou caractère lève une erreur de type. Convertissez-le d&apos;abord, par exemple avec double(M).</li>
+      <li
+      >Un tol qui n&apos;est pas un scalaire réel positif ou nul, NaN compris, lève l&apos;erreur <code>TOL must be a real nonnegative scalar.</code>.</li>
+      <li
+      >Quand le terme de correction ne change plus avant d&apos;atteindre tol, la tolérance ne peut pas être atteinte dans la précision de M et ellipke lève l&apos;erreur <code>Failed to converge: tolerance is below machine precision.</code>. C&apos;est le cas par exemple avec ellipke(0.5, 0).</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] M. Abramowitz and I. A. Stegun, Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables, Dover Publications, New York, 1965, chapter 17. [2] F. W. J. Olver, D. W. Lozier, R. F. Boisvert and C. W. Clark (editors), NIST Handbook of Mathematical Functions, Cambridge University Press, 2010, chapter 19.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Valeurs pour un paramètre, et valeurs particulières m = 0 et m = 1.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[[K, E] = ellipke(0.5)
+% at m = 0 both integrals are equal to pi/2
+[K0, E0] = ellipke(0)
+% at m = 1, K is infinite and E is 1
+[K1, E1] = ellipke(1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Vérification de la relation de Legendre sur un vecteur de paramètres.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[m = [0.1 0.3 0.5 0.7 0.9];
+[K, E] = ellipke(m);
+% integrals at the complementary parameter 1 - m
+[K1, E1] = ellipke(1 - m);
+% Legendre relation: E K1 + E1 K - K K1 = pi/2, residuals at the rounding level
+E .* K1 + E1 .* K - K .* K1 - pi / 2
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Périmètre d&apos;une ellipse, comparé à une intégration numérique de la longueur d&apos;arc.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% ellipse with semi-axes a = 3 and b = 2
+a = 3;
+b = 2;
+% the parameter is the square of the eccentricity
+m = 1 - (b / a)^2;
+[~, E] = ellipke(m);
+P = 4 * a * E
+% same perimeter by numerical integration of the arc length
+P2 = integral(@(t) sqrt(a^2 * sin(t).^2 + b^2 * cos(t).^2), 0, 2 * pi)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Période d&apos;un pendule simple en fonction de son amplitude.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% amplitudes from 0 to 170 degrees
+theta0 = linspace(0, 170, 200) * pi / 180;
+K = ellipke(sin(theta0 / 2).^2);
+% period divided by the small-amplitude period 2*pi*sqrt(L/g)
+ratio = 2 * K / pi;
+plot(theta0 * 180 / pi, ratio);
+xlabel('amplitude (degrees)');
+ylabel('T / T_0');
+title('Period of a simple pendulum');
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Effet de la tolérance sur la précision, en double et en simple précision.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[format long
+% default tolerance: eps of the class of M
+K = ellipke(0.9)
+% a larger tolerance stops the iteration earlier
+K3 = ellipke(0.9, 1e-3)
+relativeError = abs(K3 - K) / K
+% single input: single result, default tolerance eps('single')
+Ks = ellipke(single(0.9))
+format short
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${special_functions}ellipj">ellipj</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${special_functions}integral">integral</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${special_functions}quadgk">quadgk</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

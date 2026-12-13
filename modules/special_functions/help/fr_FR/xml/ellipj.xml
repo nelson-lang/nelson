@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ellipj</keyword>
+  <short_description>Fonctions elliptiques de Jacobi sn, cn et dn.</short_description>
+  <syntax>
+    <syntax_item>SN = ellipj(U, M)</syntax_item>
+    <syntax_item>[SN, CN, DN] = ellipj(U, M)</syntax_item>
+    <syntax_item>[...] = ellipj(U, M, tol)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>U</param_name>
+      <param_description
+      >l&apos;argument u : un tableau réel plein (scalaire, vecteur, matrice ou tableau N-D) de classe double ou single.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>M</param_name>
+      <param_description
+      >le paramètre m : un tableau réel plein de classe double ou single. Chaque élément doit être dans l&apos;intervalle [0, 1]. U et M doivent avoir la même taille, ou l&apos;un des deux doit être un scalaire.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tol</param_name>
+      <param_description
+      >un scalaire numérique réel positif ou nul : la tolérance qui arrête l&apos;itération. Par défaut : eps de la classe du résultat. Une valeur plus grande donne un résultat plus rapide et moins précis.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>SN</param_name>
+      <param_description
+      >sn(u|m) pour chaque couple d&apos;éléments de U et M : un tableau de la taille de l&apos;entrée non scalaire (la taille de M quand les deux entrées sont scalaires). Il est en simple précision quand U ou M est en simple précision, en double précision sinon.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>CN</param_name>
+      <param_description>cn(u|m) : un tableau de même taille et de même classe que SN.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>DN</param_name>
+      <param_description>dn(u|m) : un tableau de même taille et de même classe que SN.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[SN, CN, DN] = ellipj(U, M)</b> évalue les trois fonctions elliptiques de Jacobi sn, cn et dn pour chaque couple d&apos;éléments de l&apos;argument U et du paramètre M. <b>SN = ellipj(U, M)</b> renvoie seulement sn. <b>[SN, CN, DN] = ellipj(U, M, tol)</b> fait le même calcul avec la tolérance tol au lieu de la tolérance par défaut.</p>
+    <p>
+      Les fonctions elliptiques de Jacobi sont définies par l&apos;amplitude phi = am(u|m). L&apos;amplitude est la borne supérieure de l&apos;intégrale elliptique incomplète de première espèce :</p>
+    <latex>u = \int_0^{\phi} \frac{d\theta}{\sqrt{1 - m \sin^2\theta}}</latex>
+    <p>Les trois fonctions sont alors :</p>
+    <latex>\mathrm{sn}(u|m) = \sin\phi, \qquad \mathrm{cn}(u|m) = \cos\phi, \qquad \mathrm{dn}(u|m) = \sqrt{1 - m \sin^2\phi}</latex>
+    <p>
+      Cette fonction utilise le paramètre m. Les tables et les manuels utilisent aussi le module elliptique k ou l&apos;angle modulaire alpha, avec m = k^2 = sin(alpha)^2. Pour un module k, appelez ellipj(U, k^2).</p>
+    <p>
+      <b>Propriétés.</b> Les fonctions de Jacobi prolongent les fonctions circulaires. Pour m = 0, phi = u, et sn, cn et dn valent sin(u), cos(u) et 1. Pour m = 1, elles valent tanh(u), sech(u) et sech(u). Pour tous u et m, elles vérifient :</p>
+    <latex>\mathrm{sn}^2(u|m) + \mathrm{cn}^2(u|m) = 1, \qquad \mathrm{dn}^2(u|m) + m\,\mathrm{sn}^2(u|m) = 1</latex>
+    <p>
+      Pour 0 &lt;= m &lt; 1, sn et cn sont périodiques en u de période 4 K(m), et dn est périodique de période 2 K(m). K(m) est l&apos;intégrale elliptique complète de première espèce, renvoyée par <b>ellipke(m)</b>. Au quart de période u = K(m) : sn = 1, cn = 0 et dn = sqrt(1 - m).</p>
+    <p>
+      <b>Usages courants.</b> Les fonctions de Jacobi donnent la solution exacte du pendule non linéaire (voir le dernier exemple) et d&apos;autres oscillateurs non linéaires. Elles apparaissent aussi dans les transformations conformes et dans la conception des filtres elliptiques.</p>
+    <p>
+      <b>Taille et classe.</b> U et M doivent avoir la même taille, ou l&apos;un des deux doit être un scalaire ; un scalaire est utilisé avec chaque élément de l&apos;autre entrée. Les autres combinaisons de tailles ne sont pas étendues. Les sorties ont la taille de l&apos;entrée non scalaire, ou la taille de M quand les deux entrées sont scalaires. Elles sont en simple précision quand U ou M est en simple précision, en double précision sinon. Quand cette taille ne contient aucun élément, les sorties sont des tableaux vides de cette taille. Un NaN dans U ou M donne NaN dans les trois sorties, et un U infini donne aussi NaN.</p>
+    <p>
+      <b>Méthode.</b> Les fonctions sont calculées avec la moyenne arithmético-géométrique (AGM) suivie de la transformation de Landen descendante [1, section 16.4]. L&apos;AGM part de a_0 = 1, b_0 = sqrt(1 - m), c_0 = sqrt(m) et calcule :</p>
+    <latex>a_i = \frac{a_{i-1} + b_{i-1}}{2}, \qquad b_i = \sqrt{a_{i-1}\,b_{i-1}}, \qquad c_i = \frac{a_{i-1} - b_{i-1}}{2}</latex>
+    <p>
+      jusqu&apos;à ce que c_N ne soit pas plus grand que tol. L&apos;amplitude est ensuite obtenue par une récurrence descendante, de i = N jusqu&apos;à i = 1 :</p>
+    <latex>\phi_N = 2^N a_N\,u, \qquad \phi_{i-1} = \frac{1}{2}\left(\phi_i + \arcsin\left(\frac{c_i}{a_i}\,\sin\phi_i\right)\right)</latex>
+    <p>
+      et phi = phi_0 donne sn = sin(phi), cn = cos(phi) et dn = sqrt(1 - m sn^2). Pour m = 1, les formules avec tanh et sech sont utilisées directement. La convergence de l&apos;AGM est quadratique : quelques étapes suffisent en double précision, sauf si m est très proche de 1.</p>
+    <p>
+      <b>Tolérance.</b> L&apos;itération s&apos;arrête quand c_N n&apos;est pas plus grand que tol. Elle s&apos;arrête aussi quand c_N ne change plus, ou après 128 étapes. Aucune erreur de convergence n&apos;est levée, donc tol = 0 est accepté. Avec une grande tolérance, peu d&apos;étapes sont faites et le résultat est moins précis ; quand tol n&apos;est pas plus petit que sqrt(m), aucune étape n&apos;est faite et sn, cn et dn sont calculés avec phi = u.</p>
+    <p><b>Limites et erreurs.</b> Les limites et les cas d&apos;erreur sont :</p>
+    <ul>
+      <li
+      >Seul l&apos;intervalle [0, 1] du paramètre est pris en charge. Un élément de M inférieur à 0 ou supérieur à 1 lève l&apos;erreur <code>M must be in the range 0 &lt;= M &lt;= 1.</code>.</li>
+      <li
+      >Les arguments complexes ne sont pas pris en charge. Un U ou un M complexe ou creux lève l&apos;erreur <code>Input argument must be dense and real.</code>.</li>
+      <li
+      >Une entrée de classe entière, logique ou caractère lève une erreur de type. Convertissez-la d&apos;abord, par exemple avec double(U).</li>
+      <li
+      >Des U et M de tailles différentes, dont aucun n&apos;est scalaire, lèvent l&apos;erreur <code>U and M must be the same size.</code>.</li>
+      <li
+      >Un tol qui n&apos;est pas un scalaire réel positif ou nul, NaN compris, lève l&apos;erreur <code>TOL must be a real nonnegative scalar.</code>.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] M. Abramowitz and I. A. Stegun, Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables, Dover Publications, New York, 1965, chapter 16. [2] F. W. J. Olver, D. W. Lozier, R. F. Boisvert and C. W. Clark (editors), NIST Handbook of Mathematical Functions, Cambridge University Press, 2010, chapter 22.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Valeurs pour un argument scalaire, et vérification des deux identités de base.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[m = 0.81;
+[SN, CN, DN] = ellipj(0.2, m)
+% sn^2 + cn^2 = 1 and dn^2 + m sn^2 = 1
+SN^2 + CN^2 - 1
+DN^2 + m * SN^2 - 1
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Les cas limites m = 0 et m = 1 donnent les fonctions circulaires et hyperboliques.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[u = [0.5 1 2];
+% m = 0: sn = sin(u), cn = cos(u), dn = 1
+[SN, CN, DN] = ellipj(u, 0);
+[SN; sin(u)]
+[CN; cos(u)]
+% m = 1: sn = tanh(u), cn = dn = sech(u)
+[SN, CN, DN] = ellipj(u, 1);
+[SN; tanh(u)]
+[CN; sech(u)]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Quart de période K(m) et périodicité des trois fonctions.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[m = 0.5;
+K = ellipke(m);
+% at u = K: sn = 1, cn = 0 and dn = sqrt(1 - m)
+[SN, CN, DN] = ellipj(K, m)
+sqrt(1 - m)
+% sn and cn have the period 4K, dn has the period 2K
+u = 0.3;
+[s1, c1, d1] = ellipj(u, m);
+[s2, c2] = ellipj(u + 4 * K, m);
+[~, ~, d2] = ellipj(u + 2 * K, m);
+[s2 - s1, c2 - c1, d2 - d1]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Tracé des trois fonctions sur une période de sn et de cn.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[m = 0.7;
+K = ellipke(m);
+% one period of sn and cn, two periods of dn
+u = linspace(0, 4 * K, 200);
+[SN, CN, DN] = ellipj(u, m);
+plot(u, SN, u, CN, u, DN);
+legend('sn', 'cn', 'dn');
+xlabel('u');
+title('Jacobi elliptic functions, m = 0.7');
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Mouvement exact d&apos;un pendule lâché sans vitesse depuis 150 degrés, comparé à l&apos;approximation des petites oscillations.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% time is scaled by sqrt(g / L): the equation is theta'' + sin(theta) = 0
+theta0 = 150 * pi / 180;
+k = sin(theta0 / 2);
+m = k^2;
+K = ellipke(m);
+% one period of the exact motion is 4K
+t = linspace(0, 4 * K, 400);
+[SN, CN, DN] = ellipj(t, m);
+% exact solution: sin(theta / 2) = k * cn(t) / dn(t)
+theta = 2 * asin(k * CN ./ DN);
+% small-amplitude approximation, period 2*pi
+thetaLinear = theta0 * cos(t);
+plot(t, theta * 180 / pi, t, thetaLinear * 180 / pi);
+legend('exact', 'small amplitude');
+xlabel('t sqrt(g / L)');
+ylabel('angle (degrees)');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${special_functions}ellipke">ellipke</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${trigonometric_functions}sin">sin</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${trigonometric_functions}tanh">tanh</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${trigonometric_functions}sech">sech</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

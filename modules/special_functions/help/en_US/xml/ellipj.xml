@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ellipj</keyword>
+  <short_description>Jacobi elliptic functions sn, cn and dn.</short_description>
+  <syntax>
+    <syntax_item>SN = ellipj(U, M)</syntax_item>
+    <syntax_item>[SN, CN, DN] = ellipj(U, M)</syntax_item>
+    <syntax_item>[...] = ellipj(U, M, tol)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>U</param_name>
+      <param_description
+      >the argument u: a real full array (scalar, vector, matrix or N-D array) of class double or single.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>M</param_name>
+      <param_description
+      >the parameter m: a real full array of class double or single. Each element must be in the interval [0, 1]. U and M must have the same size, or one of them must be a scalar.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tol</param_name>
+      <param_description
+      >a real nonnegative numeric scalar: the tolerance that stops the iteration. Default: eps of the class of the result. A larger value gives a faster and less accurate result.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>SN</param_name>
+      <param_description
+      >sn(u|m) for each pair of elements of U and M: an array of the size of the nonscalar input (the size of M when both inputs are scalars). It is single when U or M is single, and double otherwise.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>CN</param_name>
+      <param_description>cn(u|m): an array of the same size and class as SN.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>DN</param_name>
+      <param_description>dn(u|m): an array of the same size and class as SN.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[SN, CN, DN] = ellipj(U, M)</b> evaluates the three Jacobi elliptic functions sn, cn and dn for each pair of elements of the argument U and of the parameter M. <b>SN = ellipj(U, M)</b> returns only sn. <b>[SN, CN, DN] = ellipj(U, M, tol)</b> does the same computation with the tolerance tol instead of the default one.</p>
+    <p>
+      The Jacobi elliptic functions are defined through the amplitude phi = am(u|m). The amplitude is the upper limit of the incomplete elliptic integral of the first kind:</p>
+    <latex>u = \int_0^{\phi} \frac{d\theta}{\sqrt{1 - m \sin^2\theta}}</latex>
+    <p>The three functions are then:</p>
+    <latex>\mathrm{sn}(u|m) = \sin\phi, \qquad \mathrm{cn}(u|m) = \cos\phi, \qquad \mathrm{dn}(u|m) = \sqrt{1 - m \sin^2\phi}</latex>
+    <p>
+      This function uses the parameter m. Tables and textbooks also use the elliptic modulus k or the modular angle alpha, with m = k^2 = sin(alpha)^2. For a modulus k, call ellipj(U, k^2).</p>
+    <p>
+      <b>Properties.</b> The Jacobi functions extend the circular functions. For m = 0, phi = u, and sn, cn and dn are sin(u), cos(u) and 1. For m = 1, they are tanh(u), sech(u) and sech(u). For every u and m, they satisfy:</p>
+    <latex>\mathrm{sn}^2(u|m) + \mathrm{cn}^2(u|m) = 1, \qquad \mathrm{dn}^2(u|m) + m\,\mathrm{sn}^2(u|m) = 1</latex>
+    <p>
+      For 0 &lt;= m &lt; 1, sn and cn are periodic in u with the period 4 K(m), and dn is periodic with the period 2 K(m). K(m) is the complete elliptic integral of the first kind, returned by <b>ellipke(m)</b>. At the quarter period u = K(m): sn = 1, cn = 0 and dn = sqrt(1 - m).</p>
+    <p>
+      <b>Typical uses.</b> The Jacobi functions give the exact solution of the nonlinear pendulum (see the last example) and of other nonlinear oscillators. They also appear in conformal mappings and in the design of elliptic filters.</p>
+    <p>
+      <b>Size and class.</b> U and M must have the same size, or one of them must be a scalar; a scalar is used with every element of the other input. Other combinations of sizes are not expanded. The outputs have the size of the nonscalar input, or the size of M when both inputs are scalars. They are single when U or M is single, and double otherwise. When this size has no element, the outputs are empty arrays of this size. A NaN in U or M gives NaN in the three outputs, and an infinite U also gives NaN.</p>
+    <p>
+      <b>Method.</b> The functions are computed with the arithmetic-geometric mean (AGM) followed by the descending Landen transformation [1, section 16.4]. The AGM starts from a_0 = 1, b_0 = sqrt(1 - m), c_0 = sqrt(m) and computes:</p>
+    <latex>a_i = \frac{a_{i-1} + b_{i-1}}{2}, \qquad b_i = \sqrt{a_{i-1}\,b_{i-1}}, \qquad c_i = \frac{a_{i-1} - b_{i-1}}{2}</latex>
+    <p>
+      until c_N is not larger than tol. The amplitude is then obtained by a backward recurrence, from i = N down to i = 1:</p>
+    <latex>\phi_N = 2^N a_N\,u, \qquad \phi_{i-1} = \frac{1}{2}\left(\phi_i + \arcsin\left(\frac{c_i}{a_i}\,\sin\phi_i\right)\right)</latex>
+    <p>
+      and phi = phi_0 gives sn = sin(phi), cn = cos(phi) and dn = sqrt(1 - m sn^2). For m = 1, the formulas with tanh and sech are used directly. The convergence of the AGM is quadratic, so a few steps are enough in double precision unless m is very close to 1.</p>
+    <p>
+      <b>Tolerance.</b> The iteration stops when c_N is not larger than tol. It also stops when c_N no longer changes, or after 128 steps. No convergence error is raised, so tol = 0 is accepted. With a large tolerance, few steps are done and the result is less accurate; when tol is not smaller than sqrt(m), no step is done and sn, cn and dn are computed with phi = u.</p>
+    <p><b>Limits and errors.</b> The limits and the error conditions are:</p>
+    <ul>
+      <li
+      >Only the parameter interval [0, 1] is supported. An element of M below 0 or above 1 raises the error <code>M must be in the range 0 &lt;= M &lt;= 1.</code>.</li>
+      <li
+      >Complex arguments are not supported. A complex or sparse U or M raises the error <code>Input argument must be dense and real.</code>.</li>
+      <li
+      >An input of an integer, logical or character class raises a type error. Convert it first, for example with double(U).</li>
+      <li
+      >U and M of different sizes, none of them scalar, raise the error <code>U and M must be the same size.</code>.</li>
+      <li
+      >A tol that is not a real nonnegative scalar, NaN included, raises the error <code>TOL must be a real nonnegative scalar.</code>.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] M. Abramowitz and I. A. Stegun, Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables, Dover Publications, New York, 1965, chapter 16. [2] F. W. J. Olver, D. W. Lozier, R. F. Boisvert and C. W. Clark (editors), NIST Handbook of Mathematical Functions, Cambridge University Press, 2010, chapter 22.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Values for a scalar argument, and check of the two basic identities.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[m = 0.81;
+[SN, CN, DN] = ellipj(0.2, m)
+% sn^2 + cn^2 = 1 and dn^2 + m sn^2 = 1
+SN^2 + CN^2 - 1
+DN^2 + m * SN^2 - 1
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >The limit cases m = 0 and m = 1 give circular and hyperbolic functions.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[u = [0.5 1 2];
+% m = 0: sn = sin(u), cn = cos(u), dn = 1
+[SN, CN, DN] = ellipj(u, 0);
+[SN; sin(u)]
+[CN; cos(u)]
+% m = 1: sn = tanh(u), cn = dn = sech(u)
+[SN, CN, DN] = ellipj(u, 1);
+[SN; tanh(u)]
+[CN; sech(u)]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Quarter period K(m) and periodicity of the three functions.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[m = 0.5;
+K = ellipke(m);
+% at u = K: sn = 1, cn = 0 and dn = sqrt(1 - m)
+[SN, CN, DN] = ellipj(K, m)
+sqrt(1 - m)
+% sn and cn have the period 4K, dn has the period 2K
+u = 0.3;
+[s1, c1, d1] = ellipj(u, m);
+[s2, c2] = ellipj(u + 4 * K, m);
+[~, ~, d2] = ellipj(u + 2 * K, m);
+[s2 - s1, c2 - c1, d2 - d1]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Plot of the three functions over one period of sn and cn.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[m = 0.7;
+K = ellipke(m);
+% one period of sn and cn, two periods of dn
+u = linspace(0, 4 * K, 200);
+[SN, CN, DN] = ellipj(u, m);
+plot(u, SN, u, CN, u, DN);
+legend('sn', 'cn', 'dn');
+xlabel('u');
+title('Jacobi elliptic functions, m = 0.7');
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Exact motion of a pendulum released from rest at 150 degrees, compared with the small-amplitude approximation.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% time is scaled by sqrt(g / L): the equation is theta'' + sin(theta) = 0
+theta0 = 150 * pi / 180;
+k = sin(theta0 / 2);
+m = k^2;
+K = ellipke(m);
+% one period of the exact motion is 4K
+t = linspace(0, 4 * K, 400);
+[SN, CN, DN] = ellipj(t, m);
+% exact solution: sin(theta / 2) = k * cn(t) / dn(t)
+theta = 2 * asin(k * CN ./ DN);
+% small-amplitude approximation, period 2*pi
+thetaLinear = theta0 * cos(t);
+plot(t, theta * 180 / pi, t, thetaLinear * 180 / pi);
+legend('exact', 'small amplitude');
+xlabel('t sqrt(g / L)');
+ylabel('angle (degrees)');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${special_functions}ellipke">ellipke</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${trigonometric_functions}sin">sin</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${trigonometric_functions}tanh">tanh</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${trigonometric_functions}sech">sech</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

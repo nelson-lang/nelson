@@ -15,6 +15,8 @@
 #include "erfinvBuiltin.hpp"
 #include "erfcinvBuiltin.hpp"
 #include "erfcxBuiltin.hpp"
+#include "ellipkeBuiltin.hpp"
+#include "ellipjBuiltin.hpp"
 #include "betaincBuiltin.hpp"
 #include "gammaincBuiltin.hpp"
 #include "airyBuiltin.hpp"
@@ -48,6 +50,8 @@ static const nlsGateway gateway[] = {
     { "erfinv", (ptrBuiltin)Nelson::SpecialFunctionsGateway::erfinvBuiltin, 1, 1 },
     { "erfcinv", (ptrBuiltin)Nelson::SpecialFunctionsGateway::erfcinvBuiltin, 1, 1 },
     { "erfcx", (ptrBuiltin)Nelson::SpecialFunctionsGateway::erfcxBuiltin, 1, 1 },
+    { "ellipke", (ptrBuiltin)Nelson::SpecialFunctionsGateway::ellipkeBuiltin, 2, 2 },
+    { "ellipj", (ptrBuiltin)Nelson::SpecialFunctionsGateway::ellipjBuiltin, 3, 3 },
     { "betainc", (ptrBuiltin)Nelson::SpecialFunctionsGateway::betaincBuiltin, 1, 3 },
     { "gammainc", (ptrBuiltin)Nelson::SpecialFunctionsGateway::gammaincBuiltin, 1, 3 },
     { "besselj", (ptrBuiltin)Nelson::SpecialFunctionsGateway::besseljBuiltin, 1, 3 },

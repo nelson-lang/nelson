@@ -184,6 +184,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\betaincBuiltin.cpp" />
+    <ClCompile Include="..\cpp\ellipjBuiltin.cpp" />
+    <ClCompile Include="..\cpp\ellipkeBuiltin.cpp" />
     <ClCompile Include="..\cpp\erfBuiltin.cpp" />
     <ClCompile Include="..\cpp\erfcBuiltin.cpp" />
     <ClCompile Include="..\cpp\erfcinvBuiltin.cpp" />
@@ -235,6 +237,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\betaincBuiltin.hpp" />
+    <ClInclude Include="..\include\ellipjBuiltin.hpp" />
+    <ClInclude Include="..\include\ellipkeBuiltin.hpp" />
     <ClInclude Include="..\include\erfBuiltin.hpp" />
     <ClInclude Include="..\include\erfcBuiltin.hpp" />
     <ClInclude Include="..\include\erfcinvBuiltin.hpp" />

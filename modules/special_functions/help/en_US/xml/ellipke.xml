@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ellipke</keyword>
+  <short_description
+  >Complete elliptic integrals of the first and second kind.</short_description>
+  <syntax>
+    <syntax_item>K = ellipke(M)</syntax_item>
+    <syntax_item>[K, E] = ellipke(M)</syntax_item>
+    <syntax_item>[...] = ellipke(M, tol)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>M</param_name>
+      <param_description
+      >the parameter m: a real full array (scalar, vector, matrix or N-D array) of class double or single. Each element must be in the interval [0, 1]. NaN elements are accepted.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tol</param_name>
+      <param_description
+      >a real nonnegative numeric scalar: the tolerance that stops the iteration. Default: eps of the class of M, that is eps for double and eps(&apos;single&apos;) for single. A larger value gives a faster and less accurate result.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>K</param_name>
+      <param_description
+      >the complete elliptic integral of the first kind K(m) of each element of M: an array of the same size and class as M.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>E</param_name>
+      <param_description
+      >the complete elliptic integral of the second kind E(m) of each element of M: an array of the same size and class as M. It is computed only when it is requested.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>K = ellipke(M)</b> returns the complete elliptic integral of the first kind of each element of M. <b>[K, E] = ellipke(M)</b> also returns the complete elliptic integral of the second kind. <b>[K, E] = ellipke(M, tol)</b> does the same computation with the tolerance tol instead of the default one.</p>
+    <p>For a parameter m in [0, 1], the two integrals are defined by:</p>
+    <latex>K(m) = \int_0^{\pi/2} \frac{d\theta}{\sqrt{1 - m \sin^2\theta}}, \qquad E(m) = \int_0^{\pi/2} \sqrt{1 - m \sin^2\theta}\,d\theta</latex>
+    <p>
+      This function uses the parameter m. Tables and textbooks also describe the same integrals with the elliptic modulus k or with the modular angle alpha. They are related to m by m = k^2 = sin(alpha)^2. For a modulus k, call ellipke(k^2); for a modular angle alpha, call ellipke(sin(alpha)^2).</p>
+    <p>
+      <b>Special values.</b> K(0) = E(0) = pi/2. When m tends to 1, E(m) tends to 1 and K(m) grows without bound, like log(4 / sqrt(1 - m)). For m = 1, ellipke returns K = Inf and E = 1. The two integrals are linked by the Legendre relation:</p>
+    <latex>E(m)\,K(1-m) + E(1-m)\,K(m) - K(m)\,K(1-m) = \frac{\pi}{2}</latex>
+    <p>
+      <b>Typical uses.</b> The perimeter of an ellipse with semi-major axis a and semi-minor axis b is 4 a E(m), where m = 1 - (b/a)^2 is the square of the eccentricity. The period of a simple pendulum of length L, released from rest at the angle theta0, is 4 sqrt(L/g) K(m) with m = sin(theta0/2)^2; for small angles it tends to the classical value 2 pi sqrt(L/g). K(m) is also the quarter period of the Jacobi elliptic functions computed by <b>ellipj</b>.</p>
+    <p>
+      <b>Method.</b> The integrals are computed with the arithmetic-geometric mean (AGM) of 1 and sqrt(1 - m) [1, section 17.6]. The three sequences start from:</p>
+    <latex>a_0 = 1, \qquad b_0 = \sqrt{1 - m}, \qquad c_0 = \sqrt{m}</latex>
+    <p>and are updated by:</p>
+    <latex>a_i = \frac{a_{i-1} + b_{i-1}}{2}, \qquad b_i = \sqrt{a_{i-1}\,b_{i-1}}, \qquad c_i = \frac{a_{i-1} - b_{i-1}}{2}</latex>
+    <p>After N steps, the two integrals are:</p>
+    <latex>K(m) = \frac{\pi}{2\,a_N}, \qquad E(m) = K(m) \left(1 - \frac{1}{2} \sum_{i=0}^{N} 2^i c_i^2\right)</latex>
+    <p>
+      The sequences a_i and b_i converge to a common limit, and the convergence is quadratic: the number of correct digits roughly doubles at each step. In double precision, a few steps are enough unless m is very close to 1. The iteration stops at the first step N for which the last term of the sum, 2^N c_N^2, is not larger than tol. The number of steps is computed once, for the largest element of M below 1, which is the slowest to converge, and the same number of steps is applied to every element. The elements equal to 1 are handled apart.</p>
+    <p>
+      <b>Tolerance.</b> tol bounds the last correction term, not the final error. With the default tolerance, the results are accurate to the last digits of the class of M. A larger tolerance stops the iteration earlier: for example, ellipke(0.5, 1e-3) has a relative error of about 1e-5. For a single M, the tolerance and the computation are in single precision.</p>
+    <p>
+      <b>Size and class.</b> K and E have the size and the class of M. For an empty M, K and E are empty arrays of the same size and class. A NaN element gives NaN in K and E.</p>
+    <p><b>Limits and errors.</b> The limits and the error conditions are:</p>
+    <ul>
+      <li
+      >Only the interval [0, 1] is supported. An element of M below 0 or above 1, Inf included, raises the error <code>M must be in the range 0 &lt;= M &lt;= 1.</code>. The integrals can be defined outside this interval by transformation formulas, but ellipke does not compute them.</li>
+      <li
+      >A complex or sparse M raises the error <code>Input argument must be dense and real.</code>.</li>
+      <li
+      >An M of an integer, logical or character class raises a type error. Convert it first, for example with double(M).</li>
+      <li
+      >A tol that is not a real nonnegative scalar, NaN included, raises the error <code>TOL must be a real nonnegative scalar.</code>.</li>
+      <li
+      >When the correction term stops changing before it reaches tol, the tolerance cannot be reached in the precision of M and ellipke raises the error <code>Failed to converge: tolerance is below machine precision.</code>. This happens for example with ellipke(0.5, 0).</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] M. Abramowitz and I. A. Stegun, Handbook of Mathematical Functions with Formulas, Graphs, and Mathematical Tables, Dover Publications, New York, 1965, chapter 17. [2] F. W. J. Olver, D. W. Lozier, R. F. Boisvert and C. W. Clark (editors), NIST Handbook of Mathematical Functions, Cambridge University Press, 2010, chapter 19.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Values for one parameter, and the special values m = 0 and m = 1.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[[K, E] = ellipke(0.5)
+% at m = 0 both integrals are equal to pi/2
+[K0, E0] = ellipke(0)
+% at m = 1, K is infinite and E is 1
+[K1, E1] = ellipke(1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Check of the Legendre relation on a vector of parameters.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[m = [0.1 0.3 0.5 0.7 0.9];
+[K, E] = ellipke(m);
+% integrals at the complementary parameter 1 - m
+[K1, E1] = ellipke(1 - m);
+% Legendre relation: E K1 + E1 K - K K1 = pi/2, residuals at the rounding level
+E .* K1 + E1 .* K - K .* K1 - pi / 2
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Perimeter of an ellipse, compared with a numerical integration of the arc length.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% ellipse with semi-axes a = 3 and b = 2
+a = 3;
+b = 2;
+% the parameter is the square of the eccentricity
+m = 1 - (b / a)^2;
+[~, E] = ellipke(m);
+P = 4 * a * E
+% same perimeter by numerical integration of the arc length
+P2 = integral(@(t) sqrt(a^2 * sin(t).^2 + b^2 * cos(t).^2), 0, 2 * pi)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Period of a simple pendulum as a function of its amplitude.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% amplitudes from 0 to 170 degrees
+theta0 = linspace(0, 170, 200) * pi / 180;
+K = ellipke(sin(theta0 / 2).^2);
+% period divided by the small-amplitude period 2*pi*sqrt(L/g)
+ratio = 2 * K / pi;
+plot(theta0 * 180 / pi, ratio);
+xlabel('amplitude (degrees)');
+ylabel('T / T_0');
+title('Period of a simple pendulum');
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Effect of the tolerance on the accuracy, in double and in single precision.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[format long
+% default tolerance: eps of the class of M
+K = ellipke(0.9)
+% a larger tolerance stops the iteration earlier
+K3 = ellipke(0.9, 1e-3)
+relativeError = abs(K3 - K) / K
+% single input: single result, default tolerance eps('single')
+Ks = ellipke(single(0.9))
+format short
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${special_functions}ellipj">ellipj</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${special_functions}integral">integral</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${special_functions}quadgk">quadgk</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
