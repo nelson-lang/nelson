@@ -101,6 +101,21 @@ namespace NFlow {
     // Restricted A* window for one connection: endpoints' bounding box plus a fixed
     // margin, clamped to the global bounds. State buffers scale with the window area.
     static constexpr int SEARCH_WINDOW_MARGIN_CELLS = 40;
+    // Margin of the wider window a wall-clock search falls back to.
+    static constexpr int WIDE_SEARCH_WINDOW_MARGIN_CELLS = SEARCH_WINDOW_MARGIN_CELLS * 4;
+    // Fair shares of the remaining wall-clock budget one search may use, and its smallest slice.
+    static constexpr double SEARCH_FAIR_SHARES = 4.0;
+    static constexpr double SEARCH_MIN_SLICE_MS = 10.0;
+    // Cells walked from the cell in front of a port before it is known not to be closed in.
+    static constexpr size_t POCKET_LIMIT_CELLS = 256;
+    using RouterClock = std::chrono::steady_clock;
+    //=============================================================================
+    static bool
+    sameBounds(const RBounds& a, const RBounds& b)
+    {
+        return a.minX == b.minX && a.minY == b.minY && a.maxX == b.maxX && a.maxY == b.maxY;
+    }
+    //=============================================================================
     static RBounds
     computeSearchBounds(const RouterNode& from, const RouterNode& to, const RBounds& bounds,
         int margin = SEARCH_WINDOW_MARGIN_CELLS)
@@ -126,6 +141,21 @@ namespace NFlow {
         std::vector<int32_t> obs1Arr;
         std::vector<int32_t> obs2Arr;
         std::vector<double> bonusScratch; ///< hysteresis reuse-bonus per state
+    };
+    //=============================================================================
+    // What every search of one routing pass shares (main loop, pinned legs, refine).
+    struct SearchEnv
+    {
+        const std::vector<RObstacle>& obstacles;
+        const std::unordered_set<int32_t>* obstacleGrid;
+        const std::vector<uint8_t>* obstacleNearMap;
+        const std::unordered_map<int32_t, std::string>* obstacleOwners;
+        const std::vector<uint8_t>* wireNearMap;
+        const Occupancy& occupancy;
+        const RBounds& bounds;
+        const CostOpts& opts;
+        StateArrays& scratch;
+        const PortAccessMap& portAccess;
     };
     //=============================================================================
     // assign() reuses the vector capacity, so a shared StateArrays instance avoids
@@ -187,15 +217,20 @@ namespace NFlow {
         return res;
     }
     //=============================================================================
+    // A* search of one connection over (cell, direction, hop lock) states, inside searchBounds.
     static WireRouteResult
-    planSingleConnection(const RouterNode& from, const RouterNode& to,
-        const std::vector<RObstacle>& obstacles, const std::unordered_set<int32_t>* obstacleGrid,
-        const std::vector<uint8_t>* obstacleNearMap,
-        const std::unordered_map<int32_t, std::string>* obstacleOwners,
-        const std::vector<uint8_t>* wireNearMap, const Occupancy& occupancy, const RBounds& bounds,
-        const CostOpts& opts, const WireMeta& meta, const std::vector<RPoint>* prevPoints = nullptr,
-        StateArrays* scratch = nullptr, const RBounds* searchBounds = nullptr)
+    planSingleConnection(const SearchEnv& env, const RouterNode& from, const RouterNode& to,
+        const WireMeta& meta, const std::vector<RPoint>* prevPoints, const RBounds& searchBounds,
+        RouterClock::time_point deadline)
     {
+        const auto& obstacles = env.obstacles;
+        const auto* obstacleGrid = env.obstacleGrid;
+        const auto* obstacleNearMap = env.obstacleNearMap;
+        const auto* obstacleOwners = env.obstacleOwners;
+        const auto* wireNearMap = env.wireNearMap;
+        const auto& occupancy = env.occupancy;
+        const auto& bounds = env.bounds;
+        const auto& opts = env.opts;
         auto startDirVec = dirToVector(from.dir);
         auto endDirVec = dirToVector(to.dir);
         if (startDirVec.idx < 0 || endDirVec.idx < 0) {
@@ -233,14 +268,13 @@ namespace NFlow {
 
         // State space runs on the (possibly restricted) search window; near-maps stay
         // indexed on the global bounds they were built with.
-        const RBounds sB = searchBounds ? *searchBounds : bounds;
+        const RBounds& sB = searchBounds;
         int gridW = sB.maxX - sB.minX + 1;
         int gridH = sB.maxY - sB.minY + 1;
         int cellCount = gridW * gridH;
         int stateCount = cellCount * 8;
 
-        StateArrays localArr;
-        StateArrays& arr = scratch ? *scratch : localArr;
+        StateArrays& arr = env.scratch;
         resetStateArrays(arr, stateCount);
 
         int startDirIdx = startDirVec.idx;
@@ -269,25 +303,21 @@ namespace NFlow {
         RouterMinHeap open;
         open.push(startIdx, static_cast<double>(heuristic(start, end)) * hFactor);
 
-        auto startTime = std::chrono::steady_clock::now();
         // Deterministic mode replaces the wall-clock cap with an expansion cap so results
         // are machine-independent.
         long long expansions = 0;
-        bool expansionCapHit = false;
+        bool timedOut = false;
 
         while (!open.empty()) {
+            ++expansions;
             if (opts.deterministic) {
-                if (++expansions > opts.maxExpansions) {
-                    expansionCapHit = true;
+                if (expansions > opts.maxExpansions) {
+                    timedOut = true;
                     break;
                 }
-            } else {
-                auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::steady_clock::now() - startTime)
-                                   .count();
-                if (elapsed > opts.maxTimeMs) {
-                    break;
-                }
+            } else if ((expansions & 127) == 0 && RouterClock::now() > deadline) {
+                timedOut = true;
+                break;
             }
 
             auto entry = open.pop();
@@ -308,9 +338,12 @@ namespace NFlow {
             currentStats.nearBreakdown.obs1 = arr.obs1Arr[curIdx];
             currentStats.nearBreakdown.obs2 = arr.obs2Arr[curIdx];
             currentStats.total = arr.gScore[curIdx];
+            // A port of another net is reached through this cell: no corner on it.
+            bool turnBarred = !env.portAccess.empty()
+                && portAccessBarred(env.portAccess, { state.x, state.y }, &meta);
 
             for (const auto& dv : s_dirs) {
-                if (state.hopLock > 0 && dv.idx != state.dir) {
+                if ((state.hopLock > 0 || turnBarred) && dv.idx != state.dir) {
                     continue;
                 }
                 if (state.x == start.x && state.y == start.y && dv.idx != state.dir) {
@@ -404,13 +437,138 @@ namespace NFlow {
             }
         }
 
-        if (opts.deterministic) {
-            return makeEmptyResult(expansionCapHit ? "timeout" : "no_path");
+        return makeEmptyResult(timedOut ? "timeout" : "no_path");
+    }
+    //=============================================================================
+    // True when the cells a wire can walk from seed form a closed pocket holding no target. The
+    // walk allows more than the search (no edges, no directions), so a closed pocket has no path.
+    static bool
+    pocketClosed(const SearchEnv& env, const WireMeta& meta,
+        const std::unordered_set<int32_t>& allowedSet, const RPoint& seed, const RPoint& targetA,
+        const RPoint& targetB)
+    {
+        const RBounds& b = env.bounds;
+        int width = b.maxX - b.minX + 1;
+        auto inBounds = [&b](const RPoint& p) {
+            return p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY;
+        };
+        auto isTarget = [&](const RPoint& p) {
+            return (p.x == targetA.x && p.y == targetA.y) || (p.x == targetB.x && p.y == targetB.y);
+        };
+        if (!inBounds(seed) || isTarget(seed)) {
+            return false;
         }
-        auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - startTime)
-                           .count();
-        return makeEmptyResult(elapsed > opts.maxTimeMs ? "timeout" : "no_path");
+        std::unordered_set<int> seen { cellIndex(seed.x, seed.y, b.minX, b.minY, width) };
+        std::vector<RPoint> queue { seed };
+        for (size_t head = 0; head < queue.size(); ++head) {
+            const RPoint cur = queue[head];
+            for (const auto& dv : s_dirs) {
+                RPoint next { cur.x + dv.x, cur.y + dv.y };
+                if (!inBounds(next)) {
+                    continue;
+                }
+                int cell = cellIndex(next.x, next.y, b.minX, b.minY, width);
+                if (seen.count(cell)) {
+                    continue;
+                }
+                if (isTarget(next)) {
+                    return false;
+                }
+                if (!allowedSet.count(pointKeyInt(next.x, next.y))) {
+                    if (isBlocked(next, &env.obstacles, nullptr, env.obstacleGrid)) {
+                        continue;
+                    }
+                    // A foreign wire is only crossed on a straight run, never on a corner.
+                    auto info = occupancyPointInfo(next, env.occupancy, allowedSet, &meta);
+                    if (info.occupied && !info.vertical && !info.horizontal) {
+                        continue;
+                    }
+                }
+                seen.insert(cell);
+                queue.push_back(next);
+                if (queue.size() >= POCKET_LIMIT_CELLS) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+    //=============================================================================
+    // True when one end of the connection is closed in, by blocks or by the corner of another
+    // wire in front of the port: no search can succeed there.
+    static bool
+    portSealed(
+        const SearchEnv& env, const RouterNode& from, const RouterNode& to, const WireMeta& meta)
+    {
+        auto startDir = dirToVector(from.dir);
+        auto endDir = dirToVector(to.dir);
+        if (startDir.idx < 0 || endDir.idx < 0) {
+            return false;
+        }
+        RPoint start { from.x, from.y };
+        RPoint end { to.x, to.y };
+        RPoint startStep { start.x + startDir.x, start.y + startDir.y };
+        RPoint endStep { end.x + endDir.x, end.y + endDir.y };
+        std::unordered_set<int32_t> allowedSet { pointKeyInt(start.x, start.y),
+            pointKeyInt(end.x, end.y), pointKeyInt(startStep.x, startStep.y),
+            pointKeyInt(endStep.x, endStep.y) };
+        return pocketClosed(env, meta, allowedSet, endStep, start, startStep)
+            || pocketClosed(env, meta, allowedSet, startStep, end, endStep);
+    }
+    //=============================================================================
+    // Cells each port is reached through: the one in front of it or, when a block covers that one,
+    // the next two out. A wire of another net may not turn there: a corner on the first closes the
+    // port, and one on the second bars the way across a wire passing the first.
+    static PortAccessMap
+    buildPortAccess(const std::unordered_map<std::string, RouterNode>& nodeMap,
+        const std::vector<RouterConnInput>& connections,
+        const std::unordered_set<int32_t>* obstacleGrid, const RBounds& bounds)
+    {
+        PortAccessMap access;
+        auto blocked = [&](int x, int y) {
+            return x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY
+                || (obstacleGrid && obstacleGrid->count(pointKeyInt(x, y)) > 0);
+        };
+        auto add = [&](const std::string& nodeId, std::initializer_list<std::string> ids) {
+            auto it = nodeMap.find(nodeId);
+            if (it == nodeMap.end()) {
+                return;
+            }
+            auto step = dirToVector(it->second.dir);
+            if (step.idx < 0) {
+                return;
+            }
+            int x = it->second.x + step.x;
+            int y = it->second.y + step.y;
+            int span = 1;
+            if (blocked(x, y)) {
+                x += step.x;
+                y += step.y;
+                span = 2;
+                if (blocked(x, y)) {
+                    return;
+                }
+            }
+            for (int k = 0; k < span; ++k) {
+                int cx = x + k * step.x;
+                int cy = y + k * step.y;
+                if (cx < bounds.minX || cx > bounds.maxX || cy < bounds.minY || cy > bounds.maxY) {
+                    continue;
+                }
+                auto& list = access[pointKeyInt(cx, cy)];
+                for (const auto& id : ids) {
+                    if (std::find(list.begin(), list.end(), id) == list.end()) {
+                        list.push_back(id);
+                    }
+                }
+            }
+        };
+        // The wires of a source share its net: they may turn in front of the ports it feeds.
+        for (const auto& conn : connections) {
+            add(conn.from, { conn.from });
+            add(conn.to, { conn.to, conn.from });
+        }
+        return access;
     }
     //=============================================================================
     // Variant of densifyGridPath that carries per-point pin flags along.
@@ -505,7 +663,7 @@ namespace NFlow {
     RouteWiresResult
     computeWireRoutes(ComputeWireRoutesParams params)
     {
-        auto startTime = std::chrono::steady_clock::now();
+        auto startTime = RouterClock::now();
         const auto& opts = params.opts;
 
         std::unordered_map<std::string, RouterNode> nodeMap;
@@ -572,23 +730,6 @@ namespace NFlow {
         // pass (main loop, pinned legs, refine).
         StateArrays scratch;
 
-        // Bounded-region search: try the endpoints' window first; fall back to the full
-        // bounds when no path fits the window.
-        auto planWithBoundedSearch = [&](const RouterNode& pFrom, const RouterNode& pTo,
-                                         const std::vector<uint8_t>* nearPtr, const WireMeta& pMeta,
-                                         const std::vector<RPoint>* pPrev) {
-            RBounds windowBounds = computeSearchBounds(pFrom, pTo, bounds);
-            auto boundedResult = planSingleConnection(pFrom, pTo, params.obstacles, obstacleGridPtr,
-                obstacleNearMapPtr, obstacleOwnersPtr, nearPtr, occupancy, bounds, opts, pMeta,
-                pPrev, &scratch, &windowBounds);
-            if (!boundedResult.points.empty()) {
-                return boundedResult;
-            }
-            return planSingleConnection(pFrom, pTo, params.obstacles, obstacleGridPtr,
-                obstacleNearMapPtr, obstacleOwnersPtr, nearPtr, occupancy, bounds, opts, pMeta,
-                pPrev, &scratch, nullptr);
-        };
-
         // Shared wire-near map, updated incrementally as wires land; rip-up rebuilds it.
         int mapWidth = bounds.maxX - bounds.minX + 1;
         int mapHeight = bounds.maxY - bounds.minY + 1;
@@ -602,7 +743,59 @@ namespace NFlow {
                 sharedWireNearMap.assign(static_cast<size_t>(mapWidth) * mapHeight, 0);
             }
         };
-        const std::vector<uint8_t>* sharedNearPtr = &sharedWireNearMap;
+        const PortAccessMap portAccess
+            = buildPortAccess(nodeMap, params.connections, obstacleGridPtr, bounds);
+        const SearchEnv env { params.obstacles, obstacleGridPtr, obstacleNearMapPtr,
+            obstacleOwnersPtr, &sharedWireNearMap, occupancy, bounds, opts, scratch, portAccess };
+
+        // Wall-clock budget: one search gets a few fair shares of the time left, so a hard wire
+        // cannot starve the wires routed after it. Returns false when no time is left.
+        const auto passDeadline = startTime + std::chrono::milliseconds(opts.maxTimeMs);
+        auto searchDeadline = [&](int wiresLeft, RouterClock::time_point& deadline) {
+            if (opts.deterministic) {
+                deadline = RouterClock::time_point::max();
+                return true;
+            }
+            auto now = RouterClock::now();
+            double left = std::chrono::duration<double, std::milli>(passDeadline - now).count();
+            if (left <= 0.0) {
+                return false;
+            }
+            double share = left / (std::max)(1, wiresLeft) * SEARCH_FAIR_SHARES;
+            double slice = (std::min)(left, (std::max)(SEARCH_MIN_SLICE_MS, share));
+            deadline = now
+                + std::chrono::duration_cast<RouterClock::duration>(
+                    std::chrono::duration<double, std::milli>(slice));
+            return true;
+        };
+
+        // Bounded-region search: try the endpoints' window first, widen when no path fits it.
+        // A port closed in by other wires has no path anywhere and is not searched at all.
+        auto planWithBoundedSearch
+            = [&](const RouterNode& pFrom, const RouterNode& pTo, const WireMeta& pMeta,
+                  const std::vector<RPoint>* pPrev, RouterClock::time_point deadline) {
+                  if (portSealed(env, pFrom, pTo, pMeta)) {
+                      return makeEmptyResult("no_path");
+                  }
+                  RBounds windowBounds = computeSearchBounds(pFrom, pTo, bounds);
+                  auto boundedResult
+                      = planSingleConnection(env, pFrom, pTo, pMeta, pPrev, windowBounds, deadline);
+                  if (!boundedResult.points.empty()) {
+                      return boundedResult;
+                  }
+                  if (!opts.deterministic && boundedResult.reason == "timeout") {
+                      return boundedResult;
+                  }
+                  // The wall clock stops at a larger window: a search of a whole large diagram
+                  // cannot end in time.
+                  RBounds wider = opts.deterministic
+                      ? bounds
+                      : computeSearchBounds(pFrom, pTo, bounds, WIDE_SEARCH_WINDOW_MARGIN_CELLS);
+                  if (sameBounds(wider, windowBounds)) {
+                      return boundedResult;
+                  }
+                  return planSingleConnection(env, pFrom, pTo, pMeta, pPrev, wider, deadline);
+              };
 
         // Sort dirty connections: feedback wires first, then by distance (longest first)
         struct RouteOrder
@@ -641,33 +834,29 @@ namespace NFlow {
                 return a.idx < b.idx;
             });
 
-        for (const auto& ro : order) {
-            int i = ro.idx;
+        // Searches stopped by their time slice wait for a second round, run with the time the
+        // other wires left.
+        std::vector<int> deferred;
+        int wiresLeft = static_cast<int>(dirtySet.size());
+        auto routeConnection = [&](int i, bool lastRound) {
             const auto& conn = params.connections[i];
             const auto& key = connKeys[i];
-            if (!dirtySet.count(key)) {
-                continue;
-            }
-
-            if (!opts.deterministic) {
-                auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::steady_clock::now() - startTime)
-                                   .count();
-                if (elapsed > opts.maxTimeMs) {
-                    result.costs.total += 0;
-                    result.failedKeys.push_back(key);
-                    continue;
-                }
-            }
+            RouterClock::time_point deadline;
+            bool hasTime = searchDeadline(wiresLeft, deadline);
+            --wiresLeft;
 
             auto itFrom = nodeMap.find(conn.from);
             auto itTo = nodeMap.find(conn.to);
             if (itFrom == nodeMap.end() || itTo == nodeMap.end()) {
-                result.failedKeys.push_back(key);
-                continue;
+                result.failures.push_back({ key, "missing_node" });
+                return;
+            }
+            if (!hasTime) {
+                result.failures.push_back({ key, "timeout" });
+                return;
             }
 
-            const std::vector<uint8_t>* wireNearMapPtr = sharedNearPtr;
+            const std::vector<uint8_t>* wireNearMapPtr = &sharedWireNearMap;
 
             WireMeta meta;
             meta.from = conn.from;
@@ -730,8 +919,7 @@ namespace NFlow {
                     int outDy = sgn(pts[lastPin + 1].y - pts[lastPin].y);
                     if ((inDx != 0 || inDy != 0) && (outDx != 0 || outDy != 0)) {
                         auto routeLeg = [&](const RouterNode& legFrom, const RouterNode& legTo) {
-                            return planWithBoundedSearch(
-                                legFrom, legTo, sharedNearPtr, meta, nullptr);
+                            return planWithBoundedSearch(legFrom, legTo, meta, nullptr, deadline);
                         };
                         RouterNode headTo;
                         headTo.id = key + ":pinhead";
@@ -799,7 +987,7 @@ namespace NFlow {
                 result.nearBreakdown.wire2 += finalWire.cost.nearBreakdown.wire2;
                 result.nearBreakdown.obs1 += finalWire.cost.nearBreakdown.obs1;
                 result.nearBreakdown.obs2 += finalWire.cost.nearBreakdown.obs2;
-                continue;
+                return;
             }
 
             // Route hysteresis: the previous route of the connection (densified, endpoints
@@ -821,11 +1009,15 @@ namespace NFlow {
             }
 
             auto wr = planWithBoundedSearch(
-                itFrom->second, itTo->second, wireNearMapPtr, meta, hysteresisPrev);
+                itFrom->second, itTo->second, meta, hysteresisPrev, deadline);
 
             if (wr.points.empty()) {
-                result.failedKeys.push_back(key);
-                continue;
+                if (!lastRound && !opts.deterministic && wr.reason == "timeout") {
+                    deferred.push_back(i);
+                } else {
+                    result.failures.push_back({ key, wr.reason.empty() ? "no_path" : wr.reason });
+                }
+                return;
             }
 
             // Accept-only-if-better: keep the previous shape unless the fresh
@@ -834,7 +1026,7 @@ namespace NFlow {
             if (hysteresisPrev && opts.acceptThreshold > 0.0) {
                 auto prevEval = evaluatePathCost(*hysteresisPrev, params.obstacles, obstacleGridPtr,
                     obstacleNearMapPtr, obstacleOwnersPtr, wireNearMapPtr, occupancy, &bounds, opts,
-                    &meta);
+                    &meta, &portAccess);
                 if (prevEval.feasible
                     && wr.cost.total > (1.0 - opts.acceptThreshold) * prevEval.cost.total) {
                     wr.points = *hysteresisPrev;
@@ -857,6 +1049,18 @@ namespace NFlow {
             result.nearBreakdown.wire2 += wr.cost.nearBreakdown.wire2;
             result.nearBreakdown.obs1 += wr.cost.nearBreakdown.obs1;
             result.nearBreakdown.obs2 += wr.cost.nearBreakdown.obs2;
+        };
+
+        for (const auto& ro : order) {
+            if (dirtySet.count(connKeys[ro.idx])) {
+                routeConnection(ro.idx, false);
+            }
+        }
+        std::vector<int> secondRound;
+        secondRound.swap(deferred);
+        wiresLeft = static_cast<int>(secondRound.size());
+        for (int i : secondRound) {
+            routeConnection(i, true);
         }
 
         // Rip-up-and-reroute refinement: the worst wires (hops / wire proximity) are
@@ -943,7 +1147,7 @@ namespace NFlow {
         for (int iter = 0; iter < refineIterations; ++iter) {
             if (!opts.deterministic) {
                 auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::steady_clock::now() - startTime)
+                    RouterClock::now() - startTime)
                                    .count();
                 if (elapsed > 0.7 * opts.maxTimeMs) {
                     break;
@@ -953,7 +1157,7 @@ namespace NFlow {
             // Score badness a posteriori: re-cost each route under the final occupancy
             // (evaluatePathCost's friendly-owner filtering ignores the wire's own cells), so
             // early-routed wires crowded by later ones become candidates too.
-            const std::vector<uint8_t>* refineNearPtr = sharedNearPtr;
+            const std::vector<uint8_t>* refineNearPtr = &sharedWireNearMap;
             struct Candidate
             {
                 std::string key;
@@ -976,7 +1180,7 @@ namespace NFlow {
                 auto meta = metaFor(key, keyToIdx[key]);
                 auto ev = evaluatePathCost(wr.points, params.obstacles, obstacleGridPtr,
                     obstacleNearMapPtr, obstacleOwnersPtr, refineNearPtr, occupancy, &bounds, opts,
-                    &meta);
+                    &meta, &portAccess);
                 const WireCostStats& c = ev.feasible ? ev.cost : wr.cost;
                 double badness
                     = c.hops * opts.hopCost + c.nearBreakdown.wire1 * opts.nearWirePenalty1;
@@ -1027,11 +1231,10 @@ namespace NFlow {
                     failedRip = true;
                     break;
                 }
-                const std::vector<uint8_t>* wireNearMapPtr = sharedNearPtr;
                 auto meta = metaFor(key, ro.idx);
                 // Hysteresis is off so these wires can move.
-                auto rr = planWithBoundedSearch(
-                    itFrom->second, itTo->second, wireNearMapPtr, meta, nullptr);
+                auto rr = planWithBoundedSearch(itFrom->second, itTo->second, meta, nullptr,
+                    opts.deterministic ? RouterClock::time_point::max() : passDeadline);
                 if (rr.points.empty()) {
                     failedRip = true;
                     break;

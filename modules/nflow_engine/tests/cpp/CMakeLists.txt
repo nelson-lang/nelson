@@ -134,6 +134,7 @@ add_executable(nflow_router_tests
   router_hysteresis_tests.cpp
   router_refine_tests.cpp
   router_bench_tests.cpp
+  router_budget_tests.cpp
   router_nudge_tests.cpp
   router_parity_tests.cpp
   "${NFLOW_ENGINE_DIR}/src/cpp/RouterGrid.cpp"

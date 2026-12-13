@@ -19,6 +19,10 @@ namespace Nelson {
 //=============================================================================
 namespace NFlow {
     //=============================================================================
+    /// True when a wire may not turn on this cell: it is how a port of another net is reached.
+    bool
+    portAccessBarred(const PortAccessMap& portAccess, const RPoint& point, const WireMeta* meta);
+    //=============================================================================
     /// Penalty for turns occurring too close to source/destination ports.
     double
     nearPortTurnPenalty(
@@ -63,7 +67,7 @@ namespace NFlow {
         const std::vector<uint8_t>* obstacleNearMap,
         const std::unordered_map<int32_t, std::string>* obstacleOwners,
         const std::vector<uint8_t>* wireNearMap, const Occupancy& occupancy, const RBounds* bounds,
-        const CostOpts& opts, const WireMeta* meta);
+        const CostOpts& opts, const WireMeta* meta, const PortAccessMap* portAccess = nullptr);
     //=============================================================================
 } // namespace NFlow
 //=============================================================================

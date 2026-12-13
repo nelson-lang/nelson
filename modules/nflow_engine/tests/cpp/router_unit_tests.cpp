@@ -9,6 +9,8 @@
 //=============================================================================
 #include "doctest.h"
 #include "RouterEngine.hpp"
+#include "RouterCost.hpp"
+#include "RouterGrid.hpp"
 #include "RouterPathfinder.hpp"
 #include "RouterTypes.hpp"
 #include <algorithm>
@@ -89,6 +91,45 @@ pathSignature(const std::vector<RPoint>& pts)
         sig += std::to_string(p.x) + ',' + std::to_string(p.y) + ';';
     }
     return sig;
+}
+//=============================================================================
+// Small adder with both inputs on its left side: its margin covers the cell in front of each, so
+// (48, 18) and (48, 20) are the only ways in.
+ComputeWireRoutesParams
+adderParams(bool sameNet)
+{
+    ComputeWireRoutesParams params;
+    params.nodes = { makeNode("a:out:0", 20, 20, "right"), makeNode("s:in:0", 50, 18, "left"),
+        makeNode("s:in:1", 50, 20, "left") };
+    params.connections = { makeConn("a:out:0", "s:in:0", "k0") };
+    if (sameNet) {
+        params.connections.push_back(makeConn("a:out:0", "s:in:1", "k1"));
+    } else {
+        params.nodes.push_back(makeNode("b:out:0", 40, 8, "right"));
+        params.connections.push_back(makeConn("b:out:0", "s:in:1", "k1"));
+    }
+    RObstacle adder;
+    adder.x0 = 49;
+    adder.y0 = 17;
+    adder.x1 = 53;
+    adder.y1 = 21;
+    adder.owner = "s";
+    params.obstacles = { adder };
+    params.opts = deterministicOpts();
+    return params;
+}
+//=============================================================================
+bool
+turnsAt(const std::vector<RPoint>& pts, int x, int y)
+{
+    for (size_t i = 1; i + 1 < pts.size(); ++i) {
+        bool straight = (pts[i - 1].x == pts[i].x && pts[i].x == pts[i + 1].x)
+            || (pts[i - 1].y == pts[i].y && pts[i].y == pts[i + 1].y);
+        if (!straight && pts[i].x == x && pts[i].y == y) {
+            return true;
+        }
+    }
+    return false;
 }
 //=============================================================================
 } // namespace
@@ -287,6 +328,95 @@ TEST_CASE("router unit: deterministic mode ignores wall-clock limits")
 
     auto result = computeWireRoutes(std::move(params));
     CHECK(result.wires.count("k1") == 1);
-    CHECK(result.failedKeys.empty());
+    CHECK(result.failures.empty());
+}
+//=============================================================================
+TEST_CASE("router unit: a wire does not turn where a port of another net is reached")
+{
+    auto result = computeWireRoutes(adderParams(false));
+    CHECK(result.failures.empty());
+    REQUIRE(result.wires.count("k0") == 1);
+    REQUIRE(result.wires.count("k1") == 1);
+    CHECK_FALSE(turnsAt(result.wires.at("k0").points, 48, 20));
+    const auto& k1 = result.wires.at("k1").points;
+    REQUIRE(k1.size() >= 3);
+    CHECK(k1[k1.size() - 3].x == 48);
+    CHECK(k1[k1.size() - 3].y == 20);
+}
+//=============================================================================
+TEST_CASE("router unit: the next cell out is kept free of corners when the block covers the front")
+{
+    // The wire into in:1 runs down through the cell in:0 is reached through: in:0 is then only
+    // reached straight across it, from (47, 18).
+    auto params = adderParams(false);
+    params.nodes = { makeNode("s:in:0", 50, 18, "left"), makeNode("s:in:1", 50, 20, "left"),
+        makeNode("b1:out:0", 40, 27, "left"), makeNode("b2:out:0", 26, 11, "right"),
+        makeNode("b3:out:0", 23, 9, "down"), makeNode("t2:in:0", 45, 19, "right") };
+    params.connections = { makeConn("b1:out:0", "s:in:0", "k0"),
+        makeConn("b2:out:0", "s:in:1", "k1"), makeConn("b3:out:0", "t2:in:0", "k2") };
+    auto block = [](int x0, int y0, int x1, int y1, const char* owner) {
+        RObstacle o;
+        o.x0 = x0;
+        o.y0 = y0;
+        o.x1 = x1;
+        o.y1 = y1;
+        o.owner = owner;
+        return o;
+    };
+    params.obstacles.push_back(block(42, 26, 42, 28, "b1"));
+    params.obstacles.push_back(block(24, 10, 26, 12, "b2"));
+    params.obstacles.push_back(block(22, 8, 24, 10, "b3"));
+
+    auto result = computeWireRoutes(std::move(params));
+    CHECK(result.failures.empty());
+    REQUIRE(result.wires.count("k1") == 1);
+    REQUIRE(result.wires.count("k2") == 1);
+    bool passesAccess = false;
+    for (const auto& p : result.wires.at("k1").points) {
+        passesAccess = passesAccess || (p.x == 48 && p.y == 18);
+    }
+    CHECK(passesAccess);
+    CHECK_FALSE(turnsAt(result.wires.at("k2").points, 47, 18));
+}
+//=============================================================================
+TEST_CASE("router unit: a wire of the same net may turn where the port is reached")
+{
+    auto result = computeWireRoutes(adderParams(true));
+    CHECK(result.failures.empty());
+    REQUIRE(result.wires.count("k0") == 1);
+    CHECK(turnsAt(result.wires.at("k0").points, 48, 20));
+}
+//=============================================================================
+TEST_CASE("router unit: a previous route turning where another net is reached is infeasible")
+{
+    auto params = adderParams(false);
+    std::vector<RPoint> path;
+    for (int x = 20; x <= 48; ++x) {
+        path.push_back({ x, 20 });
+    }
+    path.push_back({ 48, 19 });
+    path.push_back({ 48, 18 });
+    path.push_back({ 49, 18 });
+    path.push_back({ 50, 18 });
+    RBounds bounds { 0, 0, 70, 40 };
+    auto grid = buildBlockOccupancyMap(params.obstacles);
+    auto nearMap = buildObstacleNearMap(&grid, &bounds);
+    auto owners = buildObstacleOwners(params.obstacles);
+    Occupancy occupancy;
+    WireMeta meta;
+    meta.from = "a:out:0";
+    meta.to = "s:in:0";
+    meta.key = "k0";
+    meta.valid = true;
+    auto feasible = [&](const PortAccessMap* access) {
+        return evaluatePathCost(path, params.obstacles, &grid, &nearMap, &owners, nullptr,
+            occupancy, &bounds, params.opts, &meta, access)
+            .feasible;
+    };
+    PortAccessMap other { { pointKeyInt(48, 20), { "s:in:1", "b:out:0" } } };
+    PortAccessMap sameNet { { pointKeyInt(48, 20), { "s:in:1", "a:out:0" } } };
+    CHECK(feasible(nullptr));
+    CHECK_FALSE(feasible(&other));
+    CHECK(feasible(&sameNet));
 }
 //=============================================================================

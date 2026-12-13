@@ -65,6 +65,9 @@ namespace NFlow {
             edges; ///< keyed by edgeKey
     };
     //=============================================================================
+    /// Ports by pointKeyInt of the cell a wire reaches them through, with their wires' endpoints.
+    using PortAccessMap = std::unordered_map<int32_t, std::vector<std::string>>;
+    //=============================================================================
     struct WireMeta
     {
         std::string from; ///< source endpoint id

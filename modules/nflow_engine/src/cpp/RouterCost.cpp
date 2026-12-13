@@ -17,6 +17,21 @@ namespace Nelson {
 //=============================================================================
 namespace NFlow {
     //=============================================================================
+    bool
+    portAccessBarred(const PortAccessMap& portAccess, const RPoint& point, const WireMeta* meta)
+    {
+        auto it = portAccess.find(pointKeyInt(point.x, point.y));
+        if (it == portAccess.end()) {
+            return false;
+        }
+        for (const auto& id : it->second) {
+            if (meta && (id == meta->from || id == meta->to)) {
+                return false;
+            }
+        }
+        return true;
+    }
+    //=============================================================================
     double
     nearPortTurnPenalty(
         const RPoint& point, const RPoint& start, const RPoint& end, const CostOpts& opts)
@@ -136,7 +151,17 @@ namespace NFlow {
             }
         }
 
-        if (obstacleGrid && !obstacleGrid->empty()) {
+        // A cell the near map marks free has no block within two cells, friendly or not.
+        bool obstacleFree = false;
+        if (obstacleNearMap && bounds && !obstacleNearMap->empty() && point.x >= bounds->minX
+            && point.x <= bounds->maxX && point.y >= bounds->minY && point.y <= bounds->maxY) {
+            int w = bounds->maxX - bounds->minX + 1;
+            obstacleFree
+                = (*obstacleNearMap)[cellIndex(point.x, point.y, bounds->minX, bounds->minY, w)]
+                == 0;
+        }
+
+        if (obstacleGrid && !obstacleGrid->empty() && !obstacleFree) {
             bool hasFriendly
                 = meta && (!meta->fromBlock.empty() || !meta->toBlock.empty()) && obstacleOwners;
 
@@ -203,7 +228,7 @@ namespace NFlow {
         const std::vector<uint8_t>* obstacleNearMap,
         const std::unordered_map<int32_t, std::string>* obstacleOwners,
         const std::vector<uint8_t>* wireNearMap, const Occupancy& occupancy, const RBounds* bounds,
-        const CostOpts& opts, const WireMeta* meta)
+        const CostOpts& opts, const WireMeta* meta, const PortAccessMap* portAccess)
     {
         PathEvalResult infeasible;
         if (points.size() < 2) {
@@ -264,7 +289,11 @@ namespace NFlow {
                 }
             }
 
-            double turnCost = (prevDir >= 0 && prevDir != dir) ? opts.turnCost : 0.0;
+            bool turning = prevDir >= 0 && prevDir != dir;
+            if (turning && portAccess && portAccessBarred(*portAccess, from, meta)) {
+                return infeasible;
+            }
+            double turnCost = turning ? opts.turnCost : 0.0;
             double portTurnCost
                 = (turnCost > 0.0) ? nearPortTurnPenalty(from, start, end, opts) : 0.0;
             double junctionCost = (turnCost > 0.0 && prevDir >= 0)

@@ -29,12 +29,19 @@ namespace NFlow {
         CostOpts opts;
     };
     //=============================================================================
+    /// A connection left without route: "no_path", "timeout" or "missing_node".
+    struct RouteFailure
+    {
+        std::string key;
+        std::string reason;
+    };
+    //=============================================================================
     struct RouteWiresResult
     {
         std::unordered_map<std::string, WireRouteResult> wires; ///< keyed by conn key
         WireCostStats costs;
         NearBreakdown nearBreakdown;
-        std::vector<std::string> failedKeys;
+        std::vector<RouteFailure> failures;
     };
     //=============================================================================
     /// Routes all dirty connections using A*.
