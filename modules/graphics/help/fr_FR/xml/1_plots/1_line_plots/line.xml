@@ -43,6 +43,7 @@
       <b>line(x, y)</b> crée une ligne dans les axes courants avec les vecteurs<b>x</b> et <b>y</b>.</p>
     <p>
       <b>line(x, y, z)</b> crée une ligne en coordonnées tridimensionnelles.</p>
+    <p>Des coordonnées vides ne tracent rien : <b>line([], [])</b> ou <b>line(zeros(0, 3), zeros(0, 3))</b> ne crée aucune ligne et retourne un tableau Line vide 0x1. Aucune figure ni aucun axe n'est créé, et les paires de propriétés qui suivent ne sont pas lues. Un tableau de coordonnées vide à côté d'un tableau non vide est une erreur de taille. La forme par propriétés <b>line('XData', [], 'YData', [])</b> crée toujours une ligne.</p>
     <p>Voir <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.line.properties">proprietes de line</link> pour la liste complète des propriétés.</p>
     <p>Une ligne creee par <b>line</b> est une ligne primitive : elle n'a ni source de donnees (<b>XDataSource</b>, <b>YDataSource</b>, <b>ZDataSource</b>), ni variable de table (<b>SourceTable</b>, <b>XVariable</b>, <b>YVariable</b>, <b>ZVariable</b>), ni <b>DataTipTemplate</b> ; ses info-bulles affichent des lignes fixes. Une ligne creee par <b>plot</b> ou <b>plot3</b> les possede.</p>
     <p>

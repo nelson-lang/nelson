@@ -372,6 +372,9 @@
     <ClCompile Include="..\cpp\stairBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\emptyGraphicsArrayBuiltin.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\functionlineBuiltin.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -827,6 +830,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\stairBuiltin.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\emptyGraphicsArrayBuiltin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\functionlineBuiltin.hpp">

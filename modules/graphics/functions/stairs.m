@@ -52,6 +52,9 @@ end
 function [X, Y] = prepareXY(varargin)
   if (nargin == 1)
     Y = varargin{1};
+    if ndims(Y) > 2
+      error('Nelson:stairs:invalidY', 'Y must be a vector or matrix.');
+    end
     if isvector(Y)
       X = 1:length(Y);
       X = reshape(X, size(Y));
@@ -62,7 +65,7 @@ function [X, Y] = prepareXY(varargin)
     end
   else
     Y = varargin{2};
-    if ~ismatrix(Y)
+    if ndims(Y) > 2
       error('Nelson:stairs:invalidY', 'Y must be a vector or matrix.');
     end
     X = varargin{1};
@@ -95,30 +98,21 @@ end
 %=============================================================================
 function h = stairsPlot(varargin)
   inputArguments = varargin;
-  nbInputArguments = length(inputArguments);
   if (isscalar(inputArguments{1}) && (isgraphics(inputArguments{1}, 'axes') || isgraphics(inputArguments{1}, 'hggroup')))
-    setBox = newplotResetsAxes(inputArguments{1});
-    parent = newplotTarget(inputArguments{1});
+    target = inputArguments{1};
     inputArguments = inputArguments(2:end);
-    nbInputArguments = nbInputArguments - 1;
   else
-    [parent, inputArguments] = graphicsExtractParentProperty(inputArguments);
-    nbInputArguments = length(inputArguments);
-    setBox = newplotResetsAxes(parent);
-    parent = newplotTarget(parent);
+    [target, inputArguments] = graphicsExtractParentProperty(inputArguments);
   end
-  if setBox
-    applyNewplotAxesBox(parent);
+  if isempty(inputArguments)
+    error('Nelson:notEnoughInputs', 'Not enough input arguments.');
   end
-  xIsDate = false;
-  xDurationFormat = '';
-  xDateFormat = '';
+  nbInputArguments = length(inputArguments);
+  % data and properties are checked before the axes is prepared
+  [inputArguments{1}, xIsDate, xDurationFormat, xDateFormat] = datetimeToSerial(inputArguments{1});
   yIsDate = false;
   yDurationFormat = '';
   yDateFormat = '';
-  if ~isempty(inputArguments)
-    [inputArguments{1}, xIsDate, xDurationFormat, xDateFormat] = datetimeToSerial(inputArguments{1});
-  end
   if nbInputArguments > 1
     [inputArguments{2}, yIsDate, yDurationFormat, yDateFormat] = datetimeToSerial(inputArguments{2});
   end
@@ -126,12 +120,10 @@ function h = stairsPlot(varargin)
   % paint time (matching expected behavior), so we pass X/Y through prepareXY only.
   % xAuto marks the single-argument form where X is the auto sample index.
   if nbInputArguments > 1 && isnumeric(inputArguments{1}) && isnumeric(inputArguments{2})
-    X = inputArguments{1};
-    Y = inputArguments{2};
+    [X, Y] = prepareXY(inputArguments{1}, inputArguments{2});
     inputArguments = inputArguments(3:end);
-    [XB, YB] = prepareXY(X, Y);
     xAuto = false;
-  else
+  elseif isnumeric(inputArguments{1})
     % Single data argument: the lone series is the Y axis, so a datetime
     % detected as the first argument actually maps to the Y axis.
     yIsDate = xIsDate;
@@ -140,16 +132,23 @@ function h = stairsPlot(varargin)
     xIsDate = false;
     xDurationFormat = '';
     xDateFormat = '';
-    if isnumeric(inputArguments{1})
-      Y = inputArguments{1};
-      inputArguments = inputArguments(2:end);
-      [XB, YB] = prepareXY(Y);
-      xAuto = true;
-    else
-      error('Nelson:stairs:wrongNumberOfOutputArguments', 'Wrong number of output arguments.');
-    end
+    [X, Y] = prepareXY(inputArguments{1});
+    inputArguments = inputArguments(2:end);
+    xAuto = true;
+  else
+    error('Nelson:stairs:wrongNumberOfOutputArguments', 'Wrong number of output arguments.');
   end
-  h = stairsLinePlot(parent, XB, YB, inputArguments, xAuto);
+  [lineProperties, visibleExplicit] = stairsLineProperties(inputArguments);
+  setBox = newplotResetsAxes(target);
+  parent = newplotTarget(target);
+  if setBox
+    applyNewplotAxesBox(parent);
+  end
+  % one object per column: data without columns draw nothing on the prepared axes
+  h = stairsPlotXY(X, Y, parent, lineProperties, xAuto);
+  if ~visibleExplicit && ~isempty(h)
+    h.Visible = 'on';
+  end
   if xIsDate
     applyDatetimeAxis(parent, 'x', xDurationFormat, xDateFormat);
   end
@@ -158,18 +157,16 @@ function h = stairsPlot(varargin)
   end
 end
 %=============================================================================
-function h = stairsLinePlot(parent, X, Y, inputArguments, xAuto)
+function [lineProperties, visibleExplicit] = stairsLineProperties(inputArguments)
+  % Builds the line properties from the line specification and the property pairs.
   [lineSpec, lineProperties, visibleExplicit] = parseStairsLineArguments(inputArguments);
+  graphicsCheckParentProperty(lineProperties);
   if ~isempty(lineSpec)
     [lineStyle, colorSpec, markerSpec, msg] = colstyle(lineSpec, 'plot', false);
     if ~isempty(msg)
       error('Nelson:stairs:invalidLineSpec', msg.message);
     end
     lineProperties = completeStairsLineProperties(colorSpec, markerSpec, lineStyle, lineProperties);
-  end
-  h = stairsPlotXY(X, Y, parent, lineProperties, xAuto);
-  if ~visibleExplicit
-    h.Visible = 'on';
   end
 end
 %=============================================================================
@@ -229,6 +226,9 @@ function h = stairsPlotXY(X, Y, parent, lineProperties, xAuto)
   end
   for i = 1:size(Y, 2)
     h = [h; stairsPlotVector(parent, X(:, i), Y(:, i), lineProperties, xAuto)];
+  end
+  if isempty(h)
+    h = nelson.graphics.internal.emptyGraphicsArray('stair');
   end
 end
 %=============================================================================

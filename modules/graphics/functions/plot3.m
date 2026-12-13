@@ -11,19 +11,13 @@ function varargout = plot3(varargin)
   inputArguments = convertStringToCharArgs(varargin);
   nbInputArguments = nargin;
 
-  if (nbInputArguments >= 2)
-    if (isscalar(inputArguments{1}) && (isgraphics(inputArguments{1}, 'axes') || isgraphics(inputArguments{1}, 'hggroup') || isgraphics(inputArguments{1}, 'hgtransform')))
-      go = newplotTarget(inputArguments{1}(1));
-      inputArguments(1) = [];
-      nbInputArguments = nbInputArguments - 1;
-    else
-      go = newplotTarget(graphicsParentProperty(inputArguments));
-    end
-  end
-  if isgraphics(go, 'hggroup') || isgraphics(go, 'hgtransform')
-    ax = ancestor(go, 'axes');
+  if (nbInputArguments >= 2) && isscalar(inputArguments{1}) && (isgraphics(inputArguments{1}, 'axes') ...
+      || isgraphics(inputArguments{1}, 'hggroup') || isgraphics(inputArguments{1}, 'hgtransform'))
+    target = inputArguments{1}(1);
+    inputArguments(1) = [];
+    nbInputArguments = nbInputArguments - 1;
   else
-    ax = go;
+    target = graphicsParentProperty(inputArguments);
   end
   propertyIndex = 0;
   if (nbInputArguments > 2)
@@ -44,6 +38,41 @@ function varargout = plot3(varargin)
     inputArguments(propertyIndex:end) = [];
   end
 
+  graphicsCheckParentProperty(propertiesList);
+  if (length(inputArguments) < 3)
+    error('Nelson:notEnoughInputs', 'Not enough input arguments.');
+  end
+  % empty data draw nothing: no axes is created, reset or turned to 3-D
+  if hasEmptyValue(inputArguments)
+    inputArguments = removeEmptySeries(inputArguments);
+    if isempty(inputArguments)
+      if (nargout > 0)
+        varargout{1} = nelson.graphics.internal.emptyGraphicsArray('line');
+      end
+      return
+    end
+  end
+
+  go = newplotTarget(target);
+  if isgraphics(go, 'hggroup') || isgraphics(go, 'hgtransform')
+    ax = ancestor(go, 'axes');
+  else
+    ax = go;
+  end
+  h = plotSeries(inputArguments, go, propertiesList);
+  if ~ishold(ax)
+    view(ax, 3);
+  end
+  if isempty(find(strcmp(propertiesList, 'Visible')))
+    h.Visible = 'on';
+  end
+  if (nargout > 0)
+    varargout{1} = h;
+  end
+end
+%=============================================================================
+function h = plotSeries(inputArguments, go, propertiesList)
+  % Draws each X, Y, Z series of the data arguments with its line specification.
   h = [];
   while (~isempty(inputArguments))
     cs = '';
@@ -51,7 +80,7 @@ function varargout = plot3(varargin)
     ps = '';
     if (length(inputArguments) < 3)
       error('Nelson:notEnoughInputs', 'Not enough input arguments.');
-    end;
+    end
     r = true;
     if (length(inputArguments) > 3)
       [ps, cs, ms, msg] = colstyle(inputArguments{4}, '', false);
@@ -64,17 +93,31 @@ function varargout = plot3(varargin)
       h = [h; plot_XYZ(inputArguments{1}, inputArguments{2}, inputArguments{3}, go, completeProperties(cs, ms, ps, ...
         propertiesList))];
       inputArguments(1:4) = [];
-    end;
+    end
   end
-  if ~ishold(ax)
-    view(ax, 3);
+end
+%=============================================================================
+function inputArguments = removeEmptySeries(inputArguments)
+  % Drops the X, Y, Z series whose coordinates are all empty, with their line
+  % specification. Each series holding an empty array is checked before anything is drawn.
+  kept = {};
+  while (~isempty(inputArguments))
+    if (length(inputArguments) < 3)
+      error('Nelson:notEnoughInputs', 'Not enough input arguments.');
+    end
+    nbUsed = 3;
+    if (length(inputArguments) > 3)
+      [~, ~, ~, msg] = colstyle(inputArguments{4}, '', false);
+      if isempty(msg)
+        nbUsed = 4;
+      end
+    end
+    if ~lineDataIsEmpty(inputArguments(1:3))
+      kept = [kept, inputArguments(1:nbUsed)];
+    end
+    inputArguments(1:nbUsed) = [];
   end
-  if isempty(find(strcmp(propertiesList, 'Visible')))
-    h.Visible = 'on';
-  end
-  if (nargout > 0)
-    varargout{1} = h;
-  end
+  inputArguments = kept;
 end
 %=============================================================================
 function q = completeProperties(cs, ms, ps, p)

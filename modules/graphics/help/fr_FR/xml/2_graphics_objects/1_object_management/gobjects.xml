@@ -42,6 +42,7 @@
       <b>gobjects()</b> retourne un tableau 1 x 1. Les tailles suivent les mêmes règles que <b>zeros</b>.</p>
     <p
     >Un emplacement réservé n'est pas un objet graphique valide : <b>isgraphics</b> et <b>ishandle</b> retournent faux pour lui. Dès que de vrais objets graphiques sont rangés dans le tableau, sa classe devient la classe commune de ses éléments.</p>
+    <p>Quand une affectation comme <b>h(5) = p</b> agrandit un tableau graphique, les nouveaux éléments qui ne reçoivent aucune valeur sont des emplacements réservés.</p>
     <p>Une taille négative ou non entière, ou un argument de taille qui n'est pas un vecteur ligne, lève l'erreur <b>Nelson:gobjects:invalidDimensions</b>.</p>
   </description>
   <used_function />

@@ -43,6 +43,7 @@
       <b>line(x, y)</b> creates a line in the current axes with vectors<b>x</b> and <b>y</b>.</p>
     <p>
       <b>line(x, y, z)</b> creates a line in three-dimensional coordinates.</p>
+    <p>Empty coordinates draw nothing: <b>line([], [])</b> or <b>line(zeros(0, 3), zeros(0, 3))</b> creates no line and returns an empty 0-by-1 Line array. No figure or axes is created, and the property pairs that follow are not read. An empty coordinate array next to a nonempty one is a size error. The property form <b>line('XData', [], 'YData', [])</b> still creates a line.</p>
     <p>See <link linkend="${graphics}2_graphics_objects/4_properties/nelson.graphics.line.properties">line properties</link> for the complete property list.</p><p />
     <p>A line made by <b>line</b> is a primitive line: it has no data source (<b>XDataSource</b>, <b>YDataSource</b>, <b>ZDataSource</b>), no table variable (<b>SourceTable</b>, <b>XVariable</b>, <b>YVariable</b>, <b>ZVariable</b>) and no <b>DataTipTemplate</b>; its data tips show fixed rows. A line made by <b>plot</b> or <b>plot3</b> has them.</p>
     <p>

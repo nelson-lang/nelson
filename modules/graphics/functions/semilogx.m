@@ -9,8 +9,11 @@
 %=============================================================================
 function varargout = semilogx(varargin)
   go = plot(varargin{:});
-  ax = go.Parent;
-  ax.XScale = 'log';
+  % nothing drawn: the axes keep their scale
+  if ~isempty(go)
+    ax = go.Parent;
+    ax.XScale = 'log';
+  end
   if (nargout > 0)
     varargout{1} = go;
   end

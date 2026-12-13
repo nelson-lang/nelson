@@ -50,7 +50,7 @@ tf = isgraphics(f)]]></example_item_data>
       <link linkend="${handle}isprop">isprop</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="$ishghandle">ishghandle</link>
+      <link linkend="${graphics}ishghandle">ishghandle</link>
     </see_also_item>
   </see_also>
   <history>

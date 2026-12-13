@@ -55,6 +55,7 @@
       <b>plot3(X1, Y1, Z1, ...)</b> trace une ou plusieurs courbes dans l&apos;espace tridimensionnel.          </p>
     <p>
       <b>go = plot3(...)</b> retourne un vecteur colonne d&apos;objets graphiques de type ligne.</p>
+    <p>Des données vides ne tracent rien : <b>plot3([], [], [])</b> ne crée aucune ligne, retourne un tableau Line vide 0x1 et laisse la figure, les axes et leur vue inchangés. Quand un appel mélange des séries vides et non vides, seules les séries non vides sont tracées. Un tableau de coordonnées vide à côté d'un tableau non vide est une erreur de taille.</p>
     <p />
     <p>Voir <b>line</b> ou<b>plot</b> pour plus d&apos;informations sur les propriétés.</p>
     <p>Des coordonnees datetime, duration ou categorical mettent l'axe correspondant dans ce mode; les donnees de l'objet le long de cet axe se relisent alors en valeurs datetime, duration ou categorical.</p>

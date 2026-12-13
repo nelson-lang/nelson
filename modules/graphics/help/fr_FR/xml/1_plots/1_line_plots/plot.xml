@@ -54,6 +54,7 @@
       <b>plot(X, Y)</b> trace la courbe définie par la paire <b>X</b> et <b>Y</b>.</p>
     <p>
       <b>go = plot(...)</b> retourne un vecteur colonne d&apos;objets graphiques de type ligne. </p>
+    <p>Des données vides ne tracent rien. <b>plot([], [])</b> ou <b>plot(zeros(0, 3))</b>, avec ou sans spécification de ligne ou paires de propriétés, ne crée aucune ligne et retourne un tableau Line vide 0x1. Aucune figure ni aucun axe n'est créé, et les axes courants ne sont pas réinitialisés : leurs lignes, leurs limites et l'état de hold restent inchangés. Quand un appel mélange des séries vides et non vides, seules les séries non vides sont tracées et les séries vides ne prennent aucune couleur dans l'ordre des couleurs. Un <b>X</b> vide avec un <b>Y</b> non vide, ou l'inverse, est une erreur de taille.</p>
     <p />
     <p>
       <b>LineSpec</b> est une chaîne utilisée pour modifier les caractéristiques de la ligne              et se compose de trois parties optionnelles dans n&apos;importe quel ordre :</p>

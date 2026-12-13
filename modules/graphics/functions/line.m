@@ -27,6 +27,13 @@ function varargout = line(varargin)
     ax = [];
   end
   [ax, inputArguments] = extractParentProperty(ax, inputArguments);
+  % empty coordinates draw nothing: no axes is created and the properties are not read
+  if hasEmptyValue(inputArguments) && positionalDataIsEmpty(inputArguments)
+    if (nargout > 0)
+      varargout{1} = nelson.graphics.internal.emptyGraphicsArray('line');
+    end
+    return
+  end
   % the current axes is only the fallback: asking for it can create one
   if isempty(ax)
     ax = gca();
@@ -84,6 +91,27 @@ function varargout = line(varargin)
   if (nargout > 0)
     varargout{1} = handle;
   end
+end
+%=============================================================================
+function tf = positionalDataIsEmpty(inputArguments)
+  % True when the X, Y and Z arguments are all empty; also checks their types and sizes.
+  tf = false;
+  nbArguments = numel(inputArguments);
+  if (nbArguments < 2)
+    return
+  end
+  first = inputArguments{1};
+  if ischar(first)
+    return
+  end
+  nbData = 2;
+  if (nbArguments >= 3)
+    third = inputArguments{3};
+    if isnumeric(third)
+      nbData = 3;
+    end
+  end
+  tf = lineDataIsEmpty(inputArguments(1:nbData));
 end
 %=============================================================================
 function colorArgs = nextColorArgs(colorAxes, needsColor)

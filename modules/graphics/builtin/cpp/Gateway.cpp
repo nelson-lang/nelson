@@ -18,6 +18,7 @@
 #include "errorbarBuiltin.hpp"
 #include "functionlineBuiltin.hpp"
 #include "lineBuiltin.hpp"
+#include "emptyGraphicsArrayBuiltin.hpp"
 #include "stairBuiltin.hpp"
 #include "parameterizedfunctionlineBuiltin.hpp"
 #include "parameterizedfunctionsurfaceBuiltin.hpp"
@@ -226,6 +227,9 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
     { "nelson.graphics.internal.stair", (ptrBuiltin)Nelson::GraphicsGateway::stairBuiltin, -1, 1,
         CPP_BUILTIN, NLS_OVERLOAD_AUTO_OFF },
+    { "nelson.graphics.internal.emptyGraphicsArray",
+        (ptrBuiltin)Nelson::GraphicsGateway::emptyGraphicsArrayBuiltin, 1, 1, CPP_BUILTIN,
+        NLS_OVERLOAD_AUTO_OFF },
     { "nelson.graphics.internal.functionline",
         (ptrBuiltin)Nelson::GraphicsGateway::functionlineBuiltin, -1, 1, CPP_BUILTIN,
         NLS_OVERLOAD_AUTO_OFF },

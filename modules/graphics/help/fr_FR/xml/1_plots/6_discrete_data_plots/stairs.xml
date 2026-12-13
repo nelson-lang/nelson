@@ -64,6 +64,7 @@
     <p>
       <b>stairs(X, Y)</b> permet de tracer les éléments de <b>Y</b> aux emplacements spécifiques définis par le vecteur <b>X</b>.</p>
     <p>Les éléments de <b>X</b> doivent être dans un ordre monotone pour créer un graphique en escalier valide.</p>
+    <p>Chaque colonne des données donne un objet stair, même une colonne vide. Des données sans colonne, comme <b>stairs([])</b> ou <b>stairs([], [])</b>, ne tracent rien et retournent un tableau Stair vide 0x1, mais les axes sont tout de même créés ou réinitialisés comme pour tout nouveau tracé. Un tableau vide à côté d'un tableau non vide est une erreur de taille.</p>
   </description>
   <used_function />
   <bibliography />

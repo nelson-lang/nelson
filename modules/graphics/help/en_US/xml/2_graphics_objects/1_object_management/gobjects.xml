@@ -42,6 +42,7 @@
       <b>gobjects()</b> returns a 1-by-1 array. The sizes follow the same rules as <b>zeros</b>.</p>
     <p
     >A placeholder is not a valid graphics object: <b>isgraphics</b> and <b>ishandle</b> return false for it. Once real graphics objects are stored in the array, its class changes to the common class of its elements.</p>
+    <p>When an assignment such as <b>h(5) = p</b> grows a graphics array, the new elements that receive no value are placeholders.</p>
     <p>A size that is negative or not an integer, or a size argument that is not a row vector, raises the error <b>Nelson:gobjects:invalidDimensions</b>.</p>
   </description>
   <used_function />

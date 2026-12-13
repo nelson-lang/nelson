@@ -48,6 +48,20 @@ function varargout = plot(varargin)
   if ~isempty(go) && ~isgraphics(go, 'axes') && ~isgraphics(go, 'hggroup') && ~isgraphics(go, 'hgtransform')
     error('Nelson:graphics:invalidParentType', 'Parent must be an axes, hggroup or hgtransform object.');
   end
+  if isempty(inputArguments)
+    error('Nelson:notEnoughInputs', 'Not enough input arguments.');
+  end
+  % empty data draw nothing: no axes is created or reset
+  if hasEmptyValue(inputArguments)
+    inputArguments = removeEmptySeries(inputArguments);
+    if isempty(inputArguments)
+      if (nargout > 0)
+        varargout{1} = nelson.graphics.internal.emptyGraphicsArray('line');
+      end
+      return
+    end
+  end
+
   setBox = newplotResetsAxes(go);
   if isempty(go)
     go = newplot();
@@ -63,6 +77,17 @@ function varargout = plot(varargin)
     ax.Box = 'on';
   end
 
+  h = plotSeries(inputArguments, go, propertiesList);
+  if isempty(find(strcmp(propertiesList, 'Visible')))
+    h.Visible = 'on';
+  end
+  if (nargout > 0)
+    varargout{1} = h;
+  end
+end
+%=============================================================================
+function h = plotSeries(inputArguments, go, propertiesList)
+  % Draws each series of the data arguments with its line specification.
   h = [];
   while (~isempty(inputArguments))
     if (length(inputArguments) == 1)
@@ -102,12 +127,37 @@ function varargout = plot(varargin)
       end
     end
   end
-  if isempty(find(strcmp(propertiesList, 'Visible')))
-    h.Visible = 'on';
+end
+%=============================================================================
+function inputArguments = removeEmptySeries(inputArguments)
+  % Drops the series whose coordinates are all empty, with their line specification.
+  % Each series holding an empty array is checked before anything is drawn.
+  kept = {};
+  while (~isempty(inputArguments))
+    nbData = 1;
+    nbUsed = 1;
+    if (length(inputArguments) > 1)
+      if isLineSpec(inputArguments{2})
+        nbUsed = 2;
+      else
+        nbData = 2;
+        nbUsed = 2;
+        if (length(inputArguments) > 2) && isLineSpec(inputArguments{3})
+          nbUsed = 3;
+        end
+      end
+    end
+    if ~lineDataIsEmpty(inputArguments(1:nbData))
+      kept = [kept, inputArguments(1:nbUsed)];
+    end
+    inputArguments(1:nbUsed) = [];
   end
-  if (nargout > 0)
-    varargout{1} = h;
-  end
+  inputArguments = kept;
+end
+%=============================================================================
+function tf = isLineSpec(value)
+  [~, ~, ~, msg] = colstyle(value, 'plot', false);
+  tf = isempty(msg);
 end
 %=============================================================================
 function tf = isUiFigureAxes(ax)

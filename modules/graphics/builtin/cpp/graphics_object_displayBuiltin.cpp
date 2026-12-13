@@ -54,7 +54,9 @@ GraphicsGateway::graphics_object_displayBuiltin(
     } else {
         DisplayVariableHeader(io, argIn[0], name, false);
     }
-    graphicsObjectDisplay(io, dims, ptrGO);
+    if (!paramGo.isEmpty()) {
+        graphicsObjectDisplay(io, dims, ptrGO);
+    }
     DisplayVariableFooter(io, name.empty());
     return retval;
 }

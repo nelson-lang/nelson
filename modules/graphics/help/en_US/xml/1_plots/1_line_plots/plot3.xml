@@ -55,6 +55,7 @@
       <b>plot3(X1, Y1, Z1, ...)</b> plots one or more lines in three-dimensional space.</p>
     <p>
       <b>go = plot3(...)</b> returns a column vector of line graphics objects.</p>
+    <p>Empty data draw nothing: <b>plot3([], [], [])</b> creates no line, returns an empty 0-by-1 Line array and leaves the figure, the axes and their view as they are. When a call mixes empty and nonempty series, only the nonempty series are drawn. An empty coordinate array next to a nonempty one is a size error.</p>
     <p />
     <p>see <b>line</b> or<b>plot</b> for more information about properties</p>
     <p>Datetime, duration or categorical coordinates put the matching axis in datetime, duration or categorical mode; the data of the object along that axis then read back as datetime, duration or categorical values.</p>

@@ -46,7 +46,7 @@ close(f);]]></example_item_data>
   </examples>
   <see_also>
     <see_also_item>
-      <link linkend="$isgraphics">isgraphics</link>
+      <link linkend="${graphics}isgraphics">isgraphics</link>
     </see_also_item>
   </see_also>
   <history>

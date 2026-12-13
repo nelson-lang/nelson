@@ -66,6 +66,7 @@
     <p>
       <b>stairs(X, Y)</b> allows you to plot the elements in<b>Y</b> at specific locations defined by the vector <b>X</b>.</p>
     <p>It&apos;s important to note that the elements in <b>X</b> must be in a monotonic order to create a valid stairstep graph.</p>
+    <p>Each column of the data gives one stair object, even an empty column. Data without columns, such as <b>stairs([])</b> or <b>stairs([], [])</b>, draw nothing and return an empty 0-by-1 Stair array, but the axes are still created or reset as for any new plot. An empty array next to a nonempty one is a size error.</p>
   </description>
   <used_function />
   <bibliography />

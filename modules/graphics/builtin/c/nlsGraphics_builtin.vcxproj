@@ -305,6 +305,7 @@
     <ClCompile Include="..\cpp\imageBuiltin.cpp" />
     <ClCompile Include="..\cpp\lineBuiltin.cpp" />
     <ClCompile Include="..\cpp\stairBuiltin.cpp" />
+    <ClCompile Include="..\cpp\emptyGraphicsArrayBuiltin.cpp" />
     <ClCompile Include="..\cpp\functionlineBuiltin.cpp" />
     <ClCompile Include="..\cpp\parameterizedfunctionlineBuiltin.cpp" />
     <ClCompile Include="..\cpp\parameterizedfunctionsurfaceBuiltin.cpp" />
@@ -501,6 +502,7 @@
     <ClInclude Include="..\include\imageBuiltin.hpp" />
     <ClInclude Include="..\include\lineBuiltin.hpp" />
     <ClInclude Include="..\include\stairBuiltin.hpp" />
+    <ClInclude Include="..\include\emptyGraphicsArrayBuiltin.hpp" />
     <ClInclude Include="..\include\functionlineBuiltin.hpp" />
     <ClInclude Include="..\include\parameterizedfunctionlineBuiltin.hpp" />
     <ClInclude Include="..\include\parameterizedfunctionsurfaceBuiltin.hpp" />
