@@ -38,6 +38,12 @@ extern "C"
     _webui_win32_wv2_free(_webui_win32_wv2_handle handle);
     bool
     _webui_win32_wv2_navigate(_webui_win32_wv2_handle handle, wchar_t* url);
+    // NELSON PATCH: a page can show its menus in a native bar of its window. The
+    // window procedure passes its messages here first; true when `result` is the
+    // answer to the message.
+    bool
+    _webui_win32_wv2_native_menu_proc(
+        HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT* result);
     bool
     _webui_win32_wv2_set_position(_webui_win32_wv2_handle handle, int x, int y);
     bool

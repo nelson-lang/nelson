@@ -14,8 +14,12 @@
 #include "win32_wv2.hpp"
 #include "WebView2.h"
 #include "WebViewCacheSweep.hpp"
+#include "WebViewNativeMenuWin32.hpp"
+#include <atomic>
 #include <cstdlib>
 #include <cstdio>
+#include <memory>
+#include <string>
 
 #ifdef _MSC_VER
 // MSVC: Use Windows Runtime Library
@@ -93,6 +97,10 @@ public:
     int controllerRetries;
     // NELSON PATCH: the host owns the title bar text, the page title is ignored.
     bool titleOwned = false;
+    // NELSON PATCH: false once the window is freed, for callbacks that come after.
+    std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>>(true);
+    // NELSON PATCH: the first page was asked for.
+    bool pageStarted = false;
 
     WebView2Instance()
         : hwnd(nullptr)
@@ -223,6 +231,220 @@ nelsonHandlePermissionRequested(ICoreWebView2PermissionRequestedEventArgs* args)
             args->put_State(COREWEBVIEW2_PERMISSION_STATE_ALLOW);
         }
         CoTaskMemFree(uri);
+    }
+}
+
+// NELSON PATCH: an event handler with its own reference count, for both compilers.
+// It does not call back once its window is freed.
+template <typename Interface, typename First, typename Second>
+class NelsonEventHandler : public Interface
+{
+public:
+    using Callback = HRESULT (*)(WebView2Instance*, First, Second);
+
+    NelsonEventHandler(REFIID interfaceId, WebView2Instance* inst, Callback call)
+        : refCount(1), iid(interfaceId), instance(inst), alive(inst->alive), callback(call)
+    {
+    }
+    virtual ~NelsonEventHandler() = default;
+
+    HRESULT STDMETHODCALLTYPE
+    QueryInterface(REFIID riid, void** ppvObject) override
+    {
+        if (!ppvObject) {
+            return E_POINTER;
+        }
+        *ppvObject = nullptr;
+        if (IsEqualIID(riid, IID_IUnknown) || IsEqualIID(riid, iid)) {
+            *ppvObject = static_cast<Interface*>(this);
+            AddRef();
+            return S_OK;
+        }
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE
+    AddRef() override
+    {
+        return static_cast<ULONG>(InterlockedIncrement(&refCount));
+    }
+
+    ULONG STDMETHODCALLTYPE
+    Release() override
+    {
+        const LONG count = InterlockedDecrement(&refCount);
+        if (count == 0) {
+            delete this;
+        }
+        return static_cast<ULONG>(count);
+    }
+
+    HRESULT STDMETHODCALLTYPE
+    Invoke(First first, Second second) override
+    {
+        return alive->load() ? callback(instance, first, second) : S_OK;
+    }
+
+private:
+    LONG refCount;
+    IID iid;
+    WebView2Instance* instance;
+    std::shared_ptr<std::atomic<bool>> alive;
+    Callback callback;
+};
+
+// NELSON PATCH: what the page uses to publish its menus to the bar of the window.
+// Top document only.
+static const wchar_t* const NELSON_NATIVE_MENU_BRIDGE
+    = L"(function(){if(window.top!==window||window.webuiNativeMenu||!window.chrome"
+      L"||!window.chrome.webview)return;window.webuiNativeMenu={placement:'window',"
+      L"postMessage:function(message){window.chrome.webview.postMessage("
+      L"{webuiNativeMenu:message});}};})();";
+
+static std::string
+nelsonUtf8(LPCWSTR text)
+{
+    const int length
+        = text ? WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr) : 0;
+    if (length <= 1) {
+        return std::string();
+    }
+    std::string utf8(static_cast<size_t>(length - 1), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text, -1, &utf8[0], length, nullptr, nullptr);
+    return utf8;
+}
+
+static std::wstring
+nelsonWide(const std::string& utf8)
+{
+    const int length = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, nullptr, 0);
+    if (length <= 1) {
+        return std::wstring();
+    }
+    std::wstring text(static_cast<size_t>(length - 1), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, &text[0], length);
+    return text;
+}
+
+// NELSON PATCH: the page published its menus: show them in the bar of its window.
+static HRESULT
+nelsonOnWebMessage(WebView2Instance* instance, ICoreWebView2* sender,
+    ICoreWebView2WebMessageReceivedEventArgs* args)
+{
+    (void)sender;
+    if (!args || !instance->hwnd) {
+        return S_OK;
+    }
+    LPWSTR source = nullptr;
+    if (FAILED(args->get_Source(&source)) || !source) {
+        return S_OK;
+    }
+    const bool trusted = nelsonIsTrustedLocalUri(source);
+    CoTaskMemFree(source);
+    if (!trusted) {
+        return S_OK;
+    }
+    LPWSTR json = nullptr;
+    if (FAILED(args->get_WebMessageAsJson(&json)) || !json) {
+        return S_OK;
+    }
+    const std::string message = nelsonUtf8(json);
+    CoTaskMemFree(json);
+    Nelson::NativeMenuBar bar;
+    if (!Nelson::parseNativeMenuMessage(message, bar)) {
+        return S_OK;
+    }
+    Nelson::NativeMenuHost host;
+    const std::shared_ptr<std::atomic<bool>> alive = instance->alive;
+    host.runAction = [instance, alive](const std::string& action) {
+        if (alive->load() && instance->webviewWindow) {
+            instance->webviewWindow->ExecuteScript(
+                nelsonWide(Nelson::nativeMenuActionScript(action)).c_str(), nullptr);
+        }
+    };
+    host.focusPage = [instance, alive]() {
+        if (alive->load() && instance->webviewController) {
+            instance->webviewController->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+        }
+    };
+    Nelson::setWindowNativeMenu(instance->hwnd, bar, host);
+    return S_OK;
+}
+
+// NELSON PATCH: F10 and Alt+letter open a menu of the bar while the page has the keyboard.
+static HRESULT
+nelsonOnAcceleratorKey(WebView2Instance* instance, ICoreWebView2Controller* sender,
+    ICoreWebView2AcceleratorKeyPressedEventArgs* args)
+{
+    (void)sender;
+    if (!args || !instance->hwnd) {
+        return S_OK;
+    }
+    COREWEBVIEW2_KEY_EVENT_KIND kind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN;
+    UINT key = 0;
+    INT keyData = 0;
+    if (FAILED(args->get_KeyEventKind(&kind)) || kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
+        || FAILED(args->get_VirtualKey(&key)) || FAILED(args->get_KeyEventLParam(&keyData))) {
+        return S_OK;
+    }
+    // bit 29 of the key data: Alt is down
+    const bool altDown = (static_cast<unsigned int>(keyData) & 0x20000000U) != 0;
+    if (Nelson::windowNativeMenuTakesKey(instance->hwnd, key, altDown)) {
+        args->put_Handled(TRUE);
+    }
+    return S_OK;
+}
+
+static void
+nelsonNavigateFirstPage(WebView2Instance* instance)
+{
+    if (instance->pageStarted || !instance->webviewWindow || !instance->url) {
+        return;
+    }
+    instance->pageStarted = true;
+    instance->webviewWindow->Navigate(instance->url);
+}
+
+static HRESULT
+nelsonOnMenuBridgeAdded(WebView2Instance* instance, HRESULT result, LPCWSTR id)
+{
+    (void)result;
+    (void)id;
+    nelsonNavigateFirstPage(instance);
+    return S_OK;
+}
+
+// NELSON PATCH: opens the first page once the page-to-host channel of the menus is
+// in place, so the page finds it from its first script on.
+static void
+nelsonStartPage(WebView2Instance* instance)
+{
+    EventRegistrationToken token;
+    auto* messages = new NelsonEventHandler<ICoreWebView2WebMessageReceivedEventHandler,
+        ICoreWebView2*, ICoreWebView2WebMessageReceivedEventArgs*>(
+        IID_ICoreWebView2WebMessageReceivedEventHandler, instance, nelsonOnWebMessage);
+    instance->webviewWindow->add_WebMessageReceived(messages, &token);
+    messages->Release();
+    auto* keys = new NelsonEventHandler<ICoreWebView2AcceleratorKeyPressedEventHandler,
+        ICoreWebView2Controller*, ICoreWebView2AcceleratorKeyPressedEventArgs*>(
+        IID_ICoreWebView2AcceleratorKeyPressedEventHandler, instance, nelsonOnAcceleratorKey);
+    instance->webviewController->add_AcceleratorKeyPressed(keys, &token);
+    keys->Release();
+    // a window without a title bar has no menu bar: its page keeps its own
+    const bool hasTitleBar = instance->hwnd
+        && (GetWindowLongPtrW(instance->hwnd, GWL_STYLE) & WS_CAPTION) == WS_CAPTION;
+    HRESULT added = E_FAIL;
+    if (hasTitleBar) {
+        auto* bridge = new NelsonEventHandler<
+            ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler, HRESULT, LPCWSTR>(
+            IID_ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler, instance,
+            nelsonOnMenuBridgeAdded);
+        added = instance->webviewWindow->AddScriptToExecuteOnDocumentCreated(
+            NELSON_NATIVE_MENU_BRIDGE, bridge);
+        bridge->Release();
+    }
+    if (FAILED(added)) {
+        nelsonNavigateFirstPage(instance);
     }
 }
 
@@ -505,9 +727,8 @@ public:
             instance->webviewWindow->add_PermissionRequested(
                 permissionHandler.Get(), &permissionToken);
 
-            if (instance->url) {
-                instance->webviewWindow->Navigate(instance->url);
-            }
+            // NELSON PATCH: the page opens once the channel of the native menus is set.
+            nelsonStartPage(instance);
         }
         return S_OK;
     }
@@ -609,9 +830,8 @@ public:
             EventRegistrationToken permissionToken;
             instance->webviewWindow->add_PermissionRequested(permissionHandler, &permissionToken);
 
-            if (instance->url) {
-                instance->webviewWindow->Navigate(instance->url);
-            }
+            // NELSON PATCH: the page opens once the channel of the native menus is set.
+            nelsonStartPage(instance);
         }
         return S_OK;
     }
@@ -888,6 +1108,8 @@ extern "C"
             return;
         }
         WebView2Instance* instance = static_cast<WebView2Instance*>(handle);
+        // NELSON PATCH: callbacks still on their way must not use this window.
+        instance->alive->store(false);
         // NELSON PATCH: remember the shared browser process so teardown can wait for its exit.
         if (!g_browserProcess && instance->webviewWindow) {
             UINT32 browserPid = 0;
@@ -920,9 +1142,19 @@ extern "C"
         }
         WebView2Instance* instance = static_cast<WebView2Instance*>(handle);
         if (instance->webviewWindow && url) {
+            // NELSON PATCH: this page replaces the first one if it was not asked for yet.
+            instance->pageStarted = true;
             return SUCCEEDED(instance->webviewWindow->Navigate(url));
         }
         return false;
+    }
+
+    // NELSON PATCH: messages of a window whose page shows its menus in a native bar.
+    bool
+    _webui_win32_wv2_native_menu_proc(
+        HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam, LRESULT* result)
+    {
+        return Nelson::windowNativeMenuProc(hwnd, message, wParam, lParam, result);
     }
 
     bool

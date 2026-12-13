@@ -68,8 +68,78 @@ else()
   )
 endif()
 
+# the menus a page publishes for the native menu bar of its window
+add_executable(webview_native_menu_tests
+  native_menu_tests.cpp
+  "${WEB_ENGINE_DIR}/src/cpp/WebViewNativeMenu.cpp"
+)
+target_include_directories(webview_native_menu_tests
+  PRIVATE
+    "${WEB_ENGINE_DIR}/src/include"
+    "${NELSON_SOURCE_ROOT}/modules/commons/src/include"
+)
+target_compile_definitions(webview_native_menu_tests
+  PRIVATE
+    # the functions under test are compiled into the test itself
+    NLSWEB_ENGINE_EXPORTS
+)
+if(MSVC)
+  target_compile_options(webview_native_menu_tests
+    PRIVATE
+      /W4
+      /permissive-
+      /utf-8
+  )
+else()
+  target_compile_options(webview_native_menu_tests
+    PRIVATE
+      -Wall
+      -Wextra
+      -Wpedantic
+  )
+endif()
+
+# the native menu bar of a window, on a window that is never shown
+if(WIN32)
+  add_executable(webview_native_menu_win32_tests
+    native_menu_win32_tests.cpp
+    "${WEB_ENGINE_DIR}/src/cpp/WebViewNativeMenu.cpp"
+    "${WEB_ENGINE_DIR}/src/cpp/WebViewNativeMenuWin32.cpp"
+  )
+  target_include_directories(webview_native_menu_win32_tests
+    PRIVATE
+      "${WEB_ENGINE_DIR}/src/include"
+      "${NELSON_SOURCE_ROOT}/modules/commons/src/include"
+  )
+  target_compile_definitions(webview_native_menu_win32_tests
+    PRIVATE NLSWEB_ENGINE_EXPORTS
+  )
+  if(MSVC)
+    target_compile_options(webview_native_menu_win32_tests
+      PRIVATE
+        /W4
+        /permissive-
+        /utf-8
+    )
+  else()
+    target_compile_options(webview_native_menu_win32_tests
+      PRIVATE
+        -Wall
+        -Wextra
+        -Wpedantic
+    )
+  endif()
+endif()
+
 enable_testing()
 add_test(NAME webview_helpers_tests COMMAND webview_helpers_tests)
+add_test(NAME webview_native_menu_tests COMMAND webview_native_menu_tests)
+if(WIN32)
+  add_test(
+    NAME webview_native_menu_win32_tests
+    COMMAND webview_native_menu_win32_tests
+  )
+endif()
 add_test(
   NAME webview_examples_catalog_tests
   COMMAND webview_examples_catalog_tests

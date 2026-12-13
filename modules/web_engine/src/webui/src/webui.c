@@ -15056,6 +15056,12 @@ WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
         }
     }
 
+    // NELSON PATCH: the native menu bar of the window, when its page published menus.
+    LRESULT menuResult = 0;
+    if (_webui_win32_wv2_native_menu_proc(hwnd, uMsg, wParam, lParam, &menuResult)) {
+        return menuResult;
+    }
+
     // Get win ptr
     void* ptr = (void*)GetWindowLongPtr(hwnd, GWLP_USERDATA);
     _webui_window_t* win = _webui_dereference_win_ptr(ptr);
