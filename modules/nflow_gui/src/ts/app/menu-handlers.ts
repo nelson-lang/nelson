@@ -44,6 +44,7 @@ import { readNewDiagramDefaults } from './new-diagram-defaults.js';
 import { openBlockHelp, openDocumentation } from './block-help.js';
 import { emitAppEvent } from './app-events.js';
 import { runAutoArrange } from './context-menu-manager.js';
+import { runSimulationAction } from './sim-controls.js';
 import {
   hideMenubarDropdowns,
   openNFlowWithBrowserPicker,
@@ -894,6 +895,14 @@ export function handleMenuAction(action: string): void {
         .catch((error) =>
           writeStatus(statusEl, t('Could not reset UI preferences: {message}', { message: error }))
         );
+      break;
+    case 'run':
+    case 'pause':
+    case 'stop':
+    case 'reset':
+      // the menu bar of the page stops the click before the buttons of the simulation
+      // hear it, and a native menu bar has no click
+      runSimulationAction(action);
       break;
     case 'simulationSettings':
       emitAppEvent('nf-inspector-show', { tab: 'simulation' });

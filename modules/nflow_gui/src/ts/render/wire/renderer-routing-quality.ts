@@ -20,9 +20,32 @@ interface ExtCtx {
   svg: SVGSVGElement | null;
   routeHelpers?: { routeAllInWorker?: (timeLimitMs?: number) => Promise<any> };
   applyWirePaths?: (paths: Map<any, any>) => void;
+  buildFallbackPathFromPorts?: (conn: any) => any;
+  buildBlockAwareFallbackFromPorts?: (conn: any) => any;
   updateSelectionBox?: () => void;
   refreshDebugLog?: () => void;
   updateWireCornerHandles?: () => void;
+}
+/**
+ * Gives a path from its ports to every connection the router handled but left
+ * without a route (no time left, or no way in). The path goes around the blocks
+ * when one exists. `routed` is the map returned by the router.
+ */
+export function routeUnroutedFromPorts(
+  routed: Map<any, any> | null | undefined,
+  helpers: {
+    buildFallbackPathFromPorts?: (conn: any) => any;
+    buildBlockAwareFallbackFromPorts?: (conn: any) => any;
+  }
+) {
+  if (!routed) return;
+  for (const conn of routed.keys()) {
+    if (!conn || (Array.isArray(conn.points) && conn.points.length >= 2)) continue;
+    const fallback =
+      helpers.buildBlockAwareFallbackFromPorts?.(conn) ??
+      helpers.buildFallbackPathFromPorts?.(conn);
+    if (Array.isArray(fallback) && fallback.length >= 2) conn.points = fallback;
+  }
 }
 //=============================================================================
 export function makeRoutingQualityHandlers(ctx: RendererCtx) {
@@ -98,6 +121,7 @@ export function makeRoutingQualityHandlers(ctx: RendererCtx) {
       const worldW = Number(C.svg?.dataset.worldWidth) || (C.svg?.clientWidth ?? 1) || 1;
       const worldH = Number(C.svg?.dataset.worldHeight) || (C.svg?.clientHeight ?? 1) || 1;
       const paths = routeAllConnections(ctx.state, worldW, worldH, { x: 0, y: 0 }, timeLimitMs);
+      routeUnroutedFromPorts(paths, C);
       C.applyWirePaths?.(paths);
       (ctx.state as any).routingDirty = false;
       if ((ctx.state as any).dirtyBlocks) (ctx.state as any).dirtyBlocks.clear();

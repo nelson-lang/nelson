@@ -9,29 +9,37 @@
 //=============================================================================
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { GRID_SIZE } from '../utils/geometry.js';
-import { MinHeap } from '../data-structures/min-heap.js';
+import { FrontierHeap } from './frontier-heap.js';
 import {
   buildBlockOccupancyMap,
   buildObstacleNearMap,
   buildWireNearMap,
   buildOccupancy,
   occupancyAddWire,
-  occupancyEdgeBlocked,
-  occupancyPointInfo,
   pointKeyInt,
-  cellIndex,
-  isBlocked,
-  edgeKeyFor,
   buildObstacleOwners,
   wireNearMapMarkPoints,
+  NEAR_1_OFFSETS,
+  NEAR_2_OFFSETS,
 } from './grid.js';
+import type { Occupancy, OccupancyPointInfo } from './grid.js';
 import {
-  proximityPenalty,
-  buildCost,
   nearPortTurnPenalty,
   sharedJunctionPenalty,
   evaluatePathCost,
+  portAccessBarred,
 } from './cost.js';
+import type { PortAccess } from './cost.js';
+import {
+  CELL_EDGE_H,
+  CELL_EDGE_V,
+  CELL_POINT,
+  createSearchIndex,
+  searchIndexAddWire,
+  searchIndexCell,
+  searchIndexSetOccupancy,
+} from './search-index.js';
+import type { SearchIndex } from './search-index.js';
 import { RoutingConfig } from './types.js';
 import type { RoutingSettings } from './types.js';
 import {
@@ -149,19 +157,6 @@ export function computeWireRoutes({
   });
 
   let occupancy = buildOccupancy(staticWires);
-  // Shared A* scratch buffers, reused by every planSingleConnection call of
-  // this routing pass (main loop, pinned legs, refine).
-  const bufferCache: BufferCache = { buf: null, bonus: null };
-
-  // Bounded-region search: try the endpoints' window first (state buffers
-  // scale with the window, not the diagram); fall back to the full bounds
-  // when no path fits the window (rare pathological detours).
-  const planWithBoundedSearch = (args: any): any => {
-    const windowBounds = computeSearchBounds(args.from, args.to, bounds);
-    const bounded = planSingleConnection({ ...args, searchBounds: windowBounds });
-    if (bounded.points.length) return bounded;
-    return planSingleConnection(args);
-  };
 
   // Shared wire-near map, updated incrementally as wires land: rebuilding it per
   // connection cost O(diagram area) each time. Codes only strengthen on adds;
@@ -171,10 +166,70 @@ export function computeWireRoutes({
   let sharedWireNearMap: Uint8Array =
     (buildWireNearMap(occupancy, bounds) as Uint8Array | null) ??
     new Uint8Array(mapWidth * mapHeight);
-  const rebuildWireNearMap = () => {
+
+  // What every search of this pass shares (main loop, pinned legs, refine): the
+  // cell index of obstacles and wires, and the A* scratch buffers.
+  const index = createSearchIndex(bounds as Bounds, obstacles, occupancy);
+  const portAccess = buildPortAccess(nodeMap, connections, index);
+  const env: SearchEnv = {
+    index,
+    occupancy,
+    obstacleNearMap,
+    wireNearMap: sharedWireNearMap,
+    bounds: bounds as Bounds,
+    opts,
+    scratch: makeSearchScratch(),
+    portAccess: portAccess.owners,
+    portAccessCells: portAccess.cells,
+  };
+  // A routed wire joins the occupancy, its cell index and the wire-near map.
+  const landWire = (points: Point[], meta: any) => {
+    occupancyAddWire(occupancy, points, meta);
+    searchIndexAddWire(env.index, occupancy, points);
+    wireNearMapMarkPoints(sharedWireNearMap, bounds, points);
+  };
+  // After a rip-up the occupancy is rebuilt, and its index and near map with it.
+  const replaceOccupancy = (next: Occupancy) => {
+    occupancy = next;
     sharedWireNearMap =
       (buildWireNearMap(occupancy, bounds) as Uint8Array | null) ??
       new Uint8Array(mapWidth * mapHeight);
+    env.occupancy = occupancy;
+    env.wireNearMap = sharedWireNearMap;
+    searchIndexSetOccupancy(env.index, occupancy);
+  };
+
+  // Wall-clock budget. One search gets a few fair shares of the time left, so a
+  // hard wire cannot starve the wires routed after it. Deterministic mode has no
+  // clock: its searches are capped by maxExpansions.
+  const deterministic = !!opts.deterministic;
+  const passDeadline = startTime + (opts.maxTimeMs ?? 200);
+  const searchDeadline = (wiresLeft: number): number => {
+    if (deterministic) return Infinity;
+    const now = Date.now();
+    const left = passDeadline - now;
+    if (left <= 0) return 0;
+    const share = (left / Math.max(1, wiresLeft)) * SEARCH_FAIR_SHARES;
+    return now + Math.min(left, Math.max(SEARCH_MIN_SLICE_MS, share));
+  };
+
+  // Bounded-region search: try the endpoints' window first (state buffers
+  // scale with the window, not the diagram); widen when no path fits the window
+  // (rare pathological detours). A port closed in by other wires has no path
+  // anywhere and is not searched at all.
+  const planWithBoundedSearch = (job: SearchJob): any => {
+    if (portSealed(env, job)) return makeEmptyResult('no_path');
+    const windowBounds = computeSearchBounds(job.from, job.to, bounds);
+    const bounded: any = planSingleConnection(env, { ...job, searchBounds: windowBounds });
+    if (bounded.points.length) return bounded;
+    // Deterministic mode widens to the full bounds. The wall clock stops at a
+    // larger window: a search of a whole large diagram cannot end in time.
+    const wider = deterministic
+      ? (bounds as Bounds)
+      : computeSearchBounds(job.from, job.to, bounds, WIDE_SEARCH_WINDOW_MARGIN_CELLS);
+    if (bounded.reason === 'timeout' && !deterministic) return bounded;
+    if (sameBounds(wider, windowBounds)) return bounded;
+    return planSingleConnection(env, { ...job, searchBounds: wider });
   };
   const costs: {
     total: number;
@@ -225,18 +280,34 @@ export function computeWireRoutes({
     return ka < kb ? -1 : ka > kb ? 1 : a.idx - b.idx;
   });
 
-  routingOrder.forEach(({ idx }: { idx: number }) => {
+  // Searches stopped by their time slice wait for a second round, run with the
+  // time the other wires left.
+  const deferred: number[] = [];
+  let wiresLeft = dirtyConnections.size;
+  const routeConnection = (idx: number, lastRound: boolean) => {
     const conn = connections[idx] as RouterConnection;
     const key = connectionKeys[idx];
-    if (!dirtyConnections.has(key)) return;
-    if (!opts.deterministic && Date.now() - startTime > (opts.maxTimeMs ?? 200)) {
+    const from = nodeMap.get(conn.from) as any;
+    const to = nodeMap.get(conn.to) as any;
+    const deadline = searchDeadline(wiresLeft);
+    wiresLeft -= 1;
+    if (!from || !to) {
       costs.failed += 1;
       return;
     }
-    const from = nodeMap.get(conn.from) as any;
-    const to = nodeMap.get(conn.to) as any;
-    if (!from || !to) {
+    const failWith = (reason: string) => {
       costs.failed += 1;
+      failures.push({
+        key,
+        from: from.id,
+        to: to.id,
+        reason,
+        start: { x: from.x, y: from.y, dir: from.dir },
+        end: { x: to.x, y: to.y, dir: to.dir },
+      });
+    };
+    if (deadline === 0) {
+      failWith('timeout');
       return;
     }
     const wireNearMap = sharedWireNearMap;
@@ -279,24 +350,15 @@ export function computeWireRoutes({
         const outDy = Math.sign(pts[lastPin + 1].y - pts[lastPin].y);
         if ((inDx === 0 && inDy === 0) || (outDx === 0 && outDy === 0)) return null;
 
-        const routeLeg = (legFrom: any, legTo: any) => {
-          const legNearMap = sharedWireNearMap;
-          return planWithBoundedSearch({
+        const routeLeg = (legFrom: any, legTo: any) =>
+          planWithBoundedSearch({
             from: legFrom,
             to: legTo,
-            obstacles,
-            obstacleGrid,
-            obstacleNearMap,
-            obstacleOwners,
-            wireNearMap: legNearMap,
-            occupancy,
-            bounds: bounds as Bounds,
-            opts,
             meta,
             prevPoints: null,
-            bufferCache,
+            searchBounds: null,
+            deadline,
           }) as any;
-        };
 
         // Head enters the first anchor colinear with the original approach;
         // tail leaves the last anchor colinear with the original departure.
@@ -355,8 +417,7 @@ export function computeWireRoutes({
       };
       finalWire.key = key;
       routedWires.set(key, finalWire);
-      occupancyAddWire(occupancy, finalWire.points, meta);
-      wireNearMapMarkPoints(sharedWireNearMap, bounds, finalWire.points);
+      landWire(finalWire.points, meta);
       costs.total += finalWire.cost.total;
       costs.length += finalWire.cost.length;
       costs.turns += finalWire.cost.turns;
@@ -395,28 +456,14 @@ export function computeWireRoutes({
     let result = planWithBoundedSearch({
       from: from as RouterNode,
       to: to as RouterNode,
-      obstacles,
-      obstacleGrid,
-      obstacleNearMap,
-      obstacleOwners,
-      wireNearMap,
-      occupancy,
-      bounds: bounds as Bounds,
-      opts,
       meta,
       prevPoints: hysteresisPrev,
-      bufferCache,
+      searchBounds: null,
+      deadline,
     }) as any;
     if (result.points.length === 0) {
-      costs.failed += 1;
-      failures.push({
-        key,
-        from: from.id,
-        to: to.id,
-        reason: result.reason || 'no_path',
-        start: { x: from.x, y: from.y, dir: from.dir },
-        end: { x: to.x, y: to.y, dir: to.dir },
-      });
+      if (!lastRound && !deterministic && result.reason === 'timeout') deferred.push(idx);
+      else failWith(result.reason || 'no_path');
       return;
     }
 
@@ -434,6 +481,7 @@ export function computeWireRoutes({
         bounds: bounds as any,
         opts: opts as any,
         meta,
+        portAccess: env.portAccess,
       });
       if (
         prevEval.feasible &&
@@ -449,8 +497,7 @@ export function computeWireRoutes({
 
     result.key = key;
     routedWires.set(key, result);
-    occupancyAddWire(occupancy, result.points, meta);
-    wireNearMapMarkPoints(sharedWireNearMap, bounds, result.points);
+    landWire(result.points, meta);
     costs.total += result.cost.total;
     costs.length += result.cost.length;
     costs.turns += result.cost.turns;
@@ -460,7 +507,13 @@ export function computeWireRoutes({
     nearBreakdown.wire2 += result.cost.nearBreakdown?.wire2 ?? 0;
     nearBreakdown.obs1 += result.cost.nearBreakdown?.obs1 ?? 0;
     nearBreakdown.obs2 += result.cost.nearBreakdown?.obs2 ?? 0;
+  };
+
+  routingOrder.forEach(({ idx }: { idx: number }) => {
+    if (dirtyConnections.has(connectionKeys[idx])) routeConnection(idx, false);
   });
+  wiresLeft = deferred.length;
+  for (const idx of deferred.slice()) routeConnection(idx, true);
 
   // Rip-up-and-reroute refinement: the worst wires (hops / wire proximity) are
   // removed from occupancy and rerouted with full knowledge of everyone else; the
@@ -509,7 +562,7 @@ export function computeWireRoutes({
           : a.length < b.length;
 
   for (let iter = 0; iter < refineIterations; iter += 1) {
-    if (!opts.deterministic && Date.now() - startTime > 0.7 * (opts.maxTimeMs ?? 200)) break;
+    if (!deterministic && Date.now() - startTime > 0.7 * (opts.maxTimeMs ?? 200)) break;
 
     // Score badness of routed dirty wires A POSTERIORI: re-cost each route under the
     // FINAL occupancy (evaluatePathCost ignores the wire's own cells), so early
@@ -533,6 +586,7 @@ export function computeWireRoutes({
         bounds: bounds as any,
         opts: opts as any,
         meta: metaFor(key),
+        portAccess: env.portAccess,
       });
       const c = ev.feasible ? ev.cost : wire.cost;
       if (!c) continue;
@@ -560,8 +614,7 @@ export function computeWireRoutes({
     };
     const saved = new Map(ripped.map((key) => [key, routedWires.get(key)]));
 
-    occupancy = rebuildOccupancy(rippedSet);
-    rebuildWireNearMap();
+    replaceOccupancy(rebuildOccupancy(rippedSet));
     let failedRip = false;
     for (const { idx } of routingOrder) {
       const key = connectionKeys[idx];
@@ -573,21 +626,13 @@ export function computeWireRoutes({
         failedRip = true;
         break;
       }
-      const wireNearMap = sharedWireNearMap;
       const rr = planWithBoundedSearch({
         from,
         to,
-        obstacles,
-        obstacleGrid,
-        obstacleNearMap,
-        obstacleOwners,
-        wireNearMap,
-        occupancy,
-        bounds: bounds as Bounds,
-        opts,
-        meta: metaFor(key),
+        meta: metaFor(key) as SearchMeta,
         prevPoints: null, // hysteresis off: these wires must be free to move
-        bufferCache,
+        searchBounds: null,
+        deadline: deterministic ? Infinity : passDeadline,
       }) as any;
       if (!rr.points.length) {
         failedRip = true;
@@ -595,15 +640,13 @@ export function computeWireRoutes({
       }
       rr.key = key;
       routedWires.set(key, rr);
-      occupancyAddWire(occupancy, rr.points, metaFor(key));
-      wireNearMapMarkPoints(sharedWireNearMap, bounds, rr.points);
+      landWire(rr.points, metaFor(key));
     }
 
     const after = failedRip ? null : aggregateOf(ripped);
     if (failedRip || !after || !lexBetter(after, before)) {
       for (const [key, wire] of saved) routedWires.set(key, wire);
-      occupancy = rebuildOccupancy(null);
-      rebuildWireNearMap();
+      replaceOccupancy(rebuildOccupancy(null));
       break;
     }
   }
@@ -659,10 +702,16 @@ function connectionKey(
 /**
  * Restricted A* window for one connection: the endpoints' bounding box plus a
  * fixed margin, clamped to the global bounds. State buffers scale with the window
- * area, not the diagram. A failed bounded search falls back to the full bounds
+ * area, not the diagram. A failed bounded search is widened once
  * (see planWithBoundedSearch).
  */
 export const SEARCH_WINDOW_MARGIN_CELLS = 40;
+/** Margin of the wider window a wall-clock search falls back to. */
+const WIDE_SEARCH_WINDOW_MARGIN_CELLS = SEARCH_WINDOW_MARGIN_CELLS * 4;
+/** Fair shares of the remaining wall-clock budget one search may use. */
+const SEARCH_FAIR_SHARES = 4;
+/** Smallest wall-clock slice of one search, while budget remains. */
+const SEARCH_MIN_SLICE_MS = 10;
 function computeSearchBounds(
   from: { x: number; y: number },
   to: { x: number; y: number },
@@ -675,6 +724,10 @@ function computeSearchBounds(
     maxX: Math.min(bounds.maxX, Math.max(from.x, to.x) + margin),
     maxY: Math.min(bounds.maxY, Math.max(from.y, to.y) + margin),
   };
+}
+//=============================================================================
+function sameBounds(a: Bounds, b: Bounds) {
+  return a.minX === b.minX && a.minY === b.minY && a.maxX === b.maxX && a.maxY === b.maxY;
 }
 //=============================================================================
 function computeBounds(nodes: RouterNode[], obstacles: Obstacle[], padding: number): Bounds {
@@ -708,124 +761,311 @@ function computeBounds(nodes: RouterNode[], obstacles: Obstacle[], padding: numb
   };
 }
 //=============================================================================
-function isGoalState(s: any, goal: any, goalDirIdx: number) {
-  return s.x === goal.x && s.y === goal.y && s.dir === goalDirIdx;
-}
+type SearchMeta = {
+  from: string | number;
+  to: string | number;
+  key: string;
+  fromBlock?: string;
+  toBlock?: string;
+};
 //=============================================================================
-function makeStateBuffers(stateCount: number) {
-  const gScore = new Float64Array(stateCount);
-  gScore.fill(Number.POSITIVE_INFINITY);
-  const cameFrom = new Int32Array(stateCount);
-  cameFrom.fill(-1);
-  const lenArr = new Int32Array(stateCount);
-  const turnsArr = new Int16Array(stateCount);
-  const hopsArr = new Int16Array(stateCount);
-  const nearArr = new Int32Array(stateCount);
-  const wire1Arr = new Int32Array(stateCount);
-  const wire2Arr = new Int32Array(stateCount);
-  const obs1Arr = new Int32Array(stateCount);
-  const obs2Arr = new Int32Array(stateCount);
+type SearchJob = {
+  from: RouterNode;
+  to: RouterNode;
+  meta: SearchMeta;
+  /** Previous route of the connection (route hysteresis), or null. */
+  prevPoints: Point[] | null;
+  /** Search window; null searches the whole bounds. */
+  searchBounds: Bounds | null;
+  /** Wall-clock time (ms) the search stops at; unused in deterministic mode. */
+  deadline: number;
+};
+//=============================================================================
+type SearchEnv = {
+  index: SearchIndex;
+  occupancy: Occupancy;
+  obstacleNearMap: Uint8Array | null;
+  wireNearMap: Uint8Array;
+  bounds: Bounds;
+  opts: any;
+  scratch: SearchScratch;
+  portAccess: PortAccess;
+  /** 1 on the index cells that are keys of portAccess. */
+  portAccessCells: Uint8Array;
+};
+//=============================================================================
+type SearchScratch = {
+  capacity: number;
+  /** A state holds values of the current search when its stamp is `generation`. */
+  generation: number;
+  stamp: Uint32Array;
+  gScore: Float64Array;
+  bonusArr: Float64Array;
+  cameFrom: Int32Array;
+  lenArr: Int32Array;
+  turnsArr: Int16Array;
+  hopsArr: Int16Array;
+  nearArr: Int32Array;
+  wire1Arr: Int32Array;
+  wire2Arr: Int32Array;
+  obs1Arr: Int32Array;
+  obs2Arr: Int32Array;
+  heap: FrontierHeap;
+};
+/**
+ * A* state buffers shared by the searches of one computeWireRoutes call. Nothing
+ * is cleared between two searches: a stamp per state says whether its values
+ * belong to the current one.
+ */
+function makeSearchScratch(): SearchScratch {
   return {
-    gScore,
-    cameFrom,
-    lenArr,
-    turnsArr,
-    hopsArr,
-    nearArr,
-    wire1Arr,
-    wire2Arr,
-    obs1Arr,
-    obs2Arr,
+    capacity: 0,
+    generation: 0,
+    stamp: new Uint32Array(0),
+    gScore: new Float64Array(0),
+    bonusArr: new Float64Array(0),
+    cameFrom: new Int32Array(0),
+    lenArr: new Int32Array(0),
+    turnsArr: new Int16Array(0),
+    hopsArr: new Int16Array(0),
+    nearArr: new Int32Array(0),
+    wire1Arr: new Int32Array(0),
+    wire2Arr: new Int32Array(0),
+    obs1Arr: new Int32Array(0),
+    obs2Arr: new Int32Array(0),
+    heap: new FrontierHeap(),
   };
 }
 //=============================================================================
-type BufferCache = {
-  buf: (ReturnType<typeof makeStateBuffers> & { capacity: number }) | null;
-  bonus: Float64Array | null;
-};
+function beginSearch(scratch: SearchScratch, stateCount: number) {
+  if (scratch.capacity < stateCount) {
+    scratch.capacity = stateCount;
+    scratch.generation = 0;
+    scratch.stamp = new Uint32Array(stateCount);
+    scratch.gScore = new Float64Array(stateCount);
+    scratch.bonusArr = new Float64Array(stateCount);
+    scratch.cameFrom = new Int32Array(stateCount);
+    scratch.lenArr = new Int32Array(stateCount);
+    scratch.turnsArr = new Int16Array(stateCount);
+    scratch.hopsArr = new Int16Array(stateCount);
+    scratch.nearArr = new Int32Array(stateCount);
+    scratch.wire1Arr = new Int32Array(stateCount);
+    scratch.wire2Arr = new Int32Array(stateCount);
+    scratch.obs1Arr = new Int32Array(stateCount);
+    scratch.obs2Arr = new Int32Array(stateCount);
+  }
+  scratch.generation += 1;
+  scratch.heap.clear();
+}
+//=============================================================================
+// Step vectors by direction index: right, left, down, up.
+const DIR_DX = [1, -1, 0, 0];
+const DIR_DY = [0, 0, 1, -1];
+//=============================================================================
+function ownedByEndpoint(owners: Set<string | number>, meta: SearchMeta) {
+  return owners.has(meta.from) || owners.has(meta.to);
+}
+//=============================================================================
+// A wire point of the connection's own net does not block or cost a hop.
+function pointBlocksWire(info: OccupancyPointInfo | undefined, meta: SearchMeta) {
+  if (!info || !info.occupied) return false;
+  return !ownedByEndpoint(info.owners, meta) && !info.wireIds.has(meta.key);
+}
+//=============================================================================
+// True when a wire of another net has a point at one of the offsets around (x, y).
+function foreignWireNear(env: SearchEnv, meta: SearchMeta, x: number, y: number, offs: number[]) {
+  const index = env.index;
+  for (let i = 0; i < offs.length; i += 2) {
+    const tx = x + offs[i];
+    const ty = y + offs[i + 1];
+    const cell = searchIndexCell(index, tx, ty);
+    let info: OccupancyPointInfo | undefined;
+    if (cell >= 0) {
+      if ((index.flags[cell] & CELL_POINT) === 0) continue;
+      info = index.pointInfo.get(cell);
+    } else {
+      // Outside the bounds the index has nothing: ask the occupancy itself.
+      info = env.occupancy.points.get(`${tx},${ty}`);
+    }
+    if (!info || !info.wireIds) continue;
+    if (info.owners && ownedByEndpoint(info.owners, meta)) continue;
+    return true;
+  }
+  return false;
+}
+//=============================================================================
+// True when a block other than the two endpoint blocks covers one of the offsets.
+function foreignBlockNear(
+  index: SearchIndex,
+  x: number,
+  y: number,
+  offs: number[],
+  friendA: number,
+  friendB: number
+) {
+  for (let i = 0; i < offs.length; i += 2) {
+    const cell = searchIndexCell(index, x + offs[i], y + offs[i + 1]);
+    if (cell < 0) continue;
+    const code = index.owner[cell];
+    if (code !== 0 && code !== friendA && code !== friendB) return true;
+  }
+  return false;
+}
+//=============================================================================
 /**
- * Reuses the A* state buffers across the connections of one computeWireRoutes
- * call: allocating ten stateCount-sized arrays per connection dominated
- * large-diagram routing time, and a fill() over the used range is far cheaper.
+ * Cells each port is reached through: the one in front of it or, when a block covers that one,
+ * the next two out. A wire of another net may not turn there: a corner on the first closes the
+ * port, and one on the second bars the way across a wire passing the first.
  */
-function acquireStateBuffers(cache: BufferCache | null, stateCount: number) {
-  if (!cache) return makeStateBuffers(stateCount);
-  if (!cache.buf || cache.buf.capacity < stateCount) {
-    cache.buf = { ...makeStateBuffers(stateCount), capacity: stateCount };
-    return cache.buf;
+function buildPortAccess(
+  nodeMap: Map<string | number, RouterNode>,
+  connections: RouterConnection[],
+  index: SearchIndex
+) {
+  const owners: PortAccess = new Map();
+  const cells = new Uint8Array(index.width * index.height);
+  const blocked = (x: number, y: number) => {
+    const cell = searchIndexCell(index, x, y);
+    return cell < 0 || index.owner[cell] !== 0;
+  };
+  const add = (nodeId: string | number, ids: Array<string | number>) => {
+    const node = nodeMap.get(nodeId);
+    const step = node ? dirToVector(node.dir) : null;
+    if (!node || !step) return;
+    let x = node.x + step.x;
+    let y = node.y + step.y;
+    let span = 1;
+    if (blocked(x, y)) {
+      x += step.x;
+      y += step.y;
+      span = 2;
+      if (blocked(x, y)) return;
+    }
+    for (let k = 0; k < span; k += 1) {
+      const cell = searchIndexCell(index, x + k * step.x, y + k * step.y);
+      if (cell < 0) continue;
+      const key = pointKeyInt(x + k * step.x, y + k * step.y);
+      const list = owners.get(key) ?? [];
+      for (const id of ids) if (!list.includes(id)) list.push(id);
+      owners.set(key, list);
+      cells[cell] = 1;
+    }
+  };
+  // The wires of a source share its net: they may turn in front of the ports it feeds.
+  for (const conn of connections) {
+    add(conn.from, [conn.from]);
+    add(conn.to, [conn.to, conn.from]);
   }
-  const b = cache.buf;
-  b.gScore.fill(Number.POSITIVE_INFINITY, 0, stateCount);
-  b.cameFrom.fill(-1, 0, stateCount);
-  b.lenArr.fill(0, 0, stateCount);
-  b.turnsArr.fill(0, 0, stateCount);
-  b.hopsArr.fill(0, 0, stateCount);
-  b.nearArr.fill(0, 0, stateCount);
-  b.wire1Arr.fill(0, 0, stateCount);
-  b.wire2Arr.fill(0, 0, stateCount);
-  b.obs1Arr.fill(0, 0, stateCount);
-  b.obs2Arr.fill(0, 0, stateCount);
-  return b;
+  return { owners, cells };
 }
 //=============================================================================
-function acquireBonusArr(cache: BufferCache | null, stateCount: number): Float64Array {
-  if (!cache) return new Float64Array(stateCount);
-  if (!cache.bonus || cache.bonus.length < stateCount) {
-    cache.bonus = new Float64Array(stateCount);
-    return cache.bonus;
+const POCKET_LIMIT_CELLS = 256;
+/**
+ * True when the cells a wire can walk from `seed` form a closed pocket that
+ * holds none of the targets. The walk allows more than the search does (it
+ * ignores edges and directions), so a closed pocket proves there is no path.
+ */
+function pocketClosed(
+  env: SearchEnv,
+  meta: SearchMeta,
+  allowed: number[],
+  seed: Point,
+  targets: Point[]
+) {
+  const index = env.index;
+  const isTarget = (x: number, y: number) => targets.some((t) => t.x === x && t.y === y);
+  const seedCell = searchIndexCell(index, seed.x, seed.y);
+  if (seedCell < 0 || isTarget(seed.x, seed.y)) return false;
+  const seen = new Set<number>([seedCell]);
+  const queue = [seedCell];
+  for (let head = 0; head < queue.length; head += 1) {
+    const cx = (queue[head] % index.width) + index.bounds.minX;
+    const cy = Math.floor(queue[head] / index.width) + index.bounds.minY;
+    for (let d = 0; d < 4; d += 1) {
+      const nx = cx + DIR_DX[d];
+      const ny = cy + DIR_DY[d];
+      const cell = searchIndexCell(index, nx, ny);
+      if (cell < 0 || seen.has(cell)) continue;
+      if (isTarget(nx, ny)) return false;
+      if (!allowed.includes(pointKeyInt(nx, ny))) {
+        if (index.owner[cell] !== 0) continue;
+        if ((index.flags[cell] & CELL_POINT) !== 0) {
+          const info = index.pointInfo.get(cell);
+          // A foreign wire is only crossed on a straight run, never on a corner.
+          if (pointBlocksWire(info, meta) && !info?.vertical && !info?.horizontal) continue;
+        }
+      }
+      seen.add(cell);
+      queue.push(cell);
+      if (queue.length >= POCKET_LIMIT_CELLS) return false;
+    }
   }
-  cache.bonus.fill(0, 0, stateCount);
-  return cache.bonus;
+  return true;
 }
-//=============================================================================
-function planSingleConnection({
-  from,
-  to,
-  obstacles,
-  obstacleGrid,
-  obstacleNearMap,
-  obstacleOwners,
-  wireNearMap,
-  occupancy,
-  bounds,
-  opts,
-  meta,
-  prevPoints = null,
-  bufferCache = null,
-  searchBounds = null,
-}: any) {
-  const startDir = dirToVector(from.dir);
-  const endDir = dirToVector(to.dir);
-  if (!startDir || !endDir) return makeEmptyResult('bad_direction');
-  const endIncoming = { x: -endDir.x, y: -endDir.y };
-
-  const start = { x: from.x, y: from.y };
-  const end = { x: to.x, y: to.y };
+/**
+ * True when one end of the connection is closed in: by blocks, or by the corner
+ * of another wire right in front of the port. No search can then succeed, and
+ * an A* would walk its whole window before giving up.
+ */
+function portSealed(env: SearchEnv, job: SearchJob) {
+  const startDir = dirToVector(job.from.dir);
+  const endDir = dirToVector(job.to.dir);
+  if (!startDir || !endDir) return false;
+  const start = { x: job.from.x, y: job.from.y };
+  const end = { x: job.to.x, y: job.to.y };
   const startStep = { x: start.x + startDir.x, y: start.y + startDir.y };
-  const endStep = { x: end.x - endIncoming.x, y: end.y - endIncoming.y };
-  const allowedSet = new Set([
+  const endStep = { x: end.x + endDir.x, y: end.y + endDir.y };
+  const allowed = [
     pointKeyInt(start.x, start.y),
     pointKeyInt(end.x, end.y),
     pointKeyInt(startStep.x, startStep.y),
     pointKeyInt(endStep.x, endStep.y),
-  ]);
+  ];
+  return (
+    pocketClosed(env, job.meta, allowed, endStep, [start, startStep]) ||
+    pocketClosed(env, job.meta, allowed, startStep, [end, endStep])
+  );
+}
+/**
+ * A* search of one connection over (cell, direction, hop lock) states. The cost
+ * of a step is the one evaluatePathCost replays (cost.ts); the search reads the
+ * cell index of the pass, so a step builds no key and allocates nothing.
+ */
+function planSingleConnection(env: SearchEnv, job: SearchJob) {
+  const { index, occupancy, obstacleNearMap, wireNearMap, bounds, opts, scratch } = env;
+  const { from, to, meta, prevPoints } = job;
+  const startDir = dirToVector(from.dir);
+  const endDir = dirToVector(to.dir);
+  if (!startDir || !endDir) return makeEmptyResult('bad_direction');
 
-  if (isBlocked(startStep, obstacles, allowedSet, obstacleGrid)) {
-    return makeEmptyResult('blocked_start_step');
-  }
-  if (isBlocked(endStep, obstacles, allowedSet, obstacleGrid)) {
-    return makeEmptyResult('blocked_end_step');
-  }
+  const start = { x: from.x, y: from.y };
+  const end = { x: to.x, y: to.y };
+  const startStepX = start.x + startDir.x;
+  const startStepY = start.y + startDir.y;
+  // The last step enters the port against the direction the port faces.
+  const endStepX = end.x + endDir.x;
+  const endStepY = end.y + endDir.y;
+  const startDirIdx = dirIndex(dirKey(startDir));
+  const endDirIdx = dirIndex(dirKey({ x: -endDir.x, y: -endDir.y }));
+  // Cells around the two ports are never blocked.
+  const allowStart = pointKeyInt(start.x, start.y);
+  const allowEnd = pointKeyInt(end.x, end.y);
+  const allowStartStep = pointKeyInt(startStepX, startStepY);
+  const allowEndStep = pointKeyInt(endStepX, endStepY);
 
-  // State space runs on the (possibly restricted) search window; near-maps
-  // stay indexed on the GLOBAL bounds they were built with.
-  const sB: Bounds = (searchBounds as Bounds) ?? bounds;
+  // State space runs on the (possibly restricted) search window; the cell index
+  // and the near-maps stay on the GLOBAL bounds they were built with.
+  const sB: Bounds = job.searchBounds ?? bounds;
+  const inWindow = (p: Point) =>
+    p.x >= sB.minX && p.x <= sB.maxX && p.y >= sB.minY && p.y <= sB.maxY;
+  if (!inWindow(start) || !inWindow(end)) return makeEmptyResult('no_path');
   const gridW = sB.maxX - sB.minX + 1;
   const gridH = sB.maxY - sB.minY + 1;
-  const cellCount = gridW * gridH;
-  const stateCount = cellCount * 8;
+  beginSearch(scratch, gridW * gridH * 8);
   const {
+    stamp,
     gScore,
+    bonusArr,
     cameFrom,
     lenArr,
     turnsArr,
@@ -835,56 +1075,98 @@ function planSingleConnection({
     wire2Arr,
     obs1Arr,
     obs2Arr,
-  } = acquireStateBuffers(bufferCache, stateCount);
+    heap,
+  } = scratch;
+  const generation = scratch.generation;
+  const indexW = index.width;
+  // Cell-index number of the window's first cell, and step to each neighbour.
+  const indexBase = (sB.minY - bounds.minY) * indexW + (sB.minX - bounds.minX);
+  const indexStep = [1, -1, indexW, -indexW];
+  const flags = index.flags;
+  const owner = index.owner;
 
-  const startDirKey = dirKey(startDir);
-  const endIncomingKey = dirKey(endIncoming);
-  const startDirIdx = dirIndex(startDirKey);
-  const endDirIdx = dirIndex(endIncomingKey);
-  const endIncomingIdx = endDirIdx;
-  const startCell = cellIndex(start.x, start.y, sB.minX, sB.minY, gridW);
-  const startIndex = stateIndex(startCell, startDirIdx, 0);
+  const lengthCost = opts.lengthCost as number;
+  const turnCost = opts.turnCost as number;
+  const hopCost = opts.hopCost as number;
+  const nearWire1 = opts.nearWirePenalty1 as number;
+  const nearWire2 = opts.nearWirePenalty2 as number;
+  const nearObstacle1 = opts.nearObstaclePenalty1 as number;
+  const nearObstacle2 = opts.nearObstaclePenalty2 as number;
+  // Blocks of the two endpoints are not obstacles to keep away from.
+  const friendA = (meta.fromBlock && index.ownerCodes.get(meta.fromBlock)) || -1;
+  const friendB = (meta.toBlock && index.ownerCodes.get(meta.toBlock)) || -1;
+  const hasFriends = Boolean(meta.fromBlock) || Boolean(meta.toBlock);
 
   // Route hysteresis: edges of the previous route earn a small discount so
   // equal-quality alternatives resolve toward the old shape. The heuristic is
   // scaled down to stay admissible (each step may cost as little as
   // lengthCost - reuseBonus).
   const reuseBonus = prevPoints && prevPoints.length > 1 ? Number(opts.reuseBonus ?? 0) : 0;
-  let prevEdgeSet: Set<string> | null = null;
-  if (reuseBonus > 0) {
-    prevEdgeSet = new Set<string>();
+  let prevEdges: Set<number> | null = null;
+  if (reuseBonus > 0 && prevPoints) {
+    prevEdges = new Set<number>();
     for (let i = 1; i < prevPoints.length; i += 1) {
-      prevEdgeSet.add(edgeKeyFor(prevPoints[i - 1], prevPoints[i]));
+      const a = prevPoints[i - 1];
+      const b = prevPoints[i];
+      // Unit edges only, numbered like the edges of the cell index.
+      if (a.x === b.x) {
+        const y0 = a.y < b.y ? a.y : b.y;
+        const cell = searchIndexCell(index, a.x, y0);
+        if (Math.abs(a.y - b.y) === 1 && cell >= 0) prevEdges.add(cell * 2 + 1);
+      } else {
+        const x0 = a.x < b.x ? a.x : b.x;
+        const cell = searchIndexCell(index, x0, a.y);
+        if (Math.abs(a.x - b.x) === 1 && cell >= 0) prevEdges.add(cell * 2);
+      }
     }
   }
-  const bonusArr = reuseBonus > 0 ? acquireBonusArr(bufferCache, stateCount) : null;
   const hFactor = reuseBonus > 0 ? Math.max(0, 1 - reuseBonus) : 1;
 
+  const startIndex = stateIndex((start.y - sB.minY) * gridW + (start.x - sB.minX), startDirIdx, 0);
+  stamp[startIndex] = generation;
   gScore[startIndex] = 0;
-  const open = new MinHeap();
-  const enqueueFrontier = (i: number, f: number) => open.push({ idx: i, f });
-  const dequeueFrontier = () => open.pop();
-  enqueueFrontier(startIndex, heuristic(start, end) * hFactor);
-  const searchStart = Date.now();
+  bonusArr[startIndex] = 0;
+  cameFrom[startIndex] = -1;
+  lenArr[startIndex] = 0;
+  turnsArr[startIndex] = 0;
+  hopsArr[startIndex] = 0;
+  nearArr[startIndex] = 0;
+  wire1Arr[startIndex] = 0;
+  wire2Arr[startIndex] = 0;
+  obs1Arr[startIndex] = 0;
+  obs2Arr[startIndex] = 0;
+  heap.push(startIndex, 0, heuristic(start, end) * hFactor);
+
   // Deterministic mode replaces the wall-clock cap with an expansion cap so
   // results are machine-independent (parity/golden tests).
   const deterministic = !!opts.deterministic;
   const maxExpansions = opts.maxExpansions ?? 400000;
   let expansions = 0;
+  let timedOut = false;
+  const here = { x: 0, y: 0 };
 
-  for (;;) {
-    if (open.size() === 0) break;
+  while (heap.pop()) {
+    expansions += 1;
     if (deterministic) {
-      if (++expansions > maxExpansions) break;
-    } else if (Date.now() - searchStart > opts.maxTimeMs) {
+      if (expansions > maxExpansions) {
+        timedOut = true;
+        break;
+      }
+    } else if ((expansions & 127) === 0 && Date.now() > job.deadline) {
+      timedOut = true;
       break;
     }
-    const entry = dequeueFrontier();
-    if (!entry) break;
-    const state = decodeState(entry.idx, sB.minX, sB.minY, gridW);
-    if (isGoalState(state, end, endDirIdx)) {
+    const curIdx = heap.topState;
+    const cell = curIdx >> 3;
+    const dir = (curIdx >> 1) & 3;
+    const hopLock = curIdx & 1;
+    const cellX = cell % gridW;
+    const cellY = (cell - cellX) / gridW;
+    const x = cellX + sB.minX;
+    const y = cellY + sB.minY;
+    if (x === end.x && y === end.y && dir === endDirIdx) {
       return buildResultFromArrays(
-        entry.idx,
+        curIdx,
         cameFrom,
         {
           totalArr: gScore,
@@ -903,210 +1185,140 @@ function planSingleConnection({
         opts
       );
     }
+    // A cheaper way to this state was found after this entry was pushed, and
+    // the state was expanded from it: nothing left to do here.
+    if (heap.topCost > gScore[curIdx]) continue;
 
-    const curIdx = entry.idx;
-    const currentStats = {
-      length: lenArr[curIdx],
-      turns: turnsArr[curIdx],
-      hops: hopsArr[curIdx],
-      near: nearArr[curIdx],
-      nearBreakdown: {
-        wire1: wire1Arr[curIdx],
-        wire2: wire2Arr[curIdx],
-        obs1: obs1Arr[curIdx],
-        obs2: obs2Arr[curIdx],
-      },
-    };
+    const curCell = indexBase + cellY * indexW + cellX;
+    const curKey = pointKeyInt(x, y);
+    const curAllowed =
+      curKey === allowStart ||
+      curKey === allowEnd ||
+      curKey === allowStartStep ||
+      curKey === allowEndStep;
+    const atStart = x === start.x && y === start.y;
+    // A port of another net is reached through this cell: no corner on it.
+    const turnBarred =
+      env.portAccessCells[curCell] !== 0 && portAccessBarred(env.portAccess, curKey, meta);
+    const curLength = lenArr[curIdx];
+    const curTurns = turnsArr[curIdx];
+    const curHops = hopsArr[curIdx];
+    const curNear = nearArr[curIdx];
+    const curBonus = reuseBonus > 0 ? bonusArr[curIdx] : 0;
 
-    const neighbors = gatherNeighbors(
-      state,
-      start,
-      end,
-      startStep,
-      endStep,
-      endIncomingIdx,
-      occupancy,
-      obstacles,
-      obstacleGrid,
-      obstacleNearMap,
-      obstacleOwners,
-      wireNearMap,
-      bounds,
-      sB,
-      opts,
-      currentStats,
-      meta,
-      allowedSet
-    );
+    for (let d = 0; d < 4; d += 1) {
+      // A hop is crossed straight, and a wire leaves its port straight.
+      if (d !== dir && (hopLock > 0 || atStart || turnBarred)) continue;
+      const nx = x + DIR_DX[d];
+      const ny = y + DIR_DY[d];
+      if (nx < sB.minX || nx > sB.maxX || ny < sB.minY || ny > sB.maxY) continue;
+      // The port is only entered from the cell in front of it.
+      if (nx === end.x && ny === end.y && (d !== endDirIdx || x !== endStepX || y !== endStepY))
+        continue;
+      const nextCell = curCell + indexStep[d];
+      const nextKey = pointKeyInt(nx, ny);
+      const nextAllowed =
+        nextKey === allowStart ||
+        nextKey === allowEnd ||
+        nextKey === allowStartStep ||
+        nextKey === allowEndStep;
+      if (!nextAllowed && owner[nextCell] !== 0) continue;
 
-    const relax = (next: any) => {
-      const cell = cellIndex(next.state.x, next.state.y, sB.minX, sB.minY, gridW);
-      const nextIdx = stateIndex(cell, next.state.dir, next.state.hopLock);
+      // Edge to the neighbour: stored on its left or upper cell.
+      const edgeCell = d === 0 || d === 2 ? curCell : nextCell;
+      const edgeBit = d < 2 ? CELL_EDGE_H : CELL_EDGE_V;
+      const edgeUsed = (flags[edgeCell] & edgeBit) !== 0;
+      const edgeId = edgeCell * 2 + (d < 2 ? 0 : 1);
+      if (edgeUsed && !curAllowed && !nextAllowed) {
+        // Running along the wire of another net is not allowed.
+        const owners = index.edgeOwners.get(edgeId);
+        if (owners && !ownedByEndpoint(owners, meta) && !owners.has(meta.key)) continue;
+      }
+
+      let nextHopLock = 0;
+      let hops = curHops;
+      if (!nextAllowed && (flags[nextCell] & CELL_POINT) !== 0) {
+        const info = index.pointInfo.get(nextCell);
+        if (pointBlocksWire(info, meta)) {
+          // A foreign wire is crossed at a right angle, on a straight run only.
+          if (!(d < 2 ? info?.vertical : info?.horizontal)) continue;
+          nextHopLock = 1;
+          if (hopCost) hops += 1;
+        }
+      }
+
+      let portTurn = 0;
+      let junction = 0;
+      let turns = curTurns;
+      if (d !== dir && turnCost) {
+        turns += 1;
+        if (turnCost > 0) {
+          here.x = x;
+          here.y = y;
+          portTurn = nearPortTurnPenalty(here, start, end, opts);
+          if ((flags[curCell] & CELL_POINT) !== 0)
+            junction = sharedJunctionPenalty(here, dir, d, occupancy, meta, opts);
+        }
+      }
+
+      // Proximity of the neighbour cell to foreign wires and blocks.
+      let wire1 = 0;
+      let wire2 = 0;
+      const wireCode = wireNearMap[nextCell];
+      if (wireCode !== 0) {
+        if (wireCode === 1 && foreignWireNear(env, meta, nx, ny, NEAR_1_OFFSETS)) wire1 = 1;
+        if (wire1 === 0 && foreignWireNear(env, meta, nx, ny, NEAR_2_OFFSETS)) wire2 = 1;
+      }
+      let obs1 = 0;
+      let obs2 = 0;
+      const obstacleCode = obstacleNearMap ? obstacleNearMap[nextCell] : 0;
+      if (obstacleCode !== 0) {
+        if (!hasFriends) {
+          obs1 = obstacleCode === 1 ? 1 : 0;
+          obs2 = obstacleCode === 2 ? 1 : 0;
+        } else if (foreignBlockNear(index, nx, ny, NEAR_1_OFFSETS, friendA, friendB)) obs1 = 1;
+        else if (foreignBlockNear(index, nx, ny, NEAR_2_OFFSETS, friendA, friendB)) obs2 = 1;
+      }
+      const nearCost =
+        wire1 * nearWire1 +
+        wire2 * nearWire2 +
+        obs1 * nearObstacle1 +
+        obs2 * nearObstacle2 +
+        junction +
+        portTurn;
+
+      const length = curLength + (edgeUsed ? 0 : 1);
+      const near = curNear + (nearCost || 0);
+      const total = length * lengthCost + turns * turnCost + hops * hopCost + near;
+
       // gScore holds the DISCOUNTED total (true total minus accumulated
       // reuse bonuses); the component stats stay clean so the final cost is
       // recomputed from them in buildResultFromArrays.
-      const edgeBonus =
-        prevEdgeSet && next.edgeKey && prevEdgeSet.has(next.edgeKey) ? reuseBonus : 0;
-      const bonus = (bonusArr ? bonusArr[curIdx] : 0) + edgeBonus;
-      const tentative = next.cost.total - bonus;
-      if (tentative < gScore[nextIdx]) {
-        cameFrom[nextIdx] = curIdx;
-        gScore[nextIdx] = tentative;
-        if (bonusArr) bonusArr[nextIdx] = bonus;
-        lenArr[nextIdx] = next.cost.length;
-        turnsArr[nextIdx] = next.cost.turns;
-        hopsArr[nextIdx] = next.cost.hops;
-        nearArr[nextIdx] = next.cost.near;
-        wire1Arr[nextIdx] = next.cost.nearBreakdown.wire1;
-        wire2Arr[nextIdx] = next.cost.nearBreakdown.wire2;
-        obs1Arr[nextIdx] = next.cost.nearBreakdown.obs1;
-        obs2Arr[nextIdx] = next.cost.nearBreakdown.obs2;
-        enqueueFrontier(nextIdx, tentative + heuristic(next.state, end) * hFactor);
-      }
-    };
-
-    for (const next of neighbors) relax(next);
-  }
-
-  if (deterministic) {
-    return makeEmptyResult(expansions > maxExpansions ? 'timeout' : 'no_path');
-  }
-  if (Date.now() - searchStart > opts.maxTimeMs) return makeEmptyResult('timeout');
-  return makeEmptyResult('no_path');
-}
-//=============================================================================
-function gatherNeighbors(
-  state: any,
-  start: any,
-  end: any,
-  _startStep: any,
-  endStep: any,
-  endIncomingIdx: number,
-  occupancy: any,
-  obstacles: any,
-  obstacleGrid: any,
-  obstacleNearMap: any,
-  obstacleOwners: any,
-  wireNearMap: any,
-  bounds: any,
-  searchBounds: any,
-  opts: any,
-  _currentStats: any,
-  meta: any,
-  allowedSet: Set<number>
-) {
-  const dirVectors = [
-    { x: 1, y: 0, idx: 0 },
-    { x: -1, y: 0, idx: 1 },
-    { x: 0, y: 1, idx: 2 },
-    { x: 0, y: -1, idx: 3 },
-  ];
-  const results: any[] = [];
-
-  for (const dv of dirVectors) {
-    if (state.hopLock > 0 && dv.idx !== state.dir) continue;
-    if (state.x === start.x && state.y === start.y && dv.idx !== state.dir) continue;
-    const candidate = evaluateNeighborCandidate({
-      state,
-      dv,
-      start,
-      end,
-      startStep: _startStep,
-      endStep,
-      endIncomingIdx,
-      occupancy,
-      obstacles,
-      obstacleGrid,
-      obstacleNearMap,
-      obstacleOwners,
-      wireNearMap,
-      bounds,
-      searchBounds,
-      opts,
-      _currentStats,
-      meta,
-      allowedSet,
-    });
-    if (candidate) results.push(candidate);
-  }
-  return results;
-}
-//=============================================================================
-function evaluateNeighborCandidate(arg: any) {
-  const {
-    state,
-    dv,
-    start,
-    end,
-    endStep,
-    endIncomingIdx,
-    occupancy,
-    obstacles,
-    obstacleGrid,
-    obstacleNearMap,
-    obstacleOwners,
-    wireNearMap,
-    bounds,
-    searchBounds,
-    opts,
-    _currentStats,
-    meta,
-    allowedSet,
-  } = arg;
-
-  const nx = state.x + dv.x;
-  const ny = state.y + dv.y;
-  const rb = searchBounds ?? bounds;
-  if (nx < rb.minX || nx > rb.maxX || ny < rb.minY || ny > rb.maxY) return null;
-  const pNext = { x: nx, y: ny };
-  if (nx === end.x && ny === end.y && dv.idx !== endIncomingIdx) return null;
-  if (nx === end.x && ny === end.y && (state.x !== endStep.x || state.y !== endStep.y)) return null;
-  if (isBlocked(pNext, obstacles, allowedSet, obstacleGrid)) return null;
-  if (occupancyEdgeBlocked(state, pNext, occupancy, allowedSet, meta)) return null;
-  const eKey = edgeKeyFor(state, pNext);
-  const eOcc = occupancy.edges.has(eKey);
-  const occInfo = occupancyPointInfo(pNext, occupancy, allowedSet, meta);
-  let nextHopLock = Math.max(state.hopLock - 1, 0);
-  let hopCost = 0;
-  if (occInfo.occupied) {
-    const crossesVertical = occInfo.vertical && dv.x !== 0;
-    const crossesHorizontal = occInfo.horizontal && dv.y !== 0;
-    if (crossesVertical || crossesHorizontal) {
-      nextHopLock = Math.max(nextHopLock, 1);
-      hopCost = opts.hopCost;
-    } else {
-      return null;
+      const bonus = curBonus + (prevEdges && prevEdges.has(edgeId) ? reuseBonus : 0);
+      const tentative = total - bonus;
+      const nextIdx = stateIndex(cell + DIR_DX[d] + DIR_DY[d] * gridW, d, nextHopLock);
+      if (stamp[nextIdx] === generation && !(tentative < gScore[nextIdx])) continue;
+      stamp[nextIdx] = generation;
+      cameFrom[nextIdx] = curIdx;
+      gScore[nextIdx] = tentative;
+      bonusArr[nextIdx] = bonus;
+      lenArr[nextIdx] = length;
+      turnsArr[nextIdx] = turns;
+      hopsArr[nextIdx] = hops;
+      nearArr[nextIdx] = near;
+      wire1Arr[nextIdx] = wire1Arr[curIdx] + wire1;
+      wire2Arr[nextIdx] = wire2Arr[curIdx] + wire2;
+      obs1Arr[nextIdx] = obs1Arr[curIdx] + obs1;
+      obs2Arr[nextIdx] = obs2Arr[curIdx] + obs2;
+      heap.push(
+        nextIdx,
+        tentative,
+        tentative + (Math.abs(nx - end.x) + Math.abs(ny - end.y)) * hFactor
+      );
     }
   }
 
-  const turnCost = state.dir !== dv.idx ? opts.turnCost : 0;
-  const portTurnCost = turnCost > 0 ? nearPortTurnPenalty(state, start, end, opts) : 0;
-  const junctionCost =
-    turnCost > 0 ? sharedJunctionPenalty(state, state.dir, dv.idx, occupancy, meta, opts) : 0;
-  const nearData = proximityPenalty(
-    pNext,
-    obstacleGrid,
-    obstacleNearMap,
-    obstacleOwners,
-    wireNearMap,
-    occupancy,
-    bounds,
-    opts,
-    meta,
-    _currentStats
-  );
-
-  return {
-    state: { x: nx, y: ny, dir: dv.idx, hopLock: nextHopLock },
-    edgeKey: eKey,
-    cost: buildCost(_currentStats, opts, {
-      turnCost,
-      hopCost,
-      nearBreakdown: nearData.breakdown,
-      nearCost: nearData.cost + junctionCost + portTurnCost,
-      lengthIncrement: eOcc ? 0 : 1,
-    }),
-  };
+  return makeEmptyResult(timedOut ? 'timeout' : 'no_path');
 }
 export function buildResultFromArrays(
   endIdx: number,

@@ -46,6 +46,14 @@ type Meta = {
 };
 //=============================================================================
 type NearBreakdown = { wire1: number; wire2: number; obs1: number; obs2: number };
+/** Ports, by pointKeyInt of the cell a wire reaches them through, with their wires' endpoints. */
+export type PortAccess = Map<number, Array<string | number>>;
+/** True when a wire may not turn on this cell: it is how a port of another net is reached. */
+export function portAccessBarred(portAccess: PortAccess, key: number, meta: Meta | undefined) {
+  const owners = portAccess.get(key);
+  if (!owners) return false;
+  return !owners.some((id) => id === meta?.from || id === meta?.to);
+}
 /**
  * Extra penalty for turns near the source/destination ports. Uses a squared
  * deficit relative to `preferredPortStubCells` to discourage tight port-adjacent
@@ -288,6 +296,7 @@ export function evaluatePathCost(
     bounds: Bounds | null;
     opts: CostOpts;
     meta: Meta | undefined;
+    portAccess?: PortAccess | null;
   }
 ): { feasible: boolean; cost: ReturnType<typeof buildCost> } {
   const {
@@ -300,6 +309,7 @@ export function evaluatePathCost(
     bounds,
     opts,
     meta,
+    portAccess,
   } = env;
 
   let stats = {
@@ -354,7 +364,10 @@ export function evaluatePathCost(
       }
     }
 
-    const turnCost = prevDir !== null && prevDir !== dir ? (opts.turnCost as number) || 0 : 0;
+    const turning = prevDir !== null && prevDir !== dir;
+    if (turning && portAccess && portAccessBarred(portAccess, pointKeyInt(from.x, from.y), meta))
+      return infeasible;
+    const turnCost = turning ? (opts.turnCost as number) || 0 : 0;
     const portTurnCost = turnCost > 0 ? nearPortTurnPenalty(from, start, end, opts) : 0;
     const junctionCost =
       turnCost > 0 && prevDir !== null

@@ -25,6 +25,17 @@ export interface SimulationActions {
   handleReset: () => Promise<void>;
 }
 //=============================================================================
+// Runs a control of the simulation by its action: 'run', 'pause', 'stop' or 'reset'. The
+// buttons, the menu of the page and the native menu bar all come here. 'run' and 'pause'
+// are the two states of one control.
+let simulationActions: SimulationActions | undefined;
+export function runSimulationAction(action: string): void {
+  if (!simulationActions) return;
+  if (action === 'stop') void simulationActions.handleStop();
+  else if (action === 'reset') void simulationActions.handleReset();
+  else void simulationActions.handleRun();
+}
+//=============================================================================
 // Run / pause / stop / reset buttons and the status they drive.
 export function initSimulationControls(refs: EventRefs): SimulationActions {
   const { statusEl, runtimeInput, renderInspector, updateStatusBar } = refs;
@@ -200,12 +211,10 @@ export function initSimulationControls(refs: EventRefs): SimulationActions {
     );
     if (!(button instanceof HTMLElement) || button.getAttribute('aria-disabled') === 'true') return;
     event.preventDefault();
-    const action = button.dataset.action;
-    if (action === 'stop') void handleStop();
-    else if (action === 'reset') void handleReset();
-    else void handleRun();
+    runSimulationAction(button.dataset.action ?? '');
   });
 
-  return { handleRun, handleStop, handleReset };
+  simulationActions = { handleRun, handleStop, handleReset };
+  return simulationActions;
 }
 //=============================================================================

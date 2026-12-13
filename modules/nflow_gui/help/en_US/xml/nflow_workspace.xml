@@ -9,6 +9,7 @@
   </syntax>
   <description>
     <p>The workspace keeps the diagram in the center, with the block library on the left and the contextual inspector on the right. The lower panel contains separate <b>Console</b> and <b>Diagnostics</b> views. Panel visibility and widths are restored when the editor is reopened.</p>
+    <p>The menus File, Edit, View, Simulation and Help show in a native menu bar of the editor window on Windows, light or dark as the theme, and the title of the window gives the name of the model. On Linux, and in a web browser, the page draws the menus in its title bar. On macOS the menu bar of the system shows the menus File, Edit, View, Window and Help.</p>
     <p><b>Finding and inserting blocks</b></p>
     <p>Use the always-visible Library search field to filter block names and categories. The search ignores case and accents. Click a result to insert and select it, drag a result onto the diagram, or double-click an empty diagram area to open Quick insert. The Quick insert button exposes the same command without requiring a shortcut.</p>
     <p><b>Managing libraries</b></p>

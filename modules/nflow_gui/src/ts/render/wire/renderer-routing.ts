@@ -17,6 +17,7 @@ import { nudgeConnections } from '../../router/nudge.js';
 import { physicalNetKeys } from '../../router/physical-net.js';
 import { orderFanOutTurns } from '../../router/fan-order.js';
 import { repairConnForDrag } from './wire-local-repair.js';
+import { routeUnroutedFromPorts } from './renderer-routing-quality.js';
 import type { RepairBaseline } from './wire-local-repair.js';
 import type { RendererCtx, RendererState } from '../core/renderer-types.js';
 //=============================================================================
@@ -339,6 +340,7 @@ export function makeRoutingHandlers(ctx: RendererCtx) {
       S.debugRouteTimeLimit = SYNC_DIRTY_LIMIT_MS;
 
       const paths = runDirtyRoute(dirtySet, worldW, worldH);
+      routeUnroutedFromPorts(paths, C);
       C.applyWirePaths?.(paths);
 
       const dirtyRouter = typeof window !== 'undefined' ? (window as any).__routerLast : null;
@@ -364,6 +366,7 @@ export function makeRoutingHandlers(ctx: RendererCtx) {
         await yieldToBrowser();
 
         const fullPaths = await runFullRoute(worldW, worldH);
+        routeUnroutedFromPorts(fullPaths, C);
         if (fullPaths.size > 0) C.applyWirePaths?.(fullPaths);
       } else {
         S.debugFallbackFullRoute = false;
@@ -378,6 +381,7 @@ export function makeRoutingHandlers(ctx: RendererCtx) {
       S.debugRouteTimeLimit = WORKER_FULL_LIMIT_MS;
 
       const paths = await runFullRoute(worldW, worldH);
+      routeUnroutedFromPorts(paths, C);
       if (paths.size > 0) C.applyWirePaths?.(paths);
 
       S.debugFallbackFullRoute = false;

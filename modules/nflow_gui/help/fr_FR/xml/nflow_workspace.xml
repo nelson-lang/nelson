@@ -9,6 +9,7 @@
   </syntax>
   <description>
     <p>L'espace de travail conserve le diagramme au centre, avec la bibliothèque de blocs à gauche et l'inspecteur contextuel à droite. Le panneau inférieur contient deux vues distinctes : <b>Console</b> et <b>Diagnostics</b>. La visibilité et la largeur des panneaux sont restaurées à la réouverture de l'éditeur.</p>
+    <p>Les menus Fichier, Édition, Affichage, Simulation et Aide s'affichent dans une barre de menus native de la fenêtre de l'éditeur sous Windows, claire ou sombre selon le thème, et le titre de la fenêtre donne le nom du modèle. Sous Linux, et dans un navigateur web, la page dessine les menus dans sa barre de titre. Sous macOS, la barre de menus du système affiche les menus Fichier, Édition, Affichage, Fenêtre et Aide.</p>
     <p><b>Rechercher et insérer des blocs</b></p>
     <p>Utilisez le champ de recherche toujours visible de la bibliothèque pour filtrer les noms de blocs et les catégories. La recherche ignore la casse et les accents. Cliquez sur un résultat pour l'insérer et le sélectionner, faites-le glisser sur le diagramme ou double-cliquez sur une zone vide du diagramme pour ouvrir l'insertion rapide. Le bouton Quick insert rend la même commande accessible sans raccourci.</p>
     <p><b>Gérer les bibliothèques</b></p>

@@ -149,22 +149,32 @@ export function obstacleNear(point: Point, grid: Set<number>) {
 export function cellIndex(x: number, y: number, minX: number, minY: number, gridW: number) {
   return (y - minY) * gridW + (x - minX);
 }
+/** Neighbour offsets (dx, dy pairs) at distance 1. */
+export const NEAR_1_OFFSETS = [1, 0, -1, 0, 0, 1, 0, -1];
+/** Neighbour offsets (dx, dy pairs) at distance 2 or diagonal. */
+export const NEAR_2_OFFSETS = [2, 0, -2, 0, 0, 2, 0, -2, 1, 1, 1, -1, -1, 1, -1, -1];
 /** Per-cell proximity code: 0 none, 1 adjacent, 2 at distance 2 or diagonal. */
 export function buildObstacleNearMap(grid: Set<number> | null, bounds: Bounds | null) {
   if (!grid || !bounds) return null;
   const width = bounds.maxX - bounds.minX + 1;
   const height = bounds.maxY - bounds.minY + 1;
   const out = new Uint8Array(width * height);
-  let row = bounds.minY;
-  while (row <= bounds.maxY) {
-    let col = bounds.minX;
-    while (col <= bounds.maxX) {
-      const index = cellIndex(col, row, bounds.minX, bounds.minY, width);
-      const near = obstacleNear({ x: col, y: row }, grid as Set<number>);
-      out[index] = near.obs1 ? 1 : near.obs2 ? 2 : 0;
-      col += 1;
-    }
-    row += 1;
+  // Marked outward from each obstacle cell (the offsets are symmetric), so the
+  // cost follows the obstacle cells and not the area of the bounds.
+  const mark = (x: number, y: number, code: number) => {
+    if (x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY) return;
+    const idx = cellIndex(x, y, bounds.minX, bounds.minY, width);
+    if (code === 1 || out[idx] === 0) out[idx] = code;
+  };
+  for (const packed of grid) {
+    // Inverse of pointKeyInt: two signed 16-bit coordinates.
+    const x = packed >> 16;
+    const y = (packed << 16) >> 16;
+    mark(x, y, 1);
+    for (let i = 0; i < NEAR_1_OFFSETS.length; i += 2)
+      mark(x + NEAR_1_OFFSETS[i], y + NEAR_1_OFFSETS[i + 1], 1);
+    for (let i = 0; i < NEAR_2_OFFSETS.length; i += 2)
+      mark(x + NEAR_2_OFFSETS[i], y + NEAR_2_OFFSETS[i + 1], 2);
   }
   return out;
 }

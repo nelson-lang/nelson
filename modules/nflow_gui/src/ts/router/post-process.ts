@@ -602,9 +602,13 @@ export function applyRouter2Result(
   for (const c of connections) {
     const wire = result.wires.get(c.key);
     if (!wire || !Array.isArray(wire.points) || wire.points.length === 0) {
-      if (c.__ref && Array.isArray(c.__ref.points) && c.__ref.points.length) changed.push(c.__ref);
-      else if (c.__ref) {
-        c.__ref.points = [];
+      // Not routed: the previous shape is kept only while it still joins the two
+      // ports. After a block moved it would be drawn back through the old place.
+      // A pinned shape is the user's and always stays.
+      if (c.__ref) {
+        const prev = c.__ref.points;
+        const pinned = Array.isArray(prev) && prev.some((p: any) => p?.pin);
+        if (!pinned && !routeJoinsPorts(state, c.__ref)) c.__ref.points = [];
         changed.push(c.__ref);
       }
       continue;
@@ -639,6 +643,23 @@ export function applyRouter2Result(
     out.set(conn, pts.length ? pointsToPath(pts) : '');
   }
   return out;
+}
+//=============================================================================
+// True when the stored points of a connection start and end on its two ports
+// (within one grid cell: the renderer may have put the ends on the exact ports).
+function routeJoinsPorts(state: RouterState, conn: ConnWithPoints) {
+  const pts = conn.points;
+  if (!Array.isArray(pts) || pts.length < 2) return false;
+  const fromBlk = state.blocks.get(String(conn.from));
+  const toBlk = state.blocks.get(String(conn.to));
+  const fromP = fromBlk?.ports.find((p) => p.type === 'out' && p.index === (conn.fromIndex ?? 0));
+  const toP = toBlk?.ports.find((p) => p.type === 'in' && p.index === (conn.toIndex ?? 0));
+  if (!fromBlk || !toBlk || !fromP || !toP) return true;
+  const fromAbs = rotatePoint({ x: fromBlk.x + fromP.x, y: fromBlk.y + fromP.y }, fromBlk as any);
+  const toAbs = rotatePoint({ x: toBlk.x + toP.x, y: toBlk.y + toP.y }, toBlk as any);
+  const near = (a: Point, b: Point) =>
+    Math.abs(a.x - b.x) < GRID_SIZE && Math.abs(a.y - b.y) < GRID_SIZE;
+  return near(pts[0], fromAbs) && near(pts[pts.length - 1], toAbs);
 }
 //=============================================================================
 function ensurePortNode(
