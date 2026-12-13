@@ -17,6 +17,7 @@
 #include "ClassdefParser.hpp"
 #include "ClassdefPropertyAccess.hpp"
 #include "ContainersMapFastPaths.hpp"
+#include "HandleState.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "Operators.hpp"
@@ -30,6 +31,9 @@ namespace Nelson {
 //=============================================================================
 static ArrayOf
 indexedPropertyValue(Evaluator* eval, const ArrayOf& value, const ArrayOfVector& params);
+static bool
+readHandleArrayProperty(Evaluator* eval, const ArrayOf& r, const std::string& fieldname,
+    bool plainProperty, ArrayOfVector& result);
 //=============================================================================
 #define EVALUATOR_FUNCTION_GET "get"
 #define EVALUATOR_FUNCTION_INVOKE "invoke"
@@ -377,7 +381,12 @@ Evaluator::tryReadHandleDot(const ArrayOf& r, const std::string& fieldname, Arra
         result = extractClass(r, { "." }, { ArrayOf::characterArray(fieldname) }, haveFunction, 1);
         return haveFunction;
     }
-    if (object == nullptr || object->hasDynamicProperty(fieldname)) {
+    if (object == nullptr) {
+        // h.name on an array of handles: one value per element
+        return classdefHasProperty(className, fieldname)
+            && readHandleArrayProperty(this, r, fieldname, plainProperty != nullptr, result);
+    }
+    if (object->hasDynamicProperty(fieldname)) {
         return false;
     }
     // plain stored property: read directly, the generated get wrapper would
@@ -488,6 +497,32 @@ indexedPropertyValue(Evaluator* eval, const ArrayOf& value, const ArrayOfVector&
         return mutableValue.vectorSubset(mutableParams[0]);
     }
     return mutableValue.nDimSubset(mutableParams);
+}
+//=============================================================================
+// Reads a declared property of every element of a handle array, in column-major order. A plain
+// stored property is read in place; any other element is read as the scalar h(k).name.
+static bool
+readHandleArrayProperty(Evaluator* eval, const ArrayOf& r, const std::string& fieldname,
+    bool plainProperty, ArrayOfVector& result)
+{
+    const indexType count = r.elementCount();
+    const auto* refs = static_cast<const HandleRef*>(r.dataPointer());
+    result.reserve(count);
+    for (indexType k = 0; k < count; ++k) {
+        auto* object = plainProperty && refs != nullptr && refs[k]
+            ? dynamic_cast<ClassdefHandleObject*>(refs[k]->object())
+            : nullptr;
+        if (object != nullptr && object->hasStoredProperty(fieldname)) {
+            result.push_back(object->getProperty(fieldname));
+            continue;
+        }
+        ArrayOf handles = r;
+        ArrayOf index = ArrayOf::doubleScalar(static_cast<double>(k + 1));
+        ArrayOfVector value
+            = eval->bytecodeGetOrInvokeHandle(handles.vectorSubset(index), fieldname, {});
+        result.push_back(value.empty() ? ArrayOf::empty() : value[0]);
+    }
+    return true;
 }
 //=============================================================================
 } // namespace Nelson

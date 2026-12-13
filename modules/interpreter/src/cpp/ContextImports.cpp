@@ -104,7 +104,22 @@ Context::lookupFunction(const std::string& funcName, FunctionDefPtr& val, bool b
 }
 //=============================================================================
 bool
+Context::lookupFunctionFromFile(
+    const std::string& funcName, FunctionDefPtr& val, const std::wstring& fullfilename)
+{
+    // a new scope of that file has neither registered local functions nor imports
+    return lookupFunctionWithoutImports(funcName, val, &fullfilename);
+}
+//=============================================================================
+bool
 Context::lookupFunctionWithoutImports(const std::string& funcName, FunctionDefPtr& val)
+{
+    return lookupFunctionWithoutImports(funcName, val, nullptr);
+}
+//=============================================================================
+bool
+Context::lookupFunctionWithoutImports(
+    const std::string& funcName, FunctionDefPtr& val, const std::wstring* fromFile)
 {
     bool found = false;
     // one relaxed load unless a class file changed on disk
@@ -129,8 +144,9 @@ Context::lookupFunctionWithoutImports(const std::string& funcName, FunctionDefPt
         return true;
     }
 
-    if (isInMacroFile()) {
-        std::wstring directory = scopestack.back()->getDirectory();
+    if (fromFile != nullptr ? Scope::isMacroFile(*fromFile) : isInMacroFile()) {
+        std::wstring directory = fromFile != nullptr ? Scope::directoryOfFile(*fromFile)
+                                                     : scopestack.back()->getDirectory();
         const std::string privateFunctionName = getMangledPrivateFunction(directory, funcName);
         if (FunctionsInMemory::getInstance()->find(privateFunctionName, val)) {
             if (val->type() != NLS_MACRO_FUNCTION && val->type() != NLS_MEX_FUNCTION) {

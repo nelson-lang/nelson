@@ -82,6 +82,9 @@ bool
 isColonIndex(ArrayOf index);
 bool
 tryFastTableParenSubset(const ArrayOf& base, const ArrayOfVector& indices, ArrayOf& result);
+// [T1; ...; Tn] of tables without variables, without the table vertcat.
+bool
+tryFastTableVertcat(const ArrayOfVector& rows, ArrayOf& result);
 bool
 tryFastTableDotVariable(
     Evaluator* eval, const ArrayOf& base, const std::string& field, ArrayOf& result);
@@ -120,24 +123,6 @@ ArrayOf
 makeNamedHandle(Evaluator* eval, VMCallFrame& frame, const std::string& name);
 void
 syncNestedFunctionHandlesInFrame(const BytecodeChunk& chunk, VMCallFrame& frame);
-//=============================================================================
-// Output-probe / silent varargout-retry helpers (BytecodeVMOutputProbe.cpp).
-// Cold: only the rare "macro reached varargout{nargout} with no output" retry
-// path and the implicit-display detection go through these.
-bool
-shouldRetrySilentVarargoutCall(FunctionDef* fdef);
-ArrayOfVector
-evaluateFunctionAndDetectOutput(
-    Evaluator* eval, FunctionDef* fdef, const ArrayOfVector& args, int nout, bool& hasOutput);
-ArrayOfVector
-callFunctionHandleAndDetectOutput(
-    Evaluator* eval, const ArrayOf& handle, const ArrayOfVector& args, int nout, bool& hasOutput);
-// Displays the result of an implicit call on an object whose class overloads
-// functionName with an output; returns false when there is no such overload.
-bool
-displayImplicitObjectOverloadCall(Evaluator* eval, const std::string& functionName,
-    const ArrayOfVector& args, bool refreshCallerContext,
-    const std::function<void()>& refreshLocalsFromContext);
 //=============================================================================
 // Interactive debug prompt helpers (BytecodeVMDebug.cpp). The frame locals
 // are published to the context scope before the prompt (syncToContext) and

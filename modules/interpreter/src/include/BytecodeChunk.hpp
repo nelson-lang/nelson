@@ -123,6 +123,17 @@ scalarProgramCallsBuiltins(const ScalarExprProgram& program)
     return false;
 }
 //=============================================================================
+inline int32_t
+localSlotOfAns(const std::vector<std::string>& localNames)
+{
+    for (size_t k = 0; k < localNames.size(); ++k) {
+        if (localNames[k] == "ans") {
+            return static_cast<int32_t>(k);
+        }
+    }
+    return -1;
+}
+//=============================================================================
 class NLSINTERPRETER_IMPEXP BytecodeChunk
 {
 public:
@@ -183,6 +194,8 @@ public:
     // captured variables back from the scope after the frame ends, so the
     // frame must leave that scope intact.
     bool isAnonymous = false;
+    // local slot of ans (-1: none), where a statement stores its value without a context insert
+    int32_t ansSlot = -1;
 
     uint32_t
     emit(OpCode op, uint8_t flags = 0, uint16_t A = 0, uint16_t B = 0, uint16_t C = 0);

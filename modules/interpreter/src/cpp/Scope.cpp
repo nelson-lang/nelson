@@ -9,6 +9,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include "Scope.hpp"
 #include "ArrayOf.hpp"
@@ -20,6 +21,44 @@
 #include "StringHelpers.hpp"
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+namespace {
+    //=============================================================================
+    // Calls alternate between a few files, and parsing a path again costs more than the
+    // rest of a new scope: the directories of the last files are kept.
+    void
+    assignDirectoryOfFile(const std::wstring& fullfilename, std::wstring& directory)
+    {
+        if (fullfilename.empty()) {
+            directory.clear();
+            return;
+        }
+        struct RecentDirectory
+        {
+            std::wstring filename;
+            std::wstring directory;
+        };
+        static thread_local std::array<RecentDirectory, 8> recentDirectories;
+        static thread_local size_t nextRecentDirectory = 0;
+        for (const RecentDirectory& recent : recentDirectories) {
+            if (recent.filename == fullfilename) {
+                directory = recent.directory;
+                return;
+            }
+        }
+        FileSystemWrapper::Path fullPath(fullfilename);
+        directory = fullPath.parent_path().generic_wstring();
+        std::wstring privateStr = L"/private";
+        if (StringHelpers::ends_with(directory, privateStr)) {
+            directory.erase(directory.size() - privateStr.size(), privateStr.size());
+        }
+        RecentDirectory& recent = recentDirectories[nextRecentDirectory];
+        nextRecentDirectory = (nextRecentDirectory + 1) % recentDirectories.size();
+        recent.filename = fullfilename;
+        recent.directory = directory;
+    }
+    //=============================================================================
+} // namespace
 //=============================================================================
 Scope::Scope(const Scope& scopeOrigin)
     : name(scopeOrigin.name)
@@ -37,24 +76,80 @@ Scope::Scope(const std::string& scopeName)
 }
 //=============================================================================
 Scope::Scope(const std::string& scopeName, const std::wstring& fullfilename)
-    : name(scopeName)
-    , loopLevel(0)
-    , filename(fullfilename)
-    , isInMacro(StringHelpers::ends_with(fullfilename, L".m")
-          || StringHelpers::ends_with(fullfilename, L".nbc"))
+    : name(scopeName), loopLevel(0), filename(fullfilename), isInMacro(isMacroFile(fullfilename))
 {
-    FileSystemWrapper::Path fullPath(fullfilename);
-    directory = fullPath.parent_path().generic_wstring();
-    std::wstring privateStr = L"/private";
-    if (StringHelpers::ends_with(directory, privateStr)) {
-        directory.erase(directory.size() - privateStr.size(), privateStr.size());
-    }
+    assignDirectoryOfFile(fullfilename, directory);
 }
 //=============================================================================
 Scope::~Scope()
 {
     name.clear();
     loopLevel = 0;
+}
+//=============================================================================
+std::wstring
+Scope::directoryOfFile(const std::wstring& fullfilename)
+{
+    std::wstring directory;
+    assignDirectoryOfFile(fullfilename, directory);
+    return directory;
+}
+//=============================================================================
+bool
+Scope::isMacroFile(const std::wstring& fullfilename)
+{
+    return StringHelpers::ends_with(fullfilename, L".m")
+        || StringHelpers::ends_with(fullfilename, L".nbc");
+}
+//=============================================================================
+bool
+Scope::isScopeOf(const std::string& scopeName, const std::wstring& fullfilename) const
+{
+    return name == scopeName && filename == fullfilename;
+}
+//=============================================================================
+bool
+Scope::clearForReuse()
+{
+    if (!variablesTab.getLockedVariables().empty()) {
+        return false;
+    }
+    // released in the order of the destructor
+    cleanupTasks.clear();
+    fileLocalFunctions = nullptr;
+    importList.clear();
+    IDstack.clear();
+    persistentVars.clear();
+    globalVars.clear();
+    loopLevel = 0;
+    variablesTab.clearVariables();
+    currentLocalFunctions.clear();
+    nargin = 0;
+    nargout = 0;
+    inputNames.clear();
+    return true;
+}
+//=============================================================================
+void
+Scope::reuseAs(const std::string& scopeName, const std::wstring& fullfilename)
+{
+    name = scopeName;
+    // a scope of the same file keeps its directory
+    if (filename != fullfilename) {
+        filename = fullfilename;
+        isInMacro = isMacroFile(fullfilename);
+        assignDirectoryOfFile(fullfilename, directory);
+    }
+}
+//=============================================================================
+void
+Scope::reuseAs(const Scope& scopeOrigin)
+{
+    name = scopeOrigin.name;
+    filename = scopeOrigin.filename;
+    isInMacro = scopeOrigin.isInMacro;
+    directory = scopeOrigin.directory;
+    importList = scopeOrigin.importList;
 }
 //=============================================================================
 void

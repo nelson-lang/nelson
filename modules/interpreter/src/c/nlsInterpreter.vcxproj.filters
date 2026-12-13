@@ -409,9 +409,6 @@
     <ClCompile Include="..\cpp\BytecodeVMHandles.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\cpp\BytecodeVMOutputProbe.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\cpp\BytecodeVMTable.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

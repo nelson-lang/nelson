@@ -198,6 +198,20 @@ namespace bcvm_detail {
         return value.hasName() && value.name() == NO_OUTPUT_SENTINEL_NAME;
     }
     //=============================================================================
+    // A statement call, quiet (INST_FLAG_QUIET) or displayed (INST_FLAG_PRINT), asks for no
+    // output: a function then sets its first output or none.
+    bool
+    isStatementCall(uint8_t flags)
+    {
+        return (flags & (INST_FLAG_PRINT | INST_FLAG_QUIET)) != 0;
+    }
+    //=============================================================================
+    ArrayOf
+    firstOutputOrNoOutput(const ArrayOfVector& result)
+    {
+        return result.empty() ? noOutputSentinel() : result[0];
+    }
+    //=============================================================================
     bool
     tryLoadImplicitArgumentCount(Context* context, const std::string& name, ArrayOf& value)
     {
@@ -317,6 +331,48 @@ namespace bcvm_detail {
         return value;
     }
     //=============================================================================
+    // A statement reading a property of an object array gets one value per element: they stay a
+    // comma-separated list, each displayed and the last kept as ans.
+    ArrayOf
+    statementValueOrList(const ArrayOfVector& result)
+    {
+        return result.size() > 1 ? commaListSentinel(result) : firstOutputOrNoOutput(result);
+    }
+    //=============================================================================
+    // s.name where one value is needed: an empty struct, object or handle array gives none, as
+    // c{:} of an empty cell.
+    ArrayOf
+    singleDotValue(const ArrayOf& base, const ArrayOfVector& result, uint8_t flags = 0)
+    {
+        if (!result.empty()) {
+            return result[0];
+        }
+        // the parent read of an assignment chain (ALLOW_UNDEFINED) stays empty
+        if ((flags & INST_FLAG_ALLOW_UNDEFINED) == 0 && base.isEmpty()
+            && (base.isStruct() || base.isClassType() || base.isHandle())) {
+            Error(L"Nelson:interpreter:emptyExpression", L"Empty expression!");
+        }
+        return ArrayOf::empty();
+    }
+    //=============================================================================
+    // A read followed by more indexing (s(1:2).a(1), c{1:2}(1)) gave no value or several.
+    void
+    checkChainedReadSingleValue(size_t valueCount)
+    {
+        if (valueCount != 1) {
+            Error(L"Nelson:interpreter:chainedIndexingSingleValue",
+                L"Indexing followed by further indexing must produce exactly one value.");
+        }
+    }
+    //=============================================================================
+    // he.name(k) on an empty handle array reads a property: no element exists to look up a method.
+    bool
+    isEmptyHandleArrayProperty(const ArrayOf& base, const std::string& field)
+    {
+        return base.isHandle() && base.isEmpty()
+            && classdefHasProperty(base.handleCategory(), field);
+    }
+    //=============================================================================
     ArrayOfVector
     getOrInvokeHandle(
         Evaluator* eval, const ArrayOf& base, const std::string& field, const ArrayOfVector& params)
@@ -327,7 +383,8 @@ namespace bcvm_detail {
         return eval->bytecodeGetOrInvokeHandle(base, field, params);
     }
     //=============================================================================
-    // obj.field with no parentheses: a subsref overload, a property, or a no-argument method
+    // obj.field with no parentheses: a subsref overload, a property, or a no-argument method.
+    // requestedOutputs 0 is a statement: the method is called with no output asked.
     ArrayOfVector
     readClassdefDotValue(
         Evaluator* eval, const ArrayOf& base, const std::string& field, int requestedOutputs)
@@ -338,7 +395,7 @@ namespace bcvm_detail {
         subsindices.push_back(ArrayOf::characterArray(field));
         bool haveFunction = false;
         ArrayOfVector result = eval->bytecodeExtractClass(
-            base, subtypes, subsindices, haveFunction, requestedOutputs);
+            base, subtypes, subsindices, haveFunction, std::max(1, requestedOutputs));
         if (haveFunction) {
             return result;
         }
@@ -346,7 +403,8 @@ namespace bcvm_detail {
         ArrayOfVector methodResult;
         if (base.isScalar() && base.isClassType() && classdefLoadClass(base.classType())
             && !classdefHasProperty(base.classType(), field)
-            && eval->bytecodeInvokeObjectMethodIfExists(base, field, {}, 1, methodResult)) {
+            && eval->bytecodeInvokeObjectMethodIfExists(
+                base, field, {}, requestedOutputs, methodResult)) {
             return methodResult;
         }
         return getClassdefFieldAsList(eval, base, field);
@@ -479,8 +537,13 @@ namespace bcvm_detail {
             }
             return values;
         }
-        ArrayOf index = ArrayOf::characterArray(":");
-        ArrayOfVector values = value.vectorContentsAsList(index);
+        // a list is always a cell built by commaListSentinel: its elements are the values
+        const auto* elements = static_cast<const ArrayOf*>(value.dataPointer());
+        const auto elementCount = static_cast<size_t>(value.elementCount());
+        ArrayOfVector values(elementCount);
+        for (size_t k = 0; k < elementCount; ++k) {
+            values.push_back(elements[k]);
+        }
         // elements may be named arguments a builtin stored: they carry no input name
         for (auto& element : values) {
             if (!element.name().empty()) {
@@ -1013,8 +1076,8 @@ namespace bcvm_detail {
     const std::string*
     plainFieldReadName(const BytecodeChunk& chunk, const Instruction& next)
     {
-        if (next.op != OpCode::SUBIDX_DOT || next.flags != 0 || next.A != 0 || next.C != 0
-            || next.B >= chunk.constants.size()) {
+        if (next.op != OpCode::SUBIDX_DOT || (next.flags & ~INST_FLAG_INDEX_ONLY) != 0
+            || next.A != 0 || next.C != 0 || next.B >= chunk.constants.size()) {
             return nullptr;
         }
         return std::get_if<std::string>(&chunk.constants.get(next.B));
@@ -2518,7 +2581,7 @@ namespace bcvm_detail {
         uint16_t nout, BytecodeChunk*& calleeChunk)
     {
         calleeChunk = nullptr;
-        if (funcDef == nullptr || funcDef->type() != NLS_MACRO_FUNCTION || nout == 0 || args.empty()
+        if (funcDef == nullptr || funcDef->type() != NLS_MACRO_FUNCTION || args.empty()
             || eval->debuggerHooksArmed() || !eval->commandQueue.isEmpty()
             || Profiler::getInstance()->isOn()) {
             return false;
@@ -2566,10 +2629,11 @@ namespace bcvm_detail {
     bool
     builtinNeedsCallerContext(FunctionDef* funcDef, bool refreshRequired)
     {
-        auto* builtinDef = dynamic_cast<BuiltInFunctionDef*>(funcDef);
-        if (builtinDef == nullptr) {
+        // asked on every call: the builtin type is only BuiltInFunctionDef's, no dynamic_cast
+        if (funcDef == nullptr || funcDef->type() != NLS_BUILT_IN_FUNCTION) {
             return true;
         }
+        auto* builtinDef = static_cast<BuiltInFunctionDef*>(funcDef);
         return refreshRequired ? builtinDef->mustRefreshCallerContext()
                                : builtinDef->mustSyncCallerContext();
     }
@@ -2666,6 +2730,15 @@ namespace bcvm_detail {
             }
             const std::string& calleeName = calleeChunk.names[calleeIns.A];
             FunctionDef* nestedDef = nullptr;
+            // the callee resolves a name in its own scope: its file's local functions first
+            if (BytecodeVM::lookupOwnLocalFunction(calleeChunk, calleeName, nestedDef)) {
+                if (functionNeedsCallerContextWalk(
+                        eval, nestedDef, visiting, refreshRequired, generation)) {
+                    result = true;
+                    break;
+                }
+                continue;
+            }
             if (!eval->lookupFunction(calleeName, nestedDef)) {
                 // Classdef/container helper builtins emitted by a constructor or method (e.g.
                 // __classdef_handle__) are caller-context neutral but do not resolve from the
@@ -2681,6 +2754,10 @@ namespace bcvm_detail {
                 // record the answer, so the walk is not repeated on every call.
                 result = true;
                 break;
+            }
+            // it reads the callee's own argument counts and the call stack, not the caller's
+            if (calleeIns.op == OpCode::CALL_NAMED && BytecodeVM::isFrameGuardBuiltin(nestedDef)) {
+                continue;
             }
             if (functionNeedsCallerContextWalk(
                     eval, nestedDef, visiting, refreshRequired, generation)) {
@@ -4136,6 +4213,20 @@ namespace bcvm_detail {
         auto popVector
             = [&](uint16_t count) -> ArrayOfVector { return popStackValues(stack, count); };
 
+        // A frame without a scope has no workspace beyond its locals: the current scope is
+        // its caller's, whose variables it must not see.
+        auto lookupFrameVariable = [&](const std::string& name, ArrayOf& value) -> bool {
+            return frame.hasContextScope && context->lookupVariable(name, value);
+        };
+        // A frame without a scope resolves a function name as its own scope would: the local
+        // functions of its file first, never what the current scope, its caller's, adds.
+        auto lookupFunctionForFrame = [&](const std::string& name, FunctionDef*& fdef) -> bool {
+            if (!frame.hasContextScope) {
+                return BytecodeVM::lookupFunctionFromChunkFile(eval, chunk, name, fdef);
+            }
+            return eval->lookupFunction(name, fdef);
+        };
+
         auto syncScriptLocals = [&]() {
             if (!chunk.isScript) {
                 return;
@@ -4227,8 +4318,9 @@ namespace bcvm_detail {
             }
         };
 
+        // a clear cannot reach the locals of a frame without a scope
         auto refreshAfterVariableClear = [&](size_t previousEpoch) {
-            if (context->getVariablesClearedEpoch() != previousEpoch) {
+            if (frame.hasContextScope && context->getVariablesClearedEpoch() != previousEpoch) {
                 refreshLocalsFromContextClearingMissing();
             }
         };
@@ -4294,7 +4386,7 @@ namespace bcvm_detail {
             if (!isRuntimeAssignedLocalSlot(frame, loadIns.A)) {
                 if (loadIns.A < chunk.localNames.size() && !chunk.localNames[loadIns.A].empty()) {
                     ArrayOf value;
-                    if (context->lookupVariable(chunk.localNames[loadIns.A], value)) {
+                    if (lookupFrameVariable(chunk.localNames[loadIns.A], value)) {
                         stack.push_back(value);
                         return;
                     }
@@ -4344,7 +4436,7 @@ namespace bcvm_detail {
                 return;
             }
             if (slot < chunk.localNames.size() && !chunk.localNames[slot].empty()
-                && context->lookupVariable(chunk.localNames[slot], frame.locals[slot])) {
+                && lookupFrameVariable(chunk.localNames[slot], frame.locals[slot])) {
                 markRuntimeAssigned(frame, slot);
             }
         };
@@ -4407,7 +4499,7 @@ namespace bcvm_detail {
             = [&](uint16_t nameIndex, const std::string& name, FunctionDef*& fdef) -> bool {
             ensureNamedFunctionCachesFresh();
             if (nameIndex >= namedFunctionCacheState.size()) {
-                return eval->lookupFunction(name, fdef);
+                return lookupFunctionForFrame(name, fdef);
             }
             uint8_t state = namedFunctionCacheState[nameIndex];
             if (state == 1) {
@@ -4418,7 +4510,7 @@ namespace bcvm_detail {
                 return false;
             }
             FunctionDef* resolved = nullptr;
-            if (!eval->lookupFunction(name, resolved) || resolved == nullptr) {
+            if (!lookupFunctionForFrame(name, resolved) || resolved == nullptr) {
                 namedFunctionCacheState[nameIndex] = 2;
                 return false;
             }
@@ -4496,7 +4588,7 @@ namespace bcvm_detail {
                 return false;
             }
             FunctionDef* resolved = nullptr;
-            if (!eval->lookupFunction(name, resolved) || resolved == nullptr
+            if (!lookupFunctionForFrame(name, resolved) || resolved == nullptr
                 || resolved->type() != NLS_BUILT_IN_FUNCTION || resolved->isOverload()) {
                 namedScalarBuiltinCacheState[nameIndex] = 2;
                 return false;
@@ -4547,7 +4639,7 @@ namespace bcvm_detail {
                 frame.builtinShadowFreeStamp.assign(chunk.names.size(), 0);
             }
             if (frame.builtinShadowFreeStamp[nameIndex] != stamp) {
-                if (context->lookupVariable(name) != nullptr) {
+                if (frame.hasContextScope && context->lookupVariable(name) != nullptr) {
                     return false;
                 }
                 frame.builtinShadowFreeStamp[nameIndex] = stamp;
@@ -4608,9 +4700,11 @@ namespace bcvm_detail {
             return static_cast<QueryBuiltin>(cached - 1);
         };
         auto tryEvaluateQueryBuiltinFromStack = [&](const Instruction& call) -> bool {
-            if ((call.flags & INST_FLAG_PRINT) != 0 || call.C != 1 || call.B == 0 || call.B > 2
-                || stack.size() < call.B || call.A >= chunk.names.size()
-                || Profiler::getInstance()->isOn()) {
+            // a quiet statement (numel(x);) also qualifies: the caller moves the value into ans
+            const bool quietStatement = call.C == 0 && (call.flags & INST_FLAG_QUIET) != 0;
+            if ((call.flags & INST_FLAG_PRINT) != 0 || (call.C != 1 && !quietStatement)
+                || call.B == 0 || call.B > 2 || stack.size() < call.B
+                || call.A >= chunk.names.size() || Profiler::getInstance()->isOn()) {
                 return false;
             }
             const QueryBuiltin kind = cachedQueryBuiltin(call.A);
@@ -4688,14 +4782,104 @@ namespace bcvm_detail {
         auto ensureContextScopeForCall = [&](bool syncRequired, bool refreshRequired) {
             if ((syncRequired || refreshRequired) && !frame.hasContextScope) {
                 context->pushScope(chunk.functionName, chunk.sourcePath);
+                Scope* ownScope = context->getCurrentScope();
                 if (chunk.selfFunction != nullptr
                     && chunk.selfFunction->type() == NLS_MACRO_FUNCTION) {
-                    context->getCurrentScope()->setFileLocalFunctions(
+                    ownScope->setFileLocalFunctions(
                         static_cast<MacroFunctionDef*>(chunk.selfFunction)
                             ->getFileLocalFunctions());
                 }
+                // the argument counts the function scope would have had from its call
+                if (frame.nArgIn >= 0) {
+                    ownScope->setNargIn(frame.nArgIn);
+                    ownScope->setNargOut(frame.nLhs);
+                }
                 frame.hasContextScope = true;
                 frame.lazyScopePushed = true;
+            }
+        };
+        // A call through a name the body never assigns that the scope-free analysis deferred
+        // (a guard such as narginchk): the frame takes its own scope first, so the name resolves
+        // and the callee runs as in that scope. Its file's functions, itself and the builtins
+        // that never reach a workspace need none.
+        auto ensureContextScopeForNamedCall = [&](uint16_t nameIndex, const std::string& name) {
+            if (frame.hasContextScope || localSlotForNameIndex(nameIndex) < 0
+                || (name == chunk.functionName && chunk.selfFunction != nullptr
+                    && !chunk.selfFunction->isOverload())) {
+                return;
+            }
+            FunctionDef* callee = nullptr;
+            if (BytecodeVM::lookupOwnLocalFunction(chunk, name, callee)
+                || (lookupCachedFunction(nameIndex, name, callee)
+                    && BytecodeVM::isScopeFreeBuiltin(eval, callee))) {
+                return;
+            }
+            ensureContextScopeForCall(true, false);
+        };
+        // A builtin called without the frame's scope may still run an overload, which would
+        // then see the caller of this function as its own caller: the frame takes its scope.
+        auto ensureContextScopeForBuiltinOverload
+            = [&](FunctionDef* callee, const std::string& name, const ArrayOfVector& args) {
+                  if (frame.hasContextScope || args.empty() || callee == nullptr
+                      || callee->type() != NLS_BUILT_IN_FUNCTION) {
+                      return;
+                  }
+                  auto* builtin = static_cast<BuiltInFunctionDef*>(callee);
+                  bool mayRunOverload = builtin->overloadAutoMode == NLS_OVERLOAD_AUTO_ON
+                      && !builtin->skipsOverloadFor(
+                          eval, args[overloadDispatchArgumentIndex(args, name)]);
+                  // an evaluator builtin may call a method of any object argument
+                  if (!mayRunOverload && builtin->builtinPrototype != CPP_BUILTIN) {
+                      for (const ArrayOf& arg : args) {
+                          if (arg.isClassType() || arg.isHandle()) {
+                              mayRunOverload = true;
+                              break;
+                          }
+                      }
+                  }
+                  if (mayRunOverload) {
+                      ensureContextScopeForCall(true, false);
+                  }
+              };
+        // A name read that resolves to a function (s = whos;) calls it as name() does: the callee
+        // sees the variables of the frame and its changes to them come back.
+        auto pushNameCallResult = [&](FunctionDef* fdef) {
+            bool syncCallerContext = false;
+            bool refreshCallerContext = false;
+            // a builtin such as pi or eps answers from its own flags, read inline
+            if (fdef->type() == NLS_BUILT_IN_FUNCTION && !eval->debuggerStatementHookArmed()) {
+                auto* builtin = static_cast<BuiltInFunctionDef*>(fdef);
+                syncCallerContext = builtin->mustSyncCallerContext();
+                refreshCallerContext = builtin->mustRefreshCallerContext();
+            } else {
+                // a callee that changes the caller's variables also reads them
+                syncCallerContext = needsCallerContextSync(fdef);
+                refreshCallerContext = syncCallerContext && needsCallerContextRefresh(fdef);
+            }
+            if (syncCallerContext || refreshCallerContext) {
+                ensureContextScopeForCall(syncCallerContext, refreshCallerContext);
+                if (syncCallerContext) {
+                    syncAssignedLocalsToContext();
+                }
+            }
+            size_t clearEpoch = context->getVariablesClearedEpoch();
+            try {
+                ArrayOfVector result = fdef->evaluateFunction(eval, {}, 1);
+                stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
+            } catch (const NelsonException& e) {
+                if (e.identifier() != L"Nelson:tooManyOutputs"
+                    && e.identifier() != L"Nelson:nargoutchk:tooManyOutputs"
+                    && e.message()
+                        != Nelson::resolveMessageTemplate(L"Nelson:interpreter:notEnoughVarargout",
+                            L"Not enough outputs in varargout to satisfy call.")) {
+                    throw;
+                }
+                (void)fdef->evaluateFunction(eval, {}, 0);
+                stack.push_back(noOutputSentinel());
+            }
+            refreshAfterVariableClear(clearEpoch);
+            if (refreshCallerContext) {
+                refreshLocalsFromContext();
             }
         };
 
@@ -4732,8 +4916,9 @@ namespace bcvm_detail {
                     }
                     Error(L"Nelson:interpreter:invalidIndexing", L"Invalid indexing.");
                 }
+                // a statement call (h(x) or h(x);) asks for no output
                 int nout = requestedOutputs > 1 ? static_cast<int>(requestedOutputs)
-                                                : ((flags & INST_FLAG_QUIET) ? 0 : 1);
+                                                : (isStatementCall(flags) ? 0 : 1);
                 ArrayOfVector result;
                 FunctionDef* handleDef = functionDefFromHandle(base);
                 bool syncCallerContext = needsCallerContextSync(handleDef);
@@ -4743,27 +4928,13 @@ namespace bcvm_detail {
                     syncAssignedLocalsToContext();
                 }
                 size_t clearEpoch = context->getVariablesClearedEpoch();
-                try {
-                    result = callFunctionHandle(eval, base, indices, nout);
-                } catch (const NelsonException& e) {
-                    if (!(flags & INST_FLAG_PRINT) || nout != 1
-                        || (e.identifier() != L"Nelson:tooManyOutputs"
-                            && e.identifier() != L"Nelson:nargoutchk:tooManyOutputs"
-                            && e.message()
-                                != Nelson::resolveMessageTemplate(
-                                    L"Nelson:interpreter:notEnoughVarargout",
-                                    L"Not enough outputs in varargout to satisfy call."))) {
-                        throw;
-                    }
-                    nout = 0;
-                    result = callFunctionHandle(eval, base, indices, nout);
-                }
+                result = callFunctionHandle(eval, base, indices, nout);
                 refreshAfterVariableClear(clearEpoch);
                 if (refreshCallerContext) {
                     refreshLocalsFromContext();
                 }
                 if (nout == 0) {
-                    stack.push_back(noOutputSentinel());
+                    stack.push_back(firstOutputOrNoOutput(result));
                     return;
                 }
                 for (int k = 0; k < nout; ++k) {
@@ -4931,7 +5102,7 @@ namespace bcvm_detail {
             }
             if (slotIndex < chunk.localNames.size() && !chunk.localNames[slotIndex].empty()) {
                 contextBase.emplace();
-                if (!context->lookupVariable(chunk.localNames[slotIndex], *contextBase)) {
+                if (!lookupFrameVariable(chunk.localNames[slotIndex], *contextBase)) {
                     raiseUndefinedVariable(context, chunk, chunk.localNames[slotIndex]);
                 }
                 return &*contextBase;
@@ -4946,7 +5117,7 @@ namespace bcvm_detail {
             }
             if (slotIndex < chunk.localNames.size() && !chunk.localNames[slotIndex].empty()) {
                 ArrayOf contextIndex;
-                if (!context->lookupVariable(chunk.localNames[slotIndex], contextIndex)) {
+                if (!lookupFrameVariable(chunk.localNames[slotIndex], contextIndex)) {
                     raiseUndefinedVariable(context, chunk, chunk.localNames[slotIndex]);
                 }
                 frame.locals[slotIndex] = contextIndex;
@@ -5083,7 +5254,7 @@ namespace bcvm_detail {
             }
             ArrayOf variable;
             if (tryGetAssignedLocalByNameIndex(endIns.A, variable)
-                || context->lookupVariable(chunk.names[endIns.A], variable)) {
+                || lookupFrameVariable(chunk.names[endIns.A], variable)) {
                 frame.endContexts.push_back(EndContext {
                     variable, static_cast<indexType>(endIns.B), static_cast<size_t>(endIns.C) });
             } else if (!frame.endContexts.empty()) {
@@ -5252,7 +5423,7 @@ namespace bcvm_detail {
             } else if (loadIns.A < chunk.localNames.size()
                 && !chunk.localNames[loadIns.A].empty()) {
                 contextBase.emplace();
-                if (!context->lookupVariable(chunk.localNames[loadIns.A], *contextBase)) {
+                if (!lookupFrameVariable(chunk.localNames[loadIns.A], *contextBase)) {
                     raiseUndefinedVariable(context, chunk, chunk.localNames[loadIns.A]);
                 }
                 basePtr = &*contextBase;
@@ -5275,21 +5446,41 @@ namespace bcvm_detail {
                     stack.push_back(directValue);
                     return;
                 }
+                if (isStatementCall(loadIns.flags)) {
+                    stack.push_back(
+                        statementValueOrList(readClassdefDotValue(eval, base, field, 0)));
+                    return;
+                }
                 ArrayOfVector result = readClassdefDotValue(eval, base, field, 1);
-                stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
+                stack.push_back(singleDotValue(base, result, loadIns.flags));
                 return;
             }
             if (base.isHandle() || base.isGraphicsObject()) {
                 ArrayOfVector params;
                 ArrayOfVector result = getOrInvokeHandle(eval, base, field, params);
-                stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
+                if ((loadIns.flags & INST_FLAG_INDEX_ONLY) != 0) {
+                    checkChainedReadSingleValue(result.size());
+                }
+                if (isStatementCall(loadIns.flags)) {
+                    stack.push_back(statementValueOrList(result));
+                    return;
+                }
+                stack.push_back(singleDotValue(base, result, loadIns.flags));
                 return;
             }
             if (!base.isStruct()) {
                 Error(L"Nelson:interpreter:invalidIndexing", L"Invalid indexing.");
             }
             ArrayOfVector fieldValues = base.fieldAsList(field);
-            stack.push_back(fieldValues.empty() ? ArrayOf::empty() : fieldValues[0]);
+            if ((loadIns.flags & INST_FLAG_INDEX_ONLY) != 0) {
+                checkChainedReadSingleValue(fieldValues.size());
+            }
+            // a statement ending in a field of a struct array is a comma-separated list
+            if (isStatementCall(loadIns.flags) && fieldValues.size() != 1) {
+                stack.push_back(commaListSentinel(fieldValues));
+                return;
+            }
+            stack.push_back(singleDotValue(base, fieldValues, loadIns.flags));
         };
         // c{k} read of a local through a local index
         auto executeLoadBracesLocal = [&](const Instruction& loadIns) {
@@ -5339,6 +5530,9 @@ namespace bcvm_detail {
             }
             resolveObjectIndices(eval, indices);
             ArrayOfVector values = baseValue.vectorContentsAsList(indices[0]);
+            if ((loadIns.flags & INST_FLAG_INDEX_ONLY) != 0) {
+                checkChainedReadSingleValue(values.size());
+            }
             if ((loadIns.flags & INST_FLAG_LIST) != 0 && values.size() != 1) {
                 // comma-list context: zero or multiple extracted values
                 // must expand at the consuming opcode
@@ -5385,11 +5579,12 @@ namespace bcvm_detail {
             return result;
         };
 
-        auto indexFirstValue
-            = [&](const ArrayOfVector& values, const ArrayOfVector& params) -> ArrayOfVector {
-            ArrayOf value = values.empty() ? ArrayOf::empty() : values[0];
+        auto indexFirstValue = [&](const ArrayOfVector& values, const ArrayOfVector& params,
+                                   int handleOutputs = 1) -> ArrayOfVector {
+            checkChainedReadSingleValue(values.size());
+            ArrayOf value = values[0];
             if (value.isFunctionHandle()) {
-                return invokeFunctionHandleValue(value, params, 1);
+                return invokeFunctionHandleValue(value, params, handleOutputs);
             }
             if (value.isClassType() || value.isHandle()) {
                 stringVector subtypes;
@@ -5414,9 +5609,11 @@ namespace bcvm_detail {
             return result;
         };
 
+        // requestedOutputs: outputs asked of a called method or function handle (0 for a
+        // statement)
         auto evaluateDotReference
             = [&](const ArrayOf& base, const std::string& field, const ArrayOfVector& params,
-                  bool explicitCall = false) -> ArrayOfVector {
+                  bool explicitCall = false, int requestedOutputs = 1) -> ArrayOfVector {
             // `explicitCall` records the parenthesised form `obj.member(...)` even with an empty
             // argument list. Without it `obj.method()` looks like a property read `obj.method` and
             // raises "No such property" instead of invoking the method.
@@ -5426,7 +5623,7 @@ namespace bcvm_detail {
                     ArrayOf propertyValue;
                     if (tryReadClassdefPlainProperty(eval, base, field, propertyValue)
                         && propertyValue.isFunctionHandle()) {
-                        return invokeFunctionHandleValue(propertyValue, params, 1);
+                        return invokeFunctionHandleValue(propertyValue, params, requestedOutputs);
                     }
                 }
                 if (base.dataClass() == NLS_CLASS_ARRAY
@@ -5475,16 +5672,28 @@ namespace bcvm_detail {
                             && propertyForCall.name == field;
                         if (!isProperty
                             && eval->bytecodeInvokeObjectMethodIfExists(
-                                base, field, params, 1, methodResult)) {
+                                base, field, params, requestedOutputs, methodResult)) {
                             return methodResult;
                         }
                     }
                     ArrayOfVector fieldValues = getClassdefFieldAsList(eval, base, field);
-                    return params.empty() ? fieldValues : indexFirstValue(fieldValues, params);
+                    return params.empty() ? fieldValues
+                                          : indexFirstValue(fieldValues, params, requestedOutputs);
                 }
                 return result;
             }
             if (base.isHandle() || base.isGraphicsObject()) {
+                if (!params.empty() && !base.isScalar()) {
+                    ArrayOfVector methodResult;
+                    if (!isEmptyHandleArrayProperty(base, field)
+                        && eval->bytecodeInvokeObjectMethodIfExists(
+                            base, field, params, requestedOutputs, methodResult)) {
+                        return methodResult;
+                    }
+                    // h.name(k) on a handle array: one value per element, then indexed
+                    return indexFirstValue(
+                        getOrInvokeHandle(eval, base, field, ArrayOfVector()), params);
+                }
                 return getOrInvokeHandle(eval, base, field, params);
             }
             if (!base.isStruct()) {
@@ -5492,7 +5701,7 @@ namespace bcvm_detail {
             }
             ArrayOfVector fieldValues = base.fieldAsList(field);
             if (!params.empty()) {
-                return indexFirstValue(fieldValues, params);
+                return indexFirstValue(fieldValues, params, requestedOutputs);
             }
             return fieldValues;
         };
@@ -5514,6 +5723,10 @@ namespace bcvm_detail {
                     ? middlePath.substr(start)
                     : middlePath.substr(start, next - start);
                 ArrayOfVector fieldResult = evaluateDotReference(current, field, {});
+                if ((current.isStruct() && !current.isClassType()) || current.isHandle()
+                    || current.isGraphicsObject()) {
+                    checkChainedReadSingleValue(fieldResult.size());
+                }
                 current = fieldResult.empty() ? ArrayOf::empty() : fieldResult[0];
                 if (next == std::string::npos) {
                     break;
@@ -5535,6 +5748,72 @@ namespace bcvm_detail {
             }
             return found;
         };
+
+        // A statement value goes to the ans local slot, published like any local; a chunk without
+        // that slot (older artifact) writes the workspace of the frame, if it has one.
+        auto storeStatementAns = [&](ArrayOf& value) {
+            const int32_t slot = chunk.ansSlot;
+            if (slot >= 0 && static_cast<size_t>(slot) < frame.locals.size()) {
+                if (valueOwnsObject(frame.locals[static_cast<size_t>(slot)])) {
+                    refreshStaleContextHandleCopy(static_cast<uint16_t>(slot), value);
+                }
+                frame.locals[static_cast<size_t>(slot)] = std::move(value);
+                markRuntimeAssigned(frame, static_cast<size_t>(slot));
+                return;
+            }
+            if (frame.hasContextScope) {
+                context->insertVariable("ans", value);
+            }
+        };
+
+        // A statement call that asks for no stack value: its first output becomes ans, displayed
+        // without a semicolon. A callee that sets no output leaves ans unchanged.
+        auto finishStatementCallWithoutValue = [&](uint8_t flags, ArrayOfVector& result) {
+            if (result.empty()) {
+                return;
+            }
+            if ((flags & INST_FLAG_PRINT) != 0) {
+                eval->display(result[0], "ans", false, true);
+            }
+            storeStatementAns(result[0]);
+        };
+
+        // A statement call that asks for one stack value (the last operation of a chain or an
+        // indexed display) leaves its first output, or the no-output marker, for the statement.
+        auto finishStatementCall
+            = [&](const Instruction& call, uint8_t flags, ArrayOfVector& result) {
+                  if (call.C == 0) {
+                      finishStatementCallWithoutValue(flags, result);
+                      return;
+                  }
+                  if (result.empty()) {
+                      stack.push_back(noOutputSentinel());
+                      return;
+                  }
+                  stack.push_back(std::move(result[0]));
+                  if ((flags & INST_FLAG_PRINT) != 0 && !stack.back().hasName()) {
+                      stack.back().name("ans");
+                  }
+              };
+
+        // A statement ending in a field of a struct or object array is a comma-separated list:
+        // each value is displayed and the last becomes ans.
+        auto finishStatementList
+            = [&](const Instruction& call, uint8_t flags, ArrayOfVector& values) {
+                  if (call.C != 0) {
+                      stack.push_back(commaListSentinel(values));
+                      return;
+                  }
+                  if (values.empty()) {
+                      return;
+                  }
+                  if ((flags & INST_FLAG_PRINT) != 0) {
+                      for (const ArrayOf& value : values) {
+                          eval->display(value, "ans", false, true);
+                      }
+                  }
+                  storeStatementAns(values.back());
+              };
 
         // A direct call pushes no scope for the callee: the callee frame must not claim one,
         // or its exit would empty the caller's scope. Its call stack entry is the one a call
@@ -5941,7 +6220,7 @@ namespace bcvm_detail {
                     if (isRuntimeAssignedLocalSlot(frame, ins.A)) {
                         value = frame.locals[ins.A];
                     } else if (ins.A < chunk.localNames.size() && !chunk.localNames[ins.A].empty()
-                        && context->lookupVariable(chunk.localNames[ins.A], value)) {
+                        && lookupFrameVariable(chunk.localNames[ins.A], value)) {
                     } else {
                         value = ArrayOf::empty();
                     }
@@ -5997,7 +6276,7 @@ namespace bcvm_detail {
                     auto ensureLocal = [&](uint16_t slot) -> ArrayOf& {
                         if (!isRuntimeAssignedLocalSlot(frame, slot)) {
                             if (slot < chunk.localNames.size() && !chunk.localNames[slot].empty()) {
-                                if (!context->lookupVariable(
+                                if (!lookupFrameVariable(
                                         chunk.localNames[slot], frame.locals[slot])) {
                                     raiseUndefinedVariable(context, chunk, chunk.localNames[slot]);
                                 }
@@ -6082,7 +6361,7 @@ namespace bcvm_detail {
                     auto ensureLocal = [&](uint16_t slot) -> ArrayOf& {
                         if (!isRuntimeAssignedLocalSlot(frame, slot)) {
                             if (slot < chunk.localNames.size() && !chunk.localNames[slot].empty()) {
-                                if (!context->lookupVariable(
+                                if (!lookupFrameVariable(
                                         chunk.localNames[slot], frame.locals[slot])) {
                                     raiseUndefinedVariable(context, chunk, chunk.localNames[slot]);
                                 }
@@ -6125,7 +6404,7 @@ namespace bcvm_detail {
                     auto ensureLocal = [&](uint16_t slot) -> ArrayOf& {
                         if (!isRuntimeAssignedLocalSlot(frame, slot)) {
                             if (slot < chunk.localNames.size() && !chunk.localNames[slot].empty()) {
-                                if (!context->lookupVariable(
+                                if (!lookupFrameVariable(
                                         chunk.localNames[slot], frame.locals[slot])) {
                                     raiseUndefinedVariable(context, chunk, chunk.localNames[slot]);
                                 }
@@ -6170,7 +6449,7 @@ namespace bcvm_detail {
                     auto ensureLocal = [&](uint16_t slot) -> ArrayOf& {
                         if (!isRuntimeAssignedLocalSlot(frame, slot)) {
                             if (slot < chunk.localNames.size() && !chunk.localNames[slot].empty()) {
-                                if (!context->lookupVariable(
+                                if (!lookupFrameVariable(
                                         chunk.localNames[slot], frame.locals[slot])) {
                                     raiseUndefinedVariable(context, chunk, chunk.localNames[slot]);
                                 }
@@ -6203,7 +6482,7 @@ namespace bcvm_detail {
                     auto ensureLocal = [&](uint16_t slot) -> ArrayOf& {
                         if (!isRuntimeAssignedLocalSlot(frame, slot)) {
                             if (slot < chunk.localNames.size() && !chunk.localNames[slot].empty()) {
-                                if (!context->lookupVariable(
+                                if (!lookupFrameVariable(
                                         chunk.localNames[slot], frame.locals[slot])) {
                                     raiseUndefinedVariable(context, chunk, chunk.localNames[slot]);
                                 }
@@ -6239,7 +6518,7 @@ namespace bcvm_detail {
                     auto ensureLocal = [&](uint16_t slot) -> ArrayOf& {
                         if (!isRuntimeAssignedLocalSlot(frame, slot)) {
                             if (slot < chunk.localNames.size() && !chunk.localNames[slot].empty()) {
-                                if (!context->lookupVariable(
+                                if (!lookupFrameVariable(
                                         chunk.localNames[slot], frame.locals[slot])) {
                                     raiseUndefinedVariable(context, chunk, chunk.localNames[slot]);
                                 }
@@ -6278,7 +6557,7 @@ namespace bcvm_detail {
                     auto ensureLocal = [&](uint16_t slot) -> ArrayOf& {
                         if (!isRuntimeAssignedLocalSlot(frame, slot)) {
                             if (slot < chunk.localNames.size() && !chunk.localNames[slot].empty()) {
-                                if (!context->lookupVariable(
+                                if (!lookupFrameVariable(
                                         chunk.localNames[slot], frame.locals[slot])) {
                                     raiseUndefinedVariable(context, chunk, chunk.localNames[slot]);
                                 }
@@ -6319,6 +6598,14 @@ namespace bcvm_detail {
                         stack.push_back(frame.locals[ins.B - 1u]);
                         break;
                     }
+                    // the scope of a frame without one is its caller's: the counts are the
+                    // frame's
+                    if (!frame.hasContextScope && frame.nArgIn >= 0
+                        && BytecodeVM::readsFrameArgumentCount(chunk, ins)) {
+                        stack.push_back(ArrayOf::doubleScalar(
+                            chunk.names[ins.A] == "nargin" ? frame.nArgIn : frame.nLhs));
+                        break;
+                    }
                     const std::string& name = chunk.names[ins.A];
                     ArrayOf value;
                     bool found = false;
@@ -6335,21 +6622,7 @@ namespace bcvm_detail {
                         }
                         FunctionDef* fdef = nullptr;
                         if (eval->lookupFunction(name, fdef)) {
-                            try {
-                                ArrayOfVector result = fdef->evaluateFunction(eval, {}, 1);
-                                stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
-                            } catch (const NelsonException& e) {
-                                if (e.identifier() != L"Nelson:tooManyOutputs"
-                                    && e.identifier() != L"Nelson:nargoutchk:tooManyOutputs"
-                                    && e.message()
-                                        != Nelson::resolveMessageTemplate(
-                                            L"Nelson:interpreter:notEnoughVarargout",
-                                            L"Not enough outputs in varargout to satisfy call.")) {
-                                    throw;
-                                }
-                                (void)fdef->evaluateFunction(eval, {}, 0);
-                                stack.push_back(noOutputSentinel());
-                            }
+                            pushNameCallResult(fdef);
                         } else {
                             raiseUndefinedVariable(context, chunk, name);
                         }
@@ -6397,21 +6670,7 @@ namespace bcvm_detail {
                         }
                     }
                     if (eval->lookupFunction(name, fdef)) {
-                        try {
-                            ArrayOfVector result = fdef->evaluateFunction(eval, {}, 1);
-                            stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
-                        } catch (const NelsonException& e) {
-                            if (e.identifier() != L"Nelson:tooManyOutputs"
-                                && e.identifier() != L"Nelson:nargoutchk:tooManyOutputs"
-                                && e.message()
-                                    != Nelson::resolveMessageTemplate(
-                                        L"Nelson:interpreter:notEnoughVarargout",
-                                        L"Not enough outputs in varargout to satisfy call.")) {
-                                throw;
-                            }
-                            (void)fdef->evaluateFunction(eval, {}, 0);
-                            stack.push_back(noOutputSentinel());
-                        }
+                        pushNameCallResult(fdef);
                         break;
                     }
                     pc = ins.A;
@@ -6470,7 +6729,7 @@ namespace bcvm_detail {
                             value = frame.locals[ins.A];
                         } else if (ins.A < chunk.localNames.size()
                             && !chunk.localNames[ins.A].empty()
-                            && context->lookupVariable(chunk.localNames[ins.A], value)) {
+                            && lookupFrameVariable(chunk.localNames[ins.A], value)) {
                         } else {
                             value = ArrayOf::empty();
                         }
@@ -6519,11 +6778,41 @@ namespace bcvm_detail {
                     }
                 } break;
                 case OpCode::STORE_ANS: {
-                    ArrayOf value = pop();
-                    if (!isNoOutputSentinel(value)) {
-                        setAssignedLocalByName("ans", value);
-                        context->insertVariable("ans", value);
+                    const int32_t ansSlot = chunk.ansSlot;
+                    if ((ins.flags & INST_FLAG_QUIET) != 0 && ansSlot >= 0
+                        && static_cast<size_t>(ansSlot) < frame.locals.size() && !stack.empty()
+                        && !stack.back().hasName()) {
+                        // unnamed value (no marker): moved straight into the ans slot
+                        ArrayOf& target = frame.locals[static_cast<size_t>(ansSlot)];
+                        if (valueOwnsObject(target)) {
+                            refreshStaleContextHandleCopy(
+                                static_cast<uint16_t>(ansSlot), stack.back());
+                        }
+                        target = std::move(stack.back());
+                        stack.pop_back();
+                        markRuntimeAssigned(frame, static_cast<size_t>(ansSlot));
+                        break;
                     }
+                    ArrayOf value = pop();
+                    // markers are named: a comma-separated list leaves its last value
+                    if (value.hasName()) {
+                        if (isNoOutputSentinel(value)) {
+                            break;
+                        }
+                        if (isCommaListSentinel(value)) {
+                            ArrayOfVector values = commaListValues(value);
+                            if (values.empty()) {
+                                break;
+                            }
+                            value = values.back();
+                        }
+                    }
+                    if ((ins.flags & INST_FLAG_QUIET) != 0) {
+                        storeStatementAns(value);
+                        break;
+                    }
+                    setAssignedLocalByName("ans", value);
+                    context->insertVariable("ans", value);
                     break;
                 }
                 case OpCode::DELETE_LOCAL:
@@ -6716,17 +7005,24 @@ namespace bcvm_detail {
                         // operator on the current statement line
                         static const OpCode cmpOps[6] = { OpCode::OP_LT, OpCode::OP_LEQ,
                             OpCode::OP_GT, OpCode::OP_GEQ, OpCode::OP_EQ, OpCode::OP_NEQ };
+                        const uint8_t cmpId = ins.flags & NARGIN_CMP_ID_MASK;
                         profiledVoidOperation(
-                            eval, profileName(cmpOps[ins.flags <= 5 ? ins.flags : 5]), []() { });
+                            eval, profileName(cmpOps[cmpId <= 5 ? cmpId : 5]), []() { });
                     }
-                    int narginValue = frame.nArgIn;
-                    if (narginValue < 0) {
+                    const bool comparesNargout = (ins.flags & NARGIN_CMP_NARGOUT) != 0;
+                    int narginValue = comparesNargout ? frame.nLhs : frame.nArgIn;
+                    if (frame.nArgIn < 0) {
                         Scope* currentScope = context->getCurrentScope();
-                        narginValue = currentScope != nullptr ? currentScope->getNargIn() : 0;
+                        if (currentScope == nullptr) {
+                            narginValue = 0;
+                        } else {
+                            narginValue = comparesNargout ? currentScope->getNargOut()
+                                                          : currentScope->getNargIn();
+                        }
                     }
                     const int bound = static_cast<int>(ins.B);
                     bool condition = false;
-                    switch (ins.flags) {
+                    switch (ins.flags & NARGIN_CMP_ID_MASK) {
                     case NARGIN_CMP_LT:
                         condition = narginValue < bound;
                         break;
@@ -6746,7 +7042,7 @@ namespace bcvm_detail {
                         condition = narginValue != bound;
                         break;
                     }
-                    if (!condition) {
+                    if (condition == ((ins.flags & NARGIN_CMP_JUMP_ON_TRUE) != 0)) {
                         if (ins.A < pc) {
                             pollLoopBackedge();
                         }
@@ -6764,7 +7060,7 @@ namespace bcvm_detail {
                     }
                     const char* predName = predId == ARG_PRED_ISA ? "isa" : "isscalar";
                     ArrayOf shadowedVariable;
-                    if (context->lookupVariable(predName, shadowedVariable)) {
+                    if (lookupFrameVariable(predName, shadowedVariable)) {
                         break;
                     }
                     const ArrayOf* base = nullptr;
@@ -6772,7 +7068,7 @@ namespace bcvm_detail {
                     if (ins.B < frame.locals.size() && isRuntimeAssignedLocalSlot(frame, ins.B)) {
                         base = &frame.locals[ins.B];
                     } else if (ins.B < chunk.localNames.size() && !chunk.localNames[ins.B].empty()
-                        && context->lookupVariable(chunk.localNames[ins.B], contextBase)) {
+                        && lookupFrameVariable(chunk.localNames[ins.B], contextBase)) {
                         base = &contextBase;
                     } else {
                         break;
@@ -7251,8 +7547,13 @@ namespace bcvm_detail {
                             break;
                         }
                     }
+                    ensureContextScopeForNamedCall(ins.A, name);
                     if (tryEvaluateNamedScalarBuiltinFromStack(ins, name)
                         || tryEvaluateQueryBuiltinFromStack(ins)) {
+                        if (ins.C == 0) {
+                            storeStatementAns(stack.back());
+                            stack.pop_back();
+                        }
                         break;
                     }
                     // Single shadow check per call: a runtime variable of the
@@ -7261,7 +7562,18 @@ namespace bcvm_detail {
                     ArrayOf variable;
                     bool hasVariable = tryGetAssignedLocalByNameIndex(ins.A, variable);
                     if (!hasVariable) {
-                        hasVariable = context->lookupVariable(name, variable);
+                        hasVariable = lookupFrameVariable(name, variable);
+                    }
+                    // in a function, a statement f(x) still calls a known function f when only a
+                    // script it ran added a variable f (the body never assigns f)
+                    if (hasVariable && !chunk.isScript && isStatementCall(ins.flags) && ins.B > 0) {
+                        const int shadowSlot = localSlotForNameIndex(ins.A);
+                        FunctionDef* shadowed = nullptr;
+                        if ((shadowSlot < 0
+                                || !isAssignedLocalSlot(chunk, static_cast<size_t>(shadowSlot)))
+                            && lookupCachedFunction(ins.A, name, shadowed)) {
+                            hasVariable = false;
+                        }
                     }
                     ArrayOfVector args;
                     if (ins.B == 1) {
@@ -7271,7 +7583,7 @@ namespace bcvm_detail {
                                 && name == "string") {
                                 FunctionDef* fdef = nullptr;
                                 ArrayOf fastResult;
-                                if (!hasVariable && eval->lookupFunction(name, fdef)
+                                if (!hasVariable && lookupFunctionForFrame(name, fdef)
                                     && isResolvedBuiltinStringFunction(name, fdef)
                                     && tryEvaluateBuiltinStringFast(singleArg, fastResult)) {
                                     stack.push_back(fastResult);
@@ -7343,96 +7655,20 @@ namespace bcvm_detail {
                         if (syncCallerContext) {
                             syncAssignedLocalsToContext();
                         }
-                        if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 0) {
-                            ArrayOfVector result;
-                            size_t clearEpoch = context->getVariablesClearedEpoch();
-                            bool hasOutput = false;
-                            result = callFunctionHandleAndDetectOutput(
-                                eval, variable, args, 0, hasOutput);
-                            refreshAfterVariableClear(clearEpoch);
-                            if (refreshCallerContext) {
-                                refreshLocalsFromContext();
-                            }
-                            if (result.empty() && !hasOutput
-                                && (handleDef != nullptr
-                                    && (handleDef->type() == NLS_ANONYMOUS_MACRO_FUNCTION
-                                        || shouldRetrySilentVarargoutCall(handleDef)))) {
-                                clearEpoch = context->getVariablesClearedEpoch();
-                                try {
-                                    result = callFunctionHandle(eval, variable, args, 1);
-                                } catch (const NelsonException& e) {
-                                    if (e.identifier() != L"Nelson:tooManyOutputs"
-                                        && e.identifier() != L"Nelson:nargoutchk:tooManyOutputs"
-                                        && e.message()
-                                            != Nelson::resolveMessageTemplate(
-                                                L"Nelson:nargoutchk:noOutputWithTwoInputs",
-                                                L"No output arguments are allowed if only two "
-                                                L"input arguments.")
-                                        && e.message()
-                                            != Nelson::resolveMessageTemplate(
-                                                L"Nelson:interpreter:notEnoughVarargout",
-                                                L"Not enough outputs in varargout to satisfy "
-                                                L"call.")) {
-                                        throw;
-                                    }
-                                    result = {};
-                                }
-                                refreshAfterVariableClear(clearEpoch);
-                                if (refreshCallerContext) {
-                                    refreshLocalsFromContext();
-                                }
-                            }
-                            if (!result.empty()) {
-                                context->insertVariable("ans", result[0]);
-                                for (size_t k = 0; k < result.size(); ++k) {
-                                    eval->display(result[k], "ans", false, true);
-                                }
-                            }
-                            break;
-                        }
-                        uint16_t nout = ins.C;
-                        ArrayOfVector result;
+                        const bool statementCall = isStatementCall(ins.flags) && ins.C <= 1;
                         size_t clearEpoch = context->getVariablesClearedEpoch();
-                        try {
-                            result
-                                = callFunctionHandle(eval, variable, args, static_cast<int>(nout));
-                        } catch (const NelsonException& e) {
-                            if (!(ins.flags & INST_FLAG_PRINT) || nout != 1
-                                || (e.identifier() != L"Nelson:tooManyOutputs"
-                                    && e.identifier() != L"Nelson:nargoutchk:tooManyOutputs"
-                                    && e.message()
-                                        != Nelson::resolveMessageTemplate(
-                                            L"Nelson:nargoutchk:noOutputWithTwoInputs",
-                                            L"No output arguments are allowed if only two input "
-                                            L"arguments.")
-                                    && e.message()
-                                        != Nelson::resolveMessageTemplate(
-                                            L"Nelson:interpreter:notEnoughVarargout",
-                                            L"Not enough outputs in varargout to satisfy call."))) {
-                                throw;
-                            }
-                            nout = 0;
-                            result = callFunctionHandle(eval, variable, args, 0);
-                        }
+                        ArrayOfVector result = callFunctionHandle(
+                            eval, variable, args, statementCall ? 0 : static_cast<int>(ins.C));
                         refreshAfterVariableClear(clearEpoch);
                         if (refreshCallerContext) {
                             refreshLocalsFromContext();
                         }
-                        for (uint16_t k = 0; k < nout; ++k) {
-                            if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 1
-                                && result.empty()) {
-                                stack.push_back(noOutputSentinel());
-                            } else {
-                                ArrayOf value = k < result.size() ? result[k] : ArrayOf::empty();
-                                if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 1
-                                    && value.name().empty()) {
-                                    value.name("ans");
-                                }
-                                stack.push_back(value);
-                            }
+                        if (statementCall) {
+                            finishStatementCall(ins, ins.flags, result);
+                            break;
                         }
-                        if (ins.C == 1 && nout == 0) {
-                            stack.push_back(noOutputSentinel());
+                        for (uint16_t k = 0; k < ins.C; ++k) {
+                            stack.push_back(k < result.size() ? result[k] : ArrayOf::empty());
                         }
                         break;
                     }
@@ -7450,13 +7686,8 @@ namespace bcvm_detail {
                         ArrayOfVector result = eval->bytecodeExtractClass(
                             variable, subtypes, subsindices, haveFunction, nout);
                         if (haveFunction) {
-                            if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 0) {
-                                if (!result.empty()) {
-                                    context->insertVariable("ans", result[0]);
-                                    for (size_t k = 0; k < result.size(); ++k) {
-                                        eval->display(result[k], "ans", false, true);
-                                    }
-                                }
+                            if (ins.C == 0) {
+                                finishStatementCallWithoutValue(ins.flags, result);
                             } else {
                                 for (uint16_t k = 0; k < ins.C; ++k) {
                                     stack.push_back(
@@ -7470,16 +7701,14 @@ namespace bcvm_detail {
                     if (hasVariable) {
                         resolveObjectIndices(eval, args);
                     }
-                    if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 0 && hasVariable
-                        && !args.empty()) {
-                        ArrayOf result;
+                    if (isStatementCall(ins.flags) && ins.C == 0 && hasVariable && !args.empty()) {
+                        ArrayOfVector result;
                         if (args.size() == 1) {
-                            result = variable.vectorSubset(args[0]);
+                            result.push_back(variable.vectorSubset(args[0]));
                         } else {
-                            result = variable.nDimSubset(args);
+                            result.push_back(variable.nDimSubset(args));
                         }
-                        context->insertVariable("ans", result);
-                        eval->display(result, "ans", false, true);
+                        finishStatementCallWithoutValue(ins.flags, result);
                         break;
                     }
                     if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 0 && hasVariable
@@ -7500,6 +7729,8 @@ namespace bcvm_detail {
                         }
                         break;
                     }
+                    // a statement (f(x) or f(x);) asks the function for no output
+                    const bool statementCall = isStatementCall(ins.flags) && ins.C <= 1;
                     FunctionDef* fdef = nullptr;
                     if (!hasVariable && name == chunk.functionName && chunk.selfFunction != nullptr
                         && !chunk.selfFunction->isOverload()) {
@@ -7508,10 +7739,7 @@ namespace bcvm_detail {
                         && !tryReloadStaleClassdefMemberFunction(name, fdef)) {
                         // No function of that name: a method of the dominant
                         // object argument, then of any other object argument.
-                        const bool printMethodResult
-                            = (ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 0;
-                        const int requestedOutputs
-                            = printMethodResult ? 1 : static_cast<int>(ins.C);
+                        const int requestedOutputs = statementCall ? 0 : static_cast<int>(ins.C);
                         const size_t dominant = overloadDispatchArgumentIndex(args, name);
                         ArrayOfVector result;
                         bool invokedObjectMethod = dominant > 0
@@ -7537,13 +7765,8 @@ namespace bcvm_detail {
                             }
                         }
                         if (invokedObjectMethod) {
-                            if (printMethodResult) {
-                                if (!result.empty()) {
-                                    context->insertVariable("ans", result[0]);
-                                    for (size_t k = 0; k < result.size(); ++k) {
-                                        eval->display(result[k], "ans", false, true);
-                                    }
-                                }
+                            if (statementCall) {
+                                finishStatementCall(ins, ins.flags, result);
                             } else {
                                 for (uint16_t k = 0; k < ins.C; ++k) {
                                     stack.push_back(
@@ -7607,9 +7830,14 @@ namespace bcvm_detail {
                                 converterArgs.push_back(args[k]);
                             }
                             ArrayOfVector converterResult;
-                            const int converterOutputs = ins.C > 0 ? static_cast<int>(ins.C) : 1;
+                            const int converterOutputs
+                                = statementCall ? 0 : (ins.C > 0 ? static_cast<int>(ins.C) : 1);
                             if (eval->bytecodeInvokeObjectMethodIfExists(args[0], name,
                                     converterArgs, converterOutputs, converterResult)) {
+                                if (statementCall) {
+                                    finishStatementCall(ins, ins.flags, converterResult);
+                                    break;
+                                }
                                 for (uint16_t i = 0; i < ins.C; ++i) {
                                     stack.push_back(i < converterResult.size() ? converterResult[i]
                                                                                : ArrayOf::empty());
@@ -7659,12 +7887,17 @@ namespace bcvm_detail {
                     }
                     // direct leaf call: no scope pushed for the callee
                     BytecodeChunk* leafChunk = nullptr;
+                    const uint16_t leafOutputs = statementCall ? 0 : ins.C;
                     if ((ins.flags & INST_FLAG_PRINT) == 0
-                        && canDirectLeafMacroBytecodeCall(eval, fdef, args, ins.C, leafChunk)
+                        && canDirectLeafMacroBytecodeCall(eval, fdef, args, leafOutputs, leafChunk)
                         && leafChunk != nullptr) {
                         ArrayOfVector leafResult;
                         runDirectBytecodeCall(static_cast<MacroFunctionDef*>(fdef), *leafChunk,
-                            args, ins.C, leafResult);
+                            args, leafOutputs, leafResult);
+                        if (statementCall) {
+                            finishStatementCall(ins, ins.flags, leafResult);
+                            break;
+                        }
                         for (uint16_t k = 0; k < ins.C; ++k) {
                             stack.push_back(
                                 k < leafResult.size() ? leafResult[k] : ArrayOf::empty());
@@ -7677,128 +7910,33 @@ namespace bcvm_detail {
                     if (syncCallerContext) {
                         syncAssignedLocalsToContext();
                     }
-                    if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 0
-                        && displayImplicitObjectOverloadCall(
-                            eval, name, args, refreshCallerContext, refreshLocalsFromContext)) {
-                        break;
-                    }
-                    uint16_t nout = ins.C;
-                    if ((ins.flags & INST_FLAG_PRINT) != 0 && nout == 0
-                        && (fdef->type() == NLS_MACRO_FUNCTION
-                            || fdef->type() == NLS_ANONYMOUS_MACRO_FUNCTION)
-                        && fdef->outputArgCount() > 0) {
-                        nout = 1;
-                    }
+                    const uint16_t nout = statementCall ? 0 : ins.C;
                     ArrayOfVector result;
                     if ((ins.flags & INST_FLAG_PRINT) == 0 && !syncCallerContext
                         && !refreshCallerContext
                         && tryEvaluateDirectSelfBytecode(fdef, args, nout, result)) {
+                        if (statementCall) {
+                            finishStatementCall(ins, ins.flags, result);
+                            break;
+                        }
                         for (uint16_t k = 0; k < nout; ++k) {
                             stack.push_back(k < result.size() ? result[k] : ArrayOf::empty());
                         }
-                        if (ins.C == 1 && nout == 0) {
-                            stack.push_back(noOutputSentinel());
-                        }
                         break;
                     }
-                    bool alreadyEvaluated = false;
-                    if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 0 && nout == 0
-                        && shouldRetrySilentVarargoutCall(fdef)) {
-                        bool hasOutput = false;
-                        size_t clearEpoch = context->getVariablesClearedEpoch();
-                        result = evaluateFunctionAndDetectOutput(eval, fdef, args, 0, hasOutput);
-                        refreshAfterVariableClear(clearEpoch);
-                        if (refreshCallerContext) {
-                            refreshLocalsFromContext();
-                        }
-                        if (result.empty() && !hasOutput) {
-                            clearEpoch = context->getVariablesClearedEpoch();
-                            try {
-                                result = fdef->evaluateFunction(eval, args, 1);
-                            } catch (const NelsonException& e) {
-                                if (e.identifier() != L"Nelson:tooManyOutputs"
-                                    && e.identifier() != L"Nelson:nargoutchk:tooManyOutputs"
-                                    && e.message()
-                                        != Nelson::resolveMessageTemplate(
-                                            L"Nelson:nargoutchk:noOutputWithTwoInputs",
-                                            L"No output arguments are allowed if only two input "
-                                            L"arguments.")
-                                    && e.message()
-                                        != Nelson::resolveMessageTemplate(
-                                            L"Nelson:interpreter:notEnoughVarargout",
-                                            L"Not enough outputs in varargout to satisfy call.")) {
-                                    throw;
-                                }
-                                result = {};
-                            }
-                            refreshAfterVariableClear(clearEpoch);
-                            if (refreshCallerContext) {
-                                refreshLocalsFromContext();
-                            }
-                        }
-                        alreadyEvaluated = true;
+                    ensureContextScopeForBuiltinOverload(fdef, name, args);
+                    size_t clearEpoch = context->getVariablesClearedEpoch();
+                    result = fdef->evaluateFunction(eval, args, static_cast<int>(nout));
+                    refreshAfterVariableClear(clearEpoch);
+                    if (refreshCallerContext) {
+                        refreshLocalsFromContext();
                     }
-                    if (!alreadyEvaluated && (ins.flags & INST_FLAG_PRINT) != 0 && nout == 1
-                        && fdef->outputArgCount() == 0) {
-                        size_t clearEpoch = context->getVariablesClearedEpoch();
-                        result = fdef->evaluateFunction(eval, args, 0);
-                        refreshAfterVariableClear(clearEpoch);
-                        if (refreshCallerContext) {
-                            refreshLocalsFromContext();
-                        }
-                        stack.push_back(noOutputSentinel());
-                        break;
-                    }
-                    if (!alreadyEvaluated) {
-                        size_t clearEpoch = context->getVariablesClearedEpoch();
-                        try {
-                            result = fdef->evaluateFunction(eval, args, static_cast<int>(nout));
-                        } catch (const NelsonException& e) {
-                            if (!(ins.flags & INST_FLAG_PRINT) || nout != 1
-                                || (e.identifier() != L"Nelson:tooManyOutputs"
-                                    && e.identifier() != L"Nelson:nargoutchk:tooManyOutputs"
-                                    && e.message()
-                                        != Nelson::resolveMessageTemplate(
-                                            L"Nelson:nargoutchk:noOutputWithTwoInputs",
-                                            L"No output arguments are allowed if only two input "
-                                            L"arguments.")
-                                    && e.message()
-                                        != Nelson::resolveMessageTemplate(
-                                            L"Nelson:interpreter:notEnoughVarargout",
-                                            L"Not enough outputs in varargout to satisfy call."))) {
-                                throw;
-                            }
-                            nout = 0;
-                            result = fdef->evaluateFunction(eval, args, 0);
-                        }
-                        refreshAfterVariableClear(clearEpoch);
-                        if (refreshCallerContext) {
-                            refreshLocalsFromContext();
-                        }
-                    }
-                    if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 0) {
-                        if (!result.empty()) {
-                            context->insertVariable("ans", result[0]);
-                            for (size_t k = 0; k < result.size(); ++k) {
-                                eval->display(result[k], "ans", false, true);
-                            }
-                        }
+                    if (statementCall) {
+                        finishStatementCall(ins, ins.flags, result);
                         break;
                     }
                     for (uint16_t k = 0; k < nout; ++k) {
-                        if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 1 && result.empty()) {
-                            stack.push_back(noOutputSentinel());
-                        } else {
-                            ArrayOf value = k < result.size() ? result[k] : ArrayOf::empty();
-                            if ((ins.flags & INST_FLAG_PRINT) != 0 && ins.C == 1
-                                && value.name().empty()) {
-                                value.name("ans");
-                            }
-                            stack.push_back(value);
-                        }
-                    }
-                    if (ins.C == 1 && nout == 0) {
-                        stack.push_back(noOutputSentinel());
+                        stack.push_back(k < result.size() ? result[k] : ArrayOf::empty());
                     }
                 } break;
                 case OpCode::CALL_CLASSDEF_MEMBER: {
@@ -7817,6 +7955,8 @@ namespace bcvm_detail {
                     ArrayOfVector args = expandCommaLists(popVector(ins.B));
                     const bool explicitCall = (ins.flags & INST_FLAG_INDEX_ONLY) != 0;
                     const uint8_t outputFlags = ins.flags & ~INST_FLAG_INDEX_ONLY;
+                    const bool statementCall = isStatementCall(outputFlags) && ins.C <= 1;
+                    const int memberOutputs = statementCall ? 0 : 1;
 
                     {
                         // Variable fallback. The head of the spec may be a local or context
@@ -7831,7 +7971,7 @@ namespace bcvm_detail {
                         ArrayOf variable;
                         bool hasVariable = tryGetAssignedLocalByName(headName, variable);
                         if (!hasVariable) {
-                            hasVariable = context->lookupVariable(headName, variable);
+                            hasVariable = lookupFrameVariable(headName, variable);
                         }
                         ArrayOf resolvedField;
                         if (hasVariable && !frame.resolvedDotReads.empty() && className == headName
@@ -7840,6 +7980,12 @@ namespace bcvm_detail {
                             // `end` in the arguments already read variable.member: index it
                             pushParenSubset(resolvedField, args, INST_FLAG_INDEX_ONLY, 0);
                             ArrayOf value = pop();
+                            if (statementCall) {
+                                ArrayOfVector single;
+                                single.push_back(value);
+                                finishStatementCall(ins, outputFlags, single);
+                                break;
+                            }
                             for (uint16_t k = 0; k < ins.C; ++k) {
                                 stack.push_back(k == 0 ? value : ArrayOf::empty());
                             }
@@ -7849,14 +7995,29 @@ namespace bcvm_detail {
                             ArrayOf current = applyClassdefMemberMiddlePath(variable, className);
                             ArrayOfVector result;
                             try {
-                                result
-                                    = evaluateDotReference(current, memberName, args, explicitCall);
+                                result = evaluateDotReference(
+                                    current, memberName, args, explicitCall, memberOutputs);
                             } catch (const NelsonException&) {
                                 if (className == headName + ".Properties") {
                                     raiseTablePropertiesIndexError(
                                         eval, variable, memberName, args);
                                 }
                                 throw;
+                            }
+                            if (statementCall && args.empty() && !explicitCall
+                                && result.size() > 1) {
+                                finishStatementList(ins, outputFlags, result);
+                                break;
+                            }
+                            if (statementCall) {
+                                finishStatementCall(ins, outputFlags, result);
+                                break;
+                            }
+                            if (ins.C == 1 && args.empty() && !explicitCall) {
+                                stack.push_back((ins.flags & INST_FLAG_LIST) != 0
+                                        ? commaListSentinel(result)
+                                        : singleDotValue(current, result));
+                                break;
                             }
                             for (uint16_t k = 0; k < ins.C; ++k) {
                                 stack.push_back(k < result.size() ? result[k] : ArrayOf::empty());
@@ -7928,7 +8089,12 @@ namespace bcvm_detail {
                                 // `ClassName.instanceMethod()` must stay a member lookup that
                                 // reports "No such property". Only the variable fallback holds a
                                 // real instance and forwards the flag.
-                                ArrayOfVector result = evaluateDotReference(base, memberName, args);
+                                ArrayOfVector result = evaluateDotReference(
+                                    base, memberName, args, false, memberOutputs);
+                                if (statementCall) {
+                                    finishStatementCall(ins, outputFlags, result);
+                                    break;
+                                }
                                 for (uint16_t k = 0; k < ins.C; ++k) {
                                     stack.push_back(
                                         k < result.size() ? result[k] : ArrayOf::empty());
@@ -7951,61 +8117,20 @@ namespace bcvm_detail {
                     if (syncCallerContext) {
                         syncAssignedLocalsToContext();
                     }
-                    uint16_t nout = ins.C;
-                    ArrayOfVector result;
+                    const uint16_t nout = statementCall ? 0 : ins.C;
                     size_t clearEpoch = context->getVariablesClearedEpoch();
-                    if ((outputFlags & INST_FLAG_PRINT) != 0 && nout == 1
-                        && fdef->outputArgCount() == 0) {
-                        result = fdef->evaluateFunction(eval, args, 0);
-                        refreshAfterVariableClear(clearEpoch);
-                        if (refreshCallerContext) {
-                            refreshLocalsFromContext();
-                        }
-                        stack.push_back(noOutputSentinel());
-                        break;
-                    }
-                    try {
-                        result = fdef->evaluateFunction(eval, args, static_cast<int>(nout));
-                    } catch (const NelsonException& e) {
-                        if ((outputFlags & INST_FLAG_PRINT) == 0 || nout != 1
-                            || (e.identifier() != L"Nelson:tooManyOutputs"
-                                && e.identifier() != L"Nelson:nargoutchk:tooManyOutputs"
-                                && e.message()
-                                    != Nelson::resolveMessageTemplate(
-                                        L"Nelson:interpreter:notEnoughVarargout",
-                                        L"Not enough outputs in varargout to satisfy call."))) {
-                            throw;
-                        }
-                        nout = 0;
-                        result = fdef->evaluateFunction(eval, args, 0);
-                    }
+                    ArrayOfVector result
+                        = fdef->evaluateFunction(eval, args, static_cast<int>(nout));
                     refreshAfterVariableClear(clearEpoch);
                     if (refreshCallerContext) {
                         refreshLocalsFromContext();
                     }
-                    if ((outputFlags & INST_FLAG_PRINT) != 0 && ins.C == 0) {
-                        if (!result.empty()) {
-                            context->insertVariable("ans", result[0]);
-                            for (size_t k = 0; k < result.size(); ++k) {
-                                eval->display(result[k], "ans", false, true);
-                            }
-                        }
+                    if (statementCall) {
+                        finishStatementCall(ins, outputFlags, result);
                         break;
                     }
                     for (uint16_t k = 0; k < nout; ++k) {
-                        if ((outputFlags & INST_FLAG_PRINT) != 0 && ins.C == 1 && result.empty()) {
-                            stack.push_back(noOutputSentinel());
-                        } else {
-                            ArrayOf value = k < result.size() ? result[k] : ArrayOf::empty();
-                            if ((outputFlags & INST_FLAG_PRINT) != 0 && ins.C == 1
-                                && value.name().empty()) {
-                                value.name("ans");
-                            }
-                            stack.push_back(value);
-                        }
-                    }
-                    if (ins.C == 1 && nout == 0) {
-                        stack.push_back(noOutputSentinel());
+                        stack.push_back(k < result.size() ? result[k] : ArrayOf::empty());
                     }
                 } break;
                 case OpCode::CALL_NAMED_DYNAMIC: {
@@ -8017,10 +8142,11 @@ namespace bcvm_detail {
                     uint16_t nout = outputCountFromSpec(eval, outputSpec);
                     const std::string& name = chunk.names[ins.A];
                     ArrayOfVector args = expandCommaLists(popVector(ins.B));
+                    ensureContextScopeForNamedCall(ins.A, name);
                     ArrayOf variable;
                     bool hasVariable = tryGetAssignedLocalByNameIndex(ins.A, variable);
                     if (!hasVariable) {
-                        hasVariable = context->lookupVariable(name, variable);
+                        hasVariable = lookupFrameVariable(name, variable);
                     }
                     if (hasVariable && variable.isFunctionHandle()) {
                         FunctionDef* handleDef = functionDefFromHandle(variable);
@@ -8076,6 +8202,7 @@ namespace bcvm_detail {
                     if (syncCallerContext) {
                         syncAssignedLocalsToContext();
                     }
+                    ensureContextScopeForBuiltinOverload(fdef, name, args);
                     size_t clearEpoch = context->getVariablesClearedEpoch();
                     ArrayOfVector result
                         = fdef->evaluateFunction(eval, args, static_cast<int>(nout));
@@ -8307,6 +8434,15 @@ namespace bcvm_detail {
                     resolveObjectIndices(eval, indices);
                     try {
                         if (ins.flags & INST_FLAG_LIST) {
+                            // one element is one value: no list to build and expand again
+                            if (const ArrayOf* element = cellScalarContentPointer(base, indices)) {
+                                ArrayOf value = *element;
+                                if (value.hasName()) {
+                                    value.name("");
+                                }
+                                stack.push_back(value);
+                                break;
+                            }
                             stack.push_back(indices.size() == 1
                                     ? commaListSentinel(base.vectorContentsAsList(indices[0]))
                                     : commaListSentinel(base.nDimContentsAsList(indices)));
@@ -8329,6 +8465,9 @@ namespace bcvm_detail {
                         ArrayOfVector values = indices.size() == 1
                             ? base.vectorContentsAsList(indices[0])
                             : base.nDimContentsAsList(indices);
+                        if ((ins.flags & INST_FLAG_INDEX_ONLY) != 0) {
+                            checkChainedReadSingleValue(values.size());
+                        }
                         if (values.empty()) {
                             raiseTablePropertiesIndexError(eval, chunk, frame, pc - 1, indices);
                             if ((ins.flags & (INST_FLAG_PRINT | INST_FLAG_QUIET)) != 0) {
@@ -8492,11 +8631,10 @@ namespace bcvm_detail {
                                 break;
                             }
                         }
-                        // A bare statement (INST_FLAG_QUIET) requests no output: `obj.m(args);`
-                        // whose body never assigns its declared varargout must run like `m(obj)`,
-                        // not with nargout 1. ins.C also means parens-present and is never 0 at
-                        // compile time, so the intent arrives as QUIET.
-                        int requestedOutputs = (ins.flags & INST_FLAG_QUIET) != 0
+                        // A statement asks for no output: `obj.m(args)` runs like `m(obj)` with
+                        // nargout 0 (ins.C only means parens-present here).
+                        const bool statement = isStatementCall(ins.flags);
+                        int requestedOutputs = statement
                             ? 0
                             : (((ins.flags & INST_FLAG_LIST) != 0 && ins.C != 0) ? ins.C : 1);
                         ArrayOfVector result;
@@ -8510,6 +8648,10 @@ namespace bcvm_detail {
                                     propertyValue, params, requestedOutputs);
                                 if (ins.flags & INST_FLAG_LIST) {
                                     stack.push_back(commaListSentinel(handleResult));
+                                    break;
+                                }
+                                if (statement) {
+                                    stack.push_back(firstOutputOrNoOutput(handleResult));
                                     break;
                                 }
                                 stack.push_back(
@@ -8545,7 +8687,7 @@ namespace bcvm_detail {
                                 } else {
                                     ArrayOfVector fieldValues
                                         = getClassdefFieldAsList(eval, base, field);
-                                    result = indexFirstValue(fieldValues, params);
+                                    result = indexFirstValue(fieldValues, params, requestedOutputs);
                                 }
                             }
                         }
@@ -8553,25 +8695,43 @@ namespace bcvm_detail {
                             stack.push_back(commaListSentinel(result));
                             break;
                         }
-                        stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
+                        if (statement) {
+                            stack.push_back(ins.C == 0 ? statementValueOrList(result)
+                                                       : firstOutputOrNoOutput(result));
+                            break;
+                        }
+                        stack.push_back(singleDotValue(base, result, ins.flags));
                         break;
                     }
                     if (base.isHandle() || base.isGraphicsObject()) {
-                        int requestedOutputs = (ins.flags & INST_FLAG_QUIET) != 0
+                        const bool statement = isStatementCall(ins.flags);
+                        int requestedOutputs = statement
                             ? 0
                             : ((ins.flags & INST_FLAG_LIST) != 0 ? static_cast<int>(ins.C) : 1);
                         ArrayOfVector result;
-                        bool methodInvoked = ins.C != 0
+                        bool methodInvoked = ins.C != 0 && !isEmptyHandleArrayProperty(base, field)
                             && eval->bytecodeInvokeObjectMethodIfExists(
                                 base, field, params, requestedOutputs, result);
-                        if (!methodInvoked) {
+                        if (!methodInvoked && ins.C != 0 && !base.isScalar()) {
+                            // h.name(k) on a handle array: one value per element, then indexed
+                            result = indexFirstValue(
+                                getOrInvokeHandle(eval, base, field, ArrayOfVector()), params);
+                        } else if (!methodInvoked) {
                             result = getOrInvokeHandle(eval, base, field, params);
+                            if (ins.C == 0 && (ins.flags & INST_FLAG_INDEX_ONLY) != 0) {
+                                checkChainedReadSingleValue(result.size());
+                            }
                         }
                         if (ins.flags & INST_FLAG_LIST) {
                             stack.push_back(commaListSentinel(result));
                             break;
                         }
-                        stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
+                        if (statement) {
+                            stack.push_back(ins.C == 0 ? statementValueOrList(result)
+                                                       : firstOutputOrNoOutput(result));
+                            break;
+                        }
+                        stack.push_back(singleDotValue(base, result, ins.flags));
                         break;
                     }
                     if (!base.isStruct()) {
@@ -8601,10 +8761,19 @@ namespace bcvm_detail {
                         }
                     }
                     ArrayOfVector fieldValues = base.fieldAsList(field);
+                    if (ins.C != 0 || (ins.flags & INST_FLAG_INDEX_ONLY) != 0) {
+                        checkChainedReadSingleValue(fieldValues.size());
+                    }
+                    if (ins.C == 0 && (ins.flags & INST_FLAG_LIST) == 0
+                        && isStatementCall(ins.flags) && fieldValues.size() != 1) {
+                        stack.push_back(commaListSentinel(fieldValues));
+                        break;
+                    }
                     ArrayOf fieldValue = fieldValues.empty() ? ArrayOf::empty() : fieldValues[0];
                     if (ins.C != 0) {
                         if (fieldValue.isFunctionHandle()) {
-                            int requestedOutputs = (ins.flags & INST_FLAG_QUIET) != 0
+                            const bool statement = isStatementCall(ins.flags);
+                            int requestedOutputs = statement
                                 ? 0
                                 : ((ins.flags & INST_FLAG_LIST) != 0 ? static_cast<int>(ins.C) : 1);
                             FunctionDef* handleDef = functionDefFromHandle(fieldValue);
@@ -8625,8 +8794,8 @@ namespace bcvm_detail {
                                 stack.push_back(commaListSentinel(result));
                                 break;
                             }
-                            if (requestedOutputs == 0) {
-                                stack.push_back(noOutputSentinel());
+                            if (statement) {
+                                stack.push_back(firstOutputOrNoOutput(result));
                                 break;
                             }
                             stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
@@ -8654,7 +8823,7 @@ namespace bcvm_detail {
                         stack.push_back(commaListSentinel(fieldValues));
                         break;
                     }
-                    stack.push_back(fieldValue);
+                    stack.push_back(singleDotValue(base, fieldValues, ins.flags));
                 } break;
                 case OpCode::SUBIDX_DOTDYN: {
                     ArrayOf fieldValue = pop();
@@ -8685,11 +8854,18 @@ namespace bcvm_detail {
                     if (base.isHandle() || base.isGraphicsObject()) {
                         ArrayOfVector params;
                         ArrayOfVector result = getOrInvokeHandle(eval, base, field, params);
+                        if ((ins.flags & INST_FLAG_INDEX_ONLY) != 0) {
+                            checkChainedReadSingleValue(result.size());
+                        }
                         if (ins.flags & INST_FLAG_LIST) {
                             stack.push_back(commaListSentinel(result));
                             break;
                         }
-                        stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
+                        if (isStatementCall(ins.flags)) {
+                            stack.push_back(statementValueOrList(result));
+                            break;
+                        }
+                        stack.push_back(singleDotValue(base, result, ins.flags));
                         break;
                     }
                     if (base.isClassType()) {
@@ -8717,7 +8893,7 @@ namespace bcvm_detail {
                             stack.push_back(commaListSentinel(result));
                             break;
                         }
-                        stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);
+                        stack.push_back(singleDotValue(base, result, ins.flags));
                         break;
                     }
                     if (!base.isStruct()) {
@@ -8751,7 +8927,14 @@ namespace bcvm_detail {
                         stack.push_back(commaListSentinel(fieldValues));
                         break;
                     }
-                    stack.push_back(fieldValues.empty() ? ArrayOf::empty() : fieldValues[0]);
+                    if ((ins.flags & INST_FLAG_INDEX_ONLY) != 0) {
+                        checkChainedReadSingleValue(fieldValues.size());
+                    }
+                    if (isStatementCall(ins.flags) && fieldValues.size() != 1) {
+                        stack.push_back(commaListSentinel(fieldValues));
+                        break;
+                    }
+                    stack.push_back(singleDotValue(base, fieldValues, ins.flags));
                 } break;
                 case OpCode::ASGN_STRING_SCALAR_CONST: {
                     const ConstantValue& constant = chunk.constants.get(ins.C);
@@ -9236,7 +9419,7 @@ namespace bcvm_detail {
                         } else if (ins.C < chunk.localNames.size()
                             && !chunk.localNames[ins.C].empty()) {
                             ownedValue.emplace();
-                            if (!context->lookupVariable(chunk.localNames[ins.C], *ownedValue)) {
+                            if (!lookupFrameVariable(chunk.localNames[ins.C], *ownedValue)) {
                                 raiseUndefinedVariable(context, chunk, chunk.localNames[ins.C]);
                             }
                             valuePtr = &*ownedValue;
@@ -9307,8 +9490,7 @@ namespace bcvm_detail {
                         } else if (valueSlot < chunk.localNames.size()
                             && !chunk.localNames[valueSlot].empty()) {
                             ownedValue.emplace();
-                            if (!context->lookupVariable(
-                                    chunk.localNames[valueSlot], *ownedValue)) {
+                            if (!lookupFrameVariable(chunk.localNames[valueSlot], *ownedValue)) {
                                 raiseUndefinedVariable(context, chunk, chunk.localNames[valueSlot]);
                             }
                             valuePtr = &*ownedValue;
@@ -9968,6 +10150,11 @@ namespace bcvm_detail {
                         break;
                     }
                     ArrayOfVector rows = popVector(ins.A);
+                    ArrayOf directTable;
+                    if (tryFastTableVertcat(rows, directTable)) {
+                        stack.push_back(directTable);
+                        break;
+                    }
                     stack.push_back(eval->vertcatOperator(rows));
                 } break;
                 case OpCode::BUILD_CELL: {
@@ -10031,7 +10218,11 @@ namespace bcvm_detail {
                     if (stack.empty()) {
                         Error(L"Nelson:bytecode:stackUnderflow", L"BytecodeVM: stack underflow.");
                     }
-                    if (!isNoOutputSentinel(stack.back())) {
+                    if (isCommaListSentinel(stack.back())) {
+                        for (const ArrayOf& value : commaListValues(stack.back())) {
+                            eval->display(value, "ans", false, true);
+                        }
+                    } else if (!isNoOutputSentinel(stack.back())) {
                         eval->display(stack.back(), "ans", false, true);
                     }
                     break;
@@ -10151,7 +10342,14 @@ namespace bcvm_detail {
             if (nLhs > static_cast<int>(chunk.retNames.size())) {
                 Error(L"Nelson:tooManyOutputs", L"Too many output arguments.");
             }
-            size_t outputCount = static_cast<size_t>(nLhs < 0 ? 0 : nLhs);
+            if (nLhs <= 0) {
+                // nargout 0 (a statement): the first output, if set, becomes ans
+                if (!chunk.retNames.empty() && isReturnAssigned(eval, chunk, frame, 0)) {
+                    outputs.push_back(returnValueOrEmpty(eval, chunk, frame, 0));
+                }
+                return outputs;
+            }
+            size_t outputCount = static_cast<size_t>(nLhs);
             outputs.reserve(outputCount);
             for (size_t k = 0; k < outputCount; ++k) {
                 if (!isReturnAssigned(eval, chunk, frame, k)) {
@@ -10349,19 +10547,21 @@ BytecodeVM::functionNeedsCallerContext(Evaluator* eval, FunctionDef* funcDef, bo
     // Every call site asks this twice per call, so answer straight from the
     // callee chunk cache when it is already valid: the walk below would build
     // its visiting set only to read the very same fields.
+    // each function type belongs to one class: static_cast, no dynamic_cast on every call
     const BytecodeChunk* calleeChunk = nullptr;
-    if (funcDef != nullptr && funcDef->type() == NLS_MACRO_FUNCTION) {
-        auto* macroDef = dynamic_cast<MacroFunctionDef*>(funcDef);
-        if (macroDef != nullptr && !macroDef->getIsScript() && !macroDef->nestedFunction) {
+    const FunctionType calleeType = funcDef != nullptr ? funcDef->type() : NLS_BUILT_IN_FUNCTION;
+    if (funcDef != nullptr && calleeType == NLS_MACRO_FUNCTION) {
+        auto* macroDef = static_cast<MacroFunctionDef*>(funcDef);
+        if (!macroDef->getIsScript() && !macroDef->nestedFunction) {
             calleeChunk = macroDef->bytecodeChunk.get();
         }
-    } else if (funcDef != nullptr && funcDef->type() == NLS_ANONYMOUS_MACRO_FUNCTION) {
-        auto* anonymousDef = dynamic_cast<AnonymousMacroFunctionDef*>(funcDef);
-        if (anonymousDef != nullptr && anonymousDef->isStatelessSimpleIdentity()) {
+    } else if (funcDef != nullptr && calleeType == NLS_ANONYMOUS_MACRO_FUNCTION) {
+        auto* anonymousDef = static_cast<AnonymousMacroFunctionDef*>(funcDef);
+        if (anonymousDef->isStatelessSimpleIdentity()) {
             return false;
         }
         // the answer depends on the body calls only, not on the output count it was built for
-        if (anonymousDef != nullptr && !anonymousDef->isFunctionHandle()) {
+        if (!anonymousDef->isFunctionHandle()) {
             calleeChunk = anonymousDef->bytecodeChunk.get();
         }
     }
@@ -10372,6 +10572,72 @@ BytecodeVM::functionNeedsCallerContext(Evaluator* eval, FunctionDef* funcDef, bo
     }
     std::unordered_set<FunctionDef*> visiting;
     return functionNeedsCallerContextWalk(eval, funcDef, visiting, refreshRequired, generation);
+}
+//=============================================================================
+bool
+BytecodeVM::readsFrameArgumentCount(const BytecodeChunk& chunk, const Instruction& ins)
+{
+    if (ins.op != OpCode::LOAD_GLOBAL || (ins.flags & INST_FLAG_GLOBAL) != 0 || chunk.isScript
+        || chunk.isAnonymous || ins.A >= chunk.names.size()) {
+        return false;
+    }
+    const std::string& name = chunk.names[ins.A];
+    return name == "nargin" || name == "nargout";
+}
+//=============================================================================
+bool
+BytecodeVM::isFrameGuardBuiltin(FunctionDef* funcDef)
+{
+    if (funcDef == nullptr || funcDef->type() != NLS_BUILT_IN_FUNCTION || funcDef->isOverload()) {
+        return false;
+    }
+    const std::string& name = funcDef->getName();
+    return name == "narginchk" || name == "nargoutchk" || name == "error" || name == "warning";
+}
+//=============================================================================
+bool
+BytecodeVM::lookupOwnLocalFunction(
+    const BytecodeChunk& chunk, const std::string& name, FunctionDef*& fdef)
+{
+    if (chunk.isScript || chunk.isAnonymous || chunk.selfIsNestedMacro
+        || chunk.selfFunction == nullptr || chunk.selfFunction->type() != NLS_MACRO_FUNCTION) {
+        return false;
+    }
+    const FileLocalFunctions* localFunctions
+        = static_cast<MacroFunctionDef*>(chunk.selfFunction)->getFileLocalFunctions();
+    FunctionDef* found = nullptr;
+    if (localFunctions == nullptr || !localFunctions->find(name, found) || found == nullptr) {
+        return false;
+    }
+    fdef = found;
+    return true;
+}
+//=============================================================================
+bool
+BytecodeVM::lookupFunctionFromChunkFile(
+    Evaluator* eval, const BytecodeChunk& chunk, const std::string& name, FunctionDef*& fdef)
+{
+    if (chunk.isScript || chunk.isAnonymous || chunk.selfIsNestedMacro
+        || chunk.selfFunction == nullptr || chunk.selfFunction->type() != NLS_MACRO_FUNCTION) {
+        return eval->lookupFunction(name, fdef);
+    }
+    if (lookupOwnLocalFunction(chunk, name, fdef)) {
+        return true;
+    }
+    return eval->getContext()->lookupFunctionFromFile(name, fdef, chunk.sourcePath);
+}
+//=============================================================================
+bool
+BytecodeVM::isScopeFreeBuiltin(Evaluator* eval, FunctionDef* funcDef)
+{
+    if (funcDef == nullptr || funcDef->type() != NLS_BUILT_IN_FUNCTION || funcDef->isOverload()) {
+        return false;
+    }
+    // same answer as functionNeedsCallerContext, asked on every call
+    auto* builtin = static_cast<BuiltInFunctionDef*>(funcDef);
+    // a MEX gateway can reach the workspace through the MEX interface
+    return builtin->builtinPrototype != C_MEX_BUILTIN && !eval->debuggerStatementHookArmed()
+        && !builtin->mustSyncCallerContext() && !builtin->mustRefreshCallerContext();
 }
 //=============================================================================
 ArrayOfVector

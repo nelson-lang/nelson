@@ -243,7 +243,6 @@
     <ClCompile Include="..\cpp\BytecodeVMDebug.cpp" />
     <ClCompile Include="..\cpp\BytecodeVMErrors.cpp" />
     <ClCompile Include="..\cpp\BytecodeVMHandles.cpp" />
-    <ClCompile Include="..\cpp\BytecodeVMOutputProbe.cpp" />
     <ClCompile Include="..\cpp\BytecodeVMTable.cpp" />
     <ClCompile Include="..\cpp\CallbackBase.cpp" />
     <ClCompile Include="..\cpp\CallbackQueue.cpp" />

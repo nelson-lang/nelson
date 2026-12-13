@@ -41,6 +41,33 @@ public:
     // callerContextRefresh* flags).
     static bool
     functionNeedsCallerContext(Evaluator* eval, FunctionDef* funcDef, bool refreshRequired);
+
+    // A read of nargin or nargout that is not a global of that name: a function frame without
+    // a scope answers it from its own argument counts.
+    static bool
+    readsFrameArgumentCount(const BytecodeChunk& chunk, const Instruction& ins);
+
+    // narginchk, nargoutchk, error or warning: it checks or reports for the function that
+    // calls it (argument counts, call stack), never for the caller of that function. A frame
+    // without a scope gets its own before such a call runs.
+    static bool
+    isFrameGuardBuiltin(FunctionDef* funcDef);
+
+    // A local function of the file of the chunk, the first place its own scope looks.
+    static bool
+    lookupOwnLocalFunction(const BytecodeChunk& chunk, const std::string& name, FunctionDef*& fdef);
+
+    // The function a name means in a function chunk, as its own scope would resolve it,
+    // whatever the current scope: a frame without a scope must not see its caller's local
+    // functions, imports or private functions. Other chunks resolve from the current scope.
+    static bool
+    lookupFunctionFromChunkFile(
+        Evaluator* eval, const BytecodeChunk& chunk, const std::string& name, FunctionDef*& fdef);
+
+    // A builtin that neither reads nor changes its caller's workspace: a function frame
+    // calls it without a scope of its own.
+    static bool
+    isScopeFreeBuiltin(Evaluator* eval, FunctionDef* funcDef);
 };
 //=============================================================================
 } // namespace Nelson

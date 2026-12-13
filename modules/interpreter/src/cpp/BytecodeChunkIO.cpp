@@ -105,6 +105,7 @@ readChunk(Reader& reader)
     chunk->retNames = readStrings(reader);
     chunk->capturedNames = readStrings(reader);
     chunk->localNames = readStrings(reader);
+    chunk->ansSlot = localSlotOfAns(chunk->localNames);
     chunk->localAssigned = readVector<uint8_t>(reader);
     chunk->retSlots = readVector<uint16_t>(reader);
     chunk->code = readVector<Instruction>(reader, 1024 * 1024);

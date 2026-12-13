@@ -201,6 +201,23 @@ public:
     ArrayOfVector
     takeCleanupTasks();
 
+    // The directory whose private functions a scope of this file sees.
+    static std::wstring
+    directoryOfFile(const std::wstring& fullfilename);
+    static bool
+    isMacroFile(const std::wstring& fullfilename);
+    bool
+    isScopeOf(const std::string& scopeName, const std::wstring& fullfilename) const;
+    // A popped scope goes back to the state of a new one, to be reused instead of freed;
+    // false when it holds what a new scope would not (locked variables).
+    bool
+    clearForReuse();
+    // A cleared scope becomes Scope(scopeName, fullfilename) or a copy of scopeOrigin.
+    void
+    reuseAs(const std::string& scopeName, const std::wstring& fullfilename);
+    void
+    reuseAs(const Scope& scopeOrigin);
+
 private:
     // Declared last: other modules access the members above through inline
     // accessors, their offsets must not move.

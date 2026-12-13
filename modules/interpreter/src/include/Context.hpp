@@ -49,6 +49,10 @@ private:
 
     bool
     lookupFunctionWithoutImports(const std::string& funcName, FunctionDefPtr& val);
+    // fromFile: the file whose private functions are visible, nullptr for the current scope's
+    bool
+    lookupFunctionWithoutImports(
+        const std::string& funcName, FunctionDefPtr& val, const std::wstring* fromFile);
     bool
     resolveImportedFunction(const std::string& funcName, FunctionDefPtr& val);
     bool
@@ -119,6 +123,11 @@ public:
     lookupFunction(const std::string& funcName, FunctionDefPtr& val, bool builtinOnly = false);
     bool
     lookupFunction(const std::wstring& wfuncName, FunctionDefPtr& val, bool builtinOnly = false);
+    // What a new scope of that function file would find, whatever the current scope: the
+    // private functions of its directory, no import. Its local functions are not looked up.
+    bool
+    lookupFunctionFromFile(
+        const std::string& funcName, FunctionDefPtr& val, const std::wstring& fullfilename);
 
     bool
     addImport(const std::string& importSpec);

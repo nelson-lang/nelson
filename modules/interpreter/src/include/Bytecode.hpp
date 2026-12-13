@@ -128,8 +128,9 @@ enum class OpCode : uint8_t
     JUMP_IF_TRUE_SCALAR,
     // Fused `if nargin CMP K` jump: flags = comparison id (see
     // NARGIN_CMP_*), A = else target, B = K. Jumps when the comparison is
-    // false. Keeps "nargin" out of the chunk names so the chunk stays
-    // eligible for the scope-free call fast paths.
+    // false, or true with NARGIN_CMP_JUMP_ON_TRUE; compares nargout with
+    // NARGIN_CMP_NARGOUT. Keeps the name out of the chunk names so the
+    // chunk stays eligible for the scope-free call fast paths.
     JUMP_IF_NARGIN_CMP,
     // Fused argument-predicate jump (machine-generated `if ~isa(x, 'cls')`
     // and `if ~isscalar(x)` checks): flags bits 0-1 = predicate id
@@ -288,6 +289,8 @@ isDirectLeafMacroOpcode(OpCode op)
     case OpCode::LOAD_PARENS2_LOCAL:
     case OpCode::STORE_LOCAL:
     case OpCode::POP:
+    // quiet statement value into the ans slot; a displayed one also needs DISPLAY_ANS
+    case OpCode::STORE_ANS:
     case OpCode::DUP:
     case OpCode::SWAP:
     case OpCode::SET_NAME:
@@ -347,13 +350,18 @@ constexpr uint8_t INST_FLAG_SUPER_CONSTRUCTOR = 0x01;
 // ASGN_DOT_CHAIN_VALUE only: the value of the field is not on the stack.
 constexpr uint8_t INST_FLAG_NO_PARENT_VALUE = 0x01;
 //=============================================================================
-// JUMP_IF_NARGIN_CMP comparison ids (whole flags byte)
+// JUMP_IF_NARGIN_CMP comparison ids (flags bits 0-2)
 constexpr uint8_t NARGIN_CMP_LT = 0;
 constexpr uint8_t NARGIN_CMP_LE = 1;
 constexpr uint8_t NARGIN_CMP_GT = 2;
 constexpr uint8_t NARGIN_CMP_GE = 3;
 constexpr uint8_t NARGIN_CMP_EQ = 4;
 constexpr uint8_t NARGIN_CMP_NE = 5;
+constexpr uint8_t NARGIN_CMP_ID_MASK = 0x07;
+// the count compared is nargout
+constexpr uint8_t NARGIN_CMP_NARGOUT = 0x08;
+// jumps when the comparison is true: an operand of ||
+constexpr uint8_t NARGIN_CMP_JUMP_ON_TRUE = 0x10;
 //=============================================================================
 // JUMP_IF_ARG_PRED flags encoding
 constexpr uint8_t ARG_PRED_ISA = 0;

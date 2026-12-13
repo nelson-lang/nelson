@@ -16,15 +16,79 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+namespace {
+    //=============================================================================
+    // Scopes popped on this thread, reused by the next pushes: a new scope allocates each
+    // of its tables, which costs more than the call of a small function.
+    class ScopePool
+    {
+    public:
+        ScopePool() = default;
+        ScopePool(const ScopePool&) = delete;
+        ScopePool&
+        operator=(const ScopePool&)
+            = delete;
+        ~ScopePool()
+        {
+            for (Scope* scope : scopes) {
+                delete scope;
+            }
+        }
+        Scope*
+        take()
+        {
+            if (scopes.empty()) {
+                return nullptr;
+            }
+            Scope* scope = scopes.back();
+            scopes.pop_back();
+            return scope;
+        }
+        // the scope is cleared before it is pooled: a value it releases may run code that
+        // pushes scopes, and that code must not be given this one
+        void
+        give(Scope* scope)
+        {
+            bool reusable = false;
+            try {
+                reusable = scopes.size() < maximumPooledScopes && scope->clearForReuse();
+                if (reusable) {
+                    scopes.push_back(scope);
+                }
+            } catch (...) {
+                reusable = false;
+            }
+            if (!reusable) {
+                delete scope;
+            }
+        }
+
+    private:
+        static constexpr size_t maximumPooledScopes = 32;
+        std::vector<Scope*> scopes;
+    };
+    //=============================================================================
+    thread_local ScopePool scopePool;
+    //=============================================================================
+} // namespace
+//=============================================================================
 void
 Context::pushScope(const std::string& name)
 {
+    Scope* sc = nullptr;
     if (scopestack.size() > getRecursionDepth()) {
         Error(L"Nelson:stackDepthExceeded", L"Allowable stack depth exceeded...");
     }
     try {
-        scopestack.emplace_back(new Scope(name));
+        sc = scopePool.take();
+        if (sc == nullptr) {
+            sc = new Scope(name);
+        } else {
+            sc->reuseAs(name, std::wstring());
+        }
+        scopestack.emplace_back(sc);
     } catch (const std::bad_alloc&) {
+        delete sc;
         Error(L"Nelson:stackDepthExceeded", L"Allowable stack depth exceeded...");
     }
 }
@@ -36,21 +100,24 @@ Context::pushScope(const std::string& name, const std::wstring& fullfilename)
     if (scopestack.size() > getRecursionDepth()) {
         Error(L"Nelson:stackDepthExceeded", L"Allowable stack depth exceeded...");
     }
+    // a recursive call starts from a copy of its caller's scope
+    Scope* origin = (!scopestack.empty() && scopestack.back()->isScopeOf(name, fullfilename))
+        ? scopestack.back()
+        : nullptr;
     try {
-        if (!scopestack.empty()) {
-            if (scopestack.back()->getName() == name
-                && scopestack.back()->getFilename() == fullfilename) {
-                sc = new Scope(*scopestack.back());
-            } else {
-                sc = new Scope(name, fullfilename);
-            }
+        sc = scopePool.take();
+        if (sc == nullptr) {
+            sc = origin != nullptr ? new Scope(*origin) : new Scope(name, fullfilename);
+        } else if (origin != nullptr) {
+            sc->reuseAs(*origin);
         } else {
-            sc = new Scope(name, fullfilename);
+            sc->reuseAs(name, fullfilename);
         }
+        scopestack.emplace_back(sc);
     } catch (const std::bad_alloc&) {
+        delete sc;
         Error(L"Nelson:stackDepthExceeded", L"Allowable stack depth exceeded...");
     }
-    scopestack.emplace_back(sc);
 }
 //=============================================================================
 void
@@ -62,7 +129,7 @@ Context::popScope()
     }
     Scope* sc = scopestack.back();
     scopestack.pop_back();
-    delete sc;
+    scopePool.give(sc);
 }
 //=============================================================================
 void

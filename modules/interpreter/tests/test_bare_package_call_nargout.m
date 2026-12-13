@@ -23,10 +23,10 @@ assert_isequal(terminated, 0);
 assert_isequal(assigned, 1);
 assert_isequal(value, 1);
 %=============================================================================
-% Asking for no output leaves no `ans`, and asking for one still displays it.
+% A quiet call asks for no output, and a returned value still becomes ans.
 clear ans
 lowerpkg.twice(21);
-assert_isfalse(exist('ans', 'var') == 1);
+assert_isequal(ans, 42);
 %=============================================================================
 % A returned value is still captured and displayed by a bare call statement.
 clear ans

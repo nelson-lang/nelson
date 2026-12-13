@@ -75,8 +75,17 @@ namespace {
             case OpCode::LOAD_GLOBAL:
             case OpCode::LOAD_GLOBAL_OR_JUMP:
             case OpCode::STORE_GLOBAL:
-            case OpCode::LOAD_ANS:
             case OpCode::STORE_ANS:
+                // a quiet statement keeps ans in its local slot, if any: no scope needed
+                if ((ins.flags & INST_FLAG_QUIET) != 0) {
+                    break;
+                }
+                // nargin and nargout: the VM reads the counts of a frame without a scope
+                if (BytecodeVM::readsFrameArgumentCount(chunk, ins)) {
+                    break;
+                }
+                return true;
+            case OpCode::LOAD_ANS:
             case OpCode::DELETE_LOCAL:
             case OpCode::CALL_BUILTIN:
             case OpCode::CALL_MACRO:
@@ -101,14 +110,45 @@ namespace {
                 if ((ins.flags & INST_FLAG_PRINT) != 0) {
                     return true;
                 }
-                // A call through a name that is also a local slot can resolve
-                // to a runtime variable (function handle): not analyzable.
-                if (std::find(chunk.localNames.begin(), chunk.localNames.end(), calleeName)
-                    != chunk.localNames.end()) {
+                // A call through a name that is also a local slot can resolve to a runtime
+                // variable (function handle) when the body assigns it: not analyzable. A name
+                // it never assigns can only become one through the workspace, which needs a
+                // scope already.
+                const auto slot
+                    = std::find(chunk.localNames.begin(), chunk.localNames.end(), calleeName);
+                if (slot != chunk.localNames.end()) {
+                    const auto slotIndex
+                        = static_cast<size_t>(std::distance(chunk.localNames.begin(), slot));
+                    if (slotIndex >= chunk.localAssigned.size()
+                        || chunk.localAssigned[slotIndex] != 0) {
+                        return true;
+                    }
+                    FunctionDef* namedDef = nullptr;
+                    // a local function of the file runs without the caller scope, as here
+                    if (BytecodeVM::lookupOwnLocalFunction(chunk, calleeName, namedDef)) {
+                        if (BytecodeVM::functionNeedsCallerContext(eval, namedDef, false)
+                            || BytecodeVM::functionNeedsCallerContext(eval, namedDef, true)) {
+                            return true;
+                        }
+                        break;
+                    }
+                    // resolved as the frame resolves it without a scope
+                    if (eval == nullptr
+                        || !BytecodeVM::lookupFunctionFromChunkFile(
+                            eval, chunk, calleeName, namedDef)) {
+                        return true;
+                    }
+                    // a guard is usually not called: the VM gives the frame its scope when it
+                    // is; a builtin that reaches no workspace runs the same without one
+                    if (BytecodeVM::isFrameGuardBuiltin(namedDef)
+                        || BytecodeVM::isScopeFreeBuiltin(eval, namedDef)) {
+                        break;
+                    }
                     return true;
                 }
                 FunctionDef* calleeDef = nullptr;
-                if (eval == nullptr || !eval->lookupFunction(calleeName, calleeDef)
+                if (eval == nullptr
+                    || !BytecodeVM::lookupFunctionFromChunkFile(eval, chunk, calleeName, calleeDef)
                     || calleeDef == nullptr) {
                     return true;
                 }
@@ -211,6 +251,10 @@ MacroFunctionDef::evaluateMFunction(Evaluator* eval, const ArrayOfVector& inputs
         const bool profileThisCall = Profiler::getInstance()->isOn()
             && isOutermostCallOf(eval, filenameUtf8, getCompleteName());
         try {
+            // same check as with a scope: the frame would drop the extra inputs
+            if (inputArgCount() != -1 && inputs.size() > arguments.size()) {
+                Error(L"Nelson:tooManyInputs", L"Too many input arguments.");
+            }
             if (profileThisCall) {
                 tic = Profiler::getInstance()->tic();
             }

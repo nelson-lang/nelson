@@ -33,6 +33,8 @@ public:
     add(const std::string& key, FunctionDefPtr val);
     void
     remove(const std::string& key);
+    void
+    clear();
     std::vector<std::pair<std::string, FunctionDefPtr>>
     getAll();
 };

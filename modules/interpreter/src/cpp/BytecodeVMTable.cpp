@@ -85,22 +85,100 @@ isSameStoredValue(const ArrayOf& a, const ArrayOf& b);
 static bool
 isTimetableRowTimeSubscript(const ArrayOf& index);
 //=============================================================================
+static bool
+tryFastZeroWidthTableSubset(const ArrayOf& base, ArrayOf rowIndex, ArrayOf& result);
+//=============================================================================
+static bool
+isPlainEmptiness(const ArrayOf& value, bool& isEmpty);
+//=============================================================================
+static bool
+isDefaultDimensionNames(const ArrayOf& value);
+//=============================================================================
+static bool
+isRefreshedZeroWidthTable(const ArrayOf& value, indexType& rows);
+//=============================================================================
+static bool
+hasDimensions(const ArrayOf& value, indexType rows, indexType columns);
+//=============================================================================
+bool
+tryFastTableVertcat(const ArrayOfVector& rows, ArrayOf& result)
+{
+    // [T1; ...; Tn] of tables accepted by isRefreshedZeroWidthTable: the
+    // table vertcat keeps T1 with field-less data for all the rows, its
+    // empty Description and UserData and default dimension names being
+    // replaced by the first ones another table sets (table.m
+    // vertcatRefreshedZeroWidth). Such a replacement is left to the class.
+    if (rows.size() < 2) {
+        return false;
+    }
+    indexType firstRows = 0;
+    if (!isRefreshedZeroWidthTable(rows[0], firstRows)) {
+        return false;
+    }
+    ArrayOf first = rows[0].field("Properties");
+    bool isUnsetDescription = false;
+    bool isUnsetUserData = false;
+    if (!isPlainEmptiness(first.field("Description"), isUnsetDescription)
+        || !isPlainEmptiness(first.field("UserData"), isUnsetUserData)) {
+        return false;
+    }
+    bool hasDefaultDimensionNames = isDefaultDimensionNames(first.field("DimensionNames"));
+    indexType total = firstRows;
+    for (size_t k = 1; k < rows.size(); ++k) {
+        indexType height = 0;
+        if (!isRefreshedZeroWidthTable(rows[k], height)) {
+            return false;
+        }
+        ArrayOf properties = rows[k].field("Properties");
+        bool isEmptyDescription = false;
+        bool isEmptyUserData = false;
+        if (!isPlainEmptiness(properties.field("Description"), isEmptyDescription)
+            || !isPlainEmptiness(properties.field("UserData"), isEmptyUserData)
+            || (isUnsetDescription && !isEmptyDescription) || (isUnsetUserData && !isEmptyUserData)
+            || (hasDefaultDimensionNames
+                && !isDefaultDimensionNames(properties.field("DimensionNames")))) {
+            return false;
+        }
+        total += height;
+    }
+    result = rows[0];
+    if (total != firstRows) {
+        Dimensions dataDimensions(total, 0);
+        result.setTableData(ArrayOf::emptyStruct(stringVector {}, dataDimensions));
+    }
+    return true;
+}
+//=============================================================================
 bool
 tryFastTableParenSubset(const ArrayOf& base, const ArrayOfVector& indices, ArrayOf& result)
 {
+    // Only a table without row names, or with the 0-by-1 row names of a
+    // table without rows, which the result keeps.
     if (!isFastTableObject(base) || indices.size() != 2 || !base.tableRowNames().empty()) {
         return false;
     }
+    ArrayOf properties = base.tableProperties();
+    if (!properties.isStruct() || !properties.isScalar() || !properties.isField("RowNames")) {
+        return false;
+    }
+    ArrayOf storedRowNames = properties.field("RowNames");
+    if (!storedRowNames.isCell()
+        || !(hasDimensions(storedRowNames, 0, 0) || hasDimensions(storedRowNames, 0, 1))) {
+        return false;
+    }
     ArrayOf rowIndex = indices[0];
-    if (!isColonIndex(rowIndex)
-        && (!rowIndex.isNumeric() || rowIndex.isComplex() || rowIndex.isSparse())) {
+    if (isColonIndex(rowIndex)) {
+        rowIndex = ArrayOf::characterArray(":"); // a string ":" too
+    } else if (!rowIndex.isNumeric() || rowIndex.isComplex() || rowIndex.isSparse()) {
         return false;
     }
     stringVector names = base.tableVariableNames();
     std::vector<indexType> vars;
-    // A zero-width result keeps its row count: left to the table class.
-    if (!tableVariableIndices(indices[1], names, vars) || vars.empty()) {
+    if (!tableVariableIndices(indices[1], names, vars)) {
         return false;
+    }
+    if (vars.empty()) {
+        return tryFastZeroWidthTableSubset(base, rowIndex, result);
     }
     // Repeated variables are renamed and per-variable metadata is indexed by
     // the table class.
@@ -109,7 +187,6 @@ tryFastTableParenSubset(const ArrayOf& base, const ArrayOfVector& indices, Array
     if (std::adjacent_find(sortedVars.begin(), sortedVars.end()) != sortedVars.end()) {
         return false;
     }
-    ArrayOf properties = base.tableProperties();
     for (const char* metadata : { "VariableDescriptions", "VariableUnits", "VariableContinuity" }) {
         if (!properties.isField(metadata) || !properties.field(metadata).isEmpty()) {
             return false;
@@ -145,8 +222,6 @@ tryFastTableParenSubset(const ArrayOf& base, const ArrayOfVector& indices, Array
     Dimensions typeDimensions(1, types.size());
     ArrayOf variableTypes = ArrayOf::stringArray(types, typeDimensions);
     properties.setField("VariableTypes", variableTypes);
-    ArrayOf rowNames = ArrayOf::cellArrayFromArrayOfCharacterRowVectors(stringVector {});
-    properties.setField("RowNames", rowNames);
     result.setTableProperties(properties);
     return true;
 }
@@ -626,6 +701,112 @@ isTimetableRowTimeSubscript(const ArrayOf& index)
         return true;
     }
     return index.isCharacterArray() && index.asWideString() != L":";
+}
+//=============================================================================
+static bool
+tryFastZeroWidthTableSubset(const ArrayOf& base, ArrayOf rowIndex, ArrayOf& result)
+{
+    // T(rows, vars) of a table accepted by isRefreshedZeroWidthTable,
+    // selecting no variable: the table class keeps T with one field-less
+    // struct element per selected row. Only rows inside the table are
+    // handled here; the class reports the others. rowIndex is ':' or
+    // numeric.
+    indexType nRows = 0;
+    if (!isRefreshedZeroWidthTable(base, nRows)) {
+        return false;
+    }
+    indexType selectedRows = nRows;
+    if (!isColonIndex(rowIndex)) {
+        std::vector<indexType> rows;
+        try {
+            rows = rowIndex.asIndexVector();
+        } catch (const NelsonException&) {
+            return false;
+        }
+        for (indexType row : rows) {
+            if (row == 0 || row > nRows) {
+                return false;
+            }
+        }
+        selectedRows = static_cast<indexType>(rows.size());
+    }
+    result = base;
+    if (selectedRows != nRows) {
+        Dimensions dataDimensions(selectedRows, 0);
+        result.setTableData(ArrayOf::emptyStruct(stringVector {}, dataDimensions));
+    }
+    return true;
+}
+//=============================================================================
+static bool
+isPlainEmptiness(const ArrayOf& value, bool& isEmpty)
+{
+    // isempty of a value that does not overload it
+    if (!isPlainValue(value)) {
+        return false;
+    }
+    isEmpty = value.isEmpty();
+    return true;
+}
+//=============================================================================
+static bool
+isDefaultDimensionNames(const ArrayOf& value)
+{
+    stringVector names;
+    return hasDimensions(value, 1, 2) && readNames(value, names) && names[0] == "Row"
+        && names[1] == "Variables";
+}
+//=============================================================================
+static bool
+isRefreshedZeroWidthTable(const ArrayOf& value, indexType& rows)
+{
+    // A table without variables nor row names, stored as its refresh leaves
+    // it, with the per-variable metadata and custom properties of a new
+    // table (table.m isRefreshedZeroWidth); rows is its height.
+    if (!isFastTableObject(value)) {
+        return false;
+    }
+    ArrayOf data = value.field("data");
+    ArrayOf version = value.field("Version");
+    ArrayOf custom = value.field("VariableCustomProperties");
+    ArrayOf properties = value.field("Properties");
+    if (!data.isStruct() || !data.fieldNames().empty() || version.dataClass() != NLS_DOUBLE
+        || version.isSparse() || !version.isScalar() || version.asDoubleScalar() != 2
+        || !custom.isCell() || !hasDimensions(custom, 0, 0) || !properties.isStruct()
+        || !properties.isScalar() || properties.fieldNames() != REFRESHED_TABLE_PROPERTY_NAMES) {
+        return false;
+    }
+    ArrayOf variableNames = properties.field("VariableNames");
+    ArrayOf variableTypes = properties.field("VariableTypes");
+    ArrayOf continuity = properties.field("VariableContinuity");
+    ArrayOf customProperties = properties.field("CustomProperties");
+    if (!variableNames.isCell() || !hasDimensions(variableNames, 1, 0)
+        || !variableTypes.isStringArray() || !hasDimensions(variableTypes, 1, 0)
+        || continuity.dataClass() != NLS_DOUBLE || continuity.isSparse()
+        || !hasDimensions(continuity, 0, 0) || !customProperties.isStruct()
+        || !customProperties.isScalar() || !customProperties.fieldNames().empty()) {
+        return false;
+    }
+    for (const char* name : { "VariableDescriptions", "VariableUnits", "RowNames" }) {
+        ArrayOf metadata = properties.field(name);
+        if (!metadata.isCell() || !hasDimensions(metadata, 0, 0)) {
+            return false;
+        }
+    }
+    ArrayOf dimensionNames = properties.field("DimensionNames");
+    stringVector dimensions;
+    if (!hasDimensions(dimensionNames, 1, 2) || !readNames(dimensionNames, dimensions)
+        || dimensions[0] == dimensions[1]) {
+        return false;
+    }
+    rows = data.isEmpty() ? data.rows() : 0;
+    return true;
+}
+//=============================================================================
+static bool
+hasDimensions(const ArrayOf& value, indexType rows, indexType columns)
+{
+    return value.is2D() && value.rows() == rows && value.columns() == columns;
 }
 //=============================================================================
 } // namespace Nelson::bcvm_detail

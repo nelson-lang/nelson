@@ -264,7 +264,9 @@ validateInstruction(const BytecodeChunk& chunk, size_t pc, const Instruction& in
     validateOperand(chunk, ins, ins.C, rule.c);
     switch (ins.op) {
     case OpCode::JUMP_IF_NARGIN_CMP:
-        require(ins.flags <= NARGIN_CMP_NE);
+        require((ins.flags & NARGIN_CMP_ID_MASK) <= NARGIN_CMP_NE
+            && (ins.flags & ~(NARGIN_CMP_ID_MASK | NARGIN_CMP_NARGOUT | NARGIN_CMP_JUMP_ON_TRUE))
+                == 0);
         break;
     case OpCode::JUMP_IF_ARG_PRED: {
         const auto predicate = ins.flags & ARG_PRED_ID_MASK;

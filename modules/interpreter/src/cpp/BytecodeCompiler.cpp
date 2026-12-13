@@ -680,6 +680,8 @@ namespace {
                 compileMultiCall(node->down, printIt);
                 return;
             }
+            // an expression statement may set ans: it gets a local slot, cheaper than the context
+            (void)slots_.resolve("ans");
             if (node->opNum == OP_SCALL) {
                 compileSpecialCall(node->down, printIt);
                 return;
@@ -707,25 +709,17 @@ namespace {
             }
             if (node->opNum == OP_RHS && node->down != nullptr && node->down->down == nullptr
                 && !printIt) {
-                emit(OpCode::CALL_NAMED, 0, nameIndex(node->down->text), 0, 0);
-                if (node->down->text == "clear") {
-                    uint16_t totalSlots = slots_.totalSlots();
-                    for (uint16_t slot = 0; slot < totalSlots; ++slot) {
-                        emit(OpCode::DELETE_LOCAL, 0, slot);
-                    }
-                }
+                emit(OpCode::CALL_NAMED, INST_FLAG_QUIET, nameIndex(node->down->text), 0, 0);
                 return;
             }
             if (node->opNum == OP_RHS && node->down != nullptr && node->down->down != nullptr
                 && isDefinitelyAssignedLocal(node->down->text) && !printIt) {
-                compileNamedCallOrIndex(node->down, 0);
-                emit(OpCode::POP);
-                pop();
+                compileNamedCallOrIndex(node->down, 0, false, endsWithBraceIndex(node->down));
                 return;
             }
             if (node->opNum == OP_RHS && node->down != nullptr && node->down->down != nullptr
                 && isDefinitelyAssignedLocal(node->down->text) && printIt) {
-                compileNamedCallOrIndex(node->down, 1, true);
+                compileNamedCallOrIndex(node->down, 1, true, endsWithBraceIndex(node->down));
                 emit(OpCode::DUP);
                 push();
                 emit(OpCode::STORE_ANS);
@@ -739,7 +733,7 @@ namespace {
                 && !isDefinitelyAssignedLocal(node->down->text)) {
                 if (printIt && shouldDisplayIndexedRhs(node->down)
                     && !isDottedFunctionCallStatement(node->down)) {
-                    compileNamedCallOrIndex(node->down, 1, true);
+                    compileNamedCallOrIndex(node->down, 1, true, endsWithBraceIndex(node->down));
                     emit(OpCode::DUP);
                     push();
                     emit(OpCode::STORE_ANS);
@@ -749,7 +743,7 @@ namespace {
                     pop();
                     return;
                 }
-                compileNamedCallOrIndex(node->down, 0, printIt);
+                compileNamedCallOrIndex(node->down, 0, printIt, endsWithBraceIndex(node->down));
                 return;
             }
             if (node->type == reserved_node) {
@@ -807,6 +801,14 @@ namespace {
                 return;
             }
             compileExpr(node);
+            emitStatementValueTail(printIt);
+        }
+
+        // Consumes the value an expression statement left on the stack: it becomes ans, displayed
+        // without a semicolon. A quiet statement stores it without giving a function a scope.
+        void
+        emitStatementValueTail(bool printIt)
+        {
             if (printIt) {
                 emit(OpCode::DUP);
                 push();
@@ -816,7 +818,7 @@ namespace {
                 emit(OpCode::POP);
                 pop();
             } else {
-                emit(OpCode::POP);
+                emit(OpCode::STORE_ANS, INST_FLAG_QUIET);
                 pop();
             }
         }
@@ -843,14 +845,14 @@ namespace {
             loopStack_.back().continues.push_back(instr);
         }
 
-        // `if nargin CMP K` compiles to a dedicated jump so "nargin" never
-        // enters the chunk names: a chunk that uses nargin generically is
-        // excluded from the scope-free call fast paths. A variable injected
-        // into the scope at runtime under that name is not consulted, unlike
-        // the generic load path.
+        // `if nargin CMP K` (or nargout) compiles to a dedicated jump so the
+        // name never enters the chunk names: a chunk that reads it generically
+        // pays a name lookup on each read. A variable injected into the scope
+        // at runtime under that name is not consulted, unlike the generic load
+        // path. Jumps when the comparison is false, or true with jumpOnTrue.
         bool
         tryCompileNarginComparisonJump(
-            AbstractSyntaxTreePtr condition, std::vector<uint32_t>& falseJumps)
+            AbstractSyntaxTreePtr condition, std::vector<uint32_t>& jumps, bool jumpOnTrue = false)
         {
             if (chunk_.isScript) {
                 return false;
@@ -884,7 +886,7 @@ namespace {
                 return false;
             }
             AbstractSyntaxTreePtr lhs = simpleLocalIdNode(cmp->down);
-            if (lhs == nullptr || lhs->text != "nargin") {
+            if (lhs == nullptr || (lhs->text != "nargin" && lhs->text != "nargout")) {
                 return false;
             }
             AbstractSyntaxTreePtr rhs = simpleSingleNode(cmp->down->right);
@@ -895,12 +897,19 @@ namespace {
             if (bound < 0 || bound > 65535 || bound != std::floor(bound)) {
                 return false;
             }
-            auto narginSlot = slots_.peek("nargin");
-            if (narginSlot.has_value() && narginSlot->everAssigned) {
+            auto countSlot = slots_.peek(lhs->text);
+            if (countSlot.has_value() && countSlot->everAssigned) {
                 return false;
             }
-            falseJumps.push_back(
-                emit(OpCode::JUMP_IF_NARGIN_CMP, cmpId, 0, static_cast<uint16_t>(bound)));
+            uint8_t flags = cmpId;
+            if (lhs->text == "nargout") {
+                flags |= NARGIN_CMP_NARGOUT;
+            }
+            if (jumpOnTrue) {
+                flags |= NARGIN_CMP_JUMP_ON_TRUE;
+            }
+            jumps.push_back(
+                emit(OpCode::JUMP_IF_NARGIN_CMP, flags, 0, static_cast<uint16_t>(bound)));
             return true;
         }
 
@@ -1019,6 +1028,9 @@ namespace {
                 }
                 return;
             }
+            if (tryCompileNarginComparisonJump(operand, falseJumps)) {
+                return;
+            }
             compileExpr(operand);
             falseJumps.push_back(emit(OpCode::JUMP_IF_FALSE_SCALAR));
             pop();
@@ -1042,6 +1054,9 @@ namespace {
                 for (uint32_t falseJump : falseJumps) {
                     patch(falseJump, static_cast<uint32_t>(chunk_.code.size()));
                 }
+                return;
+            }
+            if (tryCompileNarginComparisonJump(operand, trueJumps, true)) {
                 return;
             }
             compileExpr(operand);
@@ -2528,8 +2543,8 @@ namespace {
                 ++nargs;
                 arg = arg->right;
             }
-            (void)printIt;
-            emit(OpCode::CALL_NAMED, 0, nameIndex(node->text), nargs, 0);
+            emit(OpCode::CALL_NAMED, printIt ? INST_FLAG_PRINT : INST_FLAG_QUIET,
+                nameIndex(node->text), nargs, 0);
             pop(nargs);
             if (node->text == "clear" && node->right == nullptr) {
                 uint16_t totalSlots = slots_.totalSlots();
@@ -3346,6 +3361,9 @@ namespace {
                     sub = sub->right->right;
                     continue;
                 }
+                if (sub->right != nullptr) {
+                    flags |= chainedReadFlag(sub);
+                }
                 compileSubindex(sub, flags);
                 sub = sub->right;
             }
@@ -3649,17 +3667,13 @@ namespace {
                 // otherwise call m(a) with nargout 0 and lose the returned object.
                 AbstractSyntaxTreePtr chainContinuation
                     = dotParensSubindex ? sub->right->right : sub->right;
-                if (firstSubindex && chainContinuation == nullptr
-                    && (sub->opNum == OP_PARENS || sub->opNum == OP_BRACES || dotParensSubindex)) {
-                    if (nout == 0) {
-                        flags = INST_FLAG_QUIET;
-                    } else if (outputOptional) {
-                        flags = INST_FLAG_PRINT;
-                    }
-                } else if (nout == 0 && chainContinuation == nullptr
-                    && (sub->opNum == OP_PARENS || dotParensSubindex)) {
-                    // the last call of a statement chain (c{k}(x);) asks for no output
-                    flags = INST_FLAG_QUIET;
+                // The last call of a statement chain (c{k}(x), s.f(x), obj.m) asks for no output,
+                // quiet or displayed.
+                const bool readsFieldBeforeIndex = dotParensSubindex && dotParensIndexUsesEnd(sub);
+                if (chainContinuation == nullptr && !readsFieldBeforeIndex
+                    && (sub->opNum == OP_PARENS || dotParensSubindex || sub->opNum == OP_DOT
+                        || sub->opNum == OP_DOTDYN || (firstSubindex && sub->opNum == OP_BRACES))) {
+                    flags = statementCallFlags(nout, outputOptional);
                 }
                 if (commaList && sub->right == nullptr
                     && (sub->opNum == OP_BRACES || sub->opNum == OP_DOT
@@ -3691,6 +3705,9 @@ namespace {
                     sub = sub->right->right;
                     continue;
                 }
+                if (sub->right != nullptr) {
+                    flags |= chainedReadFlag(sub);
+                }
                 uint16_t extra = 0;
                 if ((flags & INST_FLAG_LIST) != 0) {
                     extra = static_cast<uint16_t>(nout);
@@ -3701,6 +3718,16 @@ namespace {
                 firstSubindex = false;
                 sub = sub->right;
             }
+        }
+
+        // A field or brace read followed by more indexing (s(1:2).a(1), c{:}.f) must give one
+        // value: INST_FLAG_INDEX_ONLY has the VM check it.
+        static uint8_t
+        chainedReadFlag(AbstractSyntaxTreePtr sub)
+        {
+            return sub->opNum == OP_DOT || sub->opNum == OP_DOTDYN || sub->opNum == OP_BRACES
+                ? INST_FLAG_INDEX_ONLY
+                : 0;
         }
 
         void
@@ -3733,8 +3760,8 @@ namespace {
             uint16_t requestedOutputs
                 = hasTail ? static_cast<uint16_t>(1) : static_cast<uint16_t>(nout);
             uint8_t flags = extraFlags;
-            if (!hasTail && outputOptional) {
-                flags |= INST_FLAG_PRINT;
+            if (!hasTail) {
+                flags |= statementCallFlags(nout, outputOptional);
             }
             emit(op, flags, calleeIndex, nargs, requestedOutputs);
             pop(nargs);
@@ -3784,6 +3811,10 @@ namespace {
                 nameIndex(ident->text), preferDotted ? nameIndex(dottedName) : 0);
             push();
             compileSubindexChain(sub, nout, outputOptional, commaList, true);
+            // a statement consumes its value in each branch: both leave the same depth
+            if (nout == 0) {
+                settleStatementValue(entryDepth, outputOptional);
+            }
             uint32_t jumpEnd = emit(OpCode::JUMP);
             const uint16_t chainExitDepth = stackDepth_;
             chunk_.patchJump(guard, static_cast<uint16_t>(chunk_.code.size()));
@@ -3796,6 +3827,9 @@ namespace {
                 preferDotted ? OpCode::CALL_CLASSDEF_MEMBER : OpCode::CALL_NAMED,
                 preferDotted ? chunk_.constants.addName(dottedName) : nameIndex(dottedName),
                 callSub, nout, outputOptional, commaList, preferDotted ? INST_FLAG_INDEX_ONLY : 0);
+            if (nout == 0) {
+                settleStatementValue(entryDepth, outputOptional);
+            }
             chunk_.patchJump(jumpEnd, static_cast<uint16_t>(chunk_.code.size()));
             stackDepth_ = std::max(chainExitDepth, stackDepth_);
             return true;
@@ -3848,7 +3882,7 @@ namespace {
                 dottedName += "." + current->down->text;
                 current = current->right;
             }
-            const uint8_t printFlag = outputOptional ? INST_FLAG_PRINT : 0;
+            const uint8_t printFlag = statementCallFlags(nout, outputOptional);
             // A package function already on the path (e.g. a function body compiled
             // after its module was loaded) is a direct dotted call with no args.
             if (isKnownDottedFunction(dottedName)) {
@@ -3872,9 +3906,54 @@ namespace {
             return false;
         }
 
+        // nout 0 is a statement: the call asks for no output and its first output, if set, becomes
+        // ans. A value left on the stack gets the statement tail; a call with C == 0 stores it.
         void
         compileNamedCallOrIndex(AbstractSyntaxTreePtr ident, int nout, bool outputOptional = false,
             bool commaList = false)
+        {
+            if (nout != 0) {
+                compileNamedCallOrIndexLowered(ident, nout, outputOptional, commaList);
+                return;
+            }
+            const uint16_t entryDepth = stackDepth_;
+            compileNamedCallOrIndexLowered(ident, 0, outputOptional, commaList);
+            settleStatementValue(entryDepth, outputOptional);
+        }
+
+        void
+        settleStatementValue(uint16_t entryDepth, bool printIt)
+        {
+            if (stackDepth_ > entryDepth) {
+                emitStatementValueTail(printIt);
+            }
+        }
+
+        // Flags of the last operation of a statement (PRINT displayed, QUIET with semicolon): a
+        // call there asks for no output and one without output leaves no value.
+        static uint8_t
+        statementCallFlags(int nout, bool outputOptional)
+        {
+            if (outputOptional) {
+                return INST_FLAG_PRINT;
+            }
+            return nout == 0 ? INST_FLAG_QUIET : 0;
+        }
+
+        // c{:} as a statement is a comma-separated list: each value is displayed, the last is ans
+        static bool
+        endsWithBraceIndex(AbstractSyntaxTreePtr ident)
+        {
+            AbstractSyntaxTreePtr sub = ident != nullptr ? ident->down : nullptr;
+            while (sub != nullptr && sub->right != nullptr) {
+                sub = sub->right;
+            }
+            return sub != nullptr && sub->opNum == OP_BRACES;
+        }
+
+        void
+        compileNamedCallOrIndexLowered(
+            AbstractSyntaxTreePtr ident, int nout, bool outputOptional, bool commaList)
         {
             if (ident == nullptr || ident->type != id_node || ident->down == nullptr) {
                 unsupported(ident, "named call");
@@ -3898,8 +3977,11 @@ namespace {
                 && sub->down->type == id_node && !commaList && nout <= 1
                 && (sub->right == nullptr || sub->right->opNum == OP_DOT
                     || sub->right->opNum == OP_DOTDYN)) {
-                emit(OpCode::LOAD_LOCAL_DOT, 0, slot->index,
-                    chunk_.constants.addName(sub->down->text));
+                // obj.method as a whole statement calls the method with no output
+                emit(OpCode::LOAD_LOCAL_DOT,
+                    sub->right == nullptr ? statementCallFlags(nout, outputOptional)
+                                          : INST_FLAG_INDEX_ONLY,
+                    slot->index, chunk_.constants.addName(sub->down->text));
                 push();
                 if (sub->right != nullptr) {
                     compileSubindexChain(sub->right, nout, outputOptional, commaList, false);
@@ -3980,7 +4062,9 @@ namespace {
                 && !containsEndKeyword(sub)) {
                 auto indexSlot = usableLocalSlot(sub->down);
                 if (indexSlot.has_value()) {
-                    emit(OpCode::LOAD_BRACES_LOCAL, 0, slot->index, indexSlot->index);
+                    emit(OpCode::LOAD_BRACES_LOCAL,
+                        sub->right != nullptr ? INST_FLAG_INDEX_ONLY : 0, slot->index,
+                        indexSlot->index);
                     push();
                     if (sub->right != nullptr) {
                         compileSubindexChain(sub->right, nout, outputOptional, commaList, false);
@@ -4002,7 +4086,7 @@ namespace {
                 && (!definitelyLocal || explicitArgumentCountCall) && !containsAllIndex(sub->down)
                 && (!endForcesVariableIndex || allowsDirectEndAsFunctionArgument(ident->text))) {
                 uint16_t nargs = compileNamedCallArguments(ident->text, sub->down);
-                emit(OpCode::CALL_NAMED, outputOptional ? INST_FLAG_PRINT : 0,
+                emit(OpCode::CALL_NAMED, statementCallFlags(nout, outputOptional),
                     nameIndex(ident->text), nargs, static_cast<uint16_t>(nout));
                 pop(nargs);
                 if (nout > 0) {
@@ -4055,7 +4139,7 @@ namespace {
                                 arg = arg->right;
                             }
                         }
-                        emit(OpCode::CALL_NAMED, outputOptional ? INST_FLAG_PRINT : 0,
+                        emit(OpCode::CALL_NAMED, statementCallFlags(nout, outputOptional),
                             nameIndex("nelson.lang.internal.empty"), nargs,
                             static_cast<uint16_t>(nout));
                         pop(nargs);
@@ -4218,7 +4302,12 @@ namespace {
                         return;
                     }
                     if (deferClassdefMemberToRuntime(ident->text)) {
-                        emit(OpCode::CALL_CLASSDEF_MEMBER, outputOptional ? INST_FLAG_PRINT : 0,
+                        // in [s.a] or f(s.a), a variable head gives the whole comma-separated list
+                        uint8_t flags = outputOptional ? INST_FLAG_PRINT : 0;
+                        if (commaList && nout == 1) {
+                            flags |= INST_FLAG_LIST;
+                        }
+                        emit(OpCode::CALL_CLASSDEF_MEMBER, flags,
                             chunk_.constants.addName(ident->text + "." + memberName), 0,
                             static_cast<uint16_t>(nout));
                         push();
@@ -4383,7 +4472,7 @@ namespace {
             uint32_t tableJumpEnd = emit(OpCode::JUMP);
             chunk_.patchJump(tableGuard, static_cast<uint16_t>(chunk_.code.size()));
             stackDepth_ = entryDepth;
-            compileSubindex(sub);
+            compileSubindex(sub, INST_FLAG_INDEX_ONLY);
             const bool isLast = parens->right == nullptr;
             compileSubindex(parens, isLast ? 0 : INST_FLAG_INDEX_ONLY,
                 isLast && nout > 1 ? static_cast<uint16_t>(nout) : 0);
@@ -4822,6 +4911,7 @@ namespace {
             }
         }
         chunk.localNames = slots.slotNames();
+        chunk.ansSlot = localSlotOfAns(chunk.localNames);
         chunk.localAssigned = slots.slotAssigned();
         chunk.nLocals = std::max(chunk.nLocals, slots.totalSlots());
         fuseScalarExpressions(chunk);

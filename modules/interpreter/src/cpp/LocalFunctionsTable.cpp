@@ -40,6 +40,12 @@ LocalFunctionsTable::remove(const std::string& key)
     cachedLocalFunctionsTable.deleteSymbol(key);
 }
 //=============================================================================
+void
+LocalFunctionsTable::clear()
+{
+    cachedLocalFunctionsTable.clear();
+}
+//=============================================================================
 std::vector<std::pair<std::string, FunctionDefPtr>>
 LocalFunctionsTable::getAll()
 {

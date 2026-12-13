@@ -29,6 +29,7 @@
 #include "i18n.hpp"
 #include "Bytecode.hpp"
 #include "MacroFunctionDef.hpp"
+#include <algorithm>
 #include <atomic>
 #include <mutex>
 #include <unordered_map>
@@ -60,8 +61,13 @@ namespace {
             case OpCode::LOAD_GLOBAL:
             case OpCode::LOAD_GLOBAL_OR_JUMP:
             case OpCode::STORE_GLOBAL:
-            case OpCode::LOAD_ANS:
             case OpCode::STORE_ANS:
+                // a quiet statement keeps ans in its local slot
+                if ((ins.flags & INST_FLAG_QUIET) != 0) {
+                    break;
+                }
+                return false;
+            case OpCode::LOAD_ANS:
             case OpCode::DELETE_LOCAL:
             case OpCode::CALL_NAMED:
             case OpCode::CALL_NAMED_DYNAMIC:
@@ -97,6 +103,16 @@ namespace {
     hasAnonymousVarargin(const stringVector& arguments)
     {
         return !arguments.empty() && arguments.back() == "varargin";
+    }
+    //=============================================================================
+    // a body that only names an input or a captured variable
+    bool
+    isAnonymousVariableBody(const std::string& content, const stringVector& arguments,
+        const stringVector& variableNames)
+    {
+        return std::find(arguments.begin(), arguments.end(), content) != arguments.end()
+            || std::find(variableNames.begin(), variableNames.end(), content)
+            != variableNames.end();
     }
     //=============================================================================
 } // namespace
@@ -627,6 +643,19 @@ AnonymousMacroFunctionDef::convertToStandardFunction(int nLhs)
     if (!isFunctionHandleOnly) {
         std::string functionReworked;
         std::string outputVariablesList;
+        if (nLhs == 0) {
+            // No output asked: the body runs as a statement and returns ans, its first output
+            // if it sets one. A body naming only a variable returns that variable.
+            const bool variableBody
+                = isAnonymousVariableBody(anonymousContent, arguments, variableNames);
+            functionReworked = "function ans = anonymousFunction(";
+            for (size_t k = 0; k < arguments.size(); ++k) {
+                functionReworked += (k == 0 ? "" : ",") + arguments[k];
+            }
+            functionReworked += ")\n";
+            functionReworked += (variableBody ? "ans = " : "") + anonymousContent + ";\n";
+            return functionReworked;
+        }
         if (nLhs == 1) {
             outputVariablesList = "_VAR_ANONYMOUS_";
             outputVariablesList += " = ";
