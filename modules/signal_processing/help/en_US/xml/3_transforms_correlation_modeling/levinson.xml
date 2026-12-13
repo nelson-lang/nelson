@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>levinson</keyword>
+  <short_description
+  >Levinson-Durbin recursion: coefficients of an autoregressive model from an autocorrelation sequence.</short_description>
+  <syntax>
+    <syntax_item>a = levinson(r)</syntax_item>
+    <syntax_item>a = levinson(r, n)</syntax_item>
+    <syntax_item>[a, e] = levinson(...)</syntax_item>
+    <syntax_item>[a, e, k] = levinson(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>r</param_name>
+      <param_description
+      >autocorrelation sequence: a nonempty vector, or a matrix with one sequence per column. r(1) is the value at lag 0, r(2) the value at lag 1, and so on. Real or complex, double or single precision; integer types are converted to double precision. Sparse arrays and arrays with more than two dimensions are not accepted.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description
+      >model order: a nonnegative integer scalar, at most N - 1, where N is the length of the sequence (the number of rows when r is a matrix). Default: N - 1; an empty value [] also selects the default. Only the values r(1) to r(n + 1) are used.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>a</param_name>
+      <param_description
+      >coefficients of the autoregressive model, also called the prediction error filter, with a(1) = 1: a row vector of length n + 1 when r is a vector, a matrix with n + 1 columns and one row per column of r when r is a matrix.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>e</param_name>
+      <param_description
+      >prediction error of the model of order n: a scalar when r is a vector, a column vector with one element per column of r when r is a matrix. It is real when r(1) is real.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>k</param_name>
+      <param_description
+      >reflection coefficients: a column vector of length n when r is a vector, a matrix with n rows and one column per column of r when r is a matrix. It is empty when n is 0.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>levinson(r, n)</b> computes the coefficients of the autoregressive (AR) model of order n whose autocorrelation sequence starts with r. An AR model describes a signal x as the output of an all-pole filter driven by a white noise w:</p>
+    <latex>x(t) = -a_2\, x(t-1) - a_3\, x(t-2) - \cdots - a_{n+1}\, x(t-n) + w(t)</latex>
+    <p>
+      The coefficients a(2), ..., a(n + 1) are the solution of the normal equations, also called the Yule-Walker equations. This is a Hermitian Toeplitz system built from r, where the bar denotes the complex conjugate:</p>
+    <latex
+    >\begin{pmatrix} r_1 &amp; \bar{r}_2 &amp; \cdots &amp; \bar{r}_n \\ r_2 &amp; r_1 &amp; \cdots &amp; \bar{r}_{n-1} \\ \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\ r_n &amp; r_{n-1} &amp; \cdots &amp; r_1 \end{pmatrix} \begin{pmatrix} a_2 \\ a_3 \\ \vdots \\ a_{n+1} \end{pmatrix} = - \begin{pmatrix} r_2 \\ r_3 \\ \vdots \\ r_{n+1} \end{pmatrix}</latex>
+    <p>
+      For a real sequence, the matrix is symmetric. In compact form, with R = toeplitz(r(1:n+1), conj(r(1:n+1))), the coefficients satisfy R * a.&apos; = [e; 0; ...; 0]. The prediction error e is the variance of w: the part of the signal that the model cannot predict from its n previous samples.</p>
+    <p>
+      <b>Method.</b> The Levinson-Durbin recursion uses the Toeplitz structure of the system. It needs a number of operations proportional to n^2, instead of n^3 for a general linear solver. It starts from the model of order 0, a = 1 and e = r(1), and raises the order by one at each step. Step m computes the reflection coefficient k(m) from the coefficients of order m - 1:</p>
+    <latex>k_m = -\frac{r_{m+1} + \sum_{i=1}^{m-1} a_{i+1}\, r_{m+1-i}}{e_{m-1}}</latex>
+    <p>
+      then it updates the coefficients and the error:</p>
+    <latex
+    >a_{i+1} \leftarrow a_{i+1} + k_m\, \bar{a}_{m+1-i} \;\; (i = 1, \ldots, m-1), \qquad a_{m+1} = k_m, \qquad e_m = e_{m-1} \left(1 - |k_m|^2\right)</latex>
+    <p>
+      The final error is therefore e = r(1) * prod(1 - abs(k) .^ 2). It cannot increase when the order increases. Each column of a matrix r is processed separately. A row vector and a column vector give the same result.</p>
+    <p>
+      <b>Reflection coefficients.</b> They are the coefficients of the lattice form of the prediction error filter. With the sign convention used here, -k(m) is the partial autocorrelation of the process at lag m. When r is a valid autocorrelation sequence, that is when the Toeplitz matrix is positive definite, all reflection coefficients satisfy abs(k) &lt; 1, the error e is positive, and all roots of the polynomial a are inside the unit circle: the all-pole filter 1 / A(z) is stable.</p>
+    <p>
+      <b>Typical uses.</b> They are linear prediction (<b>lpc(x, p)</b> estimates r from a signal, then calls levinson), the estimation of a power spectrum with an AR model, speech coding and the design of lattice filters.</p>
+    <p>
+      <b>Types.</b> The computation is done in the class of r: a single precision input gives single precision results. For a complex r, a and k are complex. Integer inputs are converted to double precision.</p>
+    <p>
+      <b>Limits and errors.</b> levinson raises an error when r is not numeric (logical and character arrays are refused), when r is empty, sparse or has more than two dimensions, when n is not a nonnegative integer scalar, and when n is larger than N - 1. It does not check that r is a valid autocorrelation sequence. When it is not, the recursion still runs, but some reflection coefficients have a magnitude of 1 or more, and e can be zero or negative. When r(1) is zero, or when the error becomes zero at one step, the next step divides by zero and the results contain Inf or NaN values.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] N. Levinson, The Wiener RMS (root mean square) error criterion in filter design and prediction, Journal of Mathematics and Physics, 25, 1947, 261-278. [2] J. Durbin, The fitting of time-series models, Review of the International Statistical Institute, 28(3), 1960, 233-244. [3] J. Makhoul, Linear prediction: a tutorial review, Proceedings of the IEEE, 63(4), 1975, 561-580.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Model of a first order process: the coefficients beyond the true order are zero.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% autocorrelation of x(t) = 0.5 * x(t - 1) + w(t), normalized so that r(1) = 1
+r = 0.5 .^ (0:3);
+[a, e, k] = levinson(r)
+% a = [1 -0.5 0 0], e = 1 - 0.5^2 = 0.75, k = [-0.5; 0; 0]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >The result solves the normal equations.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[r = [4 2.4 1.2 0.3];
+[a, e] = levinson(r)
+% the Toeplitz system: R * a.' = [e; 0; 0; 0]
+R = toeplitz(r);
+R * a.'
+% the same coefficients a(2:4) with a general linear solver
+-R(1:3, 1:3) \ r(2:4).'
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Identification of a second order process from its exact autocorrelation, and prediction error as a function of the order.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% process x(t) = 0.9 * x(t - 1) - 0.5 * x(t - 2) + w(t), with var(w) = 1
+% exact autocorrelation, computed from the impulse response of 1 / A(z)
+h = filter(1, [1 -0.9 0.5], [1, zeros(1, 2000)]);
+r = zeros(1, 5);
+for m = 0:4
+  r(m + 1) = sum(h(1:end - m) .* h(1 + m:end));
+end
+% order 2: the true coefficients and an error equal to var(w)
+[a, e, k] = levinson(r, 2)
+% the error decreases with the order, then stays at 1 from order 2
+E = zeros(1, 5);
+for p = 0:4
+  [~, E(p + 1)] = levinson(r, p);
+end
+E
+% abs(k) < 1: the roots of a are inside the unit circle
+abs(roots(a))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >A matrix input holds one sequence per column.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[r = [1 3; 0.5 -1; 0.2 0.4; 0.05 0.1];
+[a, e, k] = levinson(r, 2)
+% the second row of a is the result for the second column of r
+levinson(r(:, 2), 2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >A complex autocorrelation sequence gives complex coefficients.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% r(1) is real, the other lags are complex
+r = [2, 0.5 + 0.5i, 0.1 - 0.2i];
+[a, e, k] = levinson(r)
+% Hermitian Toeplitz system: first column r, first row conj(r)
+R = toeplitz(r, conj(r));
+R * a.'
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}lpc">lpc</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}xcorr">xcorr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}toeplitz">toeplitz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

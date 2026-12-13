@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>rceps</keyword>
+  <short_description
+  >Real cepstrum and minimum phase reconstruction of a real sequence.</short_description>
+  <syntax>
+    <syntax_item>y = rceps(x)</syntax_item>
+    <syntax_item>[y, ym] = rceps(x)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x</param_name>
+      <param_description
+      >a real vector (row or column) of N elements, not empty: double, single or integer type. Integer values are converted to double. The discrete Fourier transform of x must not contain an exact zero.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description
+      >the real cepstrum of x: a real vector with the same size and orientation as x. It is single when x is single, double otherwise.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>ym</param_name>
+      <param_description
+      >a real vector with the same size as x: the minimum phase sequence whose discrete Fourier transform has the same magnitude as the one of x.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>y = rceps(x)</b> computes the real cepstrum of the sequence x. The real cepstrum is the inverse discrete Fourier transform of the logarithm of the magnitude of the discrete Fourier transform of x. With N the length of x and the indices n and k counted from 0:</p>
+    <latex
+    >X[k] = \sum_{n=0}^{N-1} x[n] \, e^{-2 \pi i k n / N}, \qquad y[n] = \frac{1}{N} \sum_{k=0}^{N-1} \log \left| X[k] \right| \, e^{2 \pi i k n / N}</latex>
+    <p>
+      The function evaluates y = real(ifft(log(abs(fft(x))))). For a real x, log|X[k]| is real and equal to log|X[N - k]|. As a consequence, y is real and even in the circular sense: with the indices of Nelson, which start at 1, y(n + 1) = y(N - n + 1) for n = 1, ..., N - 1.</p>
+    <p>
+      The real cepstrum only uses the magnitude of the spectrum. Two signals with the same magnitude spectrum have the same real cepstrum: for example x, -x and every circular shift of x. The phase information is lost. The real cepstrum is the even part of the complex cepstrum computed by <b>cceps</b>.</p>
+    <p>
+      <b>Interpretation.</b> The logarithm turns a product of spectra into a sum. When a signal is the convolution of two components, for example a source and the impulse response of a channel, the cepstrum of the signal is the sum of the cepstra of the two components. The index of the cepstrum is a time lag, in samples. A smooth spectral envelope gives large values at small indices. A periodic ripple in the spectrum, such as the ripple caused by an echo or by the harmonics of a voiced sound, gives isolated peaks at the index equal to the delay (or the period) plus one. Typical uses are echo detection, delay estimation, pitch estimation for speech, and homomorphic deconvolution, which separates the two components by keeping only some indices of the cepstrum.</p>
+    <p>
+      <b>[y, ym] = rceps(x)</b> also returns the minimum phase sequence ym. A minimum phase sequence has all the zeros of its z-transform inside the unit circle, and its complex cepstrum is zero for negative indices. ym is built from the real cepstrum with a folding window w. The window keeps y[0], doubles the values of positive index and cancels the values of negative index, which are stored in the second half of y:</p>
+    <latex
+    >w[n] = \begin{cases} 1 &amp; n = 0 \text{ or } n = N/2 \\ 2 &amp; 1 \le n &lt; N/2 \\ 0 &amp; N/2 &lt; n \le N - 1 \end{cases}, \qquad y_m = \mathrm{Re}\left( \mathrm{IDFT}\left\{ \exp\left( \mathrm{DFT}\{ w \, y \} \right) \right\} \right)</latex>
+    <p>
+      The case n = N/2 only exists when N is even. In code, ym = real(ifft(exp(fft(w .* y)))).</p>
+    <p>
+      The magnitude of fft(ym) equals the magnitude of fft(x), at the level of the rounding errors, for every length N. However, the cepstrum computed with an N-point transform is a time-aliased version of the cepstrum of the infinite sequence. For this reason, ym is close to the true minimum phase sequence only when the cepstrum has decayed well before the index N/2. Pad a short signal with zeros before the call to reduce this aliasing (see the third example).</p>
+    <p>
+      <b>Limits and errors.</b> x must be a real numeric vector that is not empty. Complex values, matrices, logical and character inputs raise an error. When one value of fft(x) is exactly zero, its logarithm is infinite and rceps raises an error; this happens for example with x = [1 1], whose transform is [2 0]. A value close to zero is accepted, but its large negative logarithm affects every element of the cepstrum. Single precision inputs give single precision results.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, Third Edition, Prentice Hall, 2010. [2] B. P. Bogert, M. J. R. Healy and J. W. Tukey, The quefrency alanysis of time series for echoes: cepstrum, pseudo-autocovariance, cross-cepstrum and saphe cracking, in M. Rosenblatt (editor), Proceedings of the Symposium on Time Series Analysis, Wiley, New York, 1963, 209-243.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Real cepstrum of a short sequence: the result is real and even in the circular sense.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [4 1 -2 3 0.5 -1];
+y = rceps(x)
+% circular even symmetry: y(n + 1) equals y(N - n + 1)
+norm(y(2:end) - fliplr(y(2:end)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >The real cepstrum does not depend on the phase: a circular shift or a change of sign gives the same result.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [4 1 -2 3 0.5 -1];
+y = rceps(x);
+% same magnitude spectrum, different phase: the differences are zero
+norm(rceps(circshift(x, 2)) - y)
+norm(rceps(-x) - y)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Minimum phase sequence with the same magnitude spectrum, and effect of the zero padding.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% x has one zero at 2 (outside the unit circle) and one zero at 0.5
+x = [1 -2.5 1];
+% 8 samples: ym8 is only close to the minimum phase sequence 2 * [1 -1 0.25]
+[~, ym8] = rceps([x, zeros(1, 5)]);
+ym8(1:3)
+% 64 samples: the aliasing of the cepstrum is much smaller
+xp = [x, zeros(1, 61)];
+[~, ym] = rceps(xp);
+ym(1:3)
+% the zeros of the reconstructed sequence are inside the unit circle
+abs(roots(ym(1:3)))
+% the magnitude spectrum is kept
+max(abs(abs(fft(ym)) - abs(fft(xp))))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Echo detection: the delay of an echo appears as a peak of the real cepstrum.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% a decaying oscillation and its echo, 40 samples later, with amplitude 0.6
+n = 0:255;
+s = (0.8 .^ n) .* cos(0.4 * pi * n);
+x = s + 0.6 * [zeros(1, 40), s(1:end - 40)];
+c = rceps(x);
+% search the peak after the first 10 lags, which hold the envelope of s
+% c(m + 1) is the value at lag m
+[peak, index] = max(c(11:128));
+delay = index + 9
+% the peak is half the echo amplitude: the real cepstrum is an even part
+peak
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}cceps">cceps</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}hilbert">hilbert</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${fftw}fft">fft</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${fftw}ifft">ifft</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>residuez</keyword>
+  <short_description
+  >Décomposition en éléments simples d&apos;une fonction de transfert à temps discret en puissances de z^-1.</short_description>
+  <syntax>
+    <syntax_item>[r, p, k] = residuez(b, a)</syntax_item>
+    <syntax_item>[b, a] = residuez(r, p, k)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>b</param_name>
+      <param_description
+      >coefficients du numérateur par puissances croissantes de z^-1, comme pour filter : un vecteur numérique (ligne ou colonne), réel ou complexe. Un b vide est pris égal à 0.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>a</param_name>
+      <param_description
+      >coefficients du dénominateur par puissances croissantes de z^-1 : un vecteur numérique (ligne ou colonne), réel ou complexe, dont le premier élément a(1) n&apos;est pas nul.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>r</param_name>
+      <param_description>résidus : un vecteur numérique.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p</param_name>
+      <param_description
+      >pôles : un vecteur numérique de même nombre d&apos;éléments que r. Un pôle de multiplicité m est répété m fois, à des positions consécutives.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>k</param_name>
+      <param_description
+      >termes directs par puissances croissantes de z^-1 : un vecteur numérique, ou [] quand il n&apos;y a pas de terme direct.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>r</param_name>
+      <param_description
+      >résidus : un vecteur colonne avec un élément par pôle.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >pôles : un vecteur colonne de length(a) - 1 éléments (après suppression des zéros finaux de a), trié par module décroissant. Un pôle de multiplicité m est répété m fois.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>k</param_name>
+      <param_description
+      >termes directs : un vecteur ligne de length(b) - length(a) + 1 éléments, où length(a) est compté sans les zéros finaux de a, ou [] quand b est plus court que a.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>b</param_name>
+      <param_description
+      >coefficients du numérateur par puissances croissantes de z^-1 : un vecteur ligne de length(p) + length(k) éléments (length(p) quand k est vide).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>a</param_name>
+      <param_description
+      >coefficients du dénominateur par puissances croissantes de z^-1 : un vecteur ligne de length(p) + 1 éléments, égal à poly(p), avec a(1) = 1.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[r, p, k] = residuez(b, a)</b> écrit le rapport de deux polynômes en z^-1 comme une somme de fractions simples. Avec n le nombre de pôles et m + 1 la longueur de b :</p>
+    <latex
+    >\frac{B(z)}{A(z)} = \frac{b_1 + b_2 z^{-1} + \cdots + b_{m+1} z^{-m}}{a_1 + a_2 z^{-1} + \cdots + a_{n+1} z^{-n}} = \sum_{j=1}^{n} \frac{r_j}{1 - p_j z^{-1}} + k_1 + k_2 z^{-1} + \cdots + k_{m-n+1} z^{-(m-n)}</latex>
+    <p>
+      Les termes directs k n&apos;existent que si m &gt;= n, c&apos;est-à-dire quand b est au moins aussi long que a. Quand tous les pôles sont simples, chaque fraction r_j / (1 - p_j z^-1) est la transformée en z de la suite causale r_j p_j^l. On obtient ainsi la transformée en z inverse de B(z) / A(z), par exemple la réponse impulsionnelle du filtre filter(b, a, x), à l&apos;indice d&apos;échantillon l &gt;= 0 :</p>
+    <latex
+    >h[\ell] = \sum_{j=1}^{n} r_j \, p_j^{\ell} + \sum_{i=1}^{m-n+1} k_i \, \delta[\ell - i + 1], \quad \ell \ge 0</latex>
+    <p>
+      où delta est l&apos;impulsion unité. C&apos;est l&apos;usage principal de residuez : calculer la réponse impulsionnelle d&apos;un filtre sous forme explicite, ou étudier la contribution de chaque pôle à cette réponse.</p>
+    <p>
+      <b>Pôles multiples.</b> Un pôle de multiplicité s est répété s fois dans p, aux positions j, j + 1, ..., j + s - 1. Ses résidus sont les coefficients des puissances croissantes du même facteur :</p>
+    <latex
+    >\frac{r_j}{1 - p_j z^{-1}} + \frac{r_{j+1}}{(1 - p_j z^{-1})^2} + \cdots + \frac{r_{j+s-1}}{(1 - p_j z^{-1})^s}</latex>
+    <p>
+      Le terme r / (1 - p z^-1)^2 a pour transformée en z inverse r (l + 1) p^l pour l &gt;= 0.</p>
+    <p>
+      <b>Méthode.</b> b et a sont d&apos;abord divisés par a(1). Les zéros finaux de a sont supprimés : ils ne changent pas la fonction et ne donnent pas de pôles. Quand b est au moins aussi long que a, la division polynomiale en puissances de z^-1 (deconv sur les vecteurs de coefficients retournés) donne les termes directs k et un reste de degré inférieur à n. Les pôles sont roots(a), triés par module décroissant ; les pôles de même module, comme une paire de pôles complexes conjugués, gardent l&apos;ordre rendu par roots. Les résidus sont la solution du système linéaire carré obtenu en écrivant le reste comme la somme des fractions ci-dessus réduites au même dénominateur, puis en identifiant les coefficients.</p>
+    <p>
+      Les pôles qui diffèrent d&apos;au plus 0.001 * max(1, |p|) sont traités comme un seul pôle multiple : ils sont remplacés par leur moyenne. Quand b et a sont réels, les pôles dont la partie imaginaire vaut au plus 100 * eps * max(1, |p|) sont rendus exactement réels, avec des résidus réels, et les sorties sont réelles quand tous les pôles sont réels. Les pôles complexes d&apos;une fonction réelle vont par paires conjuguées, avec des résidus conjugués.</p>
+    <p>
+      Les zéros finaux de b sont conservés : ils comptent dans length(b) et donnent des termes directs nuls. Par exemple residuez([1 2 0 0], [1 -0.5]) rend k = [-4 0 0].</p>
+    <p>
+      <b>[b, a] = residuez(r, p, k)</b> effectue la conversion inverse. Le dénominateur est a = poly(p). Les éléments consécutifs de p qui diffèrent d&apos;au plus 0.001 * max(1, |p|) sont lus comme un seul pôle multiple, avec l&apos;ordre des puissances décrit plus haut. Le numérateur est la somme des fractions réduites au même dénominateur, plus conv(k, a). Quand toutes les parties imaginaires de b valent au plus 1e-10 * max(1, max(abs(b))), elles sont supprimées, et la même règle s&apos;applique à a : les paires conjuguées donnent alors des coefficients réels.</p>
+    <p>
+      <b>Limites.</b> La décomposition d&apos;une fonction à pôles proches est un problème mal conditionné : une petite modification des coefficients peut beaucoup changer les résidus, et deux pôles proches donnent de grands résidus de signes opposés. En dessous de la tolérance de 0.001, deux pôles distincts sont fusionnés en un pôle multiple : la décomposition décrit alors une fonction voisine qui a un pôle double, et non la fonction donnée (voir le dernier exemple). Les pôles sont calculés par roots, dont la précision diminue pour les pôles de grande multiplicité.</p>
+    <p>
+      <b>Erreurs.</b> Une erreur est levée quand a est vide ou que a(1) est nul, quand b ou a n&apos;est pas un vecteur numérique, quand r, p ou k n&apos;est pas numérique, et quand r et p n&apos;ont pas le même nombre d&apos;éléments.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, Third Edition, Prentice Hall, 2010.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Décomposition avec termes directs, et retour aux coefficients.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[b = [1 -1.5 0.7 0.2];
+a = [1 -0.9 0.2];
+% two poles (0.5 and 0.4) and two direct terms, since length(b) = length(a) + 1
+[r, p, k] = residuez(b, a)
+% the inverse conversion gives b and a again
+[b2, a2] = residuez(r, p, k)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Pôle de multiplicité 3 : les résidus sont les coefficients des puissances 1, 2 et 3 de 1 / (1 + z^-1).</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% (2 + 3 z^-1 + 4 z^-2) / (1 + z^-1)^3
+[r, p, k] = residuez([2 3 4], [1 3 3 1])
+% 4 / (1 + z^-1) - 5 / (1 + z^-1)^2 + 3 / (1 + z^-1)^3
+[b2, a2] = residuez(r, p, k)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Réponse impulsionnelle d&apos;un filtre calculée à partir de sa décomposition, comparée à filter.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[b = [1 0.5];
+a = [1 -1 0.5];
+% a pair of complex conjugate poles with conjugate residues
+[r, p, k] = residuez(b, a)
+% closed form of the impulse response: h(n) = r(1) * p(1)^n + r(2) * p(2)^n
+n = 0:9;
+h = real(r(1) * p(1) .^ n + r(2) * p(2) .^ n)
+% the same response obtained by filtering a unit impulse
+h_filter = filter(b, a, [1, zeros(1, 9)])
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Pôles proches : grands résidus de signes opposés, et fusion des pôles plus proches que la tolérance.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% poles 0.51 and 0.5: the residues are 51 and -50
+[r, p] = residuez(1, conv([1 -0.5], [1 -0.51]))
+% poles 0.5004 and 0.5: they are merged into a double pole at 0.5002
+[r, p] = residuez(1, conv([1 -0.5], [1 -0.5004]))
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${polynomial_functions}residue">residue</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}filter">filter</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}impz">impz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}tf2zp">tf2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zplane">zplane</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}poly">poly</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

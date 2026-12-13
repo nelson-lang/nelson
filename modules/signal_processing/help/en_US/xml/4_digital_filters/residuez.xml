@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>residuez</keyword>
+  <short_description
+  >Partial fraction expansion of a discrete-time transfer function in powers of z^-1.</short_description>
+  <syntax>
+    <syntax_item>[r, p, k] = residuez(b, a)</syntax_item>
+    <syntax_item>[b, a] = residuez(r, p, k)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>b</param_name>
+      <param_description
+      >numerator coefficients in increasing powers of z^-1, as for filter: a numeric vector (row or column), real or complex. An empty b is taken as 0.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>a</param_name>
+      <param_description
+      >denominator coefficients in increasing powers of z^-1: a numeric vector (row or column), real or complex, whose first element a(1) is not zero.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>r</param_name>
+      <param_description>residues: a numeric vector.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p</param_name>
+      <param_description
+      >poles: a numeric vector with the same number of elements as r. A pole of multiplicity m is repeated m times, in consecutive positions.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>k</param_name>
+      <param_description
+      >direct terms in increasing powers of z^-1: a numeric vector, or [] when there is no direct term.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>r</param_name>
+      <param_description
+      >residues: a column vector with one element per pole.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >poles: a column vector of length(a) - 1 elements (after removal of the trailing zeros of a), sorted by decreasing magnitude. A pole of multiplicity m is repeated m times.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>k</param_name>
+      <param_description
+      >direct terms: a row vector of length(b) - length(a) + 1 elements, where length(a) is counted without the trailing zeros of a, or [] when b is shorter than a.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>b</param_name>
+      <param_description
+      >numerator coefficients in increasing powers of z^-1: a row vector of length(p) + length(k) elements (length(p) when k is empty).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>a</param_name>
+      <param_description
+      >denominator coefficients in increasing powers of z^-1: a row vector of length(p) + 1 elements, equal to poly(p), with a(1) = 1.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[r, p, k] = residuez(b, a)</b> writes the ratio of two polynomials in z^-1 as a sum of simple fractions. With n the number of poles and m + 1 the length of b:</p>
+    <latex
+    >\frac{B(z)}{A(z)} = \frac{b_1 + b_2 z^{-1} + \cdots + b_{m+1} z^{-m}}{a_1 + a_2 z^{-1} + \cdots + a_{n+1} z^{-n}} = \sum_{j=1}^{n} \frac{r_j}{1 - p_j z^{-1}} + k_1 + k_2 z^{-1} + \cdots + k_{m-n+1} z^{-(m-n)}</latex>
+    <p>
+      The direct terms k exist only when m &gt;= n, that is when b is at least as long as a. When all the poles are simple, each fraction r_j / (1 - p_j z^-1) is the z-transform of the causal sequence r_j p_j^l. This gives the inverse z-transform of B(z) / A(z), for example the impulse response of the filter filter(b, a, x), at the sample index l &gt;= 0:</p>
+    <latex
+    >h[\ell] = \sum_{j=1}^{n} r_j \, p_j^{\ell} + \sum_{i=1}^{m-n+1} k_i \, \delta[\ell - i + 1], \quad \ell \ge 0</latex>
+    <p>
+      where delta is the unit impulse. This is the main use of residuez: compute the impulse response of a filter in closed form, or study the contribution of each pole to this response.</p>
+    <p>
+      <b>Repeated poles.</b> A pole of multiplicity s is repeated s times in p, at the positions j, j + 1, ..., j + s - 1. Its residues are the coefficients of increasing powers of the same factor:</p>
+    <latex
+    >\frac{r_j}{1 - p_j z^{-1}} + \frac{r_{j+1}}{(1 - p_j z^{-1})^2} + \cdots + \frac{r_{j+s-1}}{(1 - p_j z^{-1})^s}</latex>
+    <p>
+      The term r / (1 - p z^-1)^2 has the inverse z-transform r (l + 1) p^l for l &gt;= 0.</p>
+    <p>
+      <b>Method.</b> b and a are first divided by a(1). The trailing zeros of a are removed: they do not change the function and do not give poles. When b is at least as long as a, the polynomial division in powers of z^-1 (deconv on the reversed coefficient vectors) gives the direct terms k and a remainder of degree lower than n. The poles are roots(a), sorted by decreasing magnitude; poles with the same magnitude, such as a complex conjugate pair, keep the order returned by roots. The residues are the solution of the square linear system obtained by writing the remainder as the sum of the fractions above with a common denominator, and by identifying the coefficients.</p>
+    <p>
+      Poles that differ by at most 0.001 * max(1, |p|) are treated as one repeated pole: they are replaced by their mean value. When b and a are real, the poles whose imaginary part is at most 100 * eps * max(1, |p|) are made exactly real, with real residues, and the outputs are real when all poles are real. The complex poles of a real function come in conjugate pairs, with conjugate residues.</p>
+    <p>
+      The trailing zeros of b are kept: they count in length(b) and give direct terms equal to zero. For example residuez([1 2 0 0], [1 -0.5]) returns k = [-4 0 0].</p>
+    <p>
+      <b>[b, a] = residuez(r, p, k)</b> performs the inverse conversion. The denominator is a = poly(p). Consecutive elements of p that differ by at most 0.001 * max(1, |p|) are read as one repeated pole, with the multiplicity order described above. The numerator is the sum of the fractions brought to the common denominator, plus conv(k, a). When all the imaginary parts of b are at most 1e-10 * max(1, max(abs(b))), they are removed, and the same rule applies to a: conjugate pairs then give real coefficients.</p>
+    <p>
+      <b>Limits.</b> The expansion of a function with close poles is an ill-conditioned problem: a small change of the coefficients can change the residues a lot, and two close poles give large residues of opposite signs. Below the tolerance of 0.001, two distinct poles are merged into one repeated pole: the expansion then describes a nearby function with a double pole, not the given one (see the last example). The poles are computed by roots, whose accuracy decreases for poles of high multiplicity.</p>
+    <p>
+      <b>Errors.</b> An error is raised when a is empty or a(1) is zero, when b or a is not a numeric vector, when r, p or k is not numeric, and when r and p do not have the same number of elements.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, Third Edition, Prentice Hall, 2010.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Expansion with direct terms, and conversion back to the coefficients.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[b = [1 -1.5 0.7 0.2];
+a = [1 -0.9 0.2];
+% two poles (0.5 and 0.4) and two direct terms, since length(b) = length(a) + 1
+[r, p, k] = residuez(b, a)
+% the inverse conversion gives b and a again
+[b2, a2] = residuez(r, p, k)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Pole of multiplicity 3: the residues are the coefficients of the powers 1, 2 and 3 of 1 / (1 + z^-1).</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% (2 + 3 z^-1 + 4 z^-2) / (1 + z^-1)^3
+[r, p, k] = residuez([2 3 4], [1 3 3 1])
+% 4 / (1 + z^-1) - 5 / (1 + z^-1)^2 + 3 / (1 + z^-1)^3
+[b2, a2] = residuez(r, p, k)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Impulse response of a filter computed from its expansion, compared with filter.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[b = [1 0.5];
+a = [1 -1 0.5];
+% a pair of complex conjugate poles with conjugate residues
+[r, p, k] = residuez(b, a)
+% closed form of the impulse response: h(n) = r(1) * p(1)^n + r(2) * p(2)^n
+n = 0:9;
+h = real(r(1) * p(1) .^ n + r(2) * p(2) .^ n)
+% the same response obtained by filtering a unit impulse
+h_filter = filter(b, a, [1, zeros(1, 9)])
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Close poles: large residues of opposite signs, and merging of poles closer than the tolerance.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% poles 0.51 and 0.5: the residues are 51 and -50
+[r, p] = residuez(1, conv([1 -0.5], [1 -0.51]))
+% poles 0.5004 and 0.5: they are merged into a double pole at 0.5002
+[r, p] = residuez(1, conv([1 -0.5], [1 -0.5004]))
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${polynomial_functions}residue">residue</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}filter">filter</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}impz">impz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}tf2zp">tf2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zplane">zplane</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}poly">poly</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

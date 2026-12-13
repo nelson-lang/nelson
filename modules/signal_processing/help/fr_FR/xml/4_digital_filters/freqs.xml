@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>freqs</keyword>
+  <short_description
+  >Réponse en fréquence d&apos;un filtre analogique donné par les coefficients de sa fonction de transfert.</short_description>
+  <syntax>
+    <syntax_item>h = freqs(b, a, w)</syntax_item>
+    <syntax_item>[h, wout] = freqs(b, a)</syntax_item>
+    <syntax_item>[h, wout] = freqs(b, a, n)</syntax_item>
+    <syntax_item>freqs(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>b</param_name>
+      <param_description
+      >coefficients du numérateur, par puissances décroissantes de s : un vecteur numérique non vide, réel ou complexe.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>a</param_name>
+      <param_description
+      >coefficients du dénominateur, par puissances décroissantes de s : un vecteur numérique non vide, réel ou complexe.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>w</param_name>
+      <param_description
+      >pulsations, en radians par seconde : un tableau numérique réel de taille quelconque. Un scalaire entier strictement positif est lu comme n, pas comme une pulsation.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description
+      >nombre de pulsations choisies par la fonction : un scalaire entier strictement positif. Par défaut : 200.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description
+      >réponse en fréquence complexe : un tableau de la taille de w quand w est donné, un vecteur colonne de longueur n sinon.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>wout</param_name>
+      <param_description
+      >pulsations auxquelles h est calculée, en radians par seconde : w lui-même quand w est donné, un vecteur colonne de longueur n sinon.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>freqs(b, a, w)</b> calcule la réponse en fréquence du filtre analogique (à temps continu) dont la fonction de transfert est le rapport de deux polynômes de la variable de Laplace s :</p>
+    <latex
+    >H(s) = \frac{B(s)}{A(s)} = \frac{b_1 s^{m} + b_2 s^{m-1} + \cdots + b_{m+1}}{a_1 s^{p} + a_2 s^{p-1} + \cdots + a_{p+1}}</latex>
+    <p>
+      La réponse est H évaluée sur l&apos;axe imaginaire, s = 1i * w :</p>
+    <latex>h = H(i\omega) = \frac{B(i\omega)}{A(i\omega)}</latex>
+    <p>
+      freqs la calcule par polyval(b, 1i * w) ./ polyval(a, 1i * w). Pour une entrée sinusoïdale de pulsation w, abs(h) est le gain du filtre et angle(h) son déphasage, en radians. Pour travailler avec des fréquences f en Hz, utiliser w = 2 * pi * f.</p>
+    <p>
+      <b>Formes d&apos;appel.</b></p>
+    <ul>
+      <li
+      ><b>h = freqs(b, a, w)</b> évalue la réponse aux pulsations w. h a la taille de w. Avec deux sorties, wout est égal à w.</li>
+      <li
+      ><b>[h, wout] = freqs(b, a)</b> évalue la réponse en 200 pulsations choisies par la fonction.</li>
+      <li
+      ><b>[h, wout] = freqs(b, a, n)</b> évalue la réponse en n pulsations choisies par la fonction.</li>
+      <li
+      ><b>freqs(...)</b> sans argument de sortie trace la réponse dans la figure courante, en deux sous-graphes : le module abs(h) en fonction de la pulsation, avec des axes logarithmiques, et la phase en degrés en fonction de la pulsation, avec un axe des pulsations logarithmique. La phase est angle(h) convertie en degrés : elle reste entre -180 et 180 degrés et n&apos;est pas déroulée. Rien n&apos;est retourné.</li>
+    </ul>
+    <p>
+      <b>Pulsations choisies par la fonction.</b> freqs calcule les pôles, roots(a), et les zéros, roots(b), du filtre. Leurs modules sont les pulsations de coupure ; les pôles et zéros en 0 sont ignorés. Soient wmin et wmax la plus petite et la plus grande pulsation de coupure. Les n pulsations sont espacées logarithmiquement, par <b>logspace</b>, de 10^(floor(log10(wmin)) - 1) à 10^(ceil(log10(wmax)) + 1). La plage est faite de décades entières, avec au moins une décade de chaque côté des pulsations de coupure. Quand le filtre n&apos;a pas de pulsation de coupure, la plage va de 0.1 à 10 rad/s. Ensuite, pour chaque pôle ou zéro complexe, le point de la grille le plus proche de son module, sur l&apos;échelle logarithmique, est remplacé par ce module, qui est la pulsation propre de la résonance. Ainsi le pic d&apos;une résonance aiguë n&apos;est pas manqué. Le premier et le dernier point ne sont jamais déplacés. La grille n&apos;est donc pas exactement logarithmique.</p>
+    <p>
+      <b>Troisième argument.</b> Un troisième argument scalaire qui est un entier strictement positif est toujours lu comme un nombre de points. Par exemple, freqs(b, a, 100) retourne la réponse en 100 pulsations choisies par la fonction, et non la réponse à 100 rad/s. Pour évaluer la réponse à une seule pulsation entière w0, donner un vecteur, par exemple [w0, 10 * w0], ou calculer polyval(b, 1i * w0) / polyval(a, 1i * w0). Un scalaire qui n&apos;est pas un entier strictement positif, comme 0 ou 2.5, est lu comme une pulsation.</p>
+    <p>
+      <b>Limites et erreurs.</b> freqs ne vérifie pas que le filtre est stable ou propre. À une pulsation où A(1i * w) est nul, c&apos;est-à-dire pour un pôle sur l&apos;axe imaginaire, h vaut Inf ou NaN. Le calcul est fait en double précision. freqs lève une erreur quand b ou a n&apos;est pas un vecteur numérique non vide, et quand le troisième argument n&apos;est pas numérique réel.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Filtre passe-bas du premier ordre 1 / (s + 1) : le gain vaut 1 aux basses fréquences et -3 dB à la pulsation de coupure.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[h = freqs(1, [1 1], [0 1 10])
+% gain in dB: 0, -3.01 at 1 rad/s, about -20 one decade above
+20 * log10(abs(h))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Avec des pulsations choisies par la fonction, un point est placé sur la pulsation propre d&apos;une résonance aiguë.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% resonance at 1 rad/s with a damping ratio of 0.05: the gain at 1 rad/s is 1 / 0.1 = 10
+[h, w] = freqs(1, [1 0.1 1], 50);
+size(w)
+[peak, index] = max(abs(h))
+w(index)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Vérification d&apos;un filtre passe-bas de Butterworth du second ordre de pulsation de coupure 100 rad/s.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[wc = 100;
+b = wc ^ 2;
+a = [1, sqrt(2) * wc, wc ^ 2];
+% the frequencies are given as a vector: a scalar 100 would be read as a number of points
+h = freqs(b, a, [10 100 1000]);
+% gain in dB: about 0, -3.01 at the corner, -40 one decade above
+20 * log10(abs(h))
+% phase in degrees: -90 at the corner
+angle(h) * 180 / pi
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Réponse d&apos;un circuit RC passe-bas à des fréquences données en Hz.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% H(s) = 1 / (R * C * s + 1), with R = 1 kOhm and C = 1 uF
+R = 1e3;
+C = 1e-6;
+fc = 1 / (2 * pi * R * C)
+f = [10 100 fc 1000 10000];
+% conversion from Hz to rad/s
+h = freqs(1, [R * C, 1], 2 * pi * f);
+gain_dB = 20 * log10(abs(h))
+phase_deg = angle(h) * 180 / pi
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Tracés du module et de la phase d&apos;un filtre avec une résonance.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% without output argument, freqs draws the magnitude and the phase
+freqs([0.2 0.3 1], [1 0.4 1]);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}freqz">freqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}polyval">polyval</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}logspace">logspace</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}bode">bode</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

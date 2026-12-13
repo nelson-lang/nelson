@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>zplane</keyword>
+  <short_description
+  >Zero-pole plot of a discrete-time system in the complex plane.</short_description>
+  <syntax>
+    <syntax_item>zplane(z, p)</syntax_item>
+    <syntax_item>zplane(z)</syntax_item>
+    <syntax_item>zplane(b, a)</syntax_item>
+    <syntax_item>zplane(b)</syntax_item>
+    <syntax_item>zplane(ax, ...)</syntax_item>
+    <syntax_item>[hz, hp, ht] = zplane(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>z</param_name>
+      <param_description
+      >zeros: a column vector, or a matrix with one set of zeros per column. Real or complex. Inf and NaN values are not drawn. [] means no zero.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p</param_name>
+      <param_description
+      >poles: a column vector, or a matrix with one set of poles per column. Real or complex. Inf and NaN values are not drawn. [] (the default) means no pole.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>b</param_name>
+      <param_description
+      >numerator coefficients of the transfer function, in increasing powers of z^-1 as for filter: a row vector, real or complex.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>a</param_name>
+      <param_description
+      >denominator coefficients of the transfer function, in increasing powers of z^-1: a row vector, real or complex. Default: 1.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ax</param_name>
+      <param_description
+      >an axes handle. The plot is drawn in these axes. Default: the current axes, created when there is none.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>hz</param_name>
+      <param_description
+      >a column vector of line handles for the zeros, one per column of z. It is empty when there is no zero.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>hp</param_name>
+      <param_description
+      >a column vector of line handles for the poles, one per column of p. It is empty when there is no pole.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>ht</param_name>
+      <param_description
+      >a column vector of handles: the unit circle, the real axis and the imaginary axis (three lines), followed by one text object per multiplicity label, first those of the zeros, then those of the poles.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>zplane(z, p)</b> draws the zeros z and the poles p of a discrete-time system in the complex plane. The zeros are marked with circles (o) and the poles with crosses (x). The unit circle and the two axes are drawn as gray dotted lines. The unit circle is the reference for the main properties of the system: a causal system is stable when all its poles are strictly inside the unit circle, and it is minimum phase when its zeros are also inside the unit circle. A zero on the unit circle at the angle w cancels the frequency response at the frequency w, in radians per sample.</p>
+    <p>
+      <b>zplane(b, a)</b> draws the zeros and the poles of the transfer function:</p>
+    <latex
+    >H(z) = \frac{b_1 + b_2 z^{-1} + \cdots + b_M z^{-(M-1)}}{a_1 + a_2 z^{-1} + \cdots + a_N z^{-(N-1)}}</latex>
+    <p>
+      The shorter of the two vectors is completed with zeros at the end, up to the length L = max(M, N). The zeros are then roots(b) and the poles roots(a). The added zeros put zeros or poles at the origin. For example, zplane(1, [1 -0.5]) shows a zero at 0 and a pole at 0.5, because H(z) = 1 / (1 - 0.5 z^-1) = z / (z - 0.5).</p>
+    <p>
+      <b>How the arguments are read.</b> When both arguments are row vectors (an empty argument counts as a row vector) and at least one of them has more than one element, they are the coefficients b and a. Otherwise, they are zeros and poles. In detail:</p>
+    <ul>
+      <li
+      ><b>zplane(b, a)</b> with row vectors: coefficients, as described above.</li>
+      <li
+      ><b>zplane(b)</b> with a row vector of more than one element: the coefficients of a filter with a = 1. Its length(b) - 1 poles are at the origin.</li>
+      <li
+      ><b>zplane(z, p)</b> with column vectors or matrices: zeros and poles. Two scalars are also read as one zero and one pole: zplane(0.5, 0.8) shows a zero at 0.5 and a pole at 0.8.</li>
+      <li
+      ><b>zplane(z)</b> with a column vector: zeros only.</li>
+      <li
+      >a matrix: each column is a separate set of zeros or poles, drawn with its own color. This is used to compare several systems in one plot.</li>
+    </ul>
+    <p>
+      <b>Repeated zeros and poles.</b> In each column, the values that differ by at most 0.001 * max(1, |v|) are counted as one repeated value. When a zero or a pole appears more than once, the number of occurrences is written next to it as a text object. This tolerance also groups the multiple roots that roots returns with small rounding errors, for example the four zeros at -1 of a Butterworth low-pass filter of order 4.</p>
+    <p>
+      <b>Axes.</b> Non-finite values (Inf, NaN) are not drawn. For example, the Inf values that complete the columns of the zero matrix returned by <b>ss2zp</b> are ignored. The axes limits are symmetric: from -1.1 R to 1.1 R horizontally, where R is the largest of 1 and of the absolute real parts of the values, and in the same way vertically with the imaginary parts. The two axes have the same scale, the box is drawn, and the axes are labeled Real Part and Imaginary Part.</p>
+    <p>
+      <b>zplane(ax, ...)</b> draws in the axes ax. Without ax, zplane prepares the current axes as plot does: they are cleared unless hold is on. With ax, the existing content of ax is kept. In both cases, the hold state of the axes is the same after the call as before.</p>
+    <p>
+      <b>[hz, hp, ht] = zplane(...)</b> returns the graphics handles. They can be used with set to change the markers, the guide lines or the labels.</p>
+    <p>
+      <b>Limits and errors.</b> zplane accepts one to three arguments. Filter objects and other non-numeric arguments are not supported and raise an error, as do arrays with more than two dimensions. When the system is given by its coefficients, the zeros and the poles are computed by roots. For a filter of high order, these roots can be inaccurate; pass the zeros and the poles directly, for example from the [z, p, k] output of <b>butter</b>, to get an accurate plot.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, Third Edition, Prentice Hall, 2010.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Zeros and poles of a Butterworth low-pass filter of order 4, given by its coefficients: the label 4 marks the four zeros at -1.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[[b, a] = butter(4, 0.3);
+zplane(b, a);
+title('Butterworth low-pass filter, order 4');
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Zeros and poles given as column vectors, and use of the returned handles to change the style.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% a double zero at 0.5, a zero at -1 and a pair of complex poles
+z = [0.5; 0.5; -1];
+p = [0.8 * exp(1i * pi / 3); 0.8 * exp(-1i * pi / 3)];
+[hz, hp, ht] = zplane(z, p);
+% thicker crosses for the poles
+set(hp, 'LineWidth', 2);
+% ht(4) is the first multiplicity label: the "2" of the double zero
+set(ht(4), 'Color', 'r');
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Two filters compared in one plot: each column of the matrices gets its own color.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[[z1, p1, k1] = butter(4, 0.3);
+[z2, p2, k2] = cheby1(4, 1, 0.3);
+% one column per filter
+[hz, hp] = zplane([z1, z2], [p1, p2]);
+legend(hp, 'Butterworth', 'Chebyshev type I');
+title('Two low-pass filters of order 4');
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Notch filter: the zeros lie on the unit circle and the poles inside it, next to the magnitude of the frequency response.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% notch filter that removes the normalized frequency w0
+w0 = 0.25 * pi;
+r = 0.95;
+b = [1, -2 * cos(w0), 1];
+a = [1, -2 * r * cos(w0), r ^ 2];
+f = figure();
+ax = subplot(1, 2, 1);
+zplane(ax, b, a);
+% the filter is stable: all the poles are inside the unit circle
+all(abs(roots(a)) < 1)
+subplot(1, 2, 2);
+[h, w] = freqz(b, a, 512);
+plot(w / pi, abs(h));
+xlabel('Normalized frequency');
+ylabel('Magnitude');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}tf2zp">tf2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2tf">zp2tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}freqz">freqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}isstable">isstable</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}ss2zp">ss2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}pzmap">pzmap</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

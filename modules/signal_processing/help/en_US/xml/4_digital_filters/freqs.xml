@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>freqs</keyword>
+  <short_description
+  >Frequency response of an analog filter given by the coefficients of its transfer function.</short_description>
+  <syntax>
+    <syntax_item>h = freqs(b, a, w)</syntax_item>
+    <syntax_item>[h, wout] = freqs(b, a)</syntax_item>
+    <syntax_item>[h, wout] = freqs(b, a, n)</syntax_item>
+    <syntax_item>freqs(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>b</param_name>
+      <param_description
+      >numerator coefficients, in decreasing powers of s: a nonempty numeric vector, real or complex.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>a</param_name>
+      <param_description
+      >denominator coefficients, in decreasing powers of s: a nonempty numeric vector, real or complex.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>w</param_name>
+      <param_description
+      >angular frequencies, in radians per second: a real numeric array of any size. A scalar that is a positive integer is read as n, not as a frequency.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description
+      >number of frequencies chosen by the function: a positive integer scalar. Default: 200.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>h</param_name>
+      <param_description
+      >complex frequency response: an array with the size of w when w is given, a column vector of length n otherwise.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>wout</param_name>
+      <param_description
+      >angular frequencies at which h is computed, in radians per second: w itself when w is given, a column vector of length n otherwise.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>freqs(b, a, w)</b> computes the frequency response of the analog (continuous-time) filter whose transfer function is the ratio of two polynomials of the Laplace variable s:</p>
+    <latex
+    >H(s) = \frac{B(s)}{A(s)} = \frac{b_1 s^{m} + b_2 s^{m-1} + \cdots + b_{m+1}}{a_1 s^{p} + a_2 s^{p-1} + \cdots + a_{p+1}}</latex>
+    <p>
+      The response is H evaluated on the imaginary axis, s = 1i * w:</p>
+    <latex>h = H(i\omega) = \frac{B(i\omega)}{A(i\omega)}</latex>
+    <p>
+      freqs computes it as polyval(b, 1i * w) ./ polyval(a, 1i * w). For a sinusoidal input of angular frequency w, abs(h) is the gain of the filter and angle(h) its phase shift, in radians. To work with frequencies f in Hz, use w = 2 * pi * f.</p>
+    <p>
+      <b>Syntax forms.</b></p>
+    <ul>
+      <li
+      ><b>h = freqs(b, a, w)</b> evaluates the response at the frequencies w. h has the size of w. With two outputs, wout is equal to w.</li>
+      <li
+      ><b>[h, wout] = freqs(b, a)</b> evaluates the response at 200 frequencies chosen by the function.</li>
+      <li
+      ><b>[h, wout] = freqs(b, a, n)</b> evaluates the response at n frequencies chosen by the function.</li>
+      <li
+      ><b>freqs(...)</b> without output argument draws the response in the current figure, in two subplots: the magnitude abs(h) versus the frequency, with logarithmic axes, and the phase in degrees versus the frequency, with a logarithmic frequency axis. The phase is angle(h) converted to degrees: it stays between -180 and 180 degrees and is not unwrapped. Nothing is returned.</li>
+    </ul>
+    <p>
+      <b>Frequencies chosen by the function.</b> freqs computes the poles, roots(a), and the zeros, roots(b), of the filter. Their magnitudes are the corner frequencies; the poles and zeros at 0 are ignored. Let wmin and wmax be the smallest and the largest corner frequencies. The n frequencies are spaced logarithmically, with <b>logspace</b>, from 10^(floor(log10(wmin)) - 1) to 10^(ceil(log10(wmax)) + 1). The range is made of whole decades, with at least one decade on each side of the corner frequencies. When the filter has no corner frequency, the range is 0.1 to 10 rad/s. Then, for each complex pole or zero, the point of the grid that is closest to its magnitude, on the logarithmic scale, is replaced by this magnitude, which is the natural frequency of the resonance. Thus the peak of a sharp resonance is not missed. The first and the last points are never moved. The grid is therefore not exactly logarithmic.</p>
+    <p>
+      <b>Third argument.</b> A scalar third argument that is a positive integer is always read as a number of points. For example, freqs(b, a, 100) returns the response at 100 frequencies chosen by the function, not the response at 100 rad/s. To evaluate the response at one integer frequency w0, give a vector, for example [w0, 10 * w0], or compute polyval(b, 1i * w0) / polyval(a, 1i * w0). A scalar that is not a positive integer, such as 0 or 2.5, is read as a frequency.</p>
+    <p>
+      <b>Limits and errors.</b> freqs does not check that the filter is stable or proper. At a frequency where A(1i * w) is zero, that is a pole on the imaginary axis, h is Inf or NaN. The computation is done in double precision. freqs raises an error when b or a is not a nonempty numeric vector, and when the third argument is not real numeric.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >First order low-pass filter 1 / (s + 1): the gain is 1 at low frequency and -3 dB at the corner frequency.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[h = freqs(1, [1 1], [0 1 10])
+% gain in dB: 0, -3.01 at 1 rad/s, about -20 one decade above
+20 * log10(abs(h))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >With frequencies chosen by the function, a point is placed on the natural frequency of a sharp resonance.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% resonance at 1 rad/s with a damping ratio of 0.05: the gain at 1 rad/s is 1 / 0.1 = 10
+[h, w] = freqs(1, [1 0.1 1], 50);
+size(w)
+[peak, index] = max(abs(h))
+w(index)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Check of a second order Butterworth low-pass filter with a corner frequency of 100 rad/s.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[wc = 100;
+b = wc ^ 2;
+a = [1, sqrt(2) * wc, wc ^ 2];
+% the frequencies are given as a vector: a scalar 100 would be read as a number of points
+h = freqs(b, a, [10 100 1000]);
+% gain in dB: about 0, -3.01 at the corner, -40 one decade above
+20 * log10(abs(h))
+% phase in degrees: -90 at the corner
+angle(h) * 180 / pi
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Response of an RC low-pass circuit at frequencies given in Hz.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% H(s) = 1 / (R * C * s + 1), with R = 1 kOhm and C = 1 uF
+R = 1e3;
+C = 1e-6;
+fc = 1 / (2 * pi * R * C)
+f = [10 100 fc 1000 10000];
+% conversion from Hz to rad/s
+h = freqs(1, [R * C, 1], 2 * pi * f);
+gain_dB = 20 * log10(abs(h))
+phase_deg = angle(h) * 180 / pi
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Magnitude and phase plots of a filter with a resonance.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% without output argument, freqs draws the magnitude and the phase
+freqs([0.2 0.3 1], [1 0.4 1]);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}freqz">freqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}polyval">polyval</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}logspace">logspace</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}bode">bode</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

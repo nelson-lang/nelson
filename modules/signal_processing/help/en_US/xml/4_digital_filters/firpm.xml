@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>firpm</keyword>
+  <short_description
+  >Parks-McClellan design of an optimal equiripple FIR filter with linear phase.</short_description>
+  <syntax>
+    <syntax_item>b = firpm(n, f, a)</syntax_item>
+    <syntax_item>b = firpm(n, f, a, w)</syntax_item>
+    <syntax_item>b = firpm(n, f, a, ftype)</syntax_item>
+    <syntax_item>b = firpm(n, f, a, w, ftype)</syntax_item>
+    <syntax_item>b = firpm(..., {lgrid})</syntax_item>
+    <syntax_item>b = firpm(n, f, fresp)</syntax_item>
+    <syntax_item>b = firpm(n, f, fresp, w)</syntax_item>
+    <syntax_item>b = firpm(n, f, fresp, w, ftype)</syntax_item>
+    <syntax_item>[b, err] = firpm(...)</syntax_item>
+    <syntax_item>[b, err, res] = firpm(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description
+      >filter order: an integer scalar of 3 or more. The filter has n + 1 coefficients, or n + 2 when firpm increases the order (see the description).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>f</param_name>
+      <param_description
+      >band edges: a real vector with an even number of elements, nondecreasing, with values between 0 and 1, where 1 is the Nyquist frequency (half the sampling frequency). Each pair f(2k-1), f(2k) is one band. Two consecutive bands cannot share an edge: f(2k) must be smaller than f(2k+1). A band can have a zero width.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>a</param_name>
+      <param_description
+      >desired amplitudes at the band edges: a real vector with the length of f. a(2k-1) and a(2k) are the desired amplitudes at the two edges of band k.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>w</param_name>
+      <param_description
+      >weights: a real vector of positive finite values, one per band. Default: 1 for each band.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ftype</param_name>
+      <param_description
+      >filter type: &apos;hilbert&apos; or &apos;differentiator&apos;, as a character vector or a string scalar. The case does not matter and a prefix is accepted, for example &apos;h&apos; or &apos;d&apos;. Without ftype, the filter is symmetric.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>lgrid</param_name>
+      <param_description
+      >density of the frequency grid: a positive integer in a cell array, for example {32}. Default: {16}. A value below 16 gives a warning.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fresp</param_name>
+      <param_description
+      >response function: a function handle, or a cell array {fresp, p1, p2, ...} that also gives additional arguments for this function. It replaces a (see the description).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>b</param_name>
+      <param_description
+      >filter coefficients: a real row vector of length n + 1 (n + 2 when the order is increased).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>err</param_name>
+      <param_description
+      >maximum weighted error: a positive scalar, the height of the ripples of the weighted error.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>res</param_name>
+      <param_description
+      >structure with the frequency grid and the responses on this grid. All fields are column vectors: fgrid, des, wt, H, error, iextr and fextr (see the description).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>firpm(n, f, a)</b> designs the FIR filter with linear phase of order n whose amplitude response A(f) is the best approximation of a desired amplitude D(f) in the minimax (Chebyshev) sense. It minimizes the maximum of the weighted error over the bands:</p>
+    <latex>\min_{b} \; \max_{f \in \mathrm{bands}} \; W(f)\, \left| D(f) - A(f) \right|</latex>
+    <p>
+      The solution is unique. By the alternation theorem, its weighted error reaches its largest magnitude, err, at L + 1 frequencies or more, with alternating signs, where L is the number of free coefficients (about n / 2). The error has ripples of equal height, hence the name equiripple. For a given order, no other filter with linear phase has a smaller maximum weighted error.</p>
+    <p>
+      <b>Bands and desired amplitude.</b> In band k, the desired amplitude is the straight line that joins a(2k-1) at f(2k-1) to a(2k) at f(2k). A band with two equal amplitudes is flat. In a band of zero width, the desired amplitude is the mean of the two values. The gaps between the bands are transition regions: nothing constrains the response there.</p>
+    <p>
+      <b>Weights.</b> The weight w(k) multiplies the error in band k. The weighted error has the same height err in all bands, so the actual ripple in band k is err / w(k). The ratio of the weights sets the ratio of the ripples: with w = [1 10], the ripple of the second band is 10 times smaller than the ripple of the first band.</p>
+    <p>
+      <b>Symmetry and filter types.</b></p>
+    <ul>
+      <li
+      >Without ftype, the coefficients are symmetric: b(k) = b(n + 2 - k). The filter is of type I when n is even, of type II when n is odd.</li>
+      <li
+      >With &apos;hilbert&apos;, the coefficients are antisymmetric: b(k) = -b(n + 2 - k). The filter is of type III when n is even, of type IV when n is odd. A Hilbert transformer has a desired amplitude of 1 on a band such as [0.05 0.95].</li>
+      <li
+      >With &apos;differentiator&apos;, the coefficients are antisymmetric too. In addition, when the amplitudes are given by a, in each band whose desired amplitude at the upper edge is 1e-4 or more, the weight at the frequency f is w(k) / (f / 2): the error is then relative to the frequency. A differentiator has a desired amplitude proportional to the frequency, for example a = [0 pi] on f = [0 1], which gives the derivative per sample.</li>
+    </ul>
+    <p>
+      <b>Frequency response.</b> With the normalized frequency f (1 at the Nyquist frequency), the frequency response of b is A(f) exp(-1i * pi * f * n / 2) for a symmetric filter and 1i * A(f) exp(-1i * pi * f * n / 2) for an antisymmetric filter. The amplitude A(f) is real and can be negative. The term exp(-1i * pi * f * n / 2) is a pure delay of n / 2 samples. With &apos;hilbert&apos; and a desired amplitude of 1, the response in the band is therefore close to +1i after the delay: a cosine at the input gives a negative sine at the output. The ideal Hilbert transformer used by <b>hilbert(x)</b> to build the analytic signal has the response -1i at positive frequencies. To obtain it, give a desired amplitude of -1, which gives -b.</p>
+    <p>
+      <b>Zeros forced by the symmetry.</b> The amplitude of a type II filter is zero at f = 1. The amplitude of type III and type IV filters is zero at f = 0, and the amplitude of a type III filter is also zero at f = 1. As a consequence:</p>
+    <ul>
+      <li
+      >for a symmetric filter of odd order whose last band ends at 1 with a nonzero amplitude, firpm increases the order by one and gives a warning: b then has n + 2 coefficients. This only happens when the desired amplitudes are given by a, not by fresp;</li>
+      <li
+      >in the other cases, the frequencies where the amplitude is forced to zero are kept out of the grid: a band edge closer than one grid step to such a frequency is moved to one grid step from it. A nonzero desired amplitude near these frequencies still gives a large error.</li>
+    </ul>
+    <p>
+      <b>Method.</b> The amplitude of the four types is written A(f) = Q(f) P(f), where P is a sum of L cosines, P(f) = alpha(1) + alpha(2) cos(pi f) + ... + alpha(L) cos((L - 1) pi f), and Q(f) is 1, cos(pi f / 2), sin(pi f) or sin(pi f / 2) for the types I to IV. P must approximate D / Q with the weight W Q. firpm solves this problem with the Remez exchange algorithm of Parks and McClellan, on a dense grid of frequencies:</p>
+    <ol>
+      <li>it starts from L + 1 grid frequencies spread evenly over the grid;</li>
+      <li
+      >on this trial set, it computes the deviation delta and the polynomial P whose weighted error is +delta and -delta in turn at these frequencies, with the barycentric form of the Lagrange interpolation in the variable x = cos(pi f);</li>
+      <li
+      >it evaluates the weighted error on the whole grid and keeps L + 1 extrema with alternating signs, the largest ones, as the new trial set;</li>
+      <li
+      >it repeats steps 2 and 3 until the trial set no longer changes, or until the deviation stops growing during three iterations.</li>
+    </ol>
+    <p>
+      The coefficients alpha are then obtained from the values of P at equally spaced frequencies by an inverse discrete Fourier transform, and b is built from alpha according to the symmetry. In each band, the grid has a step of 1 / (lgrid * L), and at least 11 points. A larger lgrid gives a slightly more accurate result at a higher cost; the default value 16 is enough in most cases. The exchange stops after 250 iterations at most. When it stops without convergence, or when the deviation decreases, which is a sign of a numerical breakdown, firpm keeps the best trial set found and gives a warning that the result may be inaccurate. Long filters with narrow transition regions are the most difficult cases.</p>
+    <p>
+      <b>Response function.</b> With fresp, the desired amplitude and the weights are computed by a function instead of a and w. firpm calls it as [dh, dw] = fresp(n, f, gf, w, p1, p2, ...), where gf is the frequency grid, a row vector, and w the weights of the bands (1 for each band by default). It must return two real vectors with the number of elements of gf: dh, the desired amplitude, and dw, the positive weights. When ftype is not given, firpm first calls sym = fresp(&apos;defaults&apos;, {n, f, [], w, p1, p2, ...}). If sym is &apos;odd&apos;, the filter is antisymmetric. Any other value, or an error in this call, gives a symmetric filter.</p>
+    <p>
+      <b>Fields of res.</b> fgrid is the frequency grid, between 0 and 1; des the desired amplitude and wt the weight on the grid, with the weighting of the differentiator included; H the complex frequency response of b on the grid, the same as freqz(b, 1, pi * res.fgrid); error the difference des - A between the desired and the obtained amplitudes; iextr the indices in fgrid of the L + 1 frequencies of the final trial set, and fextr these frequencies. max(abs(res.wt .* res.error)) is the maximum weighted error on the grid.</p>
+    <p>
+      <b>Errors.</b> firpm raises an error when n is not an integer of 3 or more; when f does not have an even number of elements, has values outside [0, 1], is decreasing somewhere or has two bands that share an edge; when a and f do not have the same length; when w does not have one positive finite value per band; when ftype is not &apos;hilbert&apos; or &apos;differentiator&apos;; when lgrid is not a positive integer in a cell array; and when the response function returns values of the wrong size, or weights that are not positive.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] T. W. Parks and J. H. McClellan, Chebyshev approximation for nonrecursive digital filters with linear phase, IEEE Transactions on Circuit Theory, 19(2), 1972, 189-194. [2] J. H. McClellan, T. W. Parks and L. R. Rabiner, A computer program for designing optimum FIR linear phase digital filters, IEEE Transactions on Audio and Electroacoustics, 21(6), 1973, 506-526.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Low-pass filter with a stopband ripple 10 times smaller than the passband ripple.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% passband [0 0.4], stopband [0.5 1], weight 10 on the stopband
+[b, err, res] = firpm(20, [0 0.4 0.5 1], [1 1 0 0], [1 10]);
+% symmetric coefficients: linear phase
+max(abs(b - fliplr(b)))
+err
+% largest error in each band: err and err / 10
+pass = res.fgrid <= 0.4;
+[max(abs(res.error(pass))), max(abs(res.error(~pass)))]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Band-pass filter for a signal sampled at 8 kHz, with the band edges given in Hz.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[fs = 8000;
+% stopbands 0-700 Hz and 2300-4000 Hz, passband 1000-2000 Hz
+f = [0 700 1000 2000 2300 4000] / (fs / 2);
+a = [0 0 1 1 0 0];
+w = [10 1 10];
+b = firpm(60, f, a, w);
+% check of the design with freqz, at frequencies in Hz
+fp = linspace(1000, 2000, 101);
+fsb = [linspace(0, 700, 71), linspace(2300, 4000, 171)];
+hp = freqz(b, 1, 2 * pi * fp / fs);
+hs = freqz(b, 1, 2 * pi * fsb / fs);
+passband_ripple_dB = 20 * log10(max(abs(hp)) / min(abs(hp)))
+stopband_attenuation_dB = -20 * log10(max(abs(hs)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Hilbert transformer and differentiator: antisymmetric filters, and the sign of the Hilbert transformer.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[bh = firpm(30, [0.1 0.9], [1 1], 'hilbert');
+% antisymmetric coefficients
+max(abs(bh + fliplr(bh)))
+% a cosine gives a negative sine, delayed by 15 samples
+t = 0:399;
+x = cos(0.3 * pi * t);
+y = filter(bh, 1, x);
+xh = imag(hilbert(x));
+k = 66:335;
+max(abs(y(k + 15) + xh(k)))
+% differentiator of order 21: delay of 10.5 samples
+bd = firpm(21, [0 1], [0 pi], 'differentiator');
+x = sin(0.2 * pi * t);
+y = filter(bd, 1, x);
+dx = 0.2 * pi * cos(0.2 * pi * (t - 10.5));
+max(abs(y(40:end) - dx(40:end)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Response function: low-pass filter whose passband compensates the attenuation sinc(f / 2) of a digital to analog converter.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% desired amplitude 1 / sinc(f / 2) in the passband [0 0.4], 0 in the stopband [0.5 1]
+resp = @(n, f, gf, w) deal((gf <= 0.4) ./ sinc(gf / 2), w(1) * (gf <= 0.4) + w(2) * (gf > 0.4));
+[b, err, res] = firpm(40, [0 0.4 0.5 1], resp);
+err
+% compensated response in the passband: close to 1
+pass = res.fgrid <= 0.4;
+A = abs(freqz(b, 1, pi * res.fgrid(pass)));
+max(abs(A .* sinc(res.fgrid(pass) / 2) - 1))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Desired and obtained amplitudes of a band-pass filter.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = [0 0.3 0.4 0.6 0.7 1];
+a = [0 0 1 1 0 0];
+b = firpm(17, f, a);
+[h, w] = freqz(b, 1, 512);
+plot(f, a, w / pi, abs(h));
+legend('Desired', 'firpm');
+xlabel('Normalized frequency (1 = Nyquist)');
+ylabel('Amplitude');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}fir1">fir1</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}fir2">fir2</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}kaiserord">kaiserord</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}freqz">freqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}hilbert">hilbert</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

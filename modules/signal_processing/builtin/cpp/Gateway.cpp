@@ -11,6 +11,8 @@
 #include "findpeaksBuiltin.hpp"
 #include "upfirdnBuiltin.hpp"
 #include "hanningBuiltin.hpp"
+#include "levinsonBuiltin.hpp"
+#include "firpmBuiltin.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
@@ -22,6 +24,9 @@ static const nlsGateway gateway[] = {
     { "nelson.math.internal.upfirdn", (ptrBuiltin)Nelson::SignalProcessingGateway::upfirdnBuiltin,
         1, 5, CPP_BUILTIN },
     { "hanning", (ptrBuiltin)Nelson::SignalProcessingGateway::hanningBuiltin, 1, 2, CPP_BUILTIN },
+    { "levinson", (ptrBuiltin)Nelson::SignalProcessingGateway::levinsonBuiltin, 3, 2, CPP_BUILTIN },
+    { "nelson.math.internal.firpm", (ptrBuiltin)Nelson::SignalProcessingGateway::firpmBuiltin, 6, 4,
+        CPP_BUILTIN },
 };
 //=============================================================================
 NLS_GATEWAY_FUNC(gateway)

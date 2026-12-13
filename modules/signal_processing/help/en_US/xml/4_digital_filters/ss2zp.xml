@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ss2zp</keyword>
+  <short_description
+  >Convert state-space filter parameters to zero-pole-gain form.</short_description>
+  <syntax>
+    <syntax_item>[z, p, k] = ss2zp(A, B, C, D)</syntax_item>
+    <syntax_item>[z, p, k] = ss2zp(A, B, C, D, ni)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >state matrix: a square n-by-n numeric matrix, real or complex. [] for a system without state.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>B</param_name>
+      <param_description
+      >input matrix: an n-by-m numeric matrix, with one column per input. [] is taken as a matrix of zeros.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>C</param_name>
+      <param_description
+      >output matrix: a q-by-n numeric matrix, with one row per output. [] is taken as a matrix of zeros.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>D</param_name>
+      <param_description
+      >feedthrough matrix: a q-by-m numeric matrix, not empty. Its size gives the number of outputs q and the number of inputs m.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ni</param_name>
+      <param_description
+      >index of the input: an integer scalar from 1 to m. Default: 1. [] selects the default.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>z</param_name>
+      <param_description
+      >zeros: a matrix with one column per output (q columns). The number of rows is the largest number of zeros of one output; the other columns are completed with Inf. z is real when all the zeros are real.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >poles: an n-by-1 column vector, the eigenvalues of A. They are common to all the outputs.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>k</param_name>
+      <param_description
+      >gains: a q-by-1 column vector, with one gain per output.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[z, p, k] = ss2zp(A, B, C, D, ni)</b> computes the zeros, the poles and the gains of the transfer functions from the input ni to each output of a system given in state-space form. For the output i, with b the column ni of B, c_i the row i of C and d_i = D(i, ni):</p>
+    <latex
+    >H_i(s) = c_i (sI - A)^{-1} b + d_i = k_i \frac{(s - z_{1,i}) \cdots (s - z_{m_i,i})}{(s - p_1) \cdots (s - p_n)}</latex>
+    <p>
+      The same formula applies to a discrete-time system, with z in place of s: the conversion does not depend on the time domain. <b>[z, p, k] = ss2zp(A, B, C, D)</b> uses the first input.</p>
+    <p>
+      <b>Poles.</b> The poles are the eigenvalues of A, computed by eig(A), in the order returned by eig. They are not sorted.</p>
+    <p>
+      <b>Gain.</b> For large s, the transfer function has the expansion below. Its first nonzero term, called a Markov parameter, gives the gain k_i, and its rank r is the relative degree, that is the number of poles minus the number of zeros:</p>
+    <latex
+    >H_i(s) = d_i + \frac{c_i b}{s} + \frac{c_i A b}{s^2} + \frac{c_i A^2 b}{s^3} + \cdots</latex>
+    <p>
+      d_i is taken as nonzero when |d_i| &gt; eps * M, with M = max(norm(b, 1) * norm(c_i, Inf), |d_i|); r is then 0. Otherwise, c_i A^(j-1) b is taken as nonzero when its magnitude is larger than 1000 * eps * n * M * max(1, norm(A, 1))^(j-1); r is then j. When all the terms up to j = n are zero, the output does not depend on the input: its gain is 0 and its column of z contains only Inf.</p>
+    <p>
+      <b>Zeros.</b> The zeros of the output i are the values of s for which the system matrix below loses rank. They are the finite generalized eigenvalues of the pencil, computed by eig with two matrices:</p>
+    <latex
+    >\begin{bmatrix} A - sI &amp; b \\ c_i &amp; d_i \end{bmatrix}, \quad \text{that is} \quad \mathrm{eig}\left( \begin{bmatrix} A &amp; b \\ c_i &amp; d_i \end{bmatrix}, \begin{bmatrix} I &amp; 0 \\ 0 &amp; 0 \end{bmatrix} \right)</latex>
+    <p>
+      This pencil has r + 1 infinite eigenvalues, so the output has n - r zeros. Rounding errors can turn an infinite eigenvalue into a very large finite one: when there are more finite values than n - r, only the n - r values of smallest magnitude are kept. The zeros are in the order returned by eig.</p>
+    <p>
+      <b>No cancellation.</b> ss2zp does not cancel common zeros and poles. A mode that is not excited by the input (not controllable) or not seen by the output (not observable) gives a zero equal to a pole. To remove such modes, compute a minimal realization first, for example with <b>minreal</b> on an ss model.</p>
+    <p>
+      Typical uses are the analysis of a state-space model: the poles give the stability and the dynamics, the zeros show the frequencies blocked by the system and the possible pole-zero cancellations, and the result can be passed to <b>zplane</b> or <b>zp2tf</b>.</p>
+    <p>
+      <b>Errors.</b> An error is raised when one of the four matrices is not numeric, when A is not square, when the sizes of A, B, C and D are not compatible, when D is empty (no input or no output), and when ni is not an integer between 1 and the number of inputs. The inputs are converted to double.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] T. Kailath, Linear Systems, Prentice Hall, 1980.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Second-order system with one zero: (2 s + 3) / (s^2 + 0.4 s + 1).</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [-0.4 -1; 1 0];
+B = [1; 0];
+C = [2 3];
+D = 0;
+[z, p, k] = ss2zp(A, B, C, D)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Two outputs with different numbers of zeros: Inf completes the second column of z.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [-6 -11 -6; 1 0 0; 0 1 0];
+B = [1; 0; 0];
+% output 1: 2 s^2 - 6 s + 4, output 2: 5 s - 15
+C = [2 -6 4; 0 5 -15];
+D = [0; 0];
+[z, p, k] = ss2zp(A, B, C, D)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Mass-spring-damper system: the velocity output has a zero at the origin, the position output has no zero.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% m x'' + c x' + ks x = F, with m = 2, c = 1.6, ks = 8
+% states: position and velocity; input: force F
+A = [0 1; -4 -0.8];
+B = [0; 0.5];
+C = eye(2);
+D = [0; 0];
+[z, p, k] = ss2zp(A, B, C, D)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Choice of the input, and zero equal to a pole for a mode that the input does not excite.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [-1 0; 0 -2];
+B = [1 0; 0 1];
+C = [1 1];
+D = [0 1];
+% input 1: 1 / (s + 1); the zero -2 cancels the pole -2
+[z1, p1, k1] = ss2zp(A, B, C, D, 1)
+% input 2: 1 / (s + 2) + 1 = (s + 3) / (s + 2); the zero -1 cancels the pole -1
+[z2, p2, k2] = ss2zp(A, B, C, D, 2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Round trip with zp2ss: the zeros, the poles and the gain are recovered, in another order.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[z = [-1; -2 + 1i; -2 - 1i];
+p = [-0.5; -3; -1 + 2i; -1 - 2i; -4];
+[A, B, C, D] = zp2ss(z, p, 2.5);
+[z2, p2, k2] = ss2zp(A, B, C, D);
+% sort both lists in the same way before comparing them
+cplxpair(z2)
+cplxpair(p2)
+k2
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2ss">zp2ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}tf2zp">tf2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2tf">zp2tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zplane">zplane</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss2tf">ss2tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tzero">tzero</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}minreal">minreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}eig">eig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

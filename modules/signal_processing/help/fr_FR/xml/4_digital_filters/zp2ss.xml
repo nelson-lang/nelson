@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>zp2ss</keyword>
+  <short_description
+  >Convertit des paramètres zéros-pôles-gain de filtre en représentation d&apos;état.</short_description>
+  <syntax>
+    <syntax_item>[A, B, C, D] = zp2ss(z, p, k)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>z</param_name>
+      <param_description
+      >zéros. Pour une sortie : un vecteur (ligne ou colonne), ou []. Pour plusieurs sorties : une matrice avec une colonne par sortie ; les colonnes qui ont moins de zéros sont complétées par Inf. Réels ou complexes. Les valeurs Inf ne sont pas des zéros et sont ignorées.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p</param_name>
+      <param_description
+      >pôles : un vecteur (ligne ou colonne), ou []. Réels ou complexes. Les pôles sont communs à toutes les sorties.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>k</param_name>
+      <param_description
+      >gain : un scalaire pour une sortie, ou un vecteur avec un gain par colonne de z pour plusieurs sorties.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>A</param_name>
+      <param_description
+      >matrice d&apos;état : n x n, où n est le nombre de pôles.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>B</param_name>
+      <param_description>matrice d&apos;entrée : n x 1.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>C</param_name>
+      <param_description
+      >matrice de sortie : q x n, où q est le nombre de sorties (1 quand k est un scalaire).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>D</param_name>
+      <param_description
+      >matrice de transmission directe : q x 1.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[A, B, C, D] = zp2ss(z, p, k)</b> construit une représentation d&apos;état du système à une entrée dont les fonctions de transfert sont données par leurs zéros, leurs pôles et leurs gains. Pour la sortie i, la fonction de transfert est :</p>
+    <latex
+    >H_i(s) = k_i \frac{(s - z_{1,i})(s - z_{2,i}) \cdots (s - z_{m_i,i})}{(s - p_1)(s - p_2) \cdots (s - p_n)}</latex>
+    <p>
+      La représentation d&apos;état décrit le même système avec un vecteur d&apos;état x de n éléments :</p>
+    <latex
+    >\dot{x} = A x + B u, \quad y = C x + D u, \qquad H(s) = C (sI - A)^{-1} B + D</latex>
+    <p>
+      Les mêmes matrices décrivent le système à temps discret x[n + 1] = A x[n] + B u[n], y[n] = C x[n] + D u[n], avec z à la place de s. La conversion ne dépend pas du domaine temporel : les zéros et les pôles d&apos;un filtre numérique, tels que les rend par exemple <b>butter</b>, donnent sa représentation d&apos;état à temps discret.</p>
+    <p>
+      <b>Une sortie (k scalaire).</b> Le système est construit comme une mise en série de sections réelles d&apos;ordre 1 et 2. Cette forme a des matrices réelles, et elle est moins sensible aux erreurs d&apos;arrondi qu&apos;une seule forme compagnon d&apos;ordre élevé. Les étapes sont :</p>
+    <ol>
+      <li
+      >Les valeurs Inf de z sont supprimées. Les zéros et les pôles sont triés par <b>cplxpair</b> : d&apos;abord les paires complexes conjuguées, par partie réelle croissante, puis les valeurs réelles par ordre croissant. Les valeurs complexes doivent aller par paires conjuguées.</li>
+      <li
+      >Quand le nombre de pôles est impair, la première section est d&apos;ordre 1. Elle utilise le dernier pôle de la liste triée, c&apos;est-à-dire le plus grand pôle réel. Quand le nombre de zéros est aussi impair, elle utilise le dernier zéro, c&apos;est-à-dire le plus grand zéro réel, et sa fonction de transfert est (s - z) / (s - p) ; sinon elle vaut 1 / (s - p).</li>
+      <li
+      >Les autres pôles sont pris deux par deux, dans l&apos;ordre du tri. Chaque paire donne un dénominateur réel s^2 + a1 s + a2. La section prend les deux zéros suivants de la liste triée quand ils existent, ce qui donne le numérateur s^2 + b1 s + b2, sinon le zéro suivant seul, ce qui donne s - z, sinon aucun zéro, ce qui donne 1.</li>
+      <li
+      >Les sections sont mises en série, dans cet ordre : la sortie d&apos;une section est l&apos;entrée de la suivante. A est triangulaire inférieure par blocs, avec un bloc diagonal par section. Le gain k multiplie C et D, à la sortie de la dernière section.</li>
+    </ol>
+    <p>
+      Chaque section d&apos;ordre 2 est écrite sous forme canonique de commande, avec son second état mis à l&apos;échelle par la pulsation propre w_n de ses pôles p1 et p2 (w_n = 1 quand p1 * p2 = 0) :</p>
+    <latex
+    >A_i = \begin{bmatrix} -a_1 &amp; -a_2 / \omega_n \\ \omega_n &amp; 0 \end{bmatrix}, \quad B_i = \begin{bmatrix} 1 \\ 0 \end{bmatrix}, \quad \omega_n = \sqrt{|p_1 p_2|}</latex>
+    <p>
+      Avec deux zéros, C_i = [b1 - a1, (b2 - a2) / w_n] et D_i = 1. Avec un zéro z, C_i = [1, -z / w_n] et D_i = 0. Sans zéro, C_i = [0, 1 / w_n] et D_i = 0. Cette mise à l&apos;échelle garde des termes de A_i de tailles comparables quand les pôles sont loin de l&apos;origine.</p>
+    <p>
+      <b>Plusieurs sorties (k vecteur).</b> Le numérateur de chaque sortie et le dénominateur commun sont calculés par <b>zp2tf</b>, et le résultat est la forme canonique de commande de ces fonctions de transfert. Avec le dénominateur unitaire s^n + a_2 s^(n-1) + ... + a_(n+1) et la ligne N_i du numérateur de la sortie i, complétée par des zéros à gauche jusqu&apos;à n + 1 coefficients :</p>
+    <latex
+    >A = \begin{bmatrix} -a_2 &amp; -a_3 &amp; \cdots &amp; -a_{n+1} \\ 1 &amp; 0 &amp; \cdots &amp; 0 \\ &amp; \ddots &amp; \ddots &amp; \vdots \\ 0 &amp; \cdots &amp; 1 &amp; 0 \end{bmatrix}, \quad B = \begin{bmatrix} 1 \\ 0 \\ \vdots \\ 0 \end{bmatrix}, \quad D_i = N_{i,1}, \quad C_i = N_{i,2:n+1} - D_i \, a_{2:n+1}</latex>
+    <p>
+      D n&apos;est non nul que pour les sorties qui ont autant de zéros que de pôles. zp2tf garde la partie réelle des coefficients des polynômes : dans ce cas aussi, les zéros et les pôles complexes doivent aller par paires conjuguées, sinon leurs parties imaginaires sont perdues sans erreur.</p>
+    <p>
+      <b>Limites.</b> Seuls des systèmes à une entrée sont construits. La représentation d&apos;état d&apos;une fonction de transfert n&apos;est pas unique : <b>tf2ss</b> ou un autre algorithme donne d&apos;autres matrices pour le même système. Comparez les fonctions de transfert, les pôles (eig(A)) ou les réponses, et non les matrices elles-mêmes.</p>
+    <p>
+      <b>Erreurs.</b> Une erreur est levée quand z, p ou k n&apos;est pas numérique, quand p n&apos;est pas un vecteur, quand le nombre de colonnes de z n&apos;est pas le nombre d&apos;éléments de k, et quand une colonne de z a plus de zéros finis qu&apos;il n&apos;y a de pôles (le système ne serait pas propre). Avec une sortie, une erreur est aussi levée quand les zéros ou les pôles complexes ne peuvent pas être appariés.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, Third Edition, Prentice Hall, 2010. [2] T. Kailath, Linear Systems, Prentice Hall, 1980.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Système du second ordre avec une paire de pôles complexes : une section sous forme canonique de commande.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% lightly damped poles, natural frequency close to 1
+[A, B, C, D] = zp2ss([], [-0.005 + 1i; -0.005 - 1i], 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Trois zéros et cinq pôles : une section d&apos;ordre 1 suivie de deux sections d&apos;ordre 2, et vérification de la fonction de transfert.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[z = [-1; -2 + 1i; -2 - 1i];
+p = [-0.5; -3; -1 + 2i; -1 - 2i; -4];
+k = 2.5;
+% A is block lower triangular: blocks of size 1, 2 and 2
+[A, B, C, D] = zp2ss(z, p, k)
+% the eigenvalues of A are the poles
+eig(A)
+% same transfer function as zp2tf
+[b1, a1] = ss2tf(A, B, C, D)
+[b2, a2] = zp2tf(z, p, k)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Filtre numérique : les équations d&apos;état d&apos;un filtre passe-bas de Butterworth donnent la même réponse indicielle que filter.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% third-order Butterworth low-pass filter in zero-pole-gain form
+[z, p, k] = butter(3, 0.4);
+[A, B, C, D] = zp2ss(z, p, k);
+% step response computed with the state equations
+u = ones(1, 20);
+x = zeros(size(A, 1), 1);
+y = zeros(1, 20);
+for n = 1:20
+  y(n) = C * x + D * u(n);
+  x = A * x + B * u(n);
+end
+% the same response computed with the transfer function
+[b, a] = zp2tf(z, p, k);
+max(abs(y - filter(b, a, u)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Deux sorties avec des pôles communs : forme canonique de commande.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% output 1: zeros -1 and -2, gain 1; output 2: zero -3, gain 2
+z = [-1, Inf; -2, -3];
+p = [-1; -4; -5];
+k = [1, 2];
+[A, B, C, D] = zp2ss(z, p, k)
+% one numerator per output and the common denominator
+[num, den] = ss2tf(A, B, C, D)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}ss2zp">ss2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2tf">zp2tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}tf2zp">tf2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2sos">zp2sos</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}cplxpair">cplxpair</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tf2ss">tf2ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss2tf">ss2tf</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>czt</keyword>
+  <short_description
+  >Chirp z-transform: z-transform of a signal on a spiral or on an arc of circle of the complex plane.</short_description>
+  <syntax>
+    <syntax_item>y = czt(x)</syntax_item>
+    <syntax_item>y = czt(x, m)</syntax_item>
+    <syntax_item>y = czt(x, m, w)</syntax_item>
+    <syntax_item>y = czt(x, m, w, a)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x</param_name>
+      <param_description
+      >signal: a nonempty vector, or a matrix whose columns are transformed separately. Real or complex, double or single precision; integer types are converted to double precision. Arrays with more than two dimensions are not accepted.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>m</param_name>
+      <param_description
+      >number of points of the transform: a positive integer scalar. Default: N, the number of samples of a signal (the length of x, or the number of rows when x is a matrix).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>w</param_name>
+      <param_description
+      >ratio between two consecutive points of the contour: a numeric scalar, complex in general. Default: exp(-2i * pi / m).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>a</param_name>
+      <param_description
+      >first point of the contour: a numeric scalar, complex in general. Default: 1.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description
+      >values of the z-transform of x at the m points of the contour: a row vector of length m when x is a row vector or a scalar, a column vector of length m when x is a column vector, a matrix with m rows and one column per column of x when x is a matrix. Complex in general.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>czt(x, m, w, a)</b> computes the z-transform of the finite sequence x, of length N, at the m points of the contour</p>
+    <latex>z_k = a\, w^{-k}, \qquad k = 0, 1, \ldots, m-1</latex>
+    <p>that is:</p>
+    <latex>y(k+1) = X(z_k) = \sum_{j=0}^{N-1} x(j+1)\, z_k^{-j}</latex>
+    <p>
+      Write a = A0 * exp(1i * theta0) and w = W0 * exp(-1i * phi0). The first point has the radius A0 and the angle theta0. Each next point turns by the angle phi0 and has its radius divided by W0. When abs(w) = 1, the points lie on an arc of the circle of radius abs(a). When abs(w) &lt; 1, the contour is a spiral that goes outwards; when abs(w) &gt; 1, it goes inwards.</p>
+    <p>
+      An empty argument [] selects the default value of m, w or a. With the default values, the points are the m-th roots of unity exp(2i * pi * k / m), and czt(x) is equal to fft(x). When m is larger than N, czt(x, m) is equal to fft(x, m). When m is smaller than N, czt(x, m) still uses all the samples of x: it samples the discrete-time Fourier transform of the whole sequence at m frequencies, while fft(x, m) truncates x to m samples.</p>
+    <p>
+      <b>Typical uses.</b></p>
+    <ul>
+      <li
+      >Zoom on a narrow frequency band. To analyse the band from f1 to f2 (in Hz) of a signal sampled at fs, with m points, use w = exp(-2i * pi * (f2 - f1) / ((m - 1) * fs)) and a = exp(2i * pi * f1 / fs). The point k + 1 then corresponds to the frequency f1 + k * (f2 - f1) / (m - 1). The frequency step can be much finer than fs / N, the step of the FFT. This gives a finer sampling of the spectrum, not a better resolution: two close frequencies are separated only if the signal is long enough.</li>
+      <li
+      >Transform on a circle of radius rho other than 1, with a = rho and w = exp(-2i * pi / m), or on a spiral. For a damped signal, a contour that passes closer to the poles of its z-transform gives sharper peaks.</li>
+      <li
+      >Discrete Fourier transform of any length m, with a cost that does not depend on the prime factors of m and N.</li>
+    </ul>
+    <p>
+      <b>Method.</b> czt uses the algorithm of Bluestein, which is also the basis of the chirp z-transform algorithm of Rabiner, Schafer and Rader. The identity k j = (k^2 + j^2 - (k - j)^2) / 2 turns the sum into a convolution with the chirp w^(-j^2/2):</p>
+    <latex>y(k+1) = w^{k^2/2} \sum_{j=0}^{N-1} \left( x(j+1)\, a^{-j}\, w^{j^2/2} \right) w^{-(k-j)^2/2}</latex>
+    <p>
+      The convolution is computed with fast Fourier transforms of length L = 2^nextpow2(N + m - 1). The cost is of the order of L log(L) operations, instead of N m for the direct evaluation of the sum.</p>
+    <p>
+      <b>Accuracy on a spiral.</b> When abs(w) is not 1, the factors w^(j^2/2) and w^(-(k-j)^2/2) grow or decrease very fast with the index, and the convolution mixes numbers of very different sizes. The result then loses accuracy when m and N grow, and it can contain Inf or NaN values. For example, with N = 32 random samples and abs(w) = 0.99, the relative error is about 1e-15 for m = 32, of the order of 1e-8 for m = 64, and the result is meaningless for m = 100. On a spiral contour, keep abs(w) close to 1 or the lengths small. On a circle (abs(w) = 1), the chirp has a modulus of 1 and the accuracy is close to that of the FFT.</p>
+    <p>
+      <b>Types and errors.</b> A single precision input gives a single precision result. czt raises an error when x is not numeric, is empty or has more than two dimensions, when m is not a positive integer scalar, and when w or a is not a numeric scalar.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] L. R. Rabiner, R. W. Schafer and C. M. Rader, The chirp z-transform algorithm, IEEE Transactions on Audio and Electroacoustics, 17(2), 1969, 86-92. [2] L. I. Bluestein, A linear filtering approach to the computation of discrete Fourier transform, IEEE Transactions on Audio and Electroacoustics, 18(4), 1970, 451-455.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >With the default contour, the chirp z-transform is the discrete Fourier transform.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [1 2 3 4 5 6 7];
+y = czt(x)
+% difference with fft: at the level of the rounding errors
+max(abs(y - fft(x)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >With m smaller than the length of x, all samples are used, unlike fft(x, m).</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [1 2 3 4 5 6 7];
+y = czt(x, 4)
+% discrete-time Fourier transform of the 7 samples at 4 frequencies
+k = (0:3).';
+j = 0:6;
+(exp(-2i * pi * k * j / 4) * x.').'
+% fft(x, 4) uses only the first 4 samples
+fft(x, 4)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Frequency of a sinusoid measured on the band from 190 Hz to 220 Hz with a step of 0.1 Hz.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[fs = 1000;
+t = (0:127) / fs;
+x = cos(2 * pi * 203.4 * t);
+% FFT: the step is fs / 128 = 7.8125 Hz
+X = fft(x);
+fx = (0:127) * fs / 128;
+[~, index] = max(abs(X(1:64)));
+fx(index)
+% chirp z-transform from f1 to f2 with m points
+f1 = 190;
+f2 = 220;
+m = 301;
+w = exp(-2i * pi * (f2 - f1) / ((m - 1) * fs));
+a = exp(2i * pi * f1 / fs);
+y = czt(x, m, w, a);
+f = f1 + (0:m - 1) * (f2 - f1) / (m - 1);
+[~, index] = max(abs(y));
+f(index)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Transform on a spiral contour, compared with the direct evaluation of the z-transform.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [1 -0.5 0.25 2];
+m = 6;
+% start at radius 0.8, then the radius grows by the factor 1 / 0.95 at each point
+w = 0.95 * exp(-0.4i);
+a = 0.8 * exp(0.3i);
+y = czt(x, m, w, a);
+% the points of the contour and the z-transform evaluated with polyval
+z = a * w .^ (-(0:m - 1));
+abs(z)
+yd = polyval(fliplr(x), 1 ./ z);
+max(abs(y - yd))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Plot of a zoomed spectrum over the samples of the FFT.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[fs = 1000;
+t = (0:127) / fs;
+x = cos(2 * pi * 203.4 * t) + 0.5 * cos(2 * pi * 211 * t);
+% FFT samples in the band
+X = fft(x);
+fx = (0:127) * fs / 128;
+band = fx >= 190 & fx <= 230;
+% chirp z-transform with a step of 0.1 Hz
+f1 = 190;
+f2 = 230;
+m = 401;
+w = exp(-2i * pi * (f2 - f1) / ((m - 1) * fs));
+a = exp(2i * pi * f1 / fs);
+y = czt(x, m, w, a);
+f = f1 + (0:m - 1) * (f2 - f1) / (m - 1);
+plot(f, abs(y), fx(band), abs(X(band)), 'o');
+legend('czt', 'fft');
+xlabel('Frequency (Hz)');
+ylabel('Magnitude');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${fftw}fft">fft</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}freqz">freqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}polyval">polyval</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

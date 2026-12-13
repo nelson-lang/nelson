@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>rceps</keyword>
+  <short_description
+  >Cepstre réel et reconstruction à phase minimale d&apos;une séquence réelle.</short_description>
+  <syntax>
+    <syntax_item>y = rceps(x)</syntax_item>
+    <syntax_item>[y, ym] = rceps(x)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x</param_name>
+      <param_description
+      >un vecteur réel (ligne ou colonne) de N éléments, non vide : de type double, simple précision ou entier. Les valeurs entières sont converties en double. La transformée de Fourier discrète de x ne doit pas contenir de zéro exact.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>y</param_name>
+      <param_description
+      >le cepstre réel de x : un vecteur réel de même taille et de même orientation que x. Il est en simple précision quand x est en simple précision, en double sinon.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>ym</param_name>
+      <param_description
+      >un vecteur réel de même taille que x : la séquence à phase minimale dont la transformée de Fourier discrète a le même module que celle de x.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>y = rceps(x)</b> calcule le cepstre réel de la séquence x. Le cepstre réel est la transformée de Fourier discrète inverse du logarithme du module de la transformée de Fourier discrète de x. Avec N la longueur de x et les indices n et k comptés à partir de 0 :</p>
+    <latex
+    >X[k] = \sum_{n=0}^{N-1} x[n] \, e^{-2 \pi i k n / N}, \qquad y[n] = \frac{1}{N} \sum_{k=0}^{N-1} \log \left| X[k] \right| \, e^{2 \pi i k n / N}</latex>
+    <p>
+      La fonction évalue y = real(ifft(log(abs(fft(x))))). Pour un x réel, log|X[k]| est réel et égal à log|X[N - k]|. En conséquence, y est réel et pair au sens circulaire : avec les indices de Nelson, qui commencent à 1, y(n + 1) = y(N - n + 1) pour n = 1, ..., N - 1.</p>
+    <p>
+      Le cepstre réel n&apos;utilise que le module du spectre. Deux signaux qui ont le même module de spectre ont le même cepstre réel : par exemple x, -x et tout décalage circulaire de x. L&apos;information de phase est perdue. Le cepstre réel est la partie paire du cepstre complexe calculé par <b>cceps</b>.</p>
+    <p>
+      <b>Interprétation.</b> Le logarithme transforme un produit de spectres en une somme. Quand un signal est la convolution de deux composantes, par exemple une source et la réponse impulsionnelle d&apos;un canal, le cepstre du signal est la somme des cepstres des deux composantes. L&apos;indice du cepstre est un décalage temporel, en échantillons. Une enveloppe spectrale lisse donne de grandes valeurs aux petits indices. Une ondulation périodique du spectre, comme celle causée par un écho ou par les harmoniques d&apos;un son voisé, donne des pics isolés à l&apos;indice égal au retard (ou à la période) plus un. Les usages typiques sont la détection d&apos;échos, l&apos;estimation de retards, l&apos;estimation de la hauteur de la voix et la déconvolution homomorphique, qui sépare les deux composantes en ne gardant que certains indices du cepstre.</p>
+    <p>
+      <b>[y, ym] = rceps(x)</b> rend aussi la séquence à phase minimale ym. Une séquence à phase minimale a tous les zéros de sa transformée en z à l&apos;intérieur du cercle unité, et son cepstre complexe est nul pour les indices négatifs. ym est construite à partir du cepstre réel avec une fenêtre de repliement w. La fenêtre garde y[0], double les valeurs d&apos;indice positif et annule les valeurs d&apos;indice négatif, qui sont rangées dans la seconde moitié de y :</p>
+    <latex
+    >w[n] = \begin{cases} 1 &amp; n = 0 \text{ ou } n = N/2 \\ 2 &amp; 1 \le n &lt; N/2 \\ 0 &amp; N/2 &lt; n \le N - 1 \end{cases}, \qquad y_m = \mathrm{Re}\left( \mathrm{IDFT}\left\{ \exp\left( \mathrm{DFT}\{ w \, y \} \right) \right\} \right)</latex>
+    <p>
+      Le cas n = N/2 n&apos;existe que lorsque N est pair. En code, ym = real(ifft(exp(fft(w .* y)))).</p>
+    <p>
+      Le module de fft(ym) est égal au module de fft(x), au niveau des erreurs d&apos;arrondi, pour toute longueur N. En revanche, le cepstre calculé avec une transformée sur N points est une version repliée dans le temps du cepstre de la séquence infinie. Pour cette raison, ym n&apos;est proche de la vraie séquence à phase minimale que si le cepstre a décru bien avant l&apos;indice N/2. Complétez un signal court par des zéros avant l&apos;appel pour réduire ce repliement (voir le troisième exemple).</p>
+    <p>
+      <b>Limites et erreurs.</b> x doit être un vecteur numérique réel non vide. Les valeurs complexes, les matrices, les entrées logiques et les caractères provoquent une erreur. Quand une valeur de fft(x) est exactement nulle, son logarithme est infini et rceps provoque une erreur ; c&apos;est le cas par exemple avec x = [1 1], dont la transformée vaut [2 0]. Une valeur proche de zéro est acceptée, mais son grand logarithme négatif affecte tous les éléments du cepstre. Des entrées en simple précision donnent des résultats en simple précision.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, Third Edition, Prentice Hall, 2010. [2] B. P. Bogert, M. J. R. Healy and J. W. Tukey, The quefrency alanysis of time series for echoes: cepstrum, pseudo-autocovariance, cross-cepstrum and saphe cracking, in M. Rosenblatt (editor), Proceedings of the Symposium on Time Series Analysis, Wiley, New York, 1963, 209-243.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Cepstre réel d&apos;une séquence courte : le résultat est réel et pair au sens circulaire.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [4 1 -2 3 0.5 -1];
+y = rceps(x)
+% circular even symmetry: y(n + 1) equals y(N - n + 1)
+norm(y(2:end) - fliplr(y(2:end)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Le cepstre réel ne dépend pas de la phase : un décalage circulaire ou un changement de signe donne le même résultat.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [4 1 -2 3 0.5 -1];
+y = rceps(x);
+% same magnitude spectrum, different phase: the differences are zero
+norm(rceps(circshift(x, 2)) - y)
+norm(rceps(-x) - y)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Séquence à phase minimale de même module de spectre, et effet du complément par des zéros.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% x has one zero at 2 (outside the unit circle) and one zero at 0.5
+x = [1 -2.5 1];
+% 8 samples: ym8 is only close to the minimum phase sequence 2 * [1 -1 0.25]
+[~, ym8] = rceps([x, zeros(1, 5)]);
+ym8(1:3)
+% 64 samples: the aliasing of the cepstrum is much smaller
+xp = [x, zeros(1, 61)];
+[~, ym] = rceps(xp);
+ym(1:3)
+% the zeros of the reconstructed sequence are inside the unit circle
+abs(roots(ym(1:3)))
+% the magnitude spectrum is kept
+max(abs(abs(fft(ym)) - abs(fft(xp))))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Détection d&apos;écho : le retard d&apos;un écho apparaît comme un pic du cepstre réel.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% a decaying oscillation and its echo, 40 samples later, with amplitude 0.6
+n = 0:255;
+s = (0.8 .^ n) .* cos(0.4 * pi * n);
+x = s + 0.6 * [zeros(1, 40), s(1:end - 40)];
+c = rceps(x);
+% search the peak after the first 10 lags, which hold the envelope of s
+% c(m + 1) is the value at lag m
+[peak, index] = max(c(11:128));
+delay = index + 9
+% the peak is half the echo amplitude: the real cepstrum is an even part
+peak
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}cceps">cceps</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}hilbert">hilbert</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${fftw}fft">fft</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${fftw}ifft">ifft</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

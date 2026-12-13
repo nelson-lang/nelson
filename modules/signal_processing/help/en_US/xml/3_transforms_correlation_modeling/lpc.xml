@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>lpc</keyword>
+  <short_description
+  >Linear prediction coefficients of a signal, computed by the autocorrelation method.</short_description>
+  <syntax>
+    <syntax_item>a = lpc(x)</syntax_item>
+    <syntax_item>a = lpc(x, p)</syntax_item>
+    <syntax_item>[a, g] = lpc(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x</param_name>
+      <param_description
+      >signal: a nonempty vector, or a matrix with one signal per column. Real or complex, double or single precision; integer types are converted to double precision. Arrays with more than two dimensions are not accepted.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p</param_name>
+      <param_description
+      >prediction order: a nonnegative integer scalar, at most N, where N is the number of samples of a signal (the length of x, or the number of rows when x is a matrix). Default: N - 1; an empty value [] also selects the default.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>a</param_name>
+      <param_description
+      >coefficients of the prediction error filter, with a(1) = 1: a row vector of length p + 1 when x is a vector, a matrix with p + 1 columns and one row per column of x when x is a matrix.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>g</param_name>
+      <param_description
+      >variance of the prediction error: a real scalar when x is a vector, a real column vector with one element per column of x when x is a matrix.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>lpc(x, p)</b> computes the coefficients of the linear predictor of order p of the signal x. The predictor estimates each sample from the p previous ones:</p>
+    <latex>\hat{x}(t) = -a_2\, x(t-1) - a_3\, x(t-2) - \cdots - a_{p+1}\, x(t-p)</latex>
+    <p>
+      Because a(1) = 1, the prediction error e(t) = x(t) - xhat(t) is the output of the FIR filter a applied to x: e = filter(a, 1, x). lpc chooses the coefficients that make the energy of this error as small as possible. The same coefficients define an autoregressive model of x: x is seen as the output of the all-pole filter 1 / A(z) driven by a white noise of variance g.</p>
+    <p>
+      <b>Method.</b> lpc uses the autocorrelation method. Let N be the number of samples of a signal. lpc first estimates the biased autocorrelation of the signal for the lags 0 to p:</p>
+    <latex>r(m) = \frac{1}{N} \sum_{t=1}^{N-m} x(t+m)\, \overline{x(t)}, \qquad m = 0, 1, \ldots, p</latex>
+    <p>
+      This estimate is computed with fast Fourier transforms of length 2^nextpow2(2N - 1), as the inverse transform of abs(fft(x)) .^ 2 divided by N. The value at lag N, needed when p = N, is zero. lpc then solves the normal equations with the Levinson-Durbin recursion: a and g are the outputs of <b>levinson(r, p)</b>. For a real signal, the result is the same as <b>xcorr(x, p, &apos;biased&apos;)</b> followed by levinson on the lags 0 to p.</p>
+    <p>
+      The autocorrelation method treats the signal as zero before its first sample and after its last one. The coefficients minimize the energy of the error over the whole filtered sequence, including the p samples after the end of x, and g is this minimum energy divided by N:</p>
+    <latex>g = \frac{1}{N} \sum_{t=1}^{N+p} |e(t)|^2, \qquad e = \mathrm{filter}(a, 1, [x;\, \mathrm{zeros}(p, 1)])</latex>
+    <p>
+      For a long signal, g is close to the mean of abs(e) .^ 2 with e = filter(a, 1, x). For a short signal, the zero values assumed outside the signal have a visible effect on the coefficients.</p>
+    <p>
+      <b>Properties.</b> For a signal that is not identically zero, the biased autocorrelation estimate gives a positive definite Toeplitz matrix. Hence all reflection coefficients have a magnitude below 1 and all roots of a are inside the unit circle: the synthesis filter 1 / A(z) is always stable, and the prediction error filter a is minimum phase.</p>
+    <p>
+      <b>Typical uses.</b> Linear prediction is the basis of speech coding: the coefficients describe the spectral envelope of a short frame of signal, and the prediction error, smaller than the signal, is coded instead of the signal. The power spectral density of the model, g / abs(A(exp(1i * w))) .^ 2, is a smooth estimate of the spectrum of x; <b>freqz(sqrt(g), a, n)</b> returns its square root. Other uses are the identification of an autoregressive process and the prediction of the next samples of a signal.</p>
+    <p>
+      <b>Matrix input and types.</b> For a matrix x, each column is one signal: a has one row and g one element per column. A row vector and a column vector give the same result. Complex signals are accepted: the autocorrelation and the coefficients are then complex, and g is real. A single precision input gives single precision results; integer types are converted to double precision.</p>
+    <p>
+      <b>Limits and errors.</b> lpc raises an error when x is not numeric, is empty or has more than two dimensions, when p is not a nonnegative integer scalar, and when p is larger than N. A signal that is identically zero gives NaN values. For a useful model, p is much smaller than N: the default value N - 1 is rarely a good choice for measured data.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] J. Makhoul, Linear prediction: a tutorial review, Proceedings of the IEEE, 63(4), 1975, 561-580. [2] L. R. Rabiner and R. W. Schafer, Digital Processing of Speech Signals, Prentice Hall, Englewood Cliffs, 1978.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Coefficients of order 2 of a short signal, and the same result with xcorr and levinson.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [1 2 3 4 5];
+[a, g] = lpc(x, 2)
+% biased autocorrelation for the lags -2 to 2, then Levinson-Durbin on the lags 0 to 2
+r = xcorr(x, 2, 'biased');
+[a2, g2] = levinson(r(3:end), 2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Identification of a second order autoregressive process from a long noisy record.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% x(t) = 0.9 * x(t - 1) - 0.5 * x(t - 2) + w(t), with var(w) = 1
+rng(1);
+x = filter(1, [1 -0.9 0.5], randn(4096, 1));
+% a is close to [1 -0.9 0.5] and g is close to 1
+[a, g] = lpc(x, 2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >One step prediction of a signal, and meaning of the error variance g.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[rng(1);
+x = filter(1, [1 -0.9 0.5], randn(4096, 1));
+p = 2;
+[a, g] = lpc(x, p);
+% prediction of x(t) from x(t - 1) and x(t - 2)
+xp = filter([0, -a(2:end)], 1, x);
+% mean square prediction error: close to g
+mean((x - xp) .^ 2)
+% g is exactly the energy of the error on the zero extended signal, divided by N
+e = filter(a, 1, [x; zeros(p, 1)]);
+sum(e .^ 2) / numel(x) - g
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >A matrix input holds one signal per column.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[rng(2);
+X = zeros(1000, 2);
+X(:, 1) = filter(1, [1 -0.5], randn(1000, 1));
+X(:, 2) = filter(1, [1 0.8], randn(1000, 1));
+% one row of coefficients and one error variance per column
+[a, g] = lpc(X, 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Spectral envelope of a signal given by a model of order 4, compared with the periodogram.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% process with two resonances
+rng(3);
+a0 = conv([1 -1.2 0.81], [1 0.6 0.64]);
+x = filter(1, a0, randn(2048, 1));
+[a, g] = lpc(x, 4);
+% model spectrum g / abs(A)^2 on 512 frequencies between 0 and pi
+[h, w] = freqz(sqrt(g), a, 512);
+% periodogram of the signal
+N = numel(x);
+P = abs(fft(x)) .^ 2 / N;
+f = (0:N / 2) / (N / 2);
+plot(f, 10 * log10(P(1:N / 2 + 1)), w / pi, 20 * log10(abs(h)));
+legend('periodogram', 'lpc model of order 4');
+xlabel('Normalized frequency (1 = Nyquist)');
+ylabel('Power (dB)');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}levinson">levinson</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}xcorr">xcorr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}freqz">freqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}filter">filter</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

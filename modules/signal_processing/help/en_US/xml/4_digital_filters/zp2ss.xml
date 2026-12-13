@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>zp2ss</keyword>
+  <short_description
+  >Convert zero-pole-gain filter parameters to state-space form.</short_description>
+  <syntax>
+    <syntax_item>[A, B, C, D] = zp2ss(z, p, k)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>z</param_name>
+      <param_description
+      >zeros. For one output: a vector (row or column), or []. For several outputs: a matrix with one column per output; the columns with fewer zeros are completed with Inf. Real or complex. Inf values are not zeros and are ignored.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p</param_name>
+      <param_description
+      >poles: a vector (row or column), or []. Real or complex. The poles are common to all the outputs.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>k</param_name>
+      <param_description
+      >gain: a scalar for one output, or a vector with one gain per column of z for several outputs.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>A</param_name>
+      <param_description
+      >state matrix: n-by-n, where n is the number of poles.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>B</param_name>
+      <param_description>input matrix: n-by-1.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>C</param_name>
+      <param_description
+      >output matrix: q-by-n, where q is the number of outputs (1 when k is a scalar).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>D</param_name>
+      <param_description>feedthrough matrix: q-by-1.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[A, B, C, D] = zp2ss(z, p, k)</b> builds a state-space form of the single-input system whose transfer functions are given by their zeros, their poles and their gains. For the output i, the transfer function is:</p>
+    <latex
+    >H_i(s) = k_i \frac{(s - z_{1,i})(s - z_{2,i}) \cdots (s - z_{m_i,i})}{(s - p_1)(s - p_2) \cdots (s - p_n)}</latex>
+    <p>
+      The state-space form describes the same system with a state vector x of n elements:</p>
+    <latex
+    >\dot{x} = A x + B u, \quad y = C x + D u, \qquad H(s) = C (sI - A)^{-1} B + D</latex>
+    <p>
+      The same matrices describe the discrete-time system x[n + 1] = A x[n] + B u[n], y[n] = C x[n] + D u[n], with z in place of s. The conversion does not depend on the time domain: the zeros and poles of a digital filter, as returned for example by <b>butter</b>, give its state-space form in discrete time.</p>
+    <p>
+      <b>One output (k scalar).</b> The system is built as a series connection of real sections of order 1 and 2. This form has real matrices, and it is less sensitive to rounding errors than one companion form of high order. The steps are:</p>
+    <ol>
+      <li
+      >The Inf values of z are removed. The zeros and the poles are sorted by <b>cplxpair</b>: complex conjugate pairs first, by increasing real part, then the real values in increasing order. Complex values must come in conjugate pairs.</li>
+      <li
+      >When the number of poles is odd, the first section has order 1. It uses the last pole of the sorted list, that is the largest real pole. When the number of zeros is also odd, it uses the last zero, that is the largest real zero, and its transfer function is (s - z) / (s - p); otherwise it is 1 / (s - p).</li>
+      <li
+      >The other poles are taken two by two, in the sorted order. Each pair gives a real denominator s^2 + a1 s + a2. The section takes the next two zeros of the sorted list when they exist, which gives the numerator s^2 + b1 s + b2, else the next single zero, which gives s - z, else no zero, which gives 1.</li>
+      <li
+      >The sections are connected in series, in this order: the output of a section is the input of the next one. A is block lower triangular, with one diagonal block per section. The gain k multiplies C and D, at the output of the last section.</li>
+    </ol>
+    <p>
+      Each section of order 2 is written in controller canonical form, with its second state scaled by the natural frequency w_n of its poles p1 and p2 (w_n = 1 when p1 * p2 = 0):</p>
+    <latex
+    >A_i = \begin{bmatrix} -a_1 &amp; -a_2 / \omega_n \\ \omega_n &amp; 0 \end{bmatrix}, \quad B_i = \begin{bmatrix} 1 \\ 0 \end{bmatrix}, \quad \omega_n = \sqrt{|p_1 p_2|}</latex>
+    <p>
+      With two zeros, C_i = [b1 - a1, (b2 - a2) / w_n] and D_i = 1. With one zero z, C_i = [1, -z / w_n] and D_i = 0. With no zero, C_i = [0, 1 / w_n] and D_i = 0. This scaling keeps the entries of A_i of comparable size when the poles are far from the origin.</p>
+    <p>
+      <b>Several outputs (k vector).</b> The numerator of each output and the common denominator are computed by <b>zp2tf</b>, and the result is the controller canonical form of these transfer functions. With the monic denominator s^n + a_2 s^(n-1) + ... + a_(n+1) and the numerator row N_i of the output i, completed with zeros on the left to n + 1 coefficients:</p>
+    <latex
+    >A = \begin{bmatrix} -a_2 &amp; -a_3 &amp; \cdots &amp; -a_{n+1} \\ 1 &amp; 0 &amp; \cdots &amp; 0 \\ &amp; \ddots &amp; \ddots &amp; \vdots \\ 0 &amp; \cdots &amp; 1 &amp; 0 \end{bmatrix}, \quad B = \begin{bmatrix} 1 \\ 0 \\ \vdots \\ 0 \end{bmatrix}, \quad D_i = N_{i,1}, \quad C_i = N_{i,2:n+1} - D_i \, a_{2:n+1}</latex>
+    <p>
+      D is not zero only for the outputs that have as many zeros as poles. zp2tf keeps the real part of the polynomial coefficients: in this case also, complex zeros and poles must come in conjugate pairs, otherwise their imaginary parts are lost without error.</p>
+    <p>
+      <b>Limits.</b> Only single-input systems are built. The state-space form of a transfer function is not unique: <b>tf2ss</b> or another algorithm gives other matrices for the same system. Compare the transfer functions, the poles (eig(A)) or the responses, not the matrices themselves.</p>
+    <p>
+      <b>Errors.</b> An error is raised when z, p or k is not numeric, when p is not a vector, when the number of columns of z is not the number of elements of k, and when a column of z has more finite zeros than there are poles (the system would not be proper). With one output, an error is also raised when the complex zeros or poles cannot be paired.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, Third Edition, Prentice Hall, 2010. [2] T. Kailath, Linear Systems, Prentice Hall, 1980.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Second-order system with a pair of complex poles: one section in controller canonical form.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% lightly damped poles, natural frequency close to 1
+[A, B, C, D] = zp2ss([], [-0.005 + 1i; -0.005 - 1i], 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Three zeros and five poles: one section of order 1 followed by two sections of order 2, and check of the transfer function.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[z = [-1; -2 + 1i; -2 - 1i];
+p = [-0.5; -3; -1 + 2i; -1 - 2i; -4];
+k = 2.5;
+% A is block lower triangular: blocks of size 1, 2 and 2
+[A, B, C, D] = zp2ss(z, p, k)
+% the eigenvalues of A are the poles
+eig(A)
+% same transfer function as zp2tf
+[b1, a1] = ss2tf(A, B, C, D)
+[b2, a2] = zp2tf(z, p, k)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Digital filter: the state equations of a Butterworth low-pass filter give the same step response as filter.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% third-order Butterworth low-pass filter in zero-pole-gain form
+[z, p, k] = butter(3, 0.4);
+[A, B, C, D] = zp2ss(z, p, k);
+% step response computed with the state equations
+u = ones(1, 20);
+x = zeros(size(A, 1), 1);
+y = zeros(1, 20);
+for n = 1:20
+  y(n) = C * x + D * u(n);
+  x = A * x + B * u(n);
+end
+% the same response computed with the transfer function
+[b, a] = zp2tf(z, p, k);
+max(abs(y - filter(b, a, u)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Two outputs with common poles: controller canonical form.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% output 1: zeros -1 and -2, gain 1; output 2: zero -3, gain 2
+z = [-1, Inf; -2, -3];
+p = [-1; -4; -5];
+k = [1, 2];
+[A, B, C, D] = zp2ss(z, p, k)
+% one numerator per output and the common denominator
+[num, den] = ss2tf(A, B, C, D)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}ss2zp">ss2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2tf">zp2tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}tf2zp">tf2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2sos">zp2sos</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}cplxpair">cplxpair</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tf2ss">tf2ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss2tf">ss2tf</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

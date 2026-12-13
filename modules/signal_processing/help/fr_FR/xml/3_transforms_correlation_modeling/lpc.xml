@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>lpc</keyword>
+  <short_description
+  >Coefficients de prédiction linéaire d&apos;un signal, calculés par la méthode d&apos;autocorrélation.</short_description>
+  <syntax>
+    <syntax_item>a = lpc(x)</syntax_item>
+    <syntax_item>a = lpc(x, p)</syntax_item>
+    <syntax_item>[a, g] = lpc(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x</param_name>
+      <param_description
+      >signal : un vecteur non vide, ou une matrice avec un signal par colonne. Réel ou complexe, en double ou simple précision ; les types entiers sont convertis en double précision. Les tableaux de plus de deux dimensions ne sont pas acceptés.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>p</param_name>
+      <param_description
+      >ordre de prédiction : un scalaire entier positif ou nul, au plus N, où N est le nombre d&apos;échantillons d&apos;un signal (la longueur de x, ou le nombre de lignes quand x est une matrice). Par défaut : N - 1 ; une valeur vide [] choisit aussi la valeur par défaut.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>a</param_name>
+      <param_description
+      >coefficients du filtre d&apos;erreur de prédiction, avec a(1) = 1 : un vecteur ligne de longueur p + 1 quand x est un vecteur, une matrice de p + 1 colonnes avec une ligne par colonne de x quand x est une matrice.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>g</param_name>
+      <param_description
+      >variance de l&apos;erreur de prédiction : un scalaire réel quand x est un vecteur, un vecteur colonne réel avec un élément par colonne de x quand x est une matrice.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>lpc(x, p)</b> calcule les coefficients du prédicteur linéaire d&apos;ordre p du signal x. Le prédicteur estime chaque échantillon à partir des p précédents :</p>
+    <latex>\hat{x}(t) = -a_2\, x(t-1) - a_3\, x(t-2) - \cdots - a_{p+1}\, x(t-p)</latex>
+    <p>
+      Comme a(1) = 1, l&apos;erreur de prédiction e(t) = x(t) - xhat(t) est la sortie du filtre RIF a appliqué à x : e = filter(a, 1, x). lpc choisit les coefficients qui rendent l&apos;énergie de cette erreur aussi petite que possible. Les mêmes coefficients définissent un modèle autorégressif de x : x est vu comme la sortie du filtre tout-pôles 1 / A(z) alimenté par un bruit blanc de variance g.</p>
+    <p>
+      <b>Méthode.</b> lpc utilise la méthode d&apos;autocorrélation. Soit N le nombre d&apos;échantillons d&apos;un signal. lpc estime d&apos;abord l&apos;autocorrélation biaisée du signal pour les décalages 0 à p :</p>
+    <latex>r(m) = \frac{1}{N} \sum_{t=1}^{N-m} x(t+m)\, \overline{x(t)}, \qquad m = 0, 1, \ldots, p</latex>
+    <p>
+      Cette estimation est calculée par transformées de Fourier rapides de longueur 2^nextpow2(2N - 1), comme la transformée inverse de abs(fft(x)) .^ 2 divisée par N. La valeur au décalage N, nécessaire quand p = N, est nulle. lpc résout ensuite les équations normales par la récursion de Levinson-Durbin : a et g sont les sorties de <b>levinson(r, p)</b>. Pour un signal réel, le résultat est le même que <b>xcorr(x, p, &apos;biased&apos;)</b> suivi de levinson sur les décalages 0 à p.</p>
+    <p>
+      La méthode d&apos;autocorrélation considère le signal comme nul avant son premier échantillon et après son dernier. Les coefficients minimisent l&apos;énergie de l&apos;erreur sur toute la séquence filtrée, y compris les p échantillons qui suivent la fin de x, et g est cette énergie minimale divisée par N :</p>
+    <latex>g = \frac{1}{N} \sum_{t=1}^{N+p} |e(t)|^2, \qquad e = \mathrm{filter}(a, 1, [x;\, \mathrm{zeros}(p, 1)])</latex>
+    <p>
+      Pour un signal long, g est proche de la moyenne de abs(e) .^ 2 avec e = filter(a, 1, x). Pour un signal court, les valeurs nulles supposées hors du signal ont un effet visible sur les coefficients.</p>
+    <p>
+      <b>Propriétés.</b> Pour un signal qui n&apos;est pas identiquement nul, l&apos;estimation biaisée de l&apos;autocorrélation donne une matrice de Toeplitz définie positive. Tous les coefficients de réflexion ont donc un module inférieur à 1 et toutes les racines de a sont à l&apos;intérieur du cercle unité : le filtre de synthèse 1 / A(z) est toujours stable, et le filtre d&apos;erreur de prédiction a est à phase minimale.</p>
+    <p>
+      <b>Usages courants.</b> La prédiction linéaire est la base du codage de la parole : les coefficients décrivent l&apos;enveloppe spectrale d&apos;une courte trame de signal, et l&apos;erreur de prédiction, plus petite que le signal, est codée à la place du signal. La densité spectrale de puissance du modèle, g / abs(A(exp(1i * w))) .^ 2, est une estimation lissée du spectre de x ; <b>freqz(sqrt(g), a, n)</b> en donne la racine carrée. D&apos;autres usages sont l&apos;identification d&apos;un processus autorégressif et la prédiction des échantillons suivants d&apos;un signal.</p>
+    <p>
+      <b>Entrée matricielle et types.</b> Pour une matrice x, chaque colonne est un signal : a a une ligne et g un élément par colonne. Un vecteur ligne et un vecteur colonne donnent le même résultat. Les signaux complexes sont acceptés : l&apos;autocorrélation et les coefficients sont alors complexes, et g est réel. Une entrée en simple précision donne des résultats en simple précision ; les types entiers sont convertis en double précision.</p>
+    <p>
+      <b>Limites et erreurs.</b> lpc lève une erreur quand x n&apos;est pas numérique, est vide ou a plus de deux dimensions, quand p n&apos;est pas un scalaire entier positif ou nul, et quand p est plus grand que N. Un signal identiquement nul donne des valeurs NaN. Pour un modèle utile, p est beaucoup plus petit que N : la valeur par défaut N - 1 est rarement un bon choix pour des données mesurées.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] J. Makhoul, Linear prediction: a tutorial review, Proceedings of the IEEE, 63(4), 1975, 561-580. [2] L. R. Rabiner and R. W. Schafer, Digital Processing of Speech Signals, Prentice Hall, Englewood Cliffs, 1978.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Coefficients d&apos;ordre 2 d&apos;un signal court, et le même résultat avec xcorr et levinson.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [1 2 3 4 5];
+[a, g] = lpc(x, 2)
+% biased autocorrelation for the lags -2 to 2, then Levinson-Durbin on the lags 0 to 2
+r = xcorr(x, 2, 'biased');
+[a2, g2] = levinson(r(3:end), 2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Identification d&apos;un processus autorégressif du second ordre à partir d&apos;un long enregistrement bruité.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% x(t) = 0.9 * x(t - 1) - 0.5 * x(t - 2) + w(t), with var(w) = 1
+rng(1);
+x = filter(1, [1 -0.9 0.5], randn(4096, 1));
+% a is close to [1 -0.9 0.5] and g is close to 1
+[a, g] = lpc(x, 2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Prédiction à un pas d&apos;un signal, et signification de la variance d&apos;erreur g.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[rng(1);
+x = filter(1, [1 -0.9 0.5], randn(4096, 1));
+p = 2;
+[a, g] = lpc(x, p);
+% prediction of x(t) from x(t - 1) and x(t - 2)
+xp = filter([0, -a(2:end)], 1, x);
+% mean square prediction error: close to g
+mean((x - xp) .^ 2)
+% g is exactly the energy of the error on the zero extended signal, divided by N
+e = filter(a, 1, [x; zeros(p, 1)]);
+sum(e .^ 2) / numel(x) - g
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Une entrée matricielle contient un signal par colonne.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[rng(2);
+X = zeros(1000, 2);
+X(:, 1) = filter(1, [1 -0.5], randn(1000, 1));
+X(:, 2) = filter(1, [1 0.8], randn(1000, 1));
+% one row of coefficients and one error variance per column
+[a, g] = lpc(X, 1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Enveloppe spectrale d&apos;un signal donnée par un modèle d&apos;ordre 4, comparée au périodogramme.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[% process with two resonances
+rng(3);
+a0 = conv([1 -1.2 0.81], [1 0.6 0.64]);
+x = filter(1, a0, randn(2048, 1));
+[a, g] = lpc(x, 4);
+% model spectrum g / abs(A)^2 on 512 frequencies between 0 and pi
+[h, w] = freqz(sqrt(g), a, 512);
+% periodogram of the signal
+N = numel(x);
+P = abs(fft(x)) .^ 2 / N;
+f = (0:N / 2) / (N / 2);
+plot(f, 10 * log10(P(1:N / 2 + 1)), w / pi, 20 * log10(abs(h)));
+legend('periodogram', 'lpc model of order 4');
+xlabel('Normalized frequency (1 = Nyquist)');
+ylabel('Power (dB)');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}levinson">levinson</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}xcorr">xcorr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}freqz">freqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}filter">filter</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ss2zp</keyword>
+  <short_description
+  >Convertit des paramètres de filtre en représentation d&apos;état en forme zéros-pôles-gain.</short_description>
+  <syntax>
+    <syntax_item>[z, p, k] = ss2zp(A, B, C, D)</syntax_item>
+    <syntax_item>[z, p, k] = ss2zp(A, B, C, D, ni)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description
+      >matrice d&apos;état : une matrice numérique carrée n x n, réelle ou complexe. [] pour un système sans état.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>B</param_name>
+      <param_description
+      >matrice d&apos;entrée : une matrice numérique n x m, avec une colonne par entrée. [] est pris comme une matrice de zéros.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>C</param_name>
+      <param_description
+      >matrice de sortie : une matrice numérique q x n, avec une ligne par sortie. [] est pris comme une matrice de zéros.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>D</param_name>
+      <param_description
+      >matrice de transmission directe : une matrice numérique q x m, non vide. Sa taille donne le nombre de sorties q et le nombre d&apos;entrées m.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ni</param_name>
+      <param_description
+      >indice de l&apos;entrée : un entier scalaire de 1 à m. Par défaut : 1. [] choisit la valeur par défaut.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>z</param_name>
+      <param_description
+      >zéros : une matrice avec une colonne par sortie (q colonnes). Le nombre de lignes est le plus grand nombre de zéros d&apos;une sortie ; les autres colonnes sont complétées par Inf. z est réelle quand tous les zéros sont réels.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >pôles : un vecteur colonne n x 1, les valeurs propres de A. Ils sont communs à toutes les sorties.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>k</param_name>
+      <param_description
+      >gains : un vecteur colonne q x 1, avec un gain par sortie.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[z, p, k] = ss2zp(A, B, C, D, ni)</b> calcule les zéros, les pôles et les gains des fonctions de transfert de l&apos;entrée ni vers chaque sortie d&apos;un système donné en représentation d&apos;état. Pour la sortie i, avec b la colonne ni de B, c_i la ligne i de C et d_i = D(i, ni) :</p>
+    <latex
+    >H_i(s) = c_i (sI - A)^{-1} b + d_i = k_i \frac{(s - z_{1,i}) \cdots (s - z_{m_i,i})}{(s - p_1) \cdots (s - p_n)}</latex>
+    <p>
+      La même formule s&apos;applique à un système à temps discret, avec z à la place de s : la conversion ne dépend pas du domaine temporel. <b>[z, p, k] = ss2zp(A, B, C, D)</b> utilise la première entrée.</p>
+    <p>
+      <b>Pôles.</b> Les pôles sont les valeurs propres de A, calculées par eig(A), dans l&apos;ordre rendu par eig. Ils ne sont pas triés.</p>
+    <p>
+      <b>Gain.</b> Pour s grand, la fonction de transfert a le développement ci-dessous. Son premier terme non nul, appelé paramètre de Markov, donne le gain k_i, et son rang r est le degré relatif, c&apos;est-à-dire le nombre de pôles moins le nombre de zéros :</p>
+    <latex
+    >H_i(s) = d_i + \frac{c_i b}{s} + \frac{c_i A b}{s^2} + \frac{c_i A^2 b}{s^3} + \cdots</latex>
+    <p>
+      d_i est considéré comme non nul quand |d_i| &gt; eps * M, avec M = max(norm(b, 1) * norm(c_i, Inf), |d_i|) ; r vaut alors 0. Sinon, c_i A^(j-1) b est considéré comme non nul quand son module est supérieur à 1000 * eps * n * M * max(1, norm(A, 1))^(j-1) ; r vaut alors j. Quand tous les termes jusqu&apos;à j = n sont nuls, la sortie ne dépend pas de l&apos;entrée : son gain vaut 0 et sa colonne de z ne contient que des Inf.</p>
+    <p>
+      <b>Zéros.</b> Les zéros de la sortie i sont les valeurs de s pour lesquelles la matrice système ci-dessous perd son rang. Ce sont les valeurs propres généralisées finies du faisceau, calculées par eig avec deux matrices :</p>
+    <latex
+    >\begin{bmatrix} A - sI &amp; b \\ c_i &amp; d_i \end{bmatrix}, \quad \text{soit} \quad \mathrm{eig}\left( \begin{bmatrix} A &amp; b \\ c_i &amp; d_i \end{bmatrix}, \begin{bmatrix} I &amp; 0 \\ 0 &amp; 0 \end{bmatrix} \right)</latex>
+    <p>
+      Ce faisceau a r + 1 valeurs propres infinies, donc la sortie a n - r zéros. Les erreurs d&apos;arrondi peuvent transformer une valeur propre infinie en une très grande valeur finie : quand il y a plus de n - r valeurs finies, seules les n - r valeurs de plus petit module sont gardées. Les zéros sont dans l&apos;ordre rendu par eig.</p>
+    <p>
+      <b>Pas de simplification.</b> ss2zp ne simplifie pas les zéros et les pôles communs. Un mode qui n&apos;est pas excité par l&apos;entrée (non commandable) ou pas vu par la sortie (non observable) donne un zéro égal à un pôle. Pour supprimer ces modes, calculez d&apos;abord une réalisation minimale, par exemple avec <b>minreal</b> sur un modèle ss.</p>
+    <p>
+      Les usages typiques sont l&apos;analyse d&apos;un modèle d&apos;état : les pôles donnent la stabilité et la dynamique, les zéros montrent les fréquences bloquées par le système et les éventuelles simplifications pôle-zéro, et le résultat peut être passé à <b>zplane</b> ou à <b>zp2tf</b>.</p>
+    <p>
+      <b>Erreurs.</b> Une erreur est levée quand l&apos;une des quatre matrices n&apos;est pas numérique, quand A n&apos;est pas carrée, quand les tailles de A, B, C et D ne sont pas compatibles, quand D est vide (aucune entrée ou aucune sortie), et quand ni n&apos;est pas un entier compris entre 1 et le nombre d&apos;entrées. Les entrées sont converties en double.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] T. Kailath, Linear Systems, Prentice Hall, 1980.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Système du second ordre avec un zéro : (2 s + 3) / (s^2 + 0.4 s + 1).</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [-0.4 -1; 1 0];
+B = [1; 0];
+C = [2 3];
+D = 0;
+[z, p, k] = ss2zp(A, B, C, D)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Deux sorties avec des nombres de zéros différents : Inf complète la seconde colonne de z.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [-6 -11 -6; 1 0 0; 0 1 0];
+B = [1; 0; 0];
+% output 1: 2 s^2 - 6 s + 4, output 2: 5 s - 15
+C = [2 -6 4; 0 5 -15];
+D = [0; 0];
+[z, p, k] = ss2zp(A, B, C, D)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Système masse-ressort-amortisseur : la sortie vitesse a un zéro à l&apos;origine, la sortie position n&apos;a pas de zéro.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% m x'' + c x' + ks x = F, with m = 2, c = 1.6, ks = 8
+% states: position and velocity; input: force F
+A = [0 1; -4 -0.8];
+B = [0; 0.5];
+C = eye(2);
+D = [0; 0];
+[z, p, k] = ss2zp(A, B, C, D)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Choix de l&apos;entrée, et zéro égal à un pôle pour un mode que l&apos;entrée n&apos;excite pas.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [-1 0; 0 -2];
+B = [1 0; 0 1];
+C = [1 1];
+D = [0 1];
+% input 1: 1 / (s + 1); the zero -2 cancels the pole -2
+[z1, p1, k1] = ss2zp(A, B, C, D, 1)
+% input 2: 1 / (s + 2) + 1 = (s + 3) / (s + 2); the zero -1 cancels the pole -1
+[z2, p2, k2] = ss2zp(A, B, C, D, 2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Aller-retour avec zp2ss : les zéros, les pôles et le gain sont retrouvés, dans un autre ordre.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[z = [-1; -2 + 1i; -2 - 1i];
+p = [-0.5; -3; -1 + 2i; -1 - 2i; -4];
+[A, B, C, D] = zp2ss(z, p, 2.5);
+[z2, p2, k2] = ss2zp(A, B, C, D);
+% sort both lists in the same way before comparing them
+cplxpair(z2)
+cplxpair(p2)
+k2
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2ss">zp2ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}tf2zp">tf2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zp2tf">zp2tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}zplane">zplane</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss2tf">ss2tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tzero">tzero</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}minreal">minreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}eig">eig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

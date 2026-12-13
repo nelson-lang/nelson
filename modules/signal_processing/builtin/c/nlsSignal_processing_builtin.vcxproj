@@ -216,11 +216,15 @@
     <ClCompile Include="..\cpp\hanningBuiltin.cpp" />
     <ClCompile Include="..\cpp\findpeaksBuiltin.cpp" />
     <ClCompile Include="..\cpp\upfirdnBuiltin.cpp" />
+    <ClCompile Include="..\cpp\levinsonBuiltin.cpp" />
+    <ClCompile Include="..\cpp\firpmBuiltin.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\hanningBuiltin.hpp" />
     <ClInclude Include="..\include\findpeaksBuiltin.hpp" />
     <ClInclude Include="..\include\upfirdnBuiltin.hpp" />
+    <ClInclude Include="..\include\levinsonBuiltin.hpp" />
+    <ClInclude Include="..\include\firpmBuiltin.hpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>firpm</keyword>
+  <short_description
+  >Conception de Parks-McClellan d&apos;un filtre RIF optimal à ondulations égales et à phase linéaire.</short_description>
+  <syntax>
+    <syntax_item>b = firpm(n, f, a)</syntax_item>
+    <syntax_item>b = firpm(n, f, a, w)</syntax_item>
+    <syntax_item>b = firpm(n, f, a, ftype)</syntax_item>
+    <syntax_item>b = firpm(n, f, a, w, ftype)</syntax_item>
+    <syntax_item>b = firpm(..., {lgrid})</syntax_item>
+    <syntax_item>b = firpm(n, f, fresp)</syntax_item>
+    <syntax_item>b = firpm(n, f, fresp, w)</syntax_item>
+    <syntax_item>b = firpm(n, f, fresp, w, ftype)</syntax_item>
+    <syntax_item>[b, err] = firpm(...)</syntax_item>
+    <syntax_item>[b, err, res] = firpm(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description
+      >ordre du filtre : un scalaire entier supérieur ou égal à 3. Le filtre a n + 1 coefficients, ou n + 2 quand firpm augmente l&apos;ordre (voir la description).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>f</param_name>
+      <param_description
+      >bords des bandes : un vecteur réel avec un nombre pair d&apos;éléments, croissant au sens large, de valeurs entre 0 et 1, où 1 est la fréquence de Nyquist (la moitié de la fréquence d&apos;échantillonnage). Chaque paire f(2k-1), f(2k) est une bande. Deux bandes consécutives ne peuvent pas partager un bord : f(2k) doit être plus petit que f(2k+1). Une bande peut avoir une largeur nulle.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>a</param_name>
+      <param_description
+      >amplitudes désirées aux bords des bandes : un vecteur réel de la longueur de f. a(2k-1) et a(2k) sont les amplitudes désirées aux deux bords de la bande k.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>w</param_name>
+      <param_description
+      >poids : un vecteur réel de valeurs positives finies, une par bande. Par défaut : 1 pour chaque bande.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ftype</param_name>
+      <param_description
+      >type de filtre : &apos;hilbert&apos; ou &apos;differentiator&apos;, sous forme de vecteur de caractères ou de chaîne scalaire. La casse n&apos;importe pas et un préfixe est accepté, par exemple &apos;h&apos; ou &apos;d&apos;. Sans ftype, le filtre est symétrique.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>lgrid</param_name>
+      <param_description
+      >densité de la grille de fréquences : un entier strictement positif dans un tableau de cellules, par exemple {32}. Par défaut : {16}. Une valeur inférieure à 16 donne un avertissement.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>fresp</param_name>
+      <param_description
+      >fonction de réponse : un pointeur de fonction, ou un tableau de cellules {fresp, p1, p2, ...} qui donne aussi des arguments supplémentaires pour cette fonction. Elle remplace a (voir la description).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>b</param_name>
+      <param_description
+      >coefficients du filtre : un vecteur ligne réel de longueur n + 1 (n + 2 quand l&apos;ordre est augmenté).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>err</param_name>
+      <param_description
+      >erreur pondérée maximale : un scalaire positif, la hauteur des ondulations de l&apos;erreur pondérée.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>res</param_name>
+      <param_description
+      >structure contenant la grille de fréquences et les réponses sur cette grille. Tous les champs sont des vecteurs colonnes : fgrid, des, wt, H, error, iextr et fextr (voir la description).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>firpm(n, f, a)</b> conçoit le filtre RIF à phase linéaire d&apos;ordre n dont la réponse en amplitude A(f) est la meilleure approximation d&apos;une amplitude désirée D(f) au sens minimax (de Tchebychev). Il minimise le maximum de l&apos;erreur pondérée sur les bandes :</p>
+    <latex>\min_{b} \; \max_{f \in \mathrm{bands}} \; W(f)\, \left| D(f) - A(f) \right|</latex>
+    <p>
+      La solution est unique. D&apos;après le théorème d&apos;alternance, son erreur pondérée atteint son plus grand module, err, en L + 1 fréquences ou plus, avec des signes alternés, où L est le nombre de coefficients libres (environ n / 2). L&apos;erreur a des ondulations de même hauteur, d&apos;où le nom de filtre à ondulations égales. Pour un ordre donné, aucun autre filtre à phase linéaire n&apos;a une erreur pondérée maximale plus petite.</p>
+    <p>
+      <b>Bandes et amplitude désirée.</b> Dans la bande k, l&apos;amplitude désirée est le segment de droite qui joint a(2k-1) en f(2k-1) à a(2k) en f(2k). Une bande avec deux amplitudes égales est plate. Dans une bande de largeur nulle, l&apos;amplitude désirée est la moyenne des deux valeurs. Les intervalles entre les bandes sont des régions de transition : rien n&apos;y contraint la réponse.</p>
+    <p>
+      <b>Poids.</b> Le poids w(k) multiplie l&apos;erreur dans la bande k. L&apos;erreur pondérée a la même hauteur err dans toutes les bandes, donc l&apos;ondulation réelle dans la bande k vaut err / w(k). Le rapport des poids fixe le rapport des ondulations : avec w = [1 10], l&apos;ondulation de la deuxième bande est 10 fois plus petite que celle de la première bande.</p>
+    <p>
+      <b>Symétrie et types de filtres.</b></p>
+    <ul>
+      <li
+      >Sans ftype, les coefficients sont symétriques : b(k) = b(n + 2 - k). Le filtre est de type I quand n est pair, de type II quand n est impair.</li>
+      <li
+      >Avec &apos;hilbert&apos;, les coefficients sont antisymétriques : b(k) = -b(n + 2 - k). Le filtre est de type III quand n est pair, de type IV quand n est impair. Un transformateur de Hilbert a une amplitude désirée de 1 sur une bande telle que [0.05 0.95].</li>
+      <li
+      >Avec &apos;differentiator&apos;, les coefficients sont aussi antisymétriques. De plus, quand les amplitudes sont données par a, dans chaque bande dont l&apos;amplitude désirée au bord supérieur vaut 1e-4 ou plus, le poids à la fréquence f vaut w(k) / (f / 2) : l&apos;erreur est alors relative à la fréquence. Un dérivateur a une amplitude désirée proportionnelle à la fréquence, par exemple a = [0 pi] sur f = [0 1], ce qui donne la dérivée par échantillon.</li>
+    </ul>
+    <p>
+      <b>Réponse en fréquence.</b> Avec la fréquence normalisée f (1 à la fréquence de Nyquist), la réponse en fréquence de b vaut A(f) exp(-1i * pi * f * n / 2) pour un filtre symétrique et 1i * A(f) exp(-1i * pi * f * n / 2) pour un filtre antisymétrique. L&apos;amplitude A(f) est réelle et peut être négative. Le terme exp(-1i * pi * f * n / 2) est un pur retard de n / 2 échantillons. Avec &apos;hilbert&apos; et une amplitude désirée de 1, la réponse dans la bande est donc proche de +1i après le retard : un cosinus en entrée donne un sinus négatif en sortie. Le transformateur de Hilbert idéal utilisé par <b>hilbert(x)</b> pour construire le signal analytique a la réponse -1i aux fréquences positives. Pour l&apos;obtenir, donner une amplitude désirée de -1, ce qui donne -b.</p>
+    <p>
+      <b>Zéros imposés par la symétrie.</b> L&apos;amplitude d&apos;un filtre de type II est nulle en f = 1. L&apos;amplitude des filtres de type III et de type IV est nulle en f = 0, et l&apos;amplitude d&apos;un filtre de type III est aussi nulle en f = 1. En conséquence :</p>
+    <ul>
+      <li
+      >pour un filtre symétrique d&apos;ordre impair dont la dernière bande se termine en 1 avec une amplitude non nulle, firpm augmente l&apos;ordre de un et donne un avertissement : b a alors n + 2 coefficients. Cela n&apos;arrive que quand les amplitudes désirées sont données par a, pas par fresp ;</li>
+      <li
+      >dans les autres cas, les fréquences où l&apos;amplitude est forcée à zéro sont tenues hors de la grille : un bord de bande situé à moins d&apos;un pas de grille d&apos;une telle fréquence est déplacé à un pas de grille de celle-ci. Une amplitude désirée non nulle près de ces fréquences donne quand même une erreur grande.</li>
+    </ul>
+    <p>
+      <b>Méthode.</b> L&apos;amplitude des quatre types s&apos;écrit A(f) = Q(f) P(f), où P est une somme de L cosinus, P(f) = alpha(1) + alpha(2) cos(pi f) + ... + alpha(L) cos((L - 1) pi f), et Q(f) vaut 1, cos(pi f / 2), sin(pi f) ou sin(pi f / 2) pour les types I à IV. P doit approcher D / Q avec le poids W Q. firpm résout ce problème par l&apos;algorithme d&apos;échange de Remez de Parks et McClellan, sur une grille dense de fréquences :</p>
+    <ol>
+      <li>il part de L + 1 fréquences de la grille réparties régulièrement sur la grille ;</li>
+      <li
+      >sur cet ensemble d&apos;essai, il calcule l&apos;écart delta et le polynôme P dont l&apos;erreur pondérée vaut tour à tour +delta et -delta en ces fréquences, par la forme barycentrique de l&apos;interpolation de Lagrange dans la variable x = cos(pi f) ;</li>
+      <li
+      >il évalue l&apos;erreur pondérée sur toute la grille et garde L + 1 extrema de signes alternés, les plus grands, comme nouvel ensemble d&apos;essai ;</li>
+      <li
+      >il répète les étapes 2 et 3 jusqu&apos;à ce que l&apos;ensemble d&apos;essai ne change plus, ou jusqu&apos;à ce que l&apos;écart cesse de croître pendant trois itérations.</li>
+    </ol>
+    <p>
+      Les coefficients alpha sont ensuite obtenus à partir des valeurs de P en des fréquences régulièrement espacées, par une transformée de Fourier discrète inverse, et b est construit à partir de alpha selon la symétrie. Dans chaque bande, la grille a un pas de 1 / (lgrid * L), et au moins 11 points. Un lgrid plus grand donne un résultat un peu plus précis pour un coût plus élevé ; la valeur par défaut 16 suffit dans la plupart des cas. L&apos;échange s&apos;arrête au plus après 250 itérations. Quand il s&apos;arrête sans convergence, ou quand l&apos;écart diminue, ce qui est le signe d&apos;une défaillance numérique, firpm garde le meilleur ensemble d&apos;essai trouvé et donne un avertissement indiquant que le résultat peut être imprécis. Les filtres longs avec des régions de transition étroites sont les cas les plus difficiles.</p>
+    <p>
+      <b>Fonction de réponse.</b> Avec fresp, l&apos;amplitude désirée et les poids sont calculés par une fonction au lieu de a et w. firpm l&apos;appelle sous la forme [dh, dw] = fresp(n, f, gf, w, p1, p2, ...), où gf est la grille de fréquences, un vecteur ligne, et w les poids des bandes (1 pour chaque bande par défaut). Elle doit retourner deux vecteurs réels ayant le nombre d&apos;éléments de gf : dh, l&apos;amplitude désirée, et dw, les poids positifs. Quand ftype n&apos;est pas donné, firpm appelle d&apos;abord sym = fresp(&apos;defaults&apos;, {n, f, [], w, p1, p2, ...}). Si sym vaut &apos;odd&apos;, le filtre est antisymétrique. Toute autre valeur, ou une erreur dans cet appel, donne un filtre symétrique.</p>
+    <p>
+      <b>Champs de res.</b> fgrid est la grille de fréquences, entre 0 et 1 ; des l&apos;amplitude désirée et wt le poids sur la grille, pondération du dérivateur comprise ; H la réponse en fréquence complexe de b sur la grille, la même que freqz(b, 1, pi * res.fgrid) ; error la différence des - A entre les amplitudes désirée et obtenue ; iextr les indices dans fgrid des L + 1 fréquences de l&apos;ensemble d&apos;essai final, et fextr ces fréquences. max(abs(res.wt .* res.error)) est l&apos;erreur pondérée maximale sur la grille.</p>
+    <p>
+      <b>Erreurs.</b> firpm lève une erreur quand n n&apos;est pas un entier supérieur ou égal à 3 ; quand f n&apos;a pas un nombre pair d&apos;éléments, a des valeurs hors de [0, 1], décroît quelque part ou a deux bandes qui partagent un bord ; quand a et f n&apos;ont pas la même longueur ; quand w n&apos;a pas une valeur positive finie par bande ; quand ftype n&apos;est pas &apos;hilbert&apos; ou &apos;differentiator&apos; ; quand lgrid n&apos;est pas un entier strictement positif dans un tableau de cellules ; et quand la fonction de réponse retourne des valeurs de mauvaise taille, ou des poids qui ne sont pas positifs.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] T. W. Parks and J. H. McClellan, Chebyshev approximation for nonrecursive digital filters with linear phase, IEEE Transactions on Circuit Theory, 19(2), 1972, 189-194. [2] J. H. McClellan, T. W. Parks and L. R. Rabiner, A computer program for designing optimum FIR linear phase digital filters, IEEE Transactions on Audio and Electroacoustics, 21(6), 1973, 506-526.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Filtre passe-bas dont l&apos;ondulation en bande atténuée est 10 fois plus petite que l&apos;ondulation en bande passante.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% passband [0 0.4], stopband [0.5 1], weight 10 on the stopband
+[b, err, res] = firpm(20, [0 0.4 0.5 1], [1 1 0 0], [1 10]);
+% symmetric coefficients: linear phase
+max(abs(b - fliplr(b)))
+err
+% largest error in each band: err and err / 10
+pass = res.fgrid <= 0.4;
+[max(abs(res.error(pass))), max(abs(res.error(~pass)))]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Filtre passe-bande pour un signal échantillonné à 8 kHz, avec les bords des bandes donnés en Hz.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[fs = 8000;
+% stopbands 0-700 Hz and 2300-4000 Hz, passband 1000-2000 Hz
+f = [0 700 1000 2000 2300 4000] / (fs / 2);
+a = [0 0 1 1 0 0];
+w = [10 1 10];
+b = firpm(60, f, a, w);
+% check of the design with freqz, at frequencies in Hz
+fp = linspace(1000, 2000, 101);
+fsb = [linspace(0, 700, 71), linspace(2300, 4000, 171)];
+hp = freqz(b, 1, 2 * pi * fp / fs);
+hs = freqz(b, 1, 2 * pi * fsb / fs);
+passband_ripple_dB = 20 * log10(max(abs(hp)) / min(abs(hp)))
+stopband_attenuation_dB = -20 * log10(max(abs(hs)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Transformateur de Hilbert et dérivateur : filtres antisymétriques, et signe du transformateur de Hilbert.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[bh = firpm(30, [0.1 0.9], [1 1], 'hilbert');
+% antisymmetric coefficients
+max(abs(bh + fliplr(bh)))
+% a cosine gives a negative sine, delayed by 15 samples
+t = 0:399;
+x = cos(0.3 * pi * t);
+y = filter(bh, 1, x);
+xh = imag(hilbert(x));
+k = 66:335;
+max(abs(y(k + 15) + xh(k)))
+% differentiator of order 21: delay of 10.5 samples
+bd = firpm(21, [0 1], [0 pi], 'differentiator');
+x = sin(0.2 * pi * t);
+y = filter(bd, 1, x);
+dx = 0.2 * pi * cos(0.2 * pi * (t - 10.5));
+max(abs(y(40:end) - dx(40:end)))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Fonction de réponse : filtre passe-bas dont la bande passante compense l&apos;atténuation sinc(f / 2) d&apos;un convertisseur numérique-analogique.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% desired amplitude 1 / sinc(f / 2) in the passband [0 0.4], 0 in the stopband [0.5 1]
+resp = @(n, f, gf, w) deal((gf <= 0.4) ./ sinc(gf / 2), w(1) * (gf <= 0.4) + w(2) * (gf > 0.4));
+[b, err, res] = firpm(40, [0 0.4 0.5 1], resp);
+err
+% compensated response in the passband: close to 1
+pass = res.fgrid <= 0.4;
+A = abs(freqz(b, 1, pi * res.fgrid(pass)));
+max(abs(A .* sinc(res.fgrid(pass) / 2) - 1))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Amplitudes désirée et obtenue d&apos;un filtre passe-bande.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = [0 0.3 0.4 0.6 0.7 1];
+a = [0 0 1 1 0 0];
+b = firpm(17, f, a);
+[h, w] = freqz(b, 1, 512);
+plot(f, a, w / pi, abs(h));
+legend('Desired', 'firpm');
+xlabel('Normalized frequency (1 = Nyquist)');
+ylabel('Amplitude');
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}fir1">fir1</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}fir2">fir2</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}kaiserord">kaiserord</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}freqz">freqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}hilbert">hilbert</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>cceps</keyword>
+  <short_description>Cepstre complexe d&apos;une séquence réelle.</short_description>
+  <syntax>
+    <syntax_item>xhat = cceps(x)</syntax_item>
+    <syntax_item>[xhat, nd] = cceps(x)</syntax_item>
+    <syntax_item>[xhat, nd, xhat1] = cceps(x)</syntax_item>
+    <syntax_item>[...] = cceps(x, n)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x</param_name>
+      <param_description
+      >séquence : un vecteur réel non vide, ligne ou colonne. En double ou simple précision ; les types entiers sont convertis en double précision. Les valeurs complexes et les matrices ne sont pas acceptées.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description
+      >longueur de la transformée : un scalaire entier strictement positif. Quand n est plus petit que la longueur de x, x est tronqué à ses n premiers échantillons ; quand n est plus grand, x est complété par des zéros. Par défaut : la longueur de x ; une valeur vide [] choisit aussi la valeur par défaut.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>xhat</param_name>
+      <param_description
+      >cepstre complexe calculé par la FFT : un vecteur réel de longueur n, orienté comme x.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>nd</param_name>
+      <param_description
+      >scalaire entier : la pente, en échantillons, de la phase linéaire retirée avant la transformée inverse (voir la description). Il vaut 0 quand n vaut 1.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>xhat1</param_name>
+      <param_description
+      >cepstre complexe calculé à partir des zéros de la transformée en z de x : un vecteur réel de longueur n, orienté comme x, rangé dans le même ordre circulaire que xhat.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      Le cepstre complexe d&apos;une séquence x est la transformée de Fourier inverse du logarithme complexe de sa transformée de Fourier X :</p>
+    <latex>\hat{x} = \mathcal{F}^{-1}\left\{ \log|X(\omega)| + i\, \varphi(\omega) \right\}</latex>
+    <p>
+      où la phase phi de X est déroulée, c&apos;est-à-dire rendue continue en fonction de la fréquence. Pour une séquence réelle, log|X| est une fonction paire et phi une fonction impaire, donc le cepstre complexe est réel. Le mot complexe désigne le logarithme complexe, qui conserve la phase. Le cepstre réel, calculé par <b>rceps(x)</b>, n&apos;utilise que log|X|. L&apos;indice du cepstre s&apos;appelle la quéfrence ; elle se mesure en échantillons.</p>
+    <p>
+      Le logarithme transforme les produits en sommes. Le cepstre complexe d&apos;une convolution x = s * h est donc la somme des cepstres de s et de h. C&apos;est la base de la déconvolution homomorphique : quand les deux cepstres occupent des plages de quéfrences différentes, l&apos;un d&apos;eux peut être retiré en mettant à zéro les valeurs correspondantes (on parle de liftrage), puis la séquence est reconstruite. Par exemple, un écho x(t) = s(t) + alpha * s(t - D), avec abs(alpha) &lt; 1, ajoute le cepstre de 1 + alpha z^(-D), dont les seules valeurs non nulles sont aux multiples de D :</p>
+    <latex>\log\left(1 + \alpha z^{-D}\right) = \alpha z^{-D} - \frac{\alpha^2}{2} z^{-2D} + \frac{\alpha^3}{3} z^{-3D} - \cdots</latex>
+    <p>
+      <b>Calcul par la FFT (xhat).</b> cceps effectue les étapes suivantes :</p>
+    <ol>
+      <li>X = fft(x, n).</li>
+      <li>La phase angle(X) est déroulée par <b>unwrap</b> ; le résultat est phi.</li>
+      <li
+      >Une phase linéaire est retirée. Avec nh = fix((n + 1) / 2), cceps calcule nd = round(phi(nh + 1) / pi), puis soustrait pi * nd * k / nh à phi(k + 1), pour k = 0, ..., n - 1. Quand n est pair, phi(nh + 1) est la phase à la fréquence de Nyquist, qui devient 0.</li>
+      <li>xhat = real(ifft(log(abs(X)) + 1i * phi)).</li>
+    </ol>
+    <p>
+      La phase linéaire provient d&apos;un retard de la séquence et des zéros de la transformée en z situés hors du cercle unité. Si elle était conservée, le cepstre décroîtrait lentement. Le signe de nd suit la phase : une séquence de somme positive, retardée de r échantillons, dont tous les zéros sont à l&apos;intérieur du cercle unité, donne nd = -r. Chaque zéro hors du cercle unité diminue nd de un de plus. Par exemple, [0 0 1 2.5 1 0 0 0] donne nd = -3 : deux échantillons de retard et un zéro, en -2, hors du cercle unité. Cette règle est valable quand la phase varie de moins de pi entre deux fréquences consécutives de la FFT, afin que unwrap puisse la suivre. Avec un long retard et un petit n, la phase déroulée est fausse et nd n&apos;a pas de sens : [0 0 1 2.5 1] avec n = 5 donne nd = 2.</p>
+    <p>
+      Quand n est pair, retirer la phase linéaire revient à calculer le cepstre complexe de circshift(x, nd), la séquence décalée circulairement de nd échantillons. La séquence se reconstruit alors par x = circshift(real(ifft(exp(fft(xhat)))), -nd). Quand n est impair et nd non nul, la phase retirée ne correspond pas à un décalage circulaire d&apos;un nombre entier d&apos;échantillons, et cette formule ne redonne pas x exactement.</p>
+    <p>
+      Le cepstre complexe exact a en général une longueur infinie. La méthode par FFT n&apos;en calcule que n échantillons : le cepstre exact est replié sur eux (repliement temporel). Pour réduire ce repliement, choisir n beaucoup plus grand que la longueur de x. Les valeurs sont rangées dans l&apos;ordre de la FFT : xhat(1) est la quéfrence 0, xhat(2), xhat(3), ... sont les quéfrences 1, 2, ..., et la fin du vecteur contient les quéfrences négatives, xhat(n) étant la quéfrence -1.</p>
+    <p>
+      <b>Calcul à partir des zéros (xhat1).</b> Avec trois sorties, cceps calcule aussi le cepstre à partir des racines du polynôme dont les coefficients sont les échantillons de x, après suppression des échantillons nuls au début et à la fin. La transformée en z est factorisée sous la forme :</p>
+    <latex>X(z) = A\, z^{-r} \prod_{k} \left(1 - a_k z^{-1}\right) \prod_{k} \left(1 - b_k z\right), \qquad |a_k| \le 1, \quad |b_k| &lt; 1</latex>
+    <p>
+      où les a(k) sont les zéros à l&apos;intérieur ou sur le cercle unité et les 1 / b(k) les zéros à l&apos;extérieur. Sans le retard z^(-r), le cepstre vaut alors :</p>
+    <latex>\hat{x}(0) = \log|A|, \qquad \hat{x}(q) = -\sum_k \frac{a_k^q}{q}, \qquad \hat{x}(-q) = -\sum_k \frac{b_k^q}{q}, \qquad q &gt; 0</latex>
+    <p>
+      xhat1 n&apos;a pas de repliement. Ses valeurs sont rangées dans le même ordre circulaire que xhat : xhat1(1 + q) contient la quéfrence q, pour q = 1, ..., ceil(n / 2) - 1, et xhat1(n + 1 - q) contient la quéfrence -q, pour q = 1, ..., floor(n / 2). Le retard r et le signe de A ne sont pas représentés dans xhat1. Cette méthode appelle <b>roots</b>, elle est donc limitée aux séquences courtes : les racines d&apos;un polynôme de degré élevé perdent en précision.</p>
+    <p>
+      <b>Limites et erreurs.</b></p>
+    <ul>
+      <li
+      >Quand sum(x) est négative, X est négatif à la fréquence 0 et sa phase commence à pi au lieu de 0. La phase n&apos;est alors pas une fonction impaire, et xhat ne décrit pas x : x ne peut pas être reconstruit à partir de lui. Dans ce cas, utiliser cceps(-x) et garder le signe à part.</li>
+      <li
+      >Un zéro de la transformée en z proche du cercle unité donne une valeur très grande de log|X| et une phase difficile à dérouler : le résultat est alors imprécis.</li>
+      <li
+      >cceps lève une erreur quand x n&apos;est pas un vecteur numérique réel non vide, quand n n&apos;est pas un scalaire entier strictement positif, et quand fft(x, n) a une valeur égale à zéro, car le logarithme de zéro n&apos;est pas défini. Par exemple, x = [1 1] a un zéro à la fréquence de Nyquist.</li>
+      <li>Une entrée en simple précision donne des résultats en simple précision.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, Third Edition, Pearson, Upper Saddle River, 2010. [2] D. G. Childers, D. P. Skinner and R. C. Kemerait, The cepstrum: a guide to processing, Proceedings of the IEEE, 65(10), 1977, 1428-1443.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Cepstre d&apos;une séquence à phase minimale, comparé aux valeurs exactes.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% X(z) = 1 - 0.5 z^-1: the exact cepstrum is -0.5^q / q for q > 0
+[xhat, nd, xhat1] = cceps([1 -0.5], 8)
+-(0.5 .^ (1:4)) ./ (1:4)
+% xhat holds the aliased cepstrum, xhat1 the exact values up to the quefrency 3
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Les deux méthodes concordent quand n est assez grand pour rendre le repliement négligeable.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [1 0.5 0.25 0.1];
+[xhat, nd, xhat1] = cceps(x, 64);
+max(abs(xhat - xhat1))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Signification de nd, et reconstruction de la séquence à partir de son cepstre.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [0 0 1 2.5 1 0 0 0];
+[xhat, nd] = cceps(x)
+% nd = -3: a delay of 2 samples, and one zero (at -2) outside the unit circle
+roots([1 2.5 1])
+% n is even: inverse transform, then circular shift by -nd
+xr = circshift(real(ifft(exp(fft(xhat)))), -nd)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Détection d&apos;un écho : le cepstre a un pic au retard de l&apos;écho.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[n = 0:255;
+s = exp(-n / 10) .* sin(2 * pi * n / 16 + 0.3);
+% echo of amplitude 0.5 after 40 samples
+x = s + 0.5 * [zeros(1, 40), s(1:216)];
+xhat = cceps(x);
+% search the peak between the quefrencies 20 and 127
+[peak, index] = max(xhat(21:128));
+peak
+delay = index + 19
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Suppression de l&apos;écho par liftrage : le cepstre de l&apos;écho est mis à zéro, puis le signal est reconstruit.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[n = 0:255;
+s = exp(-n / 10) .* sin(2 * pi * n / 16 + 0.3);
+x = s + 0.5 * [zeros(1, 40), s(1:216)];
+[xhat, nd] = cceps(x);
+% the echo adds 0.5 at the quefrency 40, -0.125 at 80, and so on
+xhat(41:40:end) = 0;
+% back to the time domain
+y = circshift(real(ifft(exp(fft(xhat)))), -nd);
+% distance to the signal without echo, before and after
+max(abs(x - s))
+max(abs(y - s))
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}rceps">rceps</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}unwrap">unwrap</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${fftw}fft">fft</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${fftw}ifft">ifft</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}circshift">circshift</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

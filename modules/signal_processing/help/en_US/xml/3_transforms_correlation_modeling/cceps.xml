@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>cceps</keyword>
+  <short_description>Complex cepstrum of a real sequence.</short_description>
+  <syntax>
+    <syntax_item>xhat = cceps(x)</syntax_item>
+    <syntax_item>[xhat, nd] = cceps(x)</syntax_item>
+    <syntax_item>[xhat, nd, xhat1] = cceps(x)</syntax_item>
+    <syntax_item>[...] = cceps(x, n)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>x</param_name>
+      <param_description
+      >sequence: a nonempty real vector, row or column. Double or single precision; integer types are converted to double precision. Complex values and matrices are not accepted.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description
+      >length of the transform: a positive integer scalar. When n is smaller than the length of x, x is truncated to its first n samples; when n is larger, x is padded with zeros. Default: the length of x; an empty value [] also selects the default.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>xhat</param_name>
+      <param_description
+      >complex cepstrum computed with the FFT: a real vector of length n, with the orientation of x.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>nd</param_name>
+      <param_description
+      >integer scalar: the slope, in samples, of the linear phase removed before the inverse transform (see the description). It is 0 when n is 1.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>xhat1</param_name>
+      <param_description
+      >complex cepstrum computed from the zeros of the z-transform of x: a real vector of length n, with the orientation of x, in the same circular order as xhat.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      The complex cepstrum of a sequence x is the inverse Fourier transform of the complex logarithm of its Fourier transform X:</p>
+    <latex>\hat{x} = \mathcal{F}^{-1}\left\{ \log|X(\omega)| + i\, \varphi(\omega) \right\}</latex>
+    <p>
+      where the phase phi of X is unwrapped, that is made a continuous function of the frequency. For a real sequence, log|X| is an even function and phi an odd function, so the complex cepstrum is real. The word complex refers to the complex logarithm, which keeps the phase. The real cepstrum, computed by <b>rceps(x)</b>, uses log|X| only. The index of the cepstrum is called the quefrency; it is measured in samples.</p>
+    <p>
+      The logarithm turns products into sums. Hence the complex cepstrum of a convolution x = s * h is the sum of the cepstra of s and h. This is the basis of homomorphic deconvolution: when the two cepstra occupy different ranges of quefrencies, one of them can be removed by setting the corresponding values to zero (this is called liftering), and the sequence is then rebuilt. For example, an echo x(t) = s(t) + alpha * s(t - D), with abs(alpha) &lt; 1, adds the cepstrum of 1 + alpha z^(-D), which is nonzero only at the multiples of D:</p>
+    <latex>\log\left(1 + \alpha z^{-D}\right) = \alpha z^{-D} - \frac{\alpha^2}{2} z^{-2D} + \frac{\alpha^3}{3} z^{-3D} - \cdots</latex>
+    <p>
+      <b>Computation with the FFT (xhat).</b> cceps performs the following steps:</p>
+    <ol>
+      <li>X = fft(x, n).</li>
+      <li>The phase angle(X) is unwrapped with <b>unwrap</b>; the result is phi.</li>
+      <li
+      >A linear phase is removed. With nh = fix((n + 1) / 2), cceps computes nd = round(phi(nh + 1) / pi), then subtracts pi * nd * k / nh from phi(k + 1), for k = 0, ..., n - 1. When n is even, phi(nh + 1) is the phase at the Nyquist frequency, which becomes 0.</li>
+      <li>xhat = real(ifft(log(abs(X)) + 1i * phi)).</li>
+    </ol>
+    <p>
+      The linear phase comes from a delay of the sequence and from the zeros of the z-transform outside the unit circle. If it were kept, the cepstrum would decay slowly. The sign of nd follows the phase: a sequence with a positive sum, delayed by r samples, whose zeros are all inside the unit circle, gives nd = -r. Each zero outside the unit circle lowers nd by one more. For example, [0 0 1 2.5 1 0 0 0] gives nd = -3: two samples of delay and one zero, at -2, outside the unit circle. This rule holds when the phase changes by less than pi between two consecutive FFT frequencies, so that unwrap can follow it. With a long delay and a small n, the unwrapped phase is wrong and nd has no meaning: [0 0 1 2.5 1] with n = 5 gives nd = 2.</p>
+    <p>
+      When n is even, removing the linear phase is the same as computing the complex cepstrum of circshift(x, nd), the sequence shifted circularly by nd samples. The sequence is then rebuilt by x = circshift(real(ifft(exp(fft(xhat)))), -nd). When n is odd and nd is not 0, the removed phase does not correspond to a circular shift by a whole number of samples, and this formula does not give x back exactly.</p>
+    <p>
+      The exact complex cepstrum has an infinite length in general. The FFT method computes n samples only: the exact cepstrum is folded onto them (time aliasing). To reduce this aliasing, choose n much larger than the length of x. The values are stored in the order of the FFT: xhat(1) is the quefrency 0, xhat(2), xhat(3), ... are the quefrencies 1, 2, ..., and the end of the vector holds the negative quefrencies, xhat(n) being the quefrency -1.</p>
+    <p>
+      <b>Computation from the zeros (xhat1).</b> With three outputs, cceps also computes the cepstrum from the roots of the polynomial whose coefficients are the samples of x, after the zero samples at the start and at the end are removed. The z-transform is factored as:</p>
+    <latex>X(z) = A\, z^{-r} \prod_{k} \left(1 - a_k z^{-1}\right) \prod_{k} \left(1 - b_k z\right), \qquad |a_k| \le 1, \quad |b_k| &lt; 1</latex>
+    <p>
+      where the a(k) are the zeros inside or on the unit circle and the 1 / b(k) the zeros outside. Without the delay z^(-r), the cepstrum is then:</p>
+    <latex>\hat{x}(0) = \log|A|, \qquad \hat{x}(q) = -\sum_k \frac{a_k^q}{q}, \qquad \hat{x}(-q) = -\sum_k \frac{b_k^q}{q}, \qquad q &gt; 0</latex>
+    <p>
+      xhat1 has no aliasing. Its values are stored in the same circular order as xhat: xhat1(1 + q) holds the quefrency q, for q = 1, ..., ceil(n / 2) - 1, and xhat1(n + 1 - q) holds the quefrency -q, for q = 1, ..., floor(n / 2). The delay r and the sign of A are not represented in xhat1. This method calls <b>roots</b>, so it is limited to short sequences: the roots of a polynomial of high degree lose accuracy.</p>
+    <p>
+      <b>Limits and errors.</b></p>
+    <ul>
+      <li
+      >When sum(x) is negative, X is negative at the frequency 0 and its phase starts at pi instead of 0. The phase is then not an odd function, and xhat does not describe x: x cannot be rebuilt from it. In this case, use cceps(-x) and keep the sign apart.</li>
+      <li
+      >A zero of the z-transform close to the unit circle gives a very large value of log|X| and a phase that is difficult to unwrap: the result is then inaccurate.</li>
+      <li
+      >cceps raises an error when x is not a nonempty real numeric vector, when n is not a positive integer scalar, and when fft(x, n) has a value equal to zero, because the logarithm of zero is not defined. For example, x = [1 1] has a zero at the Nyquist frequency.</li>
+      <li>A single precision input gives single precision results.</li>
+    </ul>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] A. V. Oppenheim and R. W. Schafer, Discrete-Time Signal Processing, Third Edition, Pearson, Upper Saddle River, 2010. [2] D. G. Childers, D. P. Skinner and R. C. Kemerait, The cepstrum: a guide to processing, Proceedings of the IEEE, 65(10), 1977, 1428-1443.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Cepstrum of a minimum phase sequence, compared with the exact values.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% X(z) = 1 - 0.5 z^-1: the exact cepstrum is -0.5^q / q for q > 0
+[xhat, nd, xhat1] = cceps([1 -0.5], 8)
+-(0.5 .^ (1:4)) ./ (1:4)
+% xhat holds the aliased cepstrum, xhat1 the exact values up to the quefrency 3
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >The two methods agree when n is large enough to make the aliasing negligible.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [1 0.5 0.25 0.1];
+[xhat, nd, xhat1] = cceps(x, 64);
+max(abs(xhat - xhat1))
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Meaning of nd, and reconstruction of the sequence from its cepstrum.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[x = [0 0 1 2.5 1 0 0 0];
+[xhat, nd] = cceps(x)
+% nd = -3: a delay of 2 samples, and one zero (at -2) outside the unit circle
+roots([1 2.5 1])
+% n is even: inverse transform, then circular shift by -nd
+xr = circshift(real(ifft(exp(fft(xhat)))), -nd)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Detection of an echo: the cepstrum has a peak at the delay of the echo.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[n = 0:255;
+s = exp(-n / 10) .* sin(2 * pi * n / 16 + 0.3);
+% echo of amplitude 0.5 after 40 samples
+x = s + 0.5 * [zeros(1, 40), s(1:216)];
+xhat = cceps(x);
+% search the peak between the quefrencies 20 and 127
+[peak, index] = max(xhat(21:128));
+peak
+delay = index + 19
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Removal of the echo by liftering: the cepstrum of the echo is set to zero, then the signal is rebuilt.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[n = 0:255;
+s = exp(-n / 10) .* sin(2 * pi * n / 16 + 0.3);
+x = s + 0.5 * [zeros(1, 40), s(1:216)];
+[xhat, nd] = cceps(x);
+% the echo adds 0.5 at the quefrency 40, -0.125 at 80, and so on
+xhat(41:40:end) = 0;
+% back to the time domain
+y = circshift(real(ifft(exp(fft(xhat)))), -nd);
+% distance to the signal without echo, before and after
+max(abs(x - s))
+max(abs(y - s))
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${signal_processing}rceps">rceps</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}unwrap">unwrap</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${fftw}fft">fft</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${fftw}ifft">ifft</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${polynomial_functions}roots">roots</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${elementary_functions}circshift">circshift</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
