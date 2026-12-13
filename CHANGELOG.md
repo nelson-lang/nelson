@@ -69,6 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `uigridlayout` placed in a cell of another `uigridlayout` fills that cell.
 - Exploded `piechart` wedges and the color squares of its legend were drawn mirrored vertically.
 - `bubblecloud` with `EdgeColor` `'flat'` draws each edge in the color of its group, whatever `FaceColor` is.
+- Closing a web figure while it was processing a message could crash Nelson: the client id and the cookies of the connection are now read before the connection can be reused.
 
 ### Removed
 
