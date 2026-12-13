@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ss2ss</keyword>
+  <short_description
+  >Changement de coordonnées d&apos;état d&apos;un modèle d&apos;état.</short_description>
+  <syntax>
+    <syntax_item>sysT = ss2ss(sys, T)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >modèle d&apos;état (objet ss) à n états, à temps continu ou discret, avec ou sans matrice descripteur E. Les modèles tf et zpk ne sont pas acceptés.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>T</param_name>
+      <param_description
+      >transformation d&apos;état : matrice numérique n x n inversible à éléments finis, réelle ou complexe. Le nouveau vecteur d&apos;état est z = T * x.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>sysT</param_name>
+      <param_description
+      >modèle d&apos;état dont l&apos;état est z = T * x, de même comportement entrée-sortie que sys. Les autres propriétés de sys (période d&apos;échantillonnage, retards, noms) sont recopiées.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>sysT = ss2ss(sys, T)</b> applique le changement de coordonnées d&apos;état z = T * x au modèle d&apos;état sys. Le modèle sys est décrit par :</p>
+    <latex>\dot{x} = A x + B u, \quad y = C x + D u</latex>
+    <p>
+      à temps continu, ou par x[k+1] = A x[k] + B u[k] à temps discret. Remplacer x par T^(-1) z donne le modèle sysT :</p>
+    <latex>\dot{z} = T A T^{-1} z + T B u, \quad y = C T^{-1} z + D u</latex>
+    <p>
+      Les matrices de sysT sont donc T * A / T, T * B, C / T et D. Elles sont calculées avec l&apos;opérateur de division à droite, sans former l&apos;inverse de T. Pour un modèle descripteur E dx/dt = A x + B u, les deux membres sont multipliés à gauche par T, et E devient lui aussi T * E / T.</p>
+    <p>
+      La transformation ne change que la description interne du modèle. Les valeurs propres de A (les pôles), la fonction de transfert, les zéros, le gain statique et la réponse à toute entrée sont les mêmes pour sys et sysT. Ce qui change, c&apos;est le sens des états, et les grandeurs qui en dépendent, comme les matrices d&apos;état, les gramiens ou la condition initiale d&apos;une simulation : un état initial x0 de sys correspond à l&apos;état initial T * x0 de sysT.</p>
+    <p>
+      Usages courants :</p>
+    <ul>
+      <li
+      >changer les unités des états avec une matrice T diagonale, par exemple pour exprimer une position en millimètres au lieu de mètres ;</li>
+      <li>changer l&apos;ordre des états avec une matrice de permutation ;</li>
+      <li
+      >écrire le modèle dans une base choisie, par exemple la base des vecteurs propres de A : avec [V, D] = eig(A) et T = inv(V), la matrice d&apos;état de sysT est diagonale quand A est diagonalisable ;</li>
+      <li
+      >appliquer une transformation calculée par une autre fonction : pour un modèle d&apos;état sys, la matrice T renvoyée par <b>[csys, T] = canon(sys)</b> vérifie ss2ss(sys, T) = csys.</li>
+    </ul>
+    <p>
+      Les noms des états (StateName) sont recopiés sans changement, bien qu&apos;après la transformation ils puissent ne plus décrire les états ; les redéfinir si nécessaire. Un modèle sans état est renvoyé sans changement ; T doit alors être une matrice vide 0 x 0.</p>
+    <p>
+      Une erreur est levée lorsque sys n&apos;est pas un modèle d&apos;état, lorsque T n&apos;est pas numérique ou contient Inf ou NaN, lorsque T n&apos;est pas de taille n x n, et lorsque T est singulière ou presque singulière (inverse du conditionnement rcond(T) inférieur à eps).</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] C.-T. Chen, Linear System Theory and Design, Third Edition, Oxford University Press, New York, 1999. [2] T. Kailath, Linear Systems, Prentice Hall, Englewood Cliffs, 1980.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Changement de coordonnées d&apos;un modèle du second ordre ; les pôles ne changent pas.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss([-1 2; 0 -3], [1; 1], [1 0], 0);
+T = [1 1; 0 2];
+sysT = ss2ss(sys, T)
+% the poles are the same
+eig(sys.A)'
+eig(sysT.A)'
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Inversion de l&apos;ordre des états avec une matrice de permutation.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss([-1 2; 0 -3], [1; 1], [1 0], 0);
+% z(1) = x(2) and z(2) = x(1)
+P = [0 1; 1 0];
+sysP = ss2ss(sys, P)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Usage pratique : un modèle masse-ressort-amortisseur avec la position exprimée en millimètres au lieu de mètres.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% states: x(1) = position (m), x(2) = velocity (m/s); output: position (m)
+m = 2; k = 50; c = 3;
+sys = ss([0 1; -k/m -c/m], [0; 1/m], [1 0], 0);
+% new first state: position in mm
+T = diag([1000 1]);
+sysmm = ss2ss(sys, T)
+% the output is still in meters: the frequency responses are equal
+evalfr(sys, 1i) - evalfr(sysmm, 1i)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Forme diagonale obtenue à partir des vecteurs propres, et lien avec canon.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss([0 1; -2 -3], [0; 1], [1 0], 0);
+[V, D] = eig(sys.A);
+% with T = inv(V), the new state matrix is diagonal
+sysD = ss2ss(sys, inv(V));
+sysD.A
+% the T returned by canon gives the modal form with ss2ss
+[csys, Tc] = canon(sys);
+norm(ss2ss(sys, Tc).A - csys.A)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}canon">canon</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}balreal">balreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ssdata">ssdata</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>nichols</keyword>
+  <short_description
+  >Nichols chart of the frequency response of a linear model.</short_description>
+  <syntax>
+    <syntax_item>nichols(sys)</syntax_item>
+    <syntax_item>nichols(sys1, sys2, ..., sysN)</syntax_item>
+    <syntax_item>nichols(sys1, LineSpec1, ..., sysN, LineSpecN)</syntax_item>
+    <syntax_item>nichols(..., w)</syntax_item>
+    <syntax_item>[mag, phase, wout] = nichols(sys)</syntax_item>
+    <syntax_item>[mag, phase, wout] = nichols(sys, w)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys, sys1, ..., sysN</param_name>
+      <param_description
+      >LTI models: tf, zpk or ss objects, in continuous or discrete time. Models drawn together must have the same number of inputs and the same number of outputs.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>LineSpec1, ..., LineSpecN</param_name>
+      <param_description
+      >optional line specifications: character vectors or string scalars such as &apos;r--&apos; (color, line style and marker). Each one is placed just after the model it applies to, with at most one per model. Default: the next color of the axes color order.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>w</param_name>
+      <param_description
+      >optional frequencies, in radians per time unit of the model: a real vector of nonnegative finite values, or a cell array {wmin, wmax} with 0 &lt; wmin &lt; wmax, which gives 500 logarithmically spaced frequencies from wmin to wmax. It must be the last argument. Default: a grid chosen from the poles and the zeros of the model.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>mag</param_name>
+      <param_description
+      >magnitude of the frequency response in absolute units (not in decibels): real array of size ny-by-nu-by-nw, where ny is the number of outputs, nu the number of inputs and nw the number of frequencies.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>phase</param_name>
+      <param_description
+      >phase of the frequency response in degrees, unwrapped along the frequencies: real array of size ny-by-nu-by-nw.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>wout</param_name>
+      <param_description
+      >frequencies at which the response is computed, in radians per time unit: column vector of length nw.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>nichols(sys)</b> draws the Nichols chart of the model sys. The Nichols chart shows the frequency response H(jw) as one curve in a plane where the horizontal axis is the phase of H in degrees and the vertical axis is the gain of H in decibels:</p>
+    <latex
+    >G_{dB}(\omega) = 20 \log_{10} |H(j\omega)|, \quad \varphi(\omega) = \frac{180}{\pi} \arg H(j\omega)</latex>
+    <p>
+      The frequency is a parameter along the curve; it does not appear on the axes. When sys is the open-loop transfer function L of a unity feedback loop, the chart shows the stability margins. The critical point is (-180 degrees, 0 dB). The gain margin is the vertical distance from the curve to 0 dB at the frequency where the phase crosses -180 degrees. The phase margin is the horizontal distance from the curve to -180 degrees at the frequency where the gain crosses 0 dB. Gain and phase are on the same curve, so a change of the loop gain moves the whole curve up or down without changing its shape. This makes the chart convenient to tune the gain of a controller.</p>
+    <p>
+      <b>nichols(sys1, sys2, ..., sysN)</b> draws the curves of several models on the same axes, and <b>nichols(sys1, LineSpec1, ..., sysN, LineSpecN)</b> gives a line specification to each curve. For a model with several inputs or outputs, the figure is divided with subplot into ny-by-nu axes, one for each input/output pair: the axes in row i and column j show the response from input j to output i. The first axes get the title &apos;Nichols Chart&apos;, the axes of the bottom row get the label &apos;Open-Loop Phase (deg)&apos; and the axes of the first column get the label &apos;Open-Loop Gain (dB)&apos;. When the current axes are held (hold on), the curves are added to them and the axes stay held; otherwise the axes are cleared first.</p>
+    <p>
+      <b>nichols(..., w)</b> computes the response at the frequencies given by w: either the values of a vector, or 500 points between wmin and wmax for a cell array {wmin, wmax}.</p>
+    <p>
+      <b>[mag, phase, wout] = nichols(sys)</b> and <b>[mag, phase, wout] = nichols(sys, w)</b> return the response and draw nothing. mag(i, j, k) and phase(i, j, k) give the response from input j to output i at the frequency wout(k). mag is in absolute units: 20 * log10(mag) gives decibels, the unit used on the chart. Only one model is accepted in this form.</p>
+    <p>
+      The response is evaluated at each frequency. For a state-space model with matrices A, B, C, D and E (E is the identity matrix when the model has no descriptor matrix), the transfer matrix</p>
+    <latex>H(s) = C (sE - A)^{-1} B + D</latex>
+    <p>
+      is computed by solving a linear system at each frequency. A zero-pole-gain model is converted to a transfer function, and the numerators and denominators are evaluated with polyval. For a continuous-time model, s = jw. For a discrete-time model with sample time Ts, s is replaced by z = exp(jwTs); Ts = 1 is used when the sample time is unspecified (Ts = -1). The input delays, the output delays and, for tf and zpk models, the transport delays (IODelay) multiply the response by exp(-jw tau) in continuous time, or by z^(-d) in discrete time, where d is the delay in samples. Internal delays of state-space models (InternalDelay) are not taken into account.</p>
+    <p>
+      The phase of each input/output pair is computed with angle, unwrapped with unwrap along the frequencies, and converted to degrees. The phase at the first frequency is in the interval (-180, 180]; the next values continue the curve without jumps of 360 degrees. For example, the phase of 1/(s(s + 1)^2) tends to -90 degrees at low frequencies and to -360 degrees at high frequencies, and the curve goes through -180 degrees without a jump. No multiple of 360 degrees is added to bring the curve into a chosen range.</p>
+    <p>
+      When w is not given, the grid is built from the poles and the zeros of the model: the eigenvalues of A (or of the pair (A, E)) for a state-space model, the roots of the numerators and of the denominators otherwise. In discrete time, each value z is first mapped to log(z)/Ts and only the values below the Nyquist frequency pi/Ts are kept. With wlo and whi the smallest and the largest nonzero modulus of these values, the grid has 500 logarithmically spaced points from 10^(floor(log10(wlo)) - 1) to 10^(ceil(log10(whi)) + 1): at least one decade on each side. In discrete time, the grid ends at the Nyquist frequency. Around each pole or zero with a damping ratio below 0.5, 21 extra points are added between 0.8 and 1.2 times its natural frequency, so that resonance peaks are not missed. When the model has no nonzero pole or zero, the grid goes from 0.1 to 10 radians per time unit in continuous time, and from 1/1000 of the Nyquist frequency to the Nyquist frequency in discrete time.</p>
+    <p>
+      The chart does not show the closed-loop gain and phase contours (Nichols grid), and the function returns no graphics handle.</p>
+    <p>
+      An error is raised in the following cases: no model is given; an argument is neither a model, nor a line specification after a model, nor the frequencies in last position; a line specification is not valid, or two line specifications follow the same model; output arguments are requested with more than one model; w contains negative, complex or non-finite values, or {wmin, wmax} does not satisfy 0 &lt; wmin &lt; wmax; the models drawn together do not have the same numbers of inputs and outputs.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] H. M. James, N. B. Nichols and R. S. Phillips, Theory of Servomechanisms, MIT Radiation Laboratory Series, volume 25, McGraw-Hill, New York, 1947. [2] K. Ogata, Modern Control Engineering, Fifth Edition, Prentice Hall, 2010.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Nichols chart of a third-order model with the automatic frequency grid.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+% third-order model with the poles -1, -2 and -3
+sys = tf(10, [1 6 11 6]);
+nichols(sys);
+]]></example_item_data>
+      <example_item_img
+        src="../../images/nichols_1.svg"
+        align="middle"
+        generate="true"
+      />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Gain in decibels and phase in degrees at three chosen frequencies.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = tf(10, [1 6 11 6]);
+[mag, phase, wout] = nichols(sys, [0.1 1 10]);
+% mag and phase are 1-by-1-by-3 arrays: squeeze keeps the third dimension only
+gain_dB = 20 * log10(squeeze(mag))
+phase_deg = squeeze(phase)
+wout
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Two models drawn with their own line styles from 0.01 to 100 rad/s.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+sys1 = tf(1, [1 1 1]);
+sys2 = tf(4, [1 3 3 1]);
+% blue solid line for sys1, red dashed line for sys2
+nichols(sys1, 'b', sys2, 'r--', {0.01, 100});
+]]></example_item_data>
+      <example_item_img
+        src="../../images/nichols_2.svg"
+        align="middle"
+        generate="true"
+      />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >An input delay leaves the gain unchanged and lowers the phase in proportion to the frequency.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = tf(1, [1 1]);
+sysd = sys;
+% delay of 0.5 second on the input
+sysd.InputDelay = 0.5;
+w = [0.5 1 2];
+[m1, p1] = nichols(sys, w);
+[m2, p2] = nichols(sysd, w);
+% the gain is the same
+squeeze(m2 - m1)'
+% the phase decreases by w * 0.5 radians, converted to degrees
+squeeze(p2 - p1)'
+-w * 0.5 * 180 / pi
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Gain margin of a unity feedback loop read on the Nichols data, compared with margin.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% open-loop transfer function of a unity feedback loop
+L = tf(1, [1 2 1 0]);
+[mag, phase, w] = nichols(L, {0.01, 100});
+gain = 20 * log10(squeeze(mag));
+ph = squeeze(phase);
+% first frequency where the phase goes below -180 degrees
+k = find(ph < -180, 1);
+% gain at -180 degrees, by linear interpolation between two points
+g180 = interp1(ph([k - 1, k]), gain([k - 1, k]), -180);
+% gain margin in dB: distance from the curve to the point (-180 deg, 0 dB)
+GM_dB = -g180
+% same quantity computed by margin
+[Gm, Pm] = margin(L);
+20 * log10(Gm)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}bode">bode</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}nyquist">nyquist</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}margin">margin</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}freqresp">freqresp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}sigma">sigma</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

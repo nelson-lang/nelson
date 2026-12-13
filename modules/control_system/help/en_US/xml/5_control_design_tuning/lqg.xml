@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>lqg</keyword>
+  <short_description
+  >Linear-quadratic-Gaussian (LQG) design of a regulator or of a servo controller.</short_description>
+  <syntax>
+    <syntax_item>reg = lqg(sys, QXU, QWV)</syntax_item>
+    <syntax_item>reg = lqg(sys, QXU, QWV, QI)</syntax_item>
+    <syntax_item>reg = lqg(sys, QXU, QWV, QI, '1dof')</syntax_item>
+    <syntax_item>reg = lqg(sys, QXU, QWV, QI, '2dof')</syntax_item>
+    <syntax_item>reg = lqg(..., 'current')</syntax_item>
+    <syntax_item>[reg, info] = lqg(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >plant: LTI model (tf, zpk or ss) with nx states, nu inputs and ny outputs, in continuous or discrete time. It is converted with ss. A descriptor matrix E is accepted only when it is the identity matrix.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>QXU</param_name>
+      <param_description
+      >weights of the cost on the states and the inputs: real symmetric (nx + nu)-by-(nx + nu) matrix [Q, N; N&apos;, R]. R must be positive definite.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>QWV</param_name>
+      <param_description
+      >covariance of the process noise w and of the measurement noise v: real symmetric (nx + ny)-by-(nx + ny) matrix [W, S; S&apos;, V]. V must be positive definite.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>QI</param_name>
+      <param_description
+      >weight of the cost on the integral of the tracking error r - y: real symmetric ny-by-ny matrix. An empty matrix gives no integral action, as when QI is omitted.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'1dof', '2dof'</param_name>
+      <param_description
+      >structure of the servo controller (character vector or string scalar, case ignored): &apos;2dof&apos; (default) uses the reference r and the measurement y as two separate inputs; &apos;1dof&apos; uses only the error e = r - y. It has an effect only when QI is given.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'current'</param_name>
+      <param_description
+      >option for discrete-time plants only: the command u[k] uses the estimate updated with the current measurement y[k].</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>reg</param_name>
+      <param_description
+      >controller, as an ss model with the sample time and the time unit of sys. Regulator (no QI): input y, output u, nx states. Servo controller with &apos;2dof&apos;: inputs [r; y] (2 ny inputs), output u, nx + ny states. Servo controller with &apos;1dof&apos;: input e = r - y, output u, nx + ny states. In both servo forms, the estimator states come first, then the integrator states.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>info</param_name>
+      <param_description
+      >structure with the gains of the design: Kx (nu-by-nx state-feedback gain), Kw (nu-by-nx gain on the estimated process noise, discrete time only), Ki (nu-by-ny gain on the integrator states, with QI only), L (nx-by-ny estimator gain), Mx and Mw (nx-by-ny innovation gains of the current estimator, discrete time only). The fields that do not apply are empty.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>reg = lqg(sys, QXU, QWV)</b> computes the optimal output-feedback regulator of the linear-quadratic-Gaussian problem. In continuous time, the plant sys is described by:</p>
+    <latex>\dot{x} = A x + B u + w, \quad y = C x + D u + v</latex>
+    <p>
+      where w (process noise) and v (measurement noise) are zero-mean white noises whose joint covariance is QWV:</p>
+    <latex
+    >\mathrm{cov}\begin{bmatrix} w \\ v \end{bmatrix} = QWV = \begin{bmatrix} W &amp; S \\ S^T &amp; V \end{bmatrix}</latex>
+    <p>
+      The regulator only has access to the measurement y. It computes the command u that minimizes the mean value of the quadratic cost:</p>
+    <latex
+    >J = \lim_{T \to \infty} \frac{1}{T} \, E\left\{ \int_0^T \begin{bmatrix} x \\ u \end{bmatrix}^T QXU \begin{bmatrix} x \\ u \end{bmatrix} dt \right\}, \quad QXU = \begin{bmatrix} Q &amp; N \\ N^T &amp; R \end{bmatrix}</latex>
+    <p>
+      In discrete time, the equations become x[k+1] = A x[k] + B u[k] + w[k] and y[k] = C x[k] + D u[k] + v[k], and the integral is replaced by a sum. The noise w is added to every state equation: the noise input matrix is the identity. When the noise enters through a matrix G, as in dx/dt = A x + B u + G wn with wn of covariance Qn, use W = G * Qn * G&apos;.</p>
+    <p>
+      By the separation principle, the optimal regulator is the optimal state feedback applied to the optimal state estimate (Kalman estimate). The two gains are computed independently, each with an algebraic Riccati equation (care in continuous time, dare in discrete time): the state-feedback gain Kx from (A, B, Q, R, N), as lqr does, and the estimator gain L from the dual problem (A&apos;, C&apos;, W, V, S), as kalman does. In continuous time, the regulator is:</p>
+    <latex
+    >\dot{\hat{x}} = A \hat{x} + B u + L (y - C \hat{x} - D u), \quad u = -K_x \hat{x}</latex>
+    <p>
+      The closed-loop poles are the eigenvalues of A - B Kx (state feedback) together with the eigenvalues of A - L C (estimator). The regulator computes u from y and already contains the minus sign of the feedback: it must be connected to the plant with positive feedback, for example with feedback(sys, reg, +1).</p>
+    <p>
+      <b>reg = lqg(sys, QXU, QWV, QI)</b> computes a servo controller with integral action, which makes the output y follow the reference r. Integrator states xi are added: dxi/dt = r - y in continuous time, and xi[k+1] = xi[k] + Ts (r[k] - y[k]) in discrete time (Ts = 1 when the sample time is unspecified). The cost receives the additional term xi&apos; * QI * xi. The state-feedback gain is computed for the plant augmented with the integrators, and the command is u = -Kx x_hat - Ki xi. When the closed loop is stable, the integral action removes the static error for constant references and constant disturbances.</p>
+    <p>
+      With &apos;2dof&apos; (default), the controller has the inputs [r; y]: the estimator uses the measurement y only, and r drives the integrators only. With &apos;1dof&apos;, the controller has the single input e = r - y: the same equations are used, with the estimator driven by -e = y - r instead of y. The two structures give the same closed-loop poles, but different responses to a change of r.</p>
+    <p>
+      In discrete time, the default estimator is a predictor: the estimate x_hat[k] = x[k|k-1] uses the measurements up to y[k-1], and</p>
+    <latex
+    >\hat{x}[k+1] = A \hat{x}[k] + B u[k] + L (y[k] - C \hat{x}[k] - D u[k]), \quad u[k] = -K_x \hat{x}[k]</latex>
+    <p>
+      with L = (A P C&apos; + S) (C P C&apos; + V)^(-1), where P is the solution of the estimator Riccati equation. The regulator then has no direct transmission (D = 0): u[k] does not depend on y[k], which leaves one sample period for the computation.</p>
+    <p>
+      <b>reg = lqg(..., &apos;current&apos;)</b> uses the current estimate instead. With the innovation e[k] = y[k] - C x_hat[k] - D u[k], the estimates of the state and of the process noise at time k are x[k|k] = x_hat[k] + Mx e[k] and w[k|k] = Mw e[k], with Mx = P C&apos; (C P C&apos; + V)^(-1) and Mw = S (C P C&apos; + V)^(-1). The command is u[k] = -Kx x[k|k] - Kw w[k|k] (- Ki xi[k] with integral action), where Kw = (B&apos; X B + R)^(-1) B&apos; X and X is the solution of the control Riccati equation (with B and X of the plant augmented with the integrators when QI is given; only the columns of X that correspond to the plant states are used). As e[k] depends on u[k] when D is not zero, this relation is solved for u[k]. The regulator then has a nonzero D: the command reacts at once to y[k], which assumes that the computation time is small compared to the sample period. The option is refused for a continuous-time plant.</p>
+    <p>
+      <b>[reg, info] = lqg(...)</b> also returns the gains in the structure info. Kw, Mx and Mw are computed in discrete time only, and Ki only with integral action; the other fields are empty.</p>
+    <p>
+      A solution exists only under the usual conditions of the LQG problem, for example R and V positive definite, (A, B) stabilizable and (A, C) detectable. When one of the two Riccati equations has no stabilizing solution, care or dare raises an error. The time delays of sys are not taken into account, and descriptor models whose matrix E is not the identity matrix are not supported. Plants given as tf or zpk models with several inputs or outputs cannot be converted by ss and raise an error; give such plants as ss models.</p>
+    <p>
+      An error is also raised when sys is not an LTI model; when QXU, QWV or QI is not a real matrix, does not have the expected size, or is not symmetric (to a relative tolerance of 100 eps); when an option is not &apos;1dof&apos;, &apos;2dof&apos; or &apos;current&apos;, or when QI is not the fourth argument; and when &apos;current&apos; is used with a continuous-time plant.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] B. D. O. Anderson and J. B. Moore, Optimal Control: Linear Quadratic Methods, Prentice Hall, Englewood Cliffs, 1990. [2] G. F. Franklin, J. D. Powell and M. L. Workman, Digital Control of Dynamic Systems, Third Edition, Addison-Wesley, 1998.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >LQG regulator of a lightly damped second-order plant, with its gains.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1; -2 -0.5];
+B = [0; 1];
+C = [1 0];
+sys = ss(A, B, C, 0);
+% weights on [x; u] and covariance of [w; v]
+QXU = blkdiag(eye(2), 0.1);
+QWV = blkdiag(0.01 * eye(2), 0.001);
+[reg, info] = lqg(sys, QXU, QWV)
+% estimator gain
+info.L
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Closed loop with positive feedback: its poles are those of the state feedback and of the estimator.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1; -2 -0.5];
+B = [0; 1];
+C = [1 0];
+sys = ss(A, B, C, 0);
+QXU = blkdiag(eye(2), 0.1);
+QWV = blkdiag(0.01 * eye(2), 0.001);
+[reg, info] = lqg(sys, QXU, QWV);
+% the regulator contains the minus sign: positive feedback
+cl = feedback(sys, reg, +1);
+sort(eig(cl.A))
+% separation principle: eig(A - B Kx) and eig(A - L C)
+sort([eig(A - B * info.Kx); eig(A - info.L * C)])
+% Kx is the gain given by lqr
+lqr(A, B, eye(2), 0.1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Servo controller with integral action: the closed loop from r to y has a static gain of 1.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1; -2 -0.5];
+B = [0; 1];
+C = [1 0];
+sys = ss(A, B, C, 0);
+QXU = blkdiag(eye(2), 0.1);
+QWV = blkdiag(0.01 * eye(2), 0.001);
+% servo controller: inputs [r; y], output u
+reg = lqg(sys, QXU, QWV, 5);
+size(reg)
+% closed loop from r to y, built from the matrices of the plant and of the controller
+[Ak, Bk, Ck, Dk] = ssdata(reg);
+Acl = [A + B * Dk(:, 2) * C, B * Ck; Bk(:, 2) * C, Ak];
+Bcl = [B * Dk(:, 1); Bk(:, 1)];
+T = ss(Acl, Bcl, [C, zeros(1, 3)], 0);
+% stable closed loop and no static error
+max(real(eig(Acl)))
+dcgain(T)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Discrete-time plant: default (predictor) estimator and current estimator.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss([0 1; -2 -0.5], [0; 1], [1 0], 0);
+sysd = c2d(sys, 0.1);
+QXU = blkdiag(eye(2), 0.1);
+QWV = blkdiag(0.01 * eye(2), 0.001);
+regd = lqg(sysd, QXU, QWV);
+[regc, info] = lqg(sysd, QXU, QWV, 'current');
+% the current regulator uses y[k] at once: its D matrix is not zero
+regd.D
+regc.D
+% gains of the current estimator
+info.Mx
+info.Kw
+% both closed loops have the same poles, inside the unit circle
+cld = feedback(sysd, regd, +1);
+clcur = feedback(sysd, regc, +1);
+sort(abs(eig(cld.A)))'
+sort(abs(eig(clcur.A)))'
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Practical use: angle control of a DC motor with a load disturbance that enters through the input matrix.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% DC motor: states angle and speed, input voltage, measured output angle
+A = [0 1; 0 -10];
+B = [0; 5];
+C = [1 0];
+motor = ss(A, B, C, 0);
+% load disturbance d of variance 0.1 entering like the input: w = B * d
+W = B * 0.1 * B';
+% variance of the angle measurement noise
+V = 1e-4;
+QWV = blkdiag(W, V);
+% weight 100 on the angle, 0 on the speed, 1 on the voltage
+QXU = blkdiag(diag([100, 0]), 1);
+[reg, info] = lqg(motor, QXU, QWV);
+info.Kx
+info.L
+% closed-loop poles: all in the left half-plane
+cl = feedback(motor, reg, +1);
+eig(cl.A)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}lqr">lqr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}dlqr">dlqr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}kalman">kalman</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}lqe">lqe</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}care">care</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}dare">dare</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

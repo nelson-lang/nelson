@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ss2ss</keyword>
+  <short_description
+  >Change of state coordinates of a state-space model.</short_description>
+  <syntax>
+    <syntax_item>sysT = ss2ss(sys, T)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >state-space model (ss object) with n states, in continuous or discrete time, with or without a descriptor matrix E. tf and zpk models are not accepted.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>T</param_name>
+      <param_description
+      >state transformation: invertible n-by-n numeric matrix with finite entries, real or complex. The new state vector is z = T * x.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>sysT</param_name>
+      <param_description
+      >state-space model with the state z = T * x and the same input-output behavior as sys. The other properties of sys (sample time, delays, names) are copied.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>sysT = ss2ss(sys, T)</b> applies the change of state coordinates z = T * x to the state-space model sys. The model sys is described by:</p>
+    <latex>\dot{x} = A x + B u, \quad y = C x + D u</latex>
+    <p>
+      in continuous time, or by x[k+1] = A x[k] + B u[k] in discrete time. Replacing x by T^(-1) z gives the model sysT:</p>
+    <latex>\dot{z} = T A T^{-1} z + T B u, \quad y = C T^{-1} z + D u</latex>
+    <p>
+      The matrices of sysT are therefore T * A / T, T * B, C / T and D. They are computed with the right division operator, without forming the inverse of T. For a descriptor model E dx/dt = A x + B u, both sides are multiplied on the left by T, so E becomes T * E / T as well.</p>
+    <p>
+      The transformation changes only the internal description of the model. The eigenvalues of A (the poles), the transfer function, the zeros, the static gain and the response to any input are the same for sys and sysT. What changes is the meaning of the states, and the quantities that depend on it, such as the state matrices, the Gramians or the initial condition of a simulation: an initial state x0 of sys corresponds to the initial state T * x0 of sysT.</p>
+    <p>
+      Typical uses are:</p>
+    <ul>
+      <li
+      >changing the units of the states with a diagonal T, for example to express a position in millimeters instead of meters;</li>
+      <li>changing the order of the states with a permutation matrix;</li>
+      <li
+      >writing the model in a chosen basis, for example the basis of the eigenvectors of A: with [V, D] = eig(A) and T = inv(V), the state matrix of sysT is diagonal when A can be diagonalized;</li>
+      <li
+      >applying a transformation computed by another function: for a state-space model sys, the matrix T returned by <b>[csys, T] = canon(sys)</b> satisfies ss2ss(sys, T) = csys.</li>
+    </ul>
+    <p>
+      The state names (StateName) are copied without change, although after the transformation they may no longer describe the states; set them again when needed. A model without state is returned unchanged; T must then be an empty 0-by-0 matrix.</p>
+    <p>
+      An error is raised when sys is not a state-space model, when T is not numeric or contains Inf or NaN, when T is not of size n-by-n, and when T is singular or close to singular (reciprocal condition number rcond(T) lower than eps).</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] C.-T. Chen, Linear System Theory and Design, Third Edition, Oxford University Press, New York, 1999. [2] T. Kailath, Linear Systems, Prentice Hall, Englewood Cliffs, 1980.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Change of coordinates of a second-order model; the poles do not change.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss([-1 2; 0 -3], [1; 1], [1 0], 0);
+T = [1 1; 0 2];
+sysT = ss2ss(sys, T)
+% the poles are the same
+eig(sys.A)'
+eig(sysT.A)'
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Reversing the order of the states with a permutation matrix.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss([-1 2; 0 -3], [1; 1], [1 0], 0);
+% z(1) = x(2) and z(2) = x(1)
+P = [0 1; 1 0];
+sysP = ss2ss(sys, P)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Practical use: a mass-spring-damper model with the position expressed in millimeters instead of meters.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% states: x(1) = position (m), x(2) = velocity (m/s); output: position (m)
+m = 2; k = 50; c = 3;
+sys = ss([0 1; -k/m -c/m], [0; 1/m], [1 0], 0);
+% new first state: position in mm
+T = diag([1000 1]);
+sysmm = ss2ss(sys, T)
+% the output is still in meters: the frequency responses are equal
+evalfr(sys, 1i) - evalfr(sysmm, 1i)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Diagonal form obtained from the eigenvectors, and link with canon.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss([0 1; -2 -3], [0; 1], [1 0], 0);
+[V, D] = eig(sys.A);
+% with T = inv(V), the new state matrix is diagonal
+sysD = ss2ss(sys, inv(V));
+sysD.A
+% the T returned by canon gives the modal form with ss2ss
+[csys, Tc] = canon(sys);
+norm(ss2ss(sys, Tc).A - csys.A)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}canon">canon</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}balreal">balreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ssdata">ssdata</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

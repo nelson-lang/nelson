@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>modred</keyword>
+  <short_description
+  >Model order reduction by elimination of selected states.</short_description>
+  <syntax>
+    <syntax_item>rsys = modred(sys, elim)</syntax_item>
+    <syntax_item>rsys = modred(sys, elim, 'matchdc')</syntax_item>
+    <syntax_item>rsys = modred(sys, elim, 'truncate')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >state-space model (ss object) with n states, in continuous or discrete time. A descriptor matrix E is accepted only when it is the identity matrix.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>elim</param_name>
+      <param_description
+      >states to eliminate: a vector of state indices (integers from 1 to n), or a logical vector with n elements where true marks a state to eliminate. When it selects no state, sys is returned unchanged.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'matchdc', 'truncate'</param_name>
+      <param_description
+      >elimination method: &apos;matchdc&apos; (default) keeps the static gain, &apos;truncate&apos; removes the states. Character vector or string scalar; the case is ignored and a leading part of the word is accepted (for example &apos;trunc&apos;).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>rsys</param_name>
+      <param_description
+      >reduced state-space model with the n - k remaining states, in their original order, where k is the number of eliminated states. The sample time, the delays and the names are copied from sys; StateName, StatePath and StateUnit keep the entries of the remaining states. When all the states are eliminated, rsys is a static gain (ss model without state).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>rsys = modred(sys, elim)</b> removes the states selected by elim from the model sys and returns a model of lower order. The states are split into the kept states x1 and the eliminated states x2, and the matrices are partitioned in the same way:</p>
+    <latex
+    >\dot{x}_1 = A_{11} x_1 + A_{12} x_2 + B_1 u, \quad \dot{x}_2 = A_{21} x_1 + A_{22} x_2 + B_2 u, \quad y = C_1 x_1 + C_2 x_2 + D u</latex>
+    <p>
+      <b>rsys = modred(sys, elim, &apos;matchdc&apos;)</b>, the default, assumes that the eliminated states are fast and reach their steady state at once. In continuous time, the derivative of x2 is set to zero, the second equation is solved for x2, x2 = -A22^(-1) (A21 x1 + B2 u), and the result is substituted in the other equations:</p>
+    <latex
+    >A_r = A_{11} - A_{12} A_{22}^{-1} A_{21}, \quad B_r = B_1 - A_{12} A_{22}^{-1} B_2, \quad C_r = C_1 - C_2 A_{22}^{-1} A_{21}, \quad D_r = D - C_2 A_{22}^{-1} B_2</latex>
+    <p>
+      In discrete time, the steady state is x2[k+1] = x2[k], and the same formulas are used with A22 replaced by A22 - I. This method is also called singular perturbation approximation. The reduced model has exactly the same static gain as sys, and D usually becomes nonzero: the eliminated fast dynamics are replaced by a direct transmission from u to y. The method needs A22 (A22 - I in discrete time) to be invertible: an eliminated state that is an integrator in continuous time, or a state with the eigenvalue 1 in discrete time, cannot be matched, and an error is raised. Use &apos;truncate&apos; in that case.</p>
+    <p>
+      <b>rsys = modred(sys, elim, &apos;truncate&apos;)</b> removes the states x2 and their equations: Ar = A11, Br = B1, Cr = C1 and Dr = D. The static gain usually changes, but the response at high frequencies is often closer to that of sys, because D is unchanged.</p>
+    <p>
+      The result depends on the coordinates of the state. Eliminating a state is meaningful when the states are ordered by importance and weakly coupled. Two common choices are:</p>
+    <ul>
+      <li
+      >the balanced realization computed by <b>[sysb, g] = balreal(sys)</b>, where g contains the Hankel singular values: the states with small values of g have little influence on the input-output behavior and can be eliminated. For a stable balanced model, the largest error between the frequency responses of sys and rsys is at most twice the sum of the eliminated Hankel singular values (each distinct value counted once), with both methods;</li>
+      <li
+      >the modal form computed by <b>canon(sys)</b>, where the fast modes can be removed with &apos;matchdc&apos;.</li>
+    </ul>
+    <p>
+      When all the states are eliminated, the result is the static gain Dr, as an ss model without state, with the sample time, the names and the delays of sys.</p>
+    <p>
+      An error is raised when sys is not a state-space model; when elim contains indices that are not integers between 1 and n, or is a logical vector without n elements; when the method is not &apos;matchdc&apos; or &apos;truncate&apos;; when sys has a descriptor matrix E different from the identity matrix; and, with &apos;matchdc&apos;, when A22 (or A22 - I in discrete time) is singular or close to singular (reciprocal condition number lower than eps).</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] B. C. Moore, Principal component analysis in linear systems: controllability, observability, and model reduction, IEEE Transactions on Automatic Control, 26(1), 1981, 17-32. [2] Y. Liu and B. D. O. Anderson, Singular perturbation approximation of balanced systems, International Journal of Control, 50(4), 1989, 1379-1405.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Elimination of the fast state of a third-order model: the static gain is kept.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% three decoupled modes: -1, -2 and the fast mode -30
+sys = ss([-1 0 0; 0 -2 0; 0 0 -30], [1; 1; 1], [1 1 1], 0);
+rsys = modred(sys, 3)
+% same static gain; D is now 1/30
+dcgain(sys)
+dcgain(rsys)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Comparison of the two methods at low and at high frequency.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss(diag([-1 -2 -30]), [1; 1; 1], [1 1 1], 0);
+r1 = modred(sys, 3);
+r2 = modred(sys, 3, 'truncate');
+% static gain: sys, matchdc, truncate
+[dcgain(sys), dcgain(r1), dcgain(r2)]
+% error of the response at 100 rad/s: matchdc, truncate
+H = evalfr(sys, 100i);
+[abs(H - evalfr(r1, 100i)), abs(H - evalfr(r2, 100i))]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Discrete-time model with a logical selection; the state names follow the remaining states.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sysd = ss(diag([0.9 0.5 0.01]), [1; 1; 1], [1 1 1], 0, 0.1);
+sysd.StateName = {'slow'; 'medium'; 'fast'};
+rd = modred(sysd, [false false true]);
+rd.StateName
+% static gain of a discrete-time model: response at z = 1
+[evalfr(sysd, 1), evalfr(rd, 1)]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Practical use: reduction of a balanced realization, with the error compared to its bound.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[G = ss(tf(1, [1 3 3 1]) * tf([1 5], [1 50]));
+% balanced realization: g contains the Hankel singular values
+[sysb, g] = balreal(G);
+g'
+% eliminate the states with a Hankel singular value below 0.01
+elim = g < 0.01;
+rsys = modred(sysb, elim);
+size(rsys.A)
+% largest error over a frequency grid, and the bound 2 * sum(g(elim))
+w = logspace(-2, 3, 500);
+err = 0;
+for k = 1:numel(w)
+  err = max(err, abs(evalfr(G, 1i * w(k)) - evalfr(rsys, 1i * w(k))));
+end
+err
+2 * sum(g(elim))
+% the static gain is kept
+[dcgain(G), dcgain(rsys)]
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}balreal">balreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}hsvd">hsvd</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}minreal">minreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}canon">canon</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}dcgain">dcgain</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

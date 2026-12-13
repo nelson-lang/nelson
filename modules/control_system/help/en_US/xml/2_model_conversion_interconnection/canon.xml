@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>canon</keyword>
+  <short_description
+  >Modal or companion canonical state-space realization of a linear model.</short_description>
+  <syntax>
+    <syntax_item>csys = canon(sys)</syntax_item>
+    <syntax_item>csys = canon(sys, type)</syntax_item>
+    <syntax_item>csys = canon(sys, 'modal', condt)</syntax_item>
+    <syntax_item>[csys, T] = canon(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >LTI model (tf, zpk or ss), in continuous or discrete time. A tf or zpk model is first converted with ss.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>type</param_name>
+      <param_description
+      >canonical form: &apos;modal&apos; (default) or &apos;companion&apos;. Character vector or string scalar; the case is ignored and a leading part of the word is accepted (for example &apos;m&apos; or &apos;comp&apos;).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>condt</param_name>
+      <param_description
+      >bound used to separate the eigenvalues in the modal form: real numeric scalar greater than or equal to 1. Default: 1e8. It has no effect on the companion form.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>csys</param_name>
+      <param_description
+      >state-space model in canonical form, with the same transfer function as sys. D, the sample time, the delays and the names are copied from sys.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>T</param_name>
+      <param_description
+      >n-by-n state transformation, where n is the number of states: the state of csys is xc = T * x. It is empty when sys is not a state-space model or has no state.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      A linear model has many state-space realizations: for any invertible matrix T, the change of state xc = T * x gives the matrices T * A / T, T * B and C / T, with the same transfer function. A canonical realization is a choice of T that gives the state matrix a fixed, recognizable structure. <b>csys = canon(sys, type)</b> computes such a realization of sys. Two forms are available.</p>
+    <p>
+      <b>csys = canon(sys)</b> or <b>csys = canon(sys, &apos;modal&apos;)</b> computes the modal form. The state matrix is block diagonal. A real eigenvalue lambda gives a 1-by-1 block. A pair of complex conjugate eigenvalues sigma + j omega and sigma - j omega gives a 2-by-2 block with omega &gt; 0. For example, for the eigenvalues -1 + 5j, -1 - 5j and -3:</p>
+    <latex
+    >A_c = \begin{bmatrix} \sigma &amp; \omega &amp; 0 \\ -\omega &amp; \sigma &amp; 0 \\ 0 &amp; 0 &amp; \lambda \end{bmatrix} = \begin{bmatrix} -1 &amp; 5 &amp; 0 \\ -5 &amp; -1 &amp; 0 \\ 0 &amp; 0 &amp; -3 \end{bmatrix}</latex>
+    <p>
+      In this form, each block describes one mode (or one group of modes) of the model, and the modes do not interact. The rows of B show how the inputs excite each mode, and the columns of C show how each mode appears in the outputs. When the modal form of a single-input single-output model is diagonal (real eigenvalues, each in its own 1-by-1 block), the product C(i) * B(i) is the residue of the pole A(i, i) in the partial fraction expansion of the transfer function.</p>
+    <p>
+      The modal form is computed as follows. For a real state matrix, A is first reduced to real Schur form with schur(A, &apos;real&apos;). The coupling between the diagonal blocks of the Schur form is then removed by the block diagonalization method of Bavely and Stewart (SLICOT routine MB03RD), which solves Sylvester equations. condt is the bound given to this routine: two groups of eigenvalues are separated only if the norm of the transformation that separates them stays below condt. Otherwise, they stay together in one larger block, which is upper triangular (or quasi-triangular). Close or multiple eigenvalues therefore stay in a common block. A small condt gives larger blocks and a better conditioned T; a large condt separates more eigenvalues, at the cost of a less well conditioned T. Finally, each 2-by-2 block with complex eigenvalues is brought to the form [sigma, omega; -omega, sigma] by a real change of basis computed from its eigenvectors. The blocks appear in the order of the eigenvalues in the real Schur form; they are not sorted.</p>
+    <p>
+      For a complex state matrix, the result is the diagonal matrix of the eigenvalues, computed with eig, and an error is raised when the condition number of the eigenvector matrix is larger than condt. When the SLICOT module is not available, the eigenvectors of a real A are converted to a real basis with cdf2rdf, with the same condition number check.</p>
+    <p>
+      A multiple real eigenvalue with a single eigenvector (a Jordan block) is perturbed by rounding errors into a pair of eigenvalues with a tiny imaginary part. Its 2-by-2 block is then written in the form [sigma, omega; -omega, sigma] with a very small omega, and T can be very ill conditioned, whatever the value of condt.</p>
+    <p>
+      <b>csys = canon(sys, &apos;companion&apos;)</b> computes the companion form. The transformation is built from the controllability matrix of the first input b = B(:, 1):</p>
+    <latex>T^{-1} = \begin{bmatrix} b &amp; A b &amp; A^2 b &amp; \cdots &amp; A^{n-1} b \end{bmatrix}</latex>
+    <p>
+      In the new coordinates, the state matrix and the first column of the input matrix are:</p>
+    <latex
+    >A_c = \begin{bmatrix} 0 &amp; 0 &amp; \cdots &amp; 0 &amp; -a_0 \\ 1 &amp; 0 &amp; \cdots &amp; 0 &amp; -a_1 \\ 0 &amp; 1 &amp; \cdots &amp; 0 &amp; -a_2 \\ \vdots &amp; &amp; \ddots &amp; &amp; \vdots \\ 0 &amp; 0 &amp; \cdots &amp; 1 &amp; -a_{n-1} \end{bmatrix}, \quad B_c(:, 1) = \begin{bmatrix} 1 \\ 0 \\ \vdots \\ 0 \end{bmatrix}</latex>
+    <p>
+      where det(sI - A) = s^n + a_(n-1) s^(n-1) + ... + a_1 s + a_0 is the characteristic polynomial. The coefficients of this polynomial appear, with the opposite sign, in the last column of Ac. The other columns of Bc are T * B(:, 2:end), and Cc = C / T contains the values C * A^k * b. The model must be controllable from its first input: when the controllability matrix has a rank lower than n, or when the model has no input, an error is raised. The companion form is very sensitive to rounding errors: the controllability matrix is often badly conditioned, and for large n the coefficients of the characteristic polynomial determine the eigenvalues poorly. It is useful for theory and for small models, not as a basis for numerical computations.</p>
+    <p>
+      <b>[csys, T] = canon(...)</b> also returns the transformation T, such that the state of csys is xc = T * x, csys.A = T * A / T, csys.B = T * B and csys.C = C / T. When sys is a tf or zpk model, its states are created by the conversion and are not known to the caller, so T is empty. When the model has no state (static gain), csys is sys converted to ss and T is empty.</p>
+    <p>
+      Descriptor models whose matrix E is not the identity matrix are not supported. The conversion of tf and zpk models with several inputs or outputs is not supported by ss, so such models raise an error; build the state-space model directly.</p>
+    <p>
+      An error is also raised when sys is not an LTI model, when type is not &apos;modal&apos; or &apos;companion&apos;, when condt is not a real numeric scalar greater than or equal to 1, and when the block diagonalization fails.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] C. A. Bavely and G. W. Stewart, An algorithm for computing reducing subspaces by block diagonalization, SIAM Journal on Numerical Analysis, 16(2), 1979, 359-367. [2] T. Kailath, Linear Systems, Prentice Hall, Englewood Cliffs, 1980.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Modal form of a model with the eigenvalues -1 + 5i, -1 - 5i and -3, and check of the transformation.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [-1 5 0; -5 -1 0; 0 0 -3];
+P = [1 2 3; 0 1 2; 1 0 1];
+% the same dynamics, hidden by a change of coordinates
+sys = ss(P \ A * P, [1; 2; 3], [1 0 1], 0);
+[csys, T] = canon(sys, 'modal');
+csys.A
+% the state of csys is xc = T * x
+norm(T * sys.A / T - csys.A)
+norm(T * sys.B - csys.B)
+norm(sys.C / T - csys.C)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Companion form of a transfer function: the last column of A holds the coefficients of the denominator.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = tf([1 2], [1 4 3]);
+csys = canon(sys, 'companion')
+% last column: the coefficients of s^2 + 4 s + 3 with the opposite sign
+csys.A(:, end)'
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Effect of condt: two close eigenvalues are separated with the default bound and kept together with a small bound.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A0 = [-1 10 0; 0 -1.01 0; 0 0 -5];
+Q = [1 2 0; 0 1 1; 1 0 1];
+sys = ss(Q \ A0 * Q, [1; 1; 1], [1 0 1], 0);
+% default bound 1e8: three 1-by-1 blocks, but T is less well conditioned
+[c1, T1] = canon(sys);
+c1.A
+cond(T1)
+% bound 100: -1 and -1.01 stay in one upper triangular block
+[c2, T2] = canon(sys, 'modal', 100);
+c2.A
+cond(T2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Practical use: residues of the poles read on the modal form, compared with residue.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[H = tf([1 5], [1 6 11 6]);
+csys = canon(H);
+% each diagonal entry of A is a pole
+p = diag(csys.A)'
+% C(i) * B(i) is the residue of the pole p(i)
+r = (csys.C' .* csys.B)'
+% the same values from the partial fraction expansion
+[r2, p2] = residue([1 5], [1 6 11 6])
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}ss2ss">ss2ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}bdschur">bdschur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}balreal">balreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ctrb">ctrb</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

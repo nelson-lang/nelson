@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>zpkdata</keyword>
+  <short_description
+  >Zéros, pôles, gains et période d&apos;échantillonnage d&apos;un modèle linéaire.</short_description>
+  <syntax>
+    <syntax_item>[z, p, k] = zpkdata(sys)</syntax_item>
+    <syntax_item>[z, p, k, Ts] = zpkdata(sys)</syntax_item>
+    <syntax_item>[z, p, k] = zpkdata(sys, 'v')</syntax_item>
+    <syntax_item>[z, p, k, Ts] = zpkdata(sys, 'v')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >modèle LTI : fonction de transfert (tf), modèle zéros-pôles-gain (zpk) ou modèle d&apos;état (ss), à temps continu ou discret, à ny sorties et nu entrées.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'v'</param_name>
+      <param_description
+      >option facultative, vecteur de caractères ou chaîne scalaire &apos;v&apos; (ou &apos;V&apos;). Pour un modèle à une entrée et une sortie, z et p sont renvoyés sous forme de vecteurs colonnes au lieu de tableaux de cellules 1 x 1. Elle n&apos;a pas d&apos;effet sur les autres modèles.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>z</param_name>
+      <param_description
+      >zéros : tableau de cellules ny x nu, où z{i, j} est le vecteur colonne des zéros du transfert de l&apos;entrée j vers la sortie i. Avec &apos;v&apos; et un modèle à une entrée et une sortie : un vecteur colonne.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description
+      >pôles : tableau de cellules ny x nu, où p{i, j} est le vecteur colonne des pôles du transfert de l&apos;entrée j vers la sortie i. Avec &apos;v&apos; et un modèle à une entrée et une sortie : un vecteur colonne.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>k</param_name>
+      <param_description
+      >gains : matrice ny x nu, où k(i, j) est le gain du transfert de l&apos;entrée j vers la sortie i.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>Ts</param_name>
+      <param_description
+      >période d&apos;échantillonnage du modèle : 0 à temps continu, une valeur positive à temps discret, -1 quand la période n&apos;est pas précisée.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>[z, p, k] = zpkdata(sys)</b> renvoie les données de la forme zéros-pôles-gain du modèle sys. Dans cette forme, le transfert de l&apos;entrée j vers la sortie i s&apos;écrit :</p>
+    <latex
+    >H_{ij}(s) = k_{ij} \, \frac{(s - z_1)(s - z_2) \cdots (s - z_m)}{(s - p_1)(s - p_2) \cdots (s - p_n)}</latex>
+    <p>
+      où z_1, ..., z_m sont les éléments de z{i, j}, p_1, ..., p_n les éléments de p{i, j}, et k_ij = k(i, j). À temps discret, la variable s est remplacée par z. Chaque couple entrée/sortie a ses propres zéros, pôles et gain, d&apos;où les tableaux de cellules pour z et p : les couples peuvent avoir des nombres différents de zéros et de pôles.</p>
+    <p>
+      Pour un modèle zpk, les propriétés Z, P et K du modèle sont renvoyées directement, avec les zéros et les pôles de chaque couple sous forme de vecteurs colonnes. Pour un modèle tf, les coefficients nuls de tête de chaque numérateur et de chaque dénominateur sont d&apos;abord supprimés. Les zéros sont alors les racines du numérateur, les pôles les racines du dénominateur (toutes deux calculées avec roots), et le gain est le rapport des coefficients de tête du numérateur et du dénominateur. Pour un élément nul, z{i, j} et p{i, j} sont vides et k(i, j) vaut 0.</p>
+    <p>
+      Un modèle ss est d&apos;abord converti en fonction de transfert avec tf. Pour chaque couple entrée/sortie, la conversion supprime les états que les éléments non nuls de A, B et C ne relient pas à l&apos;entrée ou à la sortie. Les autres simplifications pôle-zéro sont conservées : z et p peuvent alors contenir des valeurs égales, qui se simplifient dans la fonction de transfert. Appeler minreal avant zpkdata pour les supprimer.</p>
+    <p>
+      Les zéros et les pôles sont renvoyés dans l&apos;ordre donné par roots (ou stocké dans le modèle zpk) ; ils ne sont pas triés. Comme ce sont des racines de polynômes, ils portent des erreurs d&apos;arrondi : la partie réelle d&apos;une racine imaginaire pure peut être un très petit nombre non nul, et les racines multiples sont moins précises que les racines simples.</p>
+    <p>
+      <b>[z, p, k] = zpkdata(sys, &apos;v&apos;)</b> renvoie z et p sous forme de vecteurs colonnes quand sys a une entrée et une sortie. Cela évite l&apos;indexation z{1} dans le cas courant à une entrée et une sortie. Pour un modèle à plusieurs entrées ou sorties, l&apos;option est ignorée et des tableaux de cellules sont renvoyés.</p>
+    <p>
+      <b>[z, p, k, Ts] = zpkdata(sys)</b> renvoie aussi la période d&apos;échantillonnage Ts du modèle.</p>
+    <p>
+      Usages courants : la vérification de la stabilité (all(real(p) &lt; 0) à temps continu, all(abs(p) &lt; 1) à temps discret), la vérification du caractère à minimum de phase sur les zéros, et la construction d&apos;un modèle modifié avec zpk(z, p, k, Ts). Seules les quatre sorties z, p, k et Ts sont disponibles.</p>
+    <p>
+      Une erreur est levée lorsque sys n&apos;est pas un modèle LTI, lorsque le deuxième argument n&apos;est pas &apos;v&apos;, et lorsque plus de deux entrées ou plus de quatre sorties sont données.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Zéros, pôles et gain d&apos;une fonction de transfert à une entrée et une sortie, sous forme de vecteurs.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% (2 s + 4) / (s^2 + 3 s + 2) = 2 (s + 2) / ((s + 1) (s + 2))
+sys = tf([2 4], [1 3 2]);
+[z, p, k] = zpkdata(sys, 'v')
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Modèle à temps discret sans l&apos;option : les données sont dans des tableaux de cellules 1 x 1.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = tf([1 0.5], [1 -0.5], 0.1);
+[z, p, k, Ts] = zpkdata(sys);
+class(z)
+z{1}
+p{1}
+k
+Ts
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Modèle à deux entrées et deux sorties : une cellule par couple entrée/sortie.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[G = tf({[1 1], 2; 1, [1 0]}, {[1 3 2], [1 1]; [1 2], [1 4 4]});
+[z, p, k] = zpkdata(G);
+% transfer from input 1 to output 1: (s + 1) / (s^2 + 3 s + 2)
+z{1, 1}
+p{1, 1}
+% one gain per pair
+k
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Modèle d&apos;état avec une simplification cachée, avant et après minreal.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% the transfer function is 2 / (s + 1): the mode -2 is not observable
+S = ss([-1 1; 0 -2], [1; 1], [1 1], 0);
+% the zero -2 and the pole -2 cancel each other
+[z, p, k] = zpkdata(S, 'v')
+% remove the cancellation first
+[z, p, k] = zpkdata(minreal(S), 'v')
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Usage pratique : vérifier la stabilité et le minimum de phase d&apos;un modèle à temps discret, puis déplacer son zéro.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sysd = tf([2 -0.4], [1 -1.2 0.35], 0.1);
+[z, p, k, Ts] = zpkdata(sysd, 'v');
+% stable: all the poles are inside the unit circle
+all(abs(p) < 1)
+% minimum phase: all the zeros are inside the unit circle
+all(abs(z) < 1)
+% same poles, gain and sample time, zero moved to 0.8
+sys2 = zpk(0.8, p, k, Ts)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}zpk">zpk</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tfdata">tfdata</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ssdata">ssdata</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}pole">pole</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}zero">zero</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}minreal">minreal</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>canon</keyword>
+  <short_description
+  >Réalisation d&apos;état canonique, modale ou compagne, d&apos;un modèle linéaire.</short_description>
+  <syntax>
+    <syntax_item>csys = canon(sys)</syntax_item>
+    <syntax_item>csys = canon(sys, type)</syntax_item>
+    <syntax_item>csys = canon(sys, 'modal', condt)</syntax_item>
+    <syntax_item>[csys, T] = canon(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >modèle LTI (tf, zpk ou ss), à temps continu ou discret. Un modèle tf ou zpk est d&apos;abord converti avec ss.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>type</param_name>
+      <param_description
+      >forme canonique : &apos;modal&apos; (par défaut) ou &apos;companion&apos;. Vecteur de caractères ou chaîne scalaire ; la casse est ignorée et un début du mot est accepté (par exemple &apos;m&apos; ou &apos;comp&apos;).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>condt</param_name>
+      <param_description
+      >borne utilisée pour séparer les valeurs propres dans la forme modale : scalaire numérique réel supérieur ou égal à 1. Par défaut : 1e8. Elle n&apos;a pas d&apos;effet sur la forme compagne.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>csys</param_name>
+      <param_description
+      >modèle d&apos;état sous forme canonique, de même fonction de transfert que sys. D, la période d&apos;échantillonnage, les retards et les noms sont recopiés de sys.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>T</param_name>
+      <param_description
+      >transformation d&apos;état n x n, où n est le nombre d&apos;états : l&apos;état de csys est xc = T * x. Elle est vide quand sys n&apos;est pas un modèle d&apos;état ou n&apos;a pas d&apos;état.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      Un modèle linéaire a de nombreuses réalisations d&apos;état : pour toute matrice inversible T, le changement d&apos;état xc = T * x donne les matrices T * A / T, T * B et C / T, avec la même fonction de transfert. Une réalisation canonique est un choix de T qui donne à la matrice d&apos;état une structure fixe et reconnaissable. <b>csys = canon(sys, type)</b> calcule une telle réalisation de sys. Deux formes sont disponibles.</p>
+    <p>
+      <b>csys = canon(sys)</b> ou <b>csys = canon(sys, &apos;modal&apos;)</b> calcule la forme modale. La matrice d&apos;état est diagonale par blocs. Une valeur propre réelle lambda donne un bloc 1 x 1. Une paire de valeurs propres complexes conjuguées sigma + j omega et sigma - j omega donne un bloc 2 x 2 avec omega &gt; 0. Par exemple, pour les valeurs propres -1 + 5j, -1 - 5j et -3 :</p>
+    <latex
+    >A_c = \begin{bmatrix} \sigma &amp; \omega &amp; 0 \\ -\omega &amp; \sigma &amp; 0 \\ 0 &amp; 0 &amp; \lambda \end{bmatrix} = \begin{bmatrix} -1 &amp; 5 &amp; 0 \\ -5 &amp; -1 &amp; 0 \\ 0 &amp; 0 &amp; -3 \end{bmatrix}</latex>
+    <p>
+      Dans cette forme, chaque bloc décrit un mode (ou un groupe de modes) du modèle, et les modes n&apos;interagissent pas. Les lignes de B montrent comment les entrées excitent chaque mode, et les colonnes de C montrent comment chaque mode apparaît dans les sorties. Lorsque la forme modale d&apos;un modèle à une entrée et une sortie est diagonale (valeurs propres réelles, chacune dans son propre bloc 1 x 1), le produit C(i) * B(i) est le résidu du pôle A(i, i) dans la décomposition en éléments simples de la fonction de transfert.</p>
+    <p>
+      La forme modale est calculée ainsi. Pour une matrice d&apos;état réelle, A est d&apos;abord réduite à la forme de Schur réelle avec schur(A, &apos;real&apos;). Le couplage entre les blocs diagonaux de la forme de Schur est ensuite supprimé par la méthode de diagonalisation par blocs de Bavely et Stewart (routine SLICOT MB03RD), qui résout des équations de Sylvester. condt est la borne donnée à cette routine : deux groupes de valeurs propres ne sont séparés que si la norme de la transformation qui les sépare reste inférieure à condt. Sinon, ils restent ensemble dans un bloc plus grand, triangulaire (ou quasi triangulaire) supérieur. Des valeurs propres proches ou multiples restent donc dans un bloc commun. Une petite valeur de condt donne des blocs plus grands et une matrice T mieux conditionnée ; une grande valeur sépare davantage de valeurs propres, au prix d&apos;une matrice T moins bien conditionnée. Enfin, chaque bloc 2 x 2 à valeurs propres complexes est ramené à la forme [sigma, omega; -omega, sigma] par un changement de base réel calculé à partir de ses vecteurs propres. Les blocs apparaissent dans l&apos;ordre des valeurs propres de la forme de Schur réelle ; ils ne sont pas triés.</p>
+    <p>
+      Pour une matrice d&apos;état complexe, le résultat est la matrice diagonale des valeurs propres, calculée avec eig, et une erreur est levée quand le conditionnement de la matrice des vecteurs propres dépasse condt. Lorsque le module SLICOT n&apos;est pas disponible, les vecteurs propres d&apos;une matrice A réelle sont convertis en une base réelle avec cdf2rdf, avec le même contrôle du conditionnement.</p>
+    <p>
+      Une valeur propre réelle multiple avec un seul vecteur propre (un bloc de Jordan) est perturbée par les erreurs d&apos;arrondi en une paire de valeurs propres à très petite partie imaginaire. Son bloc 2 x 2 est alors écrit sous la forme [sigma, omega; -omega, sigma] avec un omega très petit, et T peut être très mal conditionnée, quelle que soit la valeur de condt.</p>
+    <p>
+      <b>csys = canon(sys, &apos;companion&apos;)</b> calcule la forme compagne. La transformation est construite à partir de la matrice de commandabilité de la première entrée b = B(:, 1) :</p>
+    <latex>T^{-1} = \begin{bmatrix} b &amp; A b &amp; A^2 b &amp; \cdots &amp; A^{n-1} b \end{bmatrix}</latex>
+    <p>
+      Dans les nouvelles coordonnées, la matrice d&apos;état et la première colonne de la matrice d&apos;entrée sont :</p>
+    <latex
+    >A_c = \begin{bmatrix} 0 &amp; 0 &amp; \cdots &amp; 0 &amp; -a_0 \\ 1 &amp; 0 &amp; \cdots &amp; 0 &amp; -a_1 \\ 0 &amp; 1 &amp; \cdots &amp; 0 &amp; -a_2 \\ \vdots &amp; &amp; \ddots &amp; &amp; \vdots \\ 0 &amp; 0 &amp; \cdots &amp; 1 &amp; -a_{n-1} \end{bmatrix}, \quad B_c(:, 1) = \begin{bmatrix} 1 \\ 0 \\ \vdots \\ 0 \end{bmatrix}</latex>
+    <p>
+      où det(sI - A) = s^n + a_(n-1) s^(n-1) + ... + a_1 s + a_0 est le polynôme caractéristique. Les coefficients de ce polynôme apparaissent, avec le signe opposé, dans la dernière colonne de Ac. Les autres colonnes de Bc sont T * B(:, 2:end), et Cc = C / T contient les valeurs C * A^k * b. Le modèle doit être commandable depuis sa première entrée : lorsque la matrice de commandabilité est de rang inférieur à n, ou lorsque le modèle n&apos;a pas d&apos;entrée, une erreur est levée. La forme compagne est très sensible aux erreurs d&apos;arrondi : la matrice de commandabilité est souvent mal conditionnée, et pour n grand les coefficients du polynôme caractéristique déterminent mal les valeurs propres. Elle est utile pour la théorie et pour les petits modèles, pas comme base de calculs numériques.</p>
+    <p>
+      <b>[csys, T] = canon(...)</b> renvoie aussi la transformation T, telle que l&apos;état de csys soit xc = T * x, csys.A = T * A / T, csys.B = T * B et csys.C = C / T. Lorsque sys est un modèle tf ou zpk, ses états sont créés par la conversion et ne sont pas connus de l&apos;appelant : T est donc vide. Lorsque le modèle n&apos;a pas d&apos;état (gain statique), csys est sys converti en ss et T est vide.</p>
+    <p>
+      Les modèles descripteurs dont la matrice E n&apos;est pas la matrice identité ne sont pas pris en charge. La conversion par ss des modèles tf et zpk à plusieurs entrées ou sorties n&apos;est pas prise en charge : ces modèles lèvent une erreur ; construire directement le modèle d&apos;état.</p>
+    <p>
+      Une erreur est aussi levée lorsque sys n&apos;est pas un modèle LTI, lorsque type n&apos;est ni &apos;modal&apos; ni &apos;companion&apos;, lorsque condt n&apos;est pas un scalaire numérique réel supérieur ou égal à 1, et lorsque la diagonalisation par blocs échoue.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] C. A. Bavely and G. W. Stewart, An algorithm for computing reducing subspaces by block diagonalization, SIAM Journal on Numerical Analysis, 16(2), 1979, 359-367. [2] T. Kailath, Linear Systems, Prentice Hall, Englewood Cliffs, 1980.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Forme modale d&apos;un modèle de valeurs propres -1 + 5i, -1 - 5i et -3, et vérification de la transformation.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [-1 5 0; -5 -1 0; 0 0 -3];
+P = [1 2 3; 0 1 2; 1 0 1];
+% the same dynamics, hidden by a change of coordinates
+sys = ss(P \ A * P, [1; 2; 3], [1 0 1], 0);
+[csys, T] = canon(sys, 'modal');
+csys.A
+% the state of csys is xc = T * x
+norm(T * sys.A / T - csys.A)
+norm(T * sys.B - csys.B)
+norm(sys.C / T - csys.C)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Forme compagne d&apos;une fonction de transfert : la dernière colonne de A contient les coefficients du dénominateur.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = tf([1 2], [1 4 3]);
+csys = canon(sys, 'companion')
+% last column: the coefficients of s^2 + 4 s + 3 with the opposite sign
+csys.A(:, end)'
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Effet de condt : deux valeurs propres proches sont séparées avec la borne par défaut et gardées ensemble avec une petite borne.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A0 = [-1 10 0; 0 -1.01 0; 0 0 -5];
+Q = [1 2 0; 0 1 1; 1 0 1];
+sys = ss(Q \ A0 * Q, [1; 1; 1], [1 0 1], 0);
+% default bound 1e8: three 1-by-1 blocks, but T is less well conditioned
+[c1, T1] = canon(sys);
+c1.A
+cond(T1)
+% bound 100: -1 and -1.01 stay in one upper triangular block
+[c2, T2] = canon(sys, 'modal', 100);
+c2.A
+cond(T2)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Usage pratique : résidus des pôles lus sur la forme modale, comparés à residue.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[H = tf([1 5], [1 6 11 6]);
+csys = canon(H);
+% each diagonal entry of A is a pole
+p = diag(csys.A)'
+% C(i) * B(i) is the residue of the pole p(i)
+r = (csys.C' .* csys.B)'
+% the same values from the partial fraction expansion
+[r2, p2] = residue([1 5], [1 6 11 6])
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}ss2ss">ss2ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}bdschur">bdschur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}balreal">balreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ctrb">ctrb</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

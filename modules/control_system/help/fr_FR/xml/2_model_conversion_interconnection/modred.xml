@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>modred</keyword>
+  <short_description
+  >Réduction de l&apos;ordre d&apos;un modèle par élimination d&apos;états choisis.</short_description>
+  <syntax>
+    <syntax_item>rsys = modred(sys, elim)</syntax_item>
+    <syntax_item>rsys = modred(sys, elim, 'matchdc')</syntax_item>
+    <syntax_item>rsys = modred(sys, elim, 'truncate')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >modèle d&apos;état (objet ss) à n états, à temps continu ou discret. Une matrice descripteur E n&apos;est acceptée que si elle est la matrice identité.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>elim</param_name>
+      <param_description
+      >états à éliminer : un vecteur d&apos;indices d&apos;états (entiers de 1 à n), ou un vecteur logique de n éléments où vrai marque un état à éliminer. Lorsqu&apos;il ne désigne aucun état, sys est renvoyé sans changement.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'matchdc', 'truncate'</param_name>
+      <param_description
+      >méthode d&apos;élimination : &apos;matchdc&apos; (par défaut) conserve le gain statique, &apos;truncate&apos; supprime les états. Vecteur de caractères ou chaîne scalaire ; la casse est ignorée et un début du mot est accepté (par exemple &apos;trunc&apos;).</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>rsys</param_name>
+      <param_description
+      >modèle d&apos;état réduit avec les n - k états restants, dans leur ordre d&apos;origine, où k est le nombre d&apos;états éliminés. La période d&apos;échantillonnage, les retards et les noms sont recopiés de sys ; StateName, StatePath et StateUnit gardent les éléments des états restants. Lorsque tous les états sont éliminés, rsys est un gain statique (modèle ss sans état).</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>rsys = modred(sys, elim)</b> supprime du modèle sys les états désignés par elim et renvoie un modèle d&apos;ordre plus faible. Les états sont séparés en états conservés x1 et états éliminés x2, et les matrices sont partitionnées de la même façon :</p>
+    <latex
+    >\dot{x}_1 = A_{11} x_1 + A_{12} x_2 + B_1 u, \quad \dot{x}_2 = A_{21} x_1 + A_{22} x_2 + B_2 u, \quad y = C_1 x_1 + C_2 x_2 + D u</latex>
+    <p>
+      <b>rsys = modred(sys, elim, &apos;matchdc&apos;)</b>, le choix par défaut, suppose que les états éliminés sont rapides et atteignent tout de suite leur régime permanent. À temps continu, la dérivée de x2 est mise à zéro, la deuxième équation est résolue en x2, x2 = -A22^(-1) (A21 x1 + B2 u), et le résultat est reporté dans les autres équations :</p>
+    <latex
+    >A_r = A_{11} - A_{12} A_{22}^{-1} A_{21}, \quad B_r = B_1 - A_{12} A_{22}^{-1} B_2, \quad C_r = C_1 - C_2 A_{22}^{-1} A_{21}, \quad D_r = D - C_2 A_{22}^{-1} B_2</latex>
+    <p>
+      À temps discret, le régime permanent s&apos;écrit x2[k+1] = x2[k], et les mêmes formules sont utilisées en remplaçant A22 par A22 - I. Cette méthode est aussi appelée approximation par perturbation singulière. Le modèle réduit a exactement le même gain statique que sys, et D devient en général non nul : la dynamique rapide éliminée est remplacée par une transmission directe de u vers y. La méthode demande que A22 (A22 - I à temps discret) soit inversible : un état éliminé qui est un intégrateur à temps continu, ou un état de valeur propre 1 à temps discret, ne peut pas être traité ainsi, et une erreur est levée. Utiliser &apos;truncate&apos; dans ce cas.</p>
+    <p>
+      <b>rsys = modred(sys, elim, &apos;truncate&apos;)</b> supprime les états x2 et leurs équations : Ar = A11, Br = B1, Cr = C1 et Dr = D. Le gain statique change en général, mais la réponse aux hautes fréquences est souvent plus proche de celle de sys, car D est inchangée.</p>
+    <p>
+      Le résultat dépend des coordonnées de l&apos;état. Éliminer un état a un sens quand les états sont rangés par importance et faiblement couplés. Deux choix courants sont :</p>
+    <ul>
+      <li
+      >la réalisation équilibrée calculée par <b>[sysb, g] = balreal(sys)</b>, où g contient les valeurs singulières de Hankel : les états de faible valeur de g influencent peu le comportement entrée-sortie et peuvent être éliminés. Pour un modèle équilibré stable, le plus grand écart entre les réponses fréquentielles de sys et de rsys est au plus le double de la somme des valeurs singulières de Hankel éliminées (chaque valeur distincte comptée une fois), avec les deux méthodes ;</li>
+      <li
+      >la forme modale calculée par <b>canon(sys)</b>, où les modes rapides peuvent être supprimés avec &apos;matchdc&apos;.</li>
+    </ul>
+    <p>
+      Lorsque tous les états sont éliminés, le résultat est le gain statique Dr, sous forme de modèle ss sans état, avec la période d&apos;échantillonnage, les noms et les retards de sys.</p>
+    <p>
+      Une erreur est levée lorsque sys n&apos;est pas un modèle d&apos;état ; lorsque elim contient des indices qui ne sont pas des entiers compris entre 1 et n, ou est un vecteur logique qui n&apos;a pas n éléments ; lorsque la méthode n&apos;est ni &apos;matchdc&apos; ni &apos;truncate&apos; ; lorsque sys a une matrice descripteur E différente de la matrice identité ; et, avec &apos;matchdc&apos;, lorsque A22 (ou A22 - I à temps discret) est singulière ou presque singulière (inverse du conditionnement inférieur à eps).</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] B. C. Moore, Principal component analysis in linear systems: controllability, observability, and model reduction, IEEE Transactions on Automatic Control, 26(1), 1981, 17-32. [2] Y. Liu and B. D. O. Anderson, Singular perturbation approximation of balanced systems, International Journal of Control, 50(4), 1989, 1379-1405.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Élimination de l&apos;état rapide d&apos;un modèle du troisième ordre : le gain statique est conservé.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% three decoupled modes: -1, -2 and the fast mode -30
+sys = ss([-1 0 0; 0 -2 0; 0 0 -30], [1; 1; 1], [1 1 1], 0);
+rsys = modred(sys, 3)
+% same static gain; D is now 1/30
+dcgain(sys)
+dcgain(rsys)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Comparaison des deux méthodes en basse et en haute fréquence.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss(diag([-1 -2 -30]), [1; 1; 1], [1 1 1], 0);
+r1 = modred(sys, 3);
+r2 = modred(sys, 3, 'truncate');
+% static gain: sys, matchdc, truncate
+[dcgain(sys), dcgain(r1), dcgain(r2)]
+% error of the response at 100 rad/s: matchdc, truncate
+H = evalfr(sys, 100i);
+[abs(H - evalfr(r1, 100i)), abs(H - evalfr(r2, 100i))]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Modèle à temps discret avec une sélection logique ; les noms des états suivent les états restants.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sysd = ss(diag([0.9 0.5 0.01]), [1; 1; 1], [1 1 1], 0, 0.1);
+sysd.StateName = {'slow'; 'medium'; 'fast'};
+rd = modred(sysd, [false false true]);
+rd.StateName
+% static gain of a discrete-time model: response at z = 1
+[evalfr(sysd, 1), evalfr(rd, 1)]
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Usage pratique : réduction d&apos;une réalisation équilibrée, avec l&apos;erreur comparée à sa borne.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[G = ss(tf(1, [1 3 3 1]) * tf([1 5], [1 50]));
+% balanced realization: g contains the Hankel singular values
+[sysb, g] = balreal(G);
+g'
+% eliminate the states with a Hankel singular value below 0.01
+elim = g < 0.01;
+rsys = modred(sysb, elim);
+size(rsys.A)
+% largest error over a frequency grid, and the bound 2 * sum(g(elim))
+w = logspace(-2, 3, 500);
+err = 0;
+for k = 1:numel(w)
+  err = max(err, abs(evalfr(G, 1i * w(k)) - evalfr(rsys, 1i * w(k))));
+end
+err
+2 * sum(g(elim))
+% the static gain is kept
+[dcgain(G), dcgain(rsys)]
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}balreal">balreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}hsvd">hsvd</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}minreal">minreal</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}canon">canon</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}dcgain">dcgain</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

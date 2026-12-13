@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>pade</keyword>
+  <short_description
+  >Approximation de Padé d&apos;un retard pur par une fonction de transfert rationnelle.</short_description>
+  <syntax>
+    <syntax_item>[num, den] = pade(T, N)</syntax_item>
+    <syntax_item>pade(T, N)</syntax_item>
+    <syntax_item>sysx = pade(sys, N)</syntax_item>
+    <syntax_item>sysx = pade(sys, NU, NY, NINT)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>T</param_name>
+      <param_description
+      >retard, en unités de temps : scalaire numérique réel, fini et positif ou nul.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>N</param_name>
+      <param_description
+      >ordre de l&apos;approximation : entier scalaire positif ou nul. Avec un modèle, Inf est aussi accepté et conserve les retards.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >modèle LTI à temps continu (tf, zpk ou ss) avec des retards d&apos;entrée, de sortie ou de transport.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NU</param_name>
+      <param_description
+      >ordres des retards d&apos;entrée (InputDelay) : un scalaire utilisé pour toutes les entrées, ou un vecteur avec une valeur par entrée. Chaque valeur est un entier positif ou nul, ou Inf pour conserver le retard. Il peut être vide quand le modèle n&apos;a pas de retard d&apos;entrée.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NY</param_name>
+      <param_description
+      >ordres des retards de sortie (OutputDelay) : un scalaire utilisé pour toutes les sorties, ou un vecteur avec une valeur par sortie. Mêmes valeurs que NU. Il peut être vide quand le modèle n&apos;a pas de retard de sortie.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NINT</param_name>
+      <param_description
+      >ordres des retards de transport (IODelay) d&apos;un modèle tf ou zpk : un scalaire, ou un tableau avec une valeur par couple entrée/sortie (ny x nu). Mêmes valeurs que NU. Il peut être vide quand le modèle n&apos;a pas de retard de transport. Un modèle d&apos;état n&apos;a pas de retards de transport : NINT est vérifié mais pas utilisé.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>num</param_name>
+      <param_description
+      >numérateur de l&apos;approximation : vecteur ligne de N + 1 coefficients en puissances décroissantes de s. Son premier coefficient vaut (-1)^N.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>den</param_name>
+      <param_description
+      >dénominateur de l&apos;approximation : vecteur ligne de N + 1 coefficients en puissances décroissantes de s. Il est unitaire (premier coefficient égal à 1).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>sysx</param_name>
+      <param_description
+      >modèle de même type que sys (tf, zpk ou ss). Les retards approchés sont remplacés par des facteurs rationnels et mis à zéro ; les retards d&apos;ordre Inf sont conservés.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      Un retard pur de T unités de temps a pour fonction de transfert exp(-sT). Cette fonction n&apos;est pas rationnelle : elle ne peut pas s&apos;écrire comme un modèle tf, zpk ou ss avec un nombre fini d&apos;états. Beaucoup d&apos;outils (calcul des pôles et des zéros, synthèse par retour d&apos;état, analyse en boucle fermée) ont besoin d&apos;un modèle rationnel. L&apos;approximation de Padé remplace exp(-sT) par un rapport de deux polynômes de degré N.</p>
+    <p>
+      <b>[num, den] = pade(T, N)</b> renvoie l&apos;approximation de Padé d&apos;ordre N de exp(-sT) : la fonction rationnelle de numérateur et de dénominateur de degré N dont la série de Taylor en s = 0 coïncide avec celle de exp(-sT) jusqu&apos;au terme de degré 2N. Elle s&apos;écrit :</p>
+    <latex
+    >e^{-sT} \approx \frac{\sum_{k=0}^{N} c_k (-sT)^k}{\sum_{k=0}^{N} c_k (sT)^k}, \quad c_k = \frac{(2N-k)! \, N!}{(2N)! \, k! \, (N-k)!}</latex>
+    <p>
+      Les coefficients sont calculés par la récurrence c_0 = 1, c_k = c_(k-1) (N - k + 1) / ((2N - k + 1) k). Les deux polynômes sont ensuite divisés par c_N T^N, de sorte que den soit unitaire, et rangés en puissances décroissantes de s. Pour N = 1, le résultat est num = [-1, 2/T] et den = [1, 2/T]. Lorsque T ou N est nul, num = 1 et den = 1 : le retard est remplacé par un gain unité.</p>
+    <p>
+      Le numérateur est le dénominateur dans lequel s est remplacé par -s. Par conséquent :</p>
+    <ul>
+      <li
+      >les pôles sont dans le demi-plan gauche, et les zéros sont leurs images symétriques dans le demi-plan droit ;</li>
+      <li
+      >le gain de l&apos;approximation vaut exactement 1 à toutes les fréquences, comme le gain du retard : seule la phase est approchée ;</li>
+      <li
+      >la phase est exacte aux basses fréquences, et l&apos;erreur croît avec le produit wT ; un ordre N plus élevé étend la plage de fréquences où la phase est précise ;</li>
+      <li
+      >la réponse indicielle part de (-1)^N au lieu de 0 : pour N impair, elle part d&apos;abord dans le mauvais sens. Cela vient des zéros situés dans le demi-plan droit.</li>
+    </ul>
+    <p>
+      <b>pade(T, N)</b> sans argument de sortie trace une figure avec deux graphiques. Le graphique du haut compare la réponse indicielle de l&apos;approximation (ligne bleue) à celle du retard (ligne rouge en tirets), de t = 0 à t = 2T. Le graphique du bas compare leurs phases en degrés (la phase du retard vaut -wT) sur un axe des fréquences logarithmique de 0,1/T à 10 max(1, N)/T. Lorsque T est nul, l&apos;axe des temps va de 0 à 1 et l&apos;axe des fréquences de 0,1 à 100.</p>
+    <p>
+      <b>sysx = pade(sys, N)</b> remplace chaque retard du modèle à temps continu sys (retards d&apos;entrée, retards de sortie et, pour les modèles tf et zpk, retards de transport) par son approximation de Padé d&apos;ordre N. N doit être un scalaire. Avec N = 0, les retards sont supprimés sans approximation ; avec N = Inf, ils sont tous conservés.</p>
+    <p>
+      <b>sysx = pade(sys, NU, NY, NINT)</b> choisit l&apos;ordre séparément pour chaque type de retard et pour chaque voie. Une valeur Inf conserve le retard correspondant dans sysx. Cette forme est utile quand certains retards sont courts et peuvent être approchés à un ordre faible, alors que d&apos;autres doivent rester exacts.</p>
+    <p>
+      Pour les modèles tf et zpk, le numérateur et le dénominateur de l&apos;élément (i, j) sont multipliés (avec conv) par les approximations du retard de l&apos;entrée j, du retard de la sortie i et du retard de transport (i, j). Le degré de l&apos;élément augmente de la somme des ordres utilisés. Un modèle zpk est converti en tf pour ce calcul, puis reconverti en zpk. Pour un modèle d&apos;état, chaque retard approché est réalisé sous forme canonique de commande et connecté en série : les retards d&apos;entrée avant les entrées, les retards de sortie après les sorties. Le vecteur d&apos;état de sysx est formé des états de sys, puis des états des approximations des retards d&apos;entrée, puis des états des approximations des retards de sortie. Quand sys a une matrice descripteur E, E est complétée par un bloc identité. Les noms, la période d&apos;échantillonnage et les autres propriétés de sys sont recopiés dans sysx.</p>
+    <p>
+      Seuls les modèles à temps continu sont pris en charge : un modèle à temps discret, ou un modèle de période d&apos;échantillonnage non précisée (Ts = -1), lève une erreur. Un modèle d&apos;état avec des retards internes (InternalDelay) non nuls lève aussi une erreur.</p>
+    <p>
+      Une erreur est aussi levée lorsque T est négatif, non fini, non réel ou non scalaire ; lorsque N n&apos;est pas un entier scalaire positif ou nul ; lorsqu&apos;un modèle est appelé avec 3 arguments d&apos;entrée ; lorsqu&apos;un ordre est négatif, non entier et différent de Inf ; lorsque N n&apos;est pas un scalaire dans la forme pade(sys, N) ; lorsque NU, NY ou NINT n&apos;a pas une valeur par retard ; lorsqu&apos;un ordre vide est donné pour un type de retard que le modèle possède.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] G. A. Baker Jr. and P. Graves-Morris, Padé Approximants, Second Edition, Encyclopedia of Mathematics and its Applications 59, Cambridge University Press, 1996.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Approximation d&apos;ordre 3 d&apos;un retard de 1 seconde, avec ses zéros et ses pôles.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[[num, den] = pade(1, 3)
+% the zeros are the mirror images of the poles: the approximation is all-pass
+roots(num)
+roots(den)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Erreur de phase en degrés des approximations d&apos;ordres 1, 2 et 4 à quatre fréquences.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[T = 1;
+w = [0.5 1 2 5];
+s = 1i * w;
+orders = [1 2 4];
+err = zeros(numel(orders), numel(w));
+for k = 1:numel(orders)
+  [num, den] = pade(T, orders(k));
+  H = polyval(num, s) ./ polyval(den, s);
+  % phase of H relative to the exact delay exp(-1i * w * T), in degrees
+  err(k, :) = angle(H .* exp(1i * w * T)) * 180 / pi;
+end
+% one row per order, one column per frequency
+err
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Réponses indicielle et en phase de l&apos;approximation d&apos;ordre 3 d&apos;un retard de 0,1 seconde.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+% upper plot: step responses, lower plot: phases
+pade(0.1, 3);
+]]></example_item_data>
+      <example_item_img
+        src="../../images/pade_1.svg"
+        align="middle"
+        generate="true"
+      />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Modèle avec deux retards d&apos;entrée : un ordre pour tous les retards, puis un ordre par entrée.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[G = tf({1, 2}, {[1 1], [1 2]});
+G.InputDelay = [0.1; 0.4];
+% all delays replaced by approximations of order 2
+G2 = pade(G, 2);
+G2.InputDelay
+% first delay approximated with order 1, second delay kept (Inf)
+G3 = pade(G, [1 Inf], [], [])
+G3.InputDelay
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Usage pratique : stabilité d&apos;une boucle de régulation proportionnelle autour d&apos;un procédé à retard pur.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% first-order plant with a dead time of 0.5 second
+P = tf(1, [1 1]);
+P.InputDelay = 0.5;
+% rational model of order 1 + 4
+Px = pade(P, 4);
+for K = [1 2 4]
+  % largest real part of the closed-loop poles with the gain K
+  cl = feedback(K * Px, 1);
+  fprintf('K = %g: max real part of the poles = %.4f\n', K, max(real(pole(cl))));
+end
+% the loop is stable for K = 1 and K = 2, unstable for K = 4
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}padecoef">padecoef</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tf">tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}zpk">zpk</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}step">step</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>pade</keyword>
+  <short_description
+  >Pade approximation of a time delay by a rational transfer function.</short_description>
+  <syntax>
+    <syntax_item>[num, den] = pade(T, N)</syntax_item>
+    <syntax_item>pade(T, N)</syntax_item>
+    <syntax_item>sysx = pade(sys, N)</syntax_item>
+    <syntax_item>sysx = pade(sys, NU, NY, NINT)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>T</param_name>
+      <param_description
+      >time delay, in time units: real, finite and nonnegative numeric scalar.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>N</param_name>
+      <param_description
+      >order of the approximation: nonnegative integer scalar. With a model, Inf is also accepted and keeps the delays.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >continuous-time LTI model (tf, zpk or ss) with input, output or transport delays.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NU</param_name>
+      <param_description
+      >orders for the input delays (InputDelay): a scalar used for every input, or a vector with one value per input. Each value is a nonnegative integer, or Inf to keep the delay. It can be empty when the model has no input delay.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NY</param_name>
+      <param_description
+      >orders for the output delays (OutputDelay): a scalar used for every output, or a vector with one value per output. Same values as NU. It can be empty when the model has no output delay.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NINT</param_name>
+      <param_description
+      >orders for the transport delays (IODelay) of a tf or zpk model: a scalar, or an array with one value per input/output pair (ny-by-nu). Same values as NU. It can be empty when the model has no transport delay. A state-space model has no transport delays: NINT is checked but not used.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>num</param_name>
+      <param_description
+      >numerator of the approximation: row vector of N + 1 coefficients in descending powers of s. Its first coefficient is (-1)^N.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>den</param_name>
+      <param_description
+      >denominator of the approximation: row vector of N + 1 coefficients in descending powers of s. It is monic (first coefficient 1).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>sysx</param_name>
+      <param_description
+      >model of the same type as sys (tf, zpk or ss). The approximated delays are replaced by rational factors and set to zero; the delays with order Inf are kept.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      A pure time delay of T time units has the transfer function exp(-sT). This function is not rational, so it cannot be written as a tf, zpk or ss model with a finite number of states. Many tools (pole and zero computation, state feedback design, closed-loop analysis) need a rational model. The Pade approximation replaces exp(-sT) by a ratio of two polynomials of degree N.</p>
+    <p>
+      <b>[num, den] = pade(T, N)</b> returns the Pade approximation of order N of exp(-sT): the rational function with numerator and denominator of degree N whose Taylor series at s = 0 agrees with the Taylor series of exp(-sT) up to the term of degree 2N. It is:</p>
+    <latex
+    >e^{-sT} \approx \frac{\sum_{k=0}^{N} c_k (-sT)^k}{\sum_{k=0}^{N} c_k (sT)^k}, \quad c_k = \frac{(2N-k)! \, N!}{(2N)! \, k! \, (N-k)!}</latex>
+    <p>
+      The coefficients are computed with the recurrence c_0 = 1, c_k = c_(k-1) (N - k + 1) / ((2N - k + 1) k). Both polynomials are then divided by c_N T^N, so that den is monic, and stored in descending powers of s. For N = 1, the result is num = [-1, 2/T] and den = [1, 2/T]. When T or N is zero, num = 1 and den = 1: the delay is replaced by a unit gain.</p>
+    <p>
+      The numerator is the denominator with s replaced by -s. As a consequence:</p>
+    <ul>
+      <li>the poles are in the left half-plane, and the zeros are their mirror images in the right half-plane;</li>
+      <li>the gain of the approximation is exactly 1 at every frequency, like the gain of the delay: only the phase is approximated;</li>
+      <li
+      >the phase is exact at low frequencies, and the error grows with the product wT; a higher order N extends the range of frequencies where the phase is accurate;</li>
+      <li
+      >the step response starts at (-1)^N instead of 0: for odd N it first goes in the wrong direction. This comes from the zeros in the right half-plane.</li>
+    </ul>
+    <p>
+      <b>pade(T, N)</b> without output argument draws a figure with two plots. The upper plot compares the step response of the approximation (blue line) with the step response of the delay (red dashed line), from t = 0 to t = 2T. The lower plot compares their phases in degrees (the phase of the delay is -wT) on a logarithmic frequency axis from 0.1/T to 10 max(1, N)/T. When T is zero, the time axis goes from 0 to 1 and the frequency axis from 0.1 to 100.</p>
+    <p>
+      <b>sysx = pade(sys, N)</b> replaces every delay of the continuous-time model sys (input delays, output delays and, for tf and zpk models, transport delays) by its Pade approximation of order N. N must be a scalar. With N = 0 the delays are removed without approximation; with N = Inf they are all kept.</p>
+    <p>
+      <b>sysx = pade(sys, NU, NY, NINT)</b> chooses the order separately for each kind of delay and for each channel. A value Inf keeps the corresponding delay in sysx. This form is useful when some delays are short and can be approximated with a low order, while others must stay exact.</p>
+    <p>
+      For tf and zpk models, the numerator and the denominator of the entry (i, j) are multiplied (with conv) by the approximations of the delay of input j, of the delay of output i and of the transport delay (i, j). The degree of the entry grows by the sum of the orders used. A zpk model is converted to tf for this computation and converted back to zpk. For a state-space model, each approximated delay is realized in controller canonical form and connected in series: the input delays before the inputs, the output delays after the outputs. The state vector of sysx is made of the states of sys, then the states of the input delay approximations, then the states of the output delay approximations. When sys has a descriptor matrix E, E is extended with an identity block. The names, the sample time and the other properties of sys are copied to sysx.</p>
+    <p>
+      Only continuous-time models are supported: a discrete-time model, or a model with an unspecified sample time (Ts = -1), raises an error. A state-space model with nonzero internal delays (InternalDelay) also raises an error.</p>
+    <p>
+      An error is also raised when T is negative, not finite, not real or not a scalar; when N is not a nonnegative integer scalar; when a model is called with 3 input arguments; when an order is negative, not an integer and not Inf; when N is not a scalar in the form pade(sys, N); when NU, NY or NINT does not have one value per delay; when an empty order is given for a kind of delay that the model has.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] G. A. Baker Jr. and P. Graves-Morris, Pade Approximants, Second Edition, Encyclopedia of Mathematics and its Applications 59, Cambridge University Press, 1996.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Approximation of order 3 of a delay of 1 second, with its zeros and poles.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[[num, den] = pade(1, 3)
+% the zeros are the mirror images of the poles: the approximation is all-pass
+roots(num)
+roots(den)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Phase error in degrees of the approximations of orders 1, 2 and 4 at four frequencies.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[T = 1;
+w = [0.5 1 2 5];
+s = 1i * w;
+orders = [1 2 4];
+err = zeros(numel(orders), numel(w));
+for k = 1:numel(orders)
+  [num, den] = pade(T, orders(k));
+  H = polyval(num, s) ./ polyval(den, s);
+  % phase of H relative to the exact delay exp(-1i * w * T), in degrees
+  err(k, :) = angle(H .* exp(1i * w * T)) * 180 / pi;
+end
+% one row per order, one column per frequency
+err
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Step and phase responses of the approximation of order 3 of a delay of 0.1 second.</example_item_description>
+      <example_item_data
+        runnable="adv-cli"
+      ><![CDATA[f = figure();
+% upper plot: step responses, lower plot: phases
+pade(0.1, 3);
+]]></example_item_data>
+      <example_item_img
+        src="../../images/pade_1.svg"
+        align="middle"
+        generate="true"
+      />
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Model with two input delays: one order for all delays, then one order per input.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[G = tf({1, 2}, {[1 1], [1 2]});
+G.InputDelay = [0.1; 0.4];
+% all delays replaced by approximations of order 2
+G2 = pade(G, 2);
+G2.InputDelay
+% first delay approximated with order 1, second delay kept (Inf)
+G3 = pade(G, [1 Inf], [], [])
+G3.InputDelay
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Practical use: stability of a proportional control loop around a plant with a dead time.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% first-order plant with a dead time of 0.5 second
+P = tf(1, [1 1]);
+P.InputDelay = 0.5;
+% rational model of order 1 + 4
+Px = pade(P, 4);
+for K = [1 2 4]
+  % largest real part of the closed-loop poles with the gain K
+  cl = feedback(K * Px, 1);
+  fprintf('K = %g: max real part of the poles = %.4f\n', K, max(real(pole(cl))));
+end
+% the loop is stable for K = 1 and K = 2, unstable for K = 4
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}padecoef">padecoef</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tf">tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}zpk">zpk</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}step">step</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

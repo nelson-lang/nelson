@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>lqg</keyword>
+  <short_description
+  >Synthèse linéaire quadratique gaussienne (LQG) d&apos;un régulateur ou d&apos;un correcteur d&apos;asservissement.</short_description>
+  <syntax>
+    <syntax_item>reg = lqg(sys, QXU, QWV)</syntax_item>
+    <syntax_item>reg = lqg(sys, QXU, QWV, QI)</syntax_item>
+    <syntax_item>reg = lqg(sys, QXU, QWV, QI, '1dof')</syntax_item>
+    <syntax_item>reg = lqg(sys, QXU, QWV, QI, '2dof')</syntax_item>
+    <syntax_item>reg = lqg(..., 'current')</syntax_item>
+    <syntax_item>[reg, info] = lqg(...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description
+      >procédé : modèle LTI (tf, zpk ou ss) à nx états, nu entrées et ny sorties, à temps continu ou discret. Il est converti avec ss. Une matrice descripteur E n&apos;est acceptée que si elle est la matrice identité.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>QXU</param_name>
+      <param_description
+      >pondérations du coût sur les états et les entrées : matrice réelle symétrique (nx + nu) x (nx + nu) [Q, N; N&apos;, R]. R doit être définie positive.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>QWV</param_name>
+      <param_description
+      >covariance du bruit de procédé w et du bruit de mesure v : matrice réelle symétrique (nx + ny) x (nx + ny) [W, S; S&apos;, V]. V doit être définie positive.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>QI</param_name>
+      <param_description
+      >pondération du coût sur l&apos;intégrale de l&apos;erreur de poursuite r - y : matrice réelle symétrique ny x ny. Une matrice vide ne donne pas d&apos;action intégrale, comme lorsque QI est omis.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'1dof', '2dof'</param_name>
+      <param_description
+      >structure du correcteur d&apos;asservissement (vecteur de caractères ou chaîne scalaire, casse ignorée) : &apos;2dof&apos; (par défaut) utilise la consigne r et la mesure y comme deux entrées séparées ; &apos;1dof&apos; utilise seulement l&apos;erreur e = r - y. Elle n&apos;a d&apos;effet que lorsque QI est donné.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'current'</param_name>
+      <param_description
+      >option réservée aux procédés à temps discret : la commande u[k] utilise l&apos;estimation mise à jour avec la mesure courante y[k].</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>reg</param_name>
+      <param_description
+      >correcteur, sous forme de modèle ss avec la période d&apos;échantillonnage et l&apos;unité de temps de sys. Régulateur (sans QI) : entrée y, sortie u, nx états. Correcteur d&apos;asservissement avec &apos;2dof&apos; : entrées [r; y] (2 ny entrées), sortie u, nx + ny états. Correcteur d&apos;asservissement avec &apos;1dof&apos; : entrée e = r - y, sortie u, nx + ny états. Dans les deux formes d&apos;asservissement, les états de l&apos;estimateur viennent en premier, puis les états des intégrateurs.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>info</param_name>
+      <param_description
+      >structure contenant les gains de la synthèse : Kx (gain de retour d&apos;état nu x nx), Kw (gain nu x nx sur le bruit de procédé estimé, temps discret uniquement), Ki (gain nu x ny sur les états des intégrateurs, avec QI uniquement), L (gain de l&apos;estimateur nx x ny), Mx et Mw (gains d&apos;innovation nx x ny de l&apos;estimateur courant, temps discret uniquement). Les champs sans objet sont vides.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>
+      <b>reg = lqg(sys, QXU, QWV)</b> calcule le régulateur optimal par retour de sortie du problème linéaire quadratique gaussien. À temps continu, le procédé sys est décrit par :</p>
+    <latex>\dot{x} = A x + B u + w, \quad y = C x + D u + v</latex>
+    <p>
+      où w (bruit de procédé) et v (bruit de mesure) sont des bruits blancs de moyenne nulle dont la covariance conjointe est QWV :</p>
+    <latex
+    >\mathrm{cov}\begin{bmatrix} w \\ v \end{bmatrix} = QWV = \begin{bmatrix} W &amp; S \\ S^T &amp; V \end{bmatrix}</latex>
+    <p>
+      Le régulateur n&apos;a accès qu&apos;à la mesure y. Il calcule la commande u qui minimise la valeur moyenne du coût quadratique :</p>
+    <latex
+    >J = \lim_{T \to \infty} \frac{1}{T} \, E\left\{ \int_0^T \begin{bmatrix} x \\ u \end{bmatrix}^T QXU \begin{bmatrix} x \\ u \end{bmatrix} dt \right\}, \quad QXU = \begin{bmatrix} Q &amp; N \\ N^T &amp; R \end{bmatrix}</latex>
+    <p>
+      À temps discret, les équations deviennent x[k+1] = A x[k] + B u[k] + w[k] et y[k] = C x[k] + D u[k] + v[k], et l&apos;intégrale est remplacée par une somme. Le bruit w s&apos;ajoute à chaque équation d&apos;état : la matrice d&apos;entrée du bruit est l&apos;identité. Lorsque le bruit entre par une matrice G, comme dans dx/dt = A x + B u + G wn avec wn de covariance Qn, utiliser W = G * Qn * G&apos;.</p>
+    <p>
+      D&apos;après le principe de séparation, le régulateur optimal est le retour d&apos;état optimal appliqué à l&apos;estimation optimale de l&apos;état (estimation de Kalman). Les deux gains sont calculés indépendamment, chacun par une équation de Riccati algébrique (care à temps continu, dare à temps discret) : le gain de retour d&apos;état Kx à partir de (A, B, Q, R, N), comme le fait lqr, et le gain de l&apos;estimateur L à partir du problème dual (A&apos;, C&apos;, W, V, S), comme le fait kalman. À temps continu, le régulateur s&apos;écrit :</p>
+    <latex
+    >\dot{\hat{x}} = A \hat{x} + B u + L (y - C \hat{x} - D u), \quad u = -K_x \hat{x}</latex>
+    <p>
+      Les pôles de la boucle fermée sont les valeurs propres de A - B Kx (retour d&apos;état) et celles de A - L C (estimateur). Le régulateur calcule u à partir de y et contient déjà le signe moins de la rétroaction : il doit être connecté au procédé par une rétroaction positive, par exemple avec feedback(sys, reg, +1).</p>
+    <p>
+      <b>reg = lqg(sys, QXU, QWV, QI)</b> calcule un correcteur d&apos;asservissement à action intégrale, qui fait suivre la consigne r à la sortie y. Des états d&apos;intégrateurs xi sont ajoutés : dxi/dt = r - y à temps continu, et xi[k+1] = xi[k] + Ts (r[k] - y[k]) à temps discret (Ts = 1 quand la période d&apos;échantillonnage n&apos;est pas précisée). Le coût reçoit le terme supplémentaire xi&apos; * QI * xi. Le gain de retour d&apos;état est calculé pour le procédé augmenté des intégrateurs, et la commande est u = -Kx x_hat - Ki xi. Lorsque la boucle fermée est stable, l&apos;action intégrale supprime l&apos;erreur statique pour des consignes constantes et des perturbations constantes.</p>
+    <p>
+      Avec &apos;2dof&apos; (par défaut), le correcteur a les entrées [r; y] : l&apos;estimateur n&apos;utilise que la mesure y, et r n&apos;agit que sur les intégrateurs. Avec &apos;1dof&apos;, le correcteur a la seule entrée e = r - y : les mêmes équations sont utilisées, avec l&apos;estimateur alimenté par -e = y - r au lieu de y. Les deux structures donnent les mêmes pôles en boucle fermée, mais des réponses différentes à un changement de r.</p>
+    <p>
+      À temps discret, l&apos;estimateur par défaut est un prédicteur : l&apos;estimation x_hat[k] = x[k|k-1] utilise les mesures jusqu&apos;à y[k-1], et</p>
+    <latex
+    >\hat{x}[k+1] = A \hat{x}[k] + B u[k] + L (y[k] - C \hat{x}[k] - D u[k]), \quad u[k] = -K_x \hat{x}[k]</latex>
+    <p>
+      avec L = (A P C&apos; + S) (C P C&apos; + V)^(-1), où P est la solution de l&apos;équation de Riccati de l&apos;estimateur. Le régulateur n&apos;a alors pas de transmission directe (D = 0) : u[k] ne dépend pas de y[k], ce qui laisse une période d&apos;échantillonnage pour le calcul.</p>
+    <p>
+      <b>reg = lqg(..., &apos;current&apos;)</b> utilise à la place l&apos;estimation courante. Avec l&apos;innovation e[k] = y[k] - C x_hat[k] - D u[k], les estimations de l&apos;état et du bruit de procédé à l&apos;instant k sont x[k|k] = x_hat[k] + Mx e[k] et w[k|k] = Mw e[k], avec Mx = P C&apos; (C P C&apos; + V)^(-1) et Mw = S (C P C&apos; + V)^(-1). La commande est u[k] = -Kx x[k|k] - Kw w[k|k] (- Ki xi[k] avec action intégrale), où Kw = (B&apos; X B + R)^(-1) B&apos; X et X est la solution de l&apos;équation de Riccati de la commande (avec B et X du procédé augmenté des intégrateurs quand QI est donné ; seules les colonnes de X associées aux états du procédé sont utilisées). Comme e[k] dépend de u[k] quand D n&apos;est pas nulle, cette relation est résolue en u[k]. Le régulateur a alors une matrice D non nulle : la commande réagit tout de suite à y[k], ce qui suppose un temps de calcul faible devant la période d&apos;échantillonnage. L&apos;option est refusée pour un procédé à temps continu.</p>
+    <p>
+      <b>[reg, info] = lqg(...)</b> renvoie aussi les gains dans la structure info. Kw, Mx et Mw ne sont calculés qu&apos;à temps discret, et Ki qu&apos;avec action intégrale ; les autres champs sont vides.</p>
+    <p>
+      Une solution n&apos;existe que sous les conditions habituelles du problème LQG, par exemple R et V définies positives, (A, B) stabilisable et (A, C) détectable. Lorsque l&apos;une des deux équations de Riccati n&apos;a pas de solution stabilisante, care ou dare lève une erreur. Les retards de sys ne sont pas pris en compte, et les modèles descripteurs dont la matrice E n&apos;est pas la matrice identité ne sont pas pris en charge. Les procédés tf et zpk à plusieurs entrées ou sorties ne peuvent pas être convertis par ss et lèvent une erreur ; donner ces procédés sous forme de modèles ss.</p>
+    <p>
+      Une erreur est aussi levée lorsque sys n&apos;est pas un modèle LTI ; lorsque QXU, QWV ou QI n&apos;est pas une matrice réelle, n&apos;a pas la taille attendue ou n&apos;est pas symétrique (à une tolérance relative de 100 eps près) ; lorsqu&apos;une option n&apos;est ni &apos;1dof&apos;, ni &apos;2dof&apos;, ni &apos;current&apos;, ou lorsque QI n&apos;est pas le quatrième argument ; et lorsque &apos;current&apos; est utilisée avec un procédé à temps continu.</p>
+  </description>
+  <used_function />
+  <bibliography
+  >[1] B. D. O. Anderson and J. B. Moore, Optimal Control: Linear Quadratic Methods, Prentice Hall, Englewood Cliffs, 1990. [2] G. F. Franklin, J. D. Powell and M. L. Workman, Digital Control of Dynamic Systems, Third Edition, Addison-Wesley, 1998.</bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Régulateur LQG d&apos;un procédé du second ordre peu amorti, avec ses gains.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1; -2 -0.5];
+B = [0; 1];
+C = [1 0];
+sys = ss(A, B, C, 0);
+% weights on [x; u] and covariance of [w; v]
+QXU = blkdiag(eye(2), 0.1);
+QWV = blkdiag(0.01 * eye(2), 0.001);
+[reg, info] = lqg(sys, QXU, QWV)
+% estimator gain
+info.L
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Boucle fermée par rétroaction positive : ses pôles sont ceux du retour d&apos;état et ceux de l&apos;estimateur.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1; -2 -0.5];
+B = [0; 1];
+C = [1 0];
+sys = ss(A, B, C, 0);
+QXU = blkdiag(eye(2), 0.1);
+QWV = blkdiag(0.01 * eye(2), 0.001);
+[reg, info] = lqg(sys, QXU, QWV);
+% the regulator contains the minus sign: positive feedback
+cl = feedback(sys, reg, +1);
+sort(eig(cl.A))
+% separation principle: eig(A - B Kx) and eig(A - L C)
+sort([eig(A - B * info.Kx); eig(A - info.L * C)])
+% Kx is the gain given by lqr
+lqr(A, B, eye(2), 0.1)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Correcteur d&apos;asservissement à action intégrale : la boucle fermée de r vers y a un gain statique égal à 1.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[A = [0 1; -2 -0.5];
+B = [0; 1];
+C = [1 0];
+sys = ss(A, B, C, 0);
+QXU = blkdiag(eye(2), 0.1);
+QWV = blkdiag(0.01 * eye(2), 0.001);
+% servo controller: inputs [r; y], output u
+reg = lqg(sys, QXU, QWV, 5);
+size(reg)
+% closed loop from r to y, built from the matrices of the plant and of the controller
+[Ak, Bk, Ck, Dk] = ssdata(reg);
+Acl = [A + B * Dk(:, 2) * C, B * Ck; Bk(:, 2) * C, Ak];
+Bcl = [B * Dk(:, 1); Bk(:, 1)];
+T = ss(Acl, Bcl, [C, zeros(1, 3)], 0);
+% stable closed loop and no static error
+max(real(eig(Acl)))
+dcgain(T)
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Procédé à temps discret : estimateur par défaut (prédicteur) et estimateur courant.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[sys = ss([0 1; -2 -0.5], [0; 1], [1 0], 0);
+sysd = c2d(sys, 0.1);
+QXU = blkdiag(eye(2), 0.1);
+QWV = blkdiag(0.01 * eye(2), 0.001);
+regd = lqg(sysd, QXU, QWV);
+[regc, info] = lqg(sysd, QXU, QWV, 'current');
+% the current regulator uses y[k] at once: its D matrix is not zero
+regd.D
+regc.D
+% gains of the current estimator
+info.Mx
+info.Kw
+% both closed loops have the same poles, inside the unit circle
+cld = feedback(sysd, regd, +1);
+clcur = feedback(sysd, regc, +1);
+sort(abs(eig(cld.A)))'
+sort(abs(eig(clcur.A)))'
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description
+      >Usage pratique : commande de l&apos;angle d&apos;un moteur à courant continu soumis à une perturbation de charge qui entre par la matrice d&apos;entrée.</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[% DC motor: states angle and speed, input voltage, measured output angle
+A = [0 1; 0 -10];
+B = [0; 5];
+C = [1 0];
+motor = ss(A, B, C, 0);
+% load disturbance d of variance 0.1 entering like the input: w = B * d
+W = B * 0.1 * B';
+% variance of the angle measurement noise
+V = 1e-4;
+QWV = blkdiag(W, V);
+% weight 100 on the angle, 0 on the speed, 1 on the voltage
+QXU = blkdiag(diag([100, 0]), 1);
+[reg, info] = lqg(motor, QXU, QWV);
+info.Kx
+info.L
+% closed-loop poles: all in the left half-plane
+cl = feedback(motor, reg, +1);
+eig(cl.A)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}lqr">lqr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}dlqr">dlqr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}kalman">kalman</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}lqe">lqe</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}care">care</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}dare">dare</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
