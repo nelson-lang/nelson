@@ -57,7 +57,8 @@ asserts.isequal(randperm(12, 12), [2 9 5 8 4 12 7 10 1 3 6 11]);
 asserts.isequal(rand(), 0.95595480496969965);
 rng(3, 'combRecursive');
 asserts.isequal(randperm(12, 2), [1 9]);
-asserts.isequal(rand(), 0.74443733498188502);
+% The uniform output can differ by one ULP after conversion to double.
+asserts.isapprox(rand(), 0.74443733498188502, eps);
 rng(3, 'combRecursive');
 asserts.isequal(randperm(12, 11), [12 10 6 8 11 7 1 9 2 4 5]);
 asserts.isequal(rand(), 0.35891685560714992);
@@ -91,7 +92,7 @@ asserts.isequal(randperm(int8(-3)), zeros(1, 0));
 asserts.isequal(randperm([]), zeros(1, 0));
 asserts.isequal(randperm(5, 0), zeros(1, 0));
 asserts.isequal(randperm(0, 0), zeros(1, 0));
-asserts.isequal(numel(randperm(2^52, 3)), 3);
+asserts.isequal(numel(randperm(2 ^ 52, 3)), 3);
 %=============================================================================
 asserts.checkerror('randperm(2.5)', _('N must be a real finite integer scalar.'));
 asserts.checkerror('randperm([1 2])', _('N must be a real finite integer scalar.'));
