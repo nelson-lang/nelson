@@ -90,11 +90,16 @@ namespace bcvm_detail {
     // keep the scope for their variable write-back.
     // A handle object, or a function handle (whose definition owns the
     // workspace it captured): values whose release has visible effects.
+    // A graphics object handle is included as well: its release has no such
+    // effect, but when it is reassigned after a sync its stale context-scope
+    // copy must be refreshed, otherwise a later caller-context refresh
+    // resurrects the old handle over the live one.
     inline bool
     valueOwnsObject(const ArrayOf& value)
     {
         const NelsonType dataClass = value.dataClass();
-        return dataClass == NLS_HANDLE || dataClass == NLS_FUNCTION_HANDLE;
+        return dataClass == NLS_HANDLE || dataClass == NLS_FUNCTION_HANDLE
+            || dataClass == NLS_GO_HANDLE;
     }
     //=============================================================================
     void
@@ -4268,8 +4273,10 @@ namespace bcvm_detail {
 
         // A local reassigned after a sync leaves a stale copy of its previous value in the context
         // scope. For a handle object or a function handle (whose definition owns the workspace it
-        // captured) that copy would delay the destructor, so it is refreshed right away. Only
-        // reached when the previous value is one of those.
+        // captured) that copy would delay the destructor; for a graphics object handle it would be
+        // pulled back by a later caller-context refresh, overwriting the live reassigned handle.
+        // Either way the context copy is refreshed right away. Only reached when the previous value
+        // is one of those.
         auto refreshStaleContextHandleCopy = [&](uint16_t slot, const ArrayOf& newValue) {
             if (!frame.hasContextScope || slot >= chunk.localNames.size()
                 || !isRuntimeAssignedLocalSlot(frame, slot)) {
@@ -4281,7 +4288,8 @@ namespace bcvm_detail {
             }
             ArrayOf current;
             if (context->lookupVariableLocally(name, current)
-                && (current.isHandle() || current.isFunctionHandle())) {
+                && (current.isHandle() || current.isFunctionHandle()
+                    || current.isGraphicsObject())) {
                 context->insertVariableLocally(name, newValue);
             }
         };
@@ -7972,6 +7980,15 @@ namespace bcvm_detail {
                         bool hasVariable = tryGetAssignedLocalByName(headName, variable);
                         if (!hasVariable) {
                             hasVariable = lookupFrameVariable(headName, variable);
+                        }
+                        if (!hasVariable) {
+                            // A global declared in a scope-free frame is reached neither by the
+                            // assigned-local scan nor by lookupFrameVariable (which needs a scope).
+                            // Read it from the global scope: a global is a variable and shadows any
+                            // class or package of the same name, like the locals above.
+                            Scope* globalScope = context->getGlobalScope();
+                            hasVariable = globalScope != nullptr
+                                && globalScope->lookupVariable(headName, variable);
                         }
                         ArrayOf resolvedField;
                         if (hasVariable && !frame.resolvedDotReads.empty() && className == headName
