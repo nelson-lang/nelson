@@ -27,6 +27,9 @@ h5create(h5filename, '/myDataset3', [1000 2000], 'Datatype', 'single', 'ChunkSiz
 R = h5read(h5filename, '/myDataset3');
 REF = single(zeros(1000, 2000));
 asserts.isequal(R, REF);
+% A non-square chunk is stored and read back in the same order, not reversed.
+info3 = h5info(h5filename, '/myDataset3');
+asserts.isequal(info3.ChunkSize, [50 80]);
 %=============================================================================
 h5create(h5filename, '/myDataset4', [200 Inf], 'ChunkSize', [20 20])
 %=============================================================================
