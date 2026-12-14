@@ -16,7 +16,7 @@ Source: {#RootPath}bin\{#BinPath}\nelson-app-windowed.exe; DestDir: {app}\bin\{#
 Source: {#RootPath}bin\{#BinPath}\nelson-installer.exe; DestDir: {app}\bin\{#BinPath}\; Components: {#COMPONENT_COMPILER};
 Source: {#RootPath}modules\{#MODULE_NAME}\loader.m; DestDir: {app}\modules\{#MODULE_NAME}\; Components: {#COMPONENT_COMPILER};
 Source: {#RootPath}modules\{#MODULE_NAME}\etc\*.m; DestDir: {app}\modules\{#MODULE_NAME}\etc\; Components: {#COMPONENT_COMPILER};
-Source: {#RootPath}modules\{#MODULE_NAME}\functions\*.m; DestDir: {app}\modules\{#MODULE_NAME}\functions\; Components: {#COMPONENT_COMPILER};
+Source: {#RootPath}modules\{#MODULE_NAME}\functions\*.m; DestDir: {app}\modules\{#MODULE_NAME}\functions\; Flags: skipifsourcedoesntexist; Components: {#COMPONENT_COMPILER};
 Source: {#RootPath}modules\{#MODULE_NAME}\functions\+nelson\*.m; DestDir: {app}\modules\{#MODULE_NAME}\functions\+nelson\; Flags: recursesubdirs; Components: {#COMPONENT_COMPILER};
 Source: {#RootPath}modules\{#MODULE_NAME}\functions\+compiler\*.m; DestDir: {app}\modules\{#MODULE_NAME}\functions\+compiler\; Flags: recursesubdirs; Components: {#COMPONENT_COMPILER};
 Source: {#RootPath}modules\{#MODULE_NAME}\help\*.nhz; DestDir: {app}\modules\{#MODULE_NAME}\help\; Flags: recursesubdirs; Components: {#COMPONENT_COMPILER} and {#COMPONENT_HELP_FILES};
