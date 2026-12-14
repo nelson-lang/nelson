@@ -96,8 +96,8 @@ end
 %=============================================================================
 function half = orderedHalf(half, tol)
   % Elements of one half plane by increasing real part; elements whose real
-  % parts are equal within the tolerance are ordered by the magnitude of their
-  % imaginary part, so that both half planes get the same order.
+  % parts are equal within the tolerance are ordered by decreasing magnitude of
+  % their imaginary part, so that both half planes get the same order.
   count = numel(half);
   if count < 2
     return
@@ -110,7 +110,7 @@ function half = orderedHalf(half, tol)
   if group(end) == count
     return
   end
-  [~, index] = sortrows([group, abs(imag(half))]);
+  [~, index] = sortrows([group, -abs(imag(half))]);
   half = half(index);
 end
 %=============================================================================

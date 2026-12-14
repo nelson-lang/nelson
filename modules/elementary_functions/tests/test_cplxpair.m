@@ -23,9 +23,9 @@ asserts.isequal(B(2), conj(B(1)));
 asserts.isequal(B(4), conj(B(3)));
 asserts.isequal(imag(B(5)), 0);
 %=============================================================================
-% equal real parts
+% equal real parts: pairs ordered by decreasing imaginary magnitude
 B = cplxpair([1 + 2i, 1 - 1i, 1 - 2i, 1 + 1i]);
-asserts.isequal(B, [1 - 1i, 1 + 1i, 1 - 2i, 1 + 2i]);
+asserts.isequal(B, [1 - 2i, 1 + 2i, 1 - 1i, 1 + 1i]);
 %=============================================================================
 % real values are sorted
 asserts.isequal(cplxpair([3 1 2]), [1 2 3]);
