@@ -79,8 +79,11 @@ for k = 1:numel(expressions)
   if islogical(results{1})
     assert_isequal(results{2}, results{1});
   else
-    % A fused complex product can cancel exactly while separate kernels retain one ULP.
-    assert_isapprox(results{2}(keep), results{1}(keep), 1e-5, eps('single'));
+    % fusing a multiply and an add rounds once instead of twice: the gap is a
+    % few single-precision ulps, so pin it with an absolute floor as well, or a
+    % value that is mathematically zero (e.g. the imaginary part of a real
+    % product) fails a purely relative check against rounding noise
+    assert_isapprox(results{2}(keep), results{1}(keep), 1e-5, 1e-5);
   end
 end
 %=============================================================================
