@@ -343,8 +343,14 @@ firpmBuiltin(int nLhs, const ArrayOfVector& argIn)
             trial.extremal = bestExtremal;
             break;
         }
-        if (deviation <= negligible) {
-            // the desired response is reproduced exactly on the grid
+        evaluateOnGrid(problem, trial, response, weightedError);
+        double gridDeviation = 0.;
+        for (double we : weightedError) {
+            gridDeviation = std::max(gridDeviation, std::abs(we));
+        }
+        if (gridDeviation <= negligible) {
+            // the desired response is reproduced over the whole grid, not just
+            // on the current trial set
             converged = true;
             break;
         }
@@ -362,7 +368,6 @@ firpmBuiltin(int nLhs, const ArrayOfVector& argIn)
             bestDeviation = deviation;
             bestExtremal = trial.extremal;
         }
-        evaluateOnGrid(problem, trial, response, weightedError);
         std::vector<indexType> next = alternatingExtrema(weightedError, wantedCount);
         if (next.size() != wantedCount) {
             break;
@@ -383,7 +388,13 @@ firpmBuiltin(int nLhs, const ArrayOfVector& argIn)
         trial, problem.functionCount, static_cast<double*>(const_cast<void*>(alpha.dataPointer())));
     retval << alpha;
     if (nLhs > 1) {
-        retval << ArrayOf::doubleScalar(std::abs(trial.deviation));
+        // the deviation is the largest weighted ripple over the whole grid,
+        // which matches the reported error field of res
+        double maxWeightedError = 0.;
+        for (double we : weightedError) {
+            maxWeightedError = std::max(maxWeightedError, std::abs(we));
+        }
+        retval << ArrayOf::doubleScalar(maxWeightedError);
     }
     if (nLhs > 2) {
         ArrayOf iext = ArrayOf::doubleRowVector(static_cast<indexType>(wantedCount));
