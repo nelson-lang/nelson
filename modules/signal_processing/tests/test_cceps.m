@@ -36,6 +36,10 @@ x = [0 0 1 2.5 1];
 [xhat, nd, xhat1] = cceps(x, 256);
 asserts.isequal(nd, -3);
 asserts.isapprox(xhat, xhat1, 1e-10, 1e-10);
+% the circular delay nd depends on the transform length: with the default
+% length (here 5) the same delayed sequence gives a positive nd
+[~, nd] = cceps([0 0 1 2.5 1]);
+asserts.isequal(nd, 2);
 %=============================================================================
 % the cepstrum of a convolution is the sum of the cepstra
 x1 = [1 0.5 0.2];
