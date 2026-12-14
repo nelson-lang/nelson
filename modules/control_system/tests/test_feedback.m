@@ -31,4 +31,8 @@ C = [4 5];
 D = [0];
 G = ss(A, B, C, D);
 sys = feedback(1, G);
+% The state-space branch must close the loop like the transfer-function path.
+sys_tf = feedback(1, tf(G));
+asserts.isapprox(sort(pole(sys)), sort(pole(sys_tf)), 1e-6);
+asserts.isapprox(sort(pole(sys)), [-3.583; 5.583], 1e-3);
 %=============================================================================

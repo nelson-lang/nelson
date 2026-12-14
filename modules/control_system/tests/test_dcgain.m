@@ -22,3 +22,11 @@ K = dcgain(sys);
 REF = [0.5000 -0.5000; 0.5000 -0.5000];
 asserts.isapprox(K, REF, 1e-3);
 %=============================================================================
+% discrete-time static gain is the model evaluated at z = 1
+asserts.isapprox(dcgain(tf(1, [1 -0.5], 0.1)), 2, 1e-12);
+Ad = [0.5 0; 0 0.25];
+Bd = [1; 1];
+Cd = [1 1];
+sysd = ss(Ad, Bd, Cd, 0, 0.1);
+asserts.isapprox(dcgain(sysd), 10 / 3, 1e-12);
+%=============================================================================

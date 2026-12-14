@@ -47,15 +47,33 @@ function model = feedback(varargin)
   if (isa(sys1, 'ss'))
     sys2 = ss(sys2);
     lti.checkSampleTimeCompatibility(sys1, sys2);
-    [ny1, nu1] = size(sys1.D);
-    [ny2, nu2] = size(sys2.D);
-    inputs1 = [1:nu1] * sgn;
-    outputs1 = [1:ny1];
-    inputs2 = [1:nu2] + nu1;
-    outputs2 = [1:ny2] + ny1;
-    sys = append(sys1, sys2);
-    sys = cloop(sys, [outputs1, outputs2], [inputs2, inputs1]);
-    model = ssselect(sys, [1:nu1], [1:ny1]);
+    A1 = sys1.A; B1 = sys1.B; C1 = sys1.C; D1 = sys1.D;
+    A2 = sys2.A; B2 = sys2.B; C2 = sys2.C; D2 = sys2.D;
+    [ny1, nu1] = size(D1);
+    [ny2, nu2] = size(D2);
+    % sys2 sits in the feedback path: it takes the ny1 outputs of sys1 as
+    % inputs and returns nu1 signals added, with the given sign, to the inputs
+    if nu2 ~= ny1 || ny2 ~= nu1
+      error('Nelson:control_system:dimagree:feedback', ...
+        'The two models have incompatible dimensions for a feedback connection.');
+    end
+    % u = r + sgn * (C2 x2 + D2 y), y = C1 x1 + D1 u, x2' = A2 x2 + B2 y
+    M = eye(ny1) - sgn * (D1 * D2);
+    if rcond(M) < eps
+      error('Nelson:control_system:feedback:notWellPosed', ...
+        'The feedback connection is not well posed.');
+    end
+    Ky1 = M \ C1;
+    Ky2 = M \ (sgn * (D1 * C2));
+    Kyr = M \ D1;
+    Ku1 = sgn * (D2 * Ky1);
+    Ku2 = sgn * C2 + sgn * (D2 * Ky2);
+    Kur = eye(nu1) + sgn * (D2 * Kyr);
+    Ac = [A1 + B1 * Ku1, B1 * Ku2; B2 * Ky1, A2 + B2 * Ky2];
+    Bc = [B1 * Kur; B2 * Kyr];
+    Cc = [Ky1, Ky2];
+    Dc = Kyr;
+    model = ss(Ac, Bc, Cc, Dc, sys1.Ts);
   elseif isa(sys1, 'tf')
     sys2 = tf(sys2);
     Ts = lti.resolveSampleTime(sys1, sys2);

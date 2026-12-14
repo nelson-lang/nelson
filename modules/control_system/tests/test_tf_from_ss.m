@@ -24,7 +24,7 @@ sysIn.Name = 'state model';
 sysIn.UserData = 321;
 
 sys = tf(sysIn);
-[N, D] = tfdata(sys);
+[N, D] = tfdata(sys, 'v');
 
 N_REF = [1.0000 -1.9801 0.9801];
 D_REF = [1.0000 -1.9601 1.0000];

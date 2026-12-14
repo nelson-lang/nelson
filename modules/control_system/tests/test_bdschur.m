@@ -38,6 +38,8 @@ B_REF = [1.0000 -1.0000 -1.2247 -0.7071 -3.4186 1.4577 0 0;
   0 0 0 0 0 0 0 1.0000];
 asserts.isapprox(T, T_REF, 1e-4);
 asserts.isapprox(B, B_REF, 1e-4);
+% The transform block-diagonalises A: T \ A * T reproduces B.
+asserts.isapprox(T \ A * T, B, 1e-6);
 %=============================================================================
 [T, B] = bdschur([]);
 asserts.isequal(T, []);

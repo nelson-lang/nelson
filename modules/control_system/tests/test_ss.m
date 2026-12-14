@@ -222,3 +222,10 @@ asserts.isequal(sys.OutputName, {'y'});
 asserts.isequal(sys.TimeUnit, 'milliseconds');
 asserts.isequal(sys.UserData, 654);
 %=============================================================================
+% A MIMO transfer function converts to state space (was rejected as non-SISO).
+num = {[1], [1]; [1], [1]};
+den = {[1 1], [1 2]; [1 3], [1 4]};
+sysMimo = tf(num, den);
+sysSS = ss(sysMimo);
+asserts.isapprox(evalfr(sysSS, 2i), evalfr(sysMimo, 2i), 1e-8);
+%=============================================================================

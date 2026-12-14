@@ -159,19 +159,67 @@ function obj = ssStaticGain(obj, value)
 end
 %=============================================================================
 function obj = tfToSs(sysIn)
-  if ~issiso(sysIn)
-    error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
-  end
   Ts = sysIn.Ts;
-  numerator = sysIn.Numerator{1};
-  denominator = sysIn.Denominator{1};
-  isemptytf = isempty(numerator) && isempty(denominator);
-  A = [];
-  B = [];
-  C = [];
-  D = [];
-  if ~isemptytf
-    [A, B, C, D] = compreal(numerator, denominator);
+  numerators = sysIn.Numerator;
+  denominators = sysIn.Denominator;
+  [ny, nu] = size(numerators);
+  if ny == 1 && nu == 1
+    numerator = numerators{1};
+    denominator = denominators{1};
+    isemptytf = isempty(numerator) && isempty(denominator);
+    A = [];
+    B = [];
+    C = [];
+    D = [];
+    if ~isemptytf
+      [A, B, C, D] = compreal(numerator, denominator);
+    end
+    obj = ss(A, B, C, D, Ts);
+    obj = lti.copyModelMetadata(obj, sysIn);
+    return
+  end
+  % MIMO: assemble a (non minimal) realization by placing each entry's own
+  % realization on the block diagonal, routing input j and summing into output i
+  entryA = cell(ny, nu);
+  entryB = cell(ny, nu);
+  entryC = cell(ny, nu);
+  stateCounts = zeros(ny, nu);
+  D = zeros(ny, nu);
+  for i = 1:ny
+    for j = 1:nu
+      num = numerators{i, j};
+      den = denominators{i, j};
+      if isempty(num) && isempty(den)
+        entryA{i, j} = [];
+        entryB{i, j} = [];
+        entryC{i, j} = [];
+        D(i, j) = 0;
+      else
+        [a, b, c, d] = compreal(num, den);
+        entryA{i, j} = a;
+        entryB{i, j} = b;
+        entryC{i, j} = c;
+        stateCounts(i, j) = size(a, 1);
+        D(i, j) = d;
+      end
+    end
+  end
+  n = sum(stateCounts(:));
+  A = zeros(n, n);
+  B = zeros(n, nu);
+  C = zeros(ny, n);
+  offset = 0;
+  for i = 1:ny
+    for j = 1:nu
+      nk = stateCounts(i, j);
+      if nk > 0
+        idx = offset + (1:nk);
+        A(idx, idx) = entryA{i, j};
+        B(idx, j) = entryB{i, j};
+        C(i, idx) = entryC{i, j};
+        offset = offset + nk;
+      end
+    end
   end
   obj = ss(A, B, C, D, Ts);
   obj = lti.copyModelMetadata(obj, sysIn);

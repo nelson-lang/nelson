@@ -11,18 +11,33 @@ function varargout = tfdata(varargin)
   % Access state-space model data
   % [a, b, c, d] = ssdata(sys)
   % [a, b, c, d, Ts] = ssdata(sys)
-  narginchk(1, 1);
+  narginchk(1, 2);
   nargoutchk(0, 3);
   sys = varargin{1};
 
   if ~islti(sys)
     error('Nelson:control_system:invalidType', '%s expected.', 'LTI model');
   end
+  asVector = false;
+  if nargin == 2
+    option = varargin{2};
+    if (ischar(option) || (isstring(option) && isscalar(option))) && strcmpi(char(option), 'v')
+      asVector = true;
+    else
+      error('Nelson:control_system:invalidOption', 'Unknown option. Use ''v''.');
+    end
+  end
   sys = tf(sys);
   numerator = sys.Numerator;
   denominator = sys.Denominator;
   Ts = sys.Ts;
-  if isscalar(numerator)
+  % by default the coefficients are returned as cell arrays; the 'v' option
+  % returns them as row vectors and requires a SISO model
+  if asVector
+    if ~isscalar(numerator)
+      error('Nelson:control_system:notSISO', ...
+        'The ''v'' option is only available for SISO models.');
+    end
     numerator = numerator{1};
     denominator = denominator{1};
   end

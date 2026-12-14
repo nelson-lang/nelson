@@ -20,7 +20,7 @@ function varargout = bdschur(varargin)
   mustBeFinite(A, 1);
 
   if nargin > 1
-    CONDMAX = varargout{2};
+    CONDMAX = varargin{2};
   else
     CONDMAX = 1e4;
   end
@@ -44,10 +44,11 @@ function varargout = bdschur(varargin)
 
   JOBX = 'U';
   SORT = 'S';
-  PMAX = CONDMAX;
-  [U, ~] = schur(A);
+  % mb03rd expects a matrix already in real Schur form, so pass the Schur form
+  % of A together with its orthogonal factor, not A itself
+  [U, S] = schur(A);
   TOL = 0; % default lapack tolerance
-  [A_OUT, X_OUT, ~, ~, ~, ~, INFO] = slicot_mb03rd(JOBX, SORT, CONDMAX, A, U, TOL);
+  [A_OUT, X_OUT, ~, ~, ~, ~, INFO] = slicot_mb03rd(JOBX, SORT, CONDMAX, S, U, TOL);
 
   if (INFO(1) ~= 0)
     error('Nelson:control_system:slicotMb03rdError', 'slicot_mb03rd returned info = %d', INFO(1));

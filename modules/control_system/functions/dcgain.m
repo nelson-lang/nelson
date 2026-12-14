@@ -21,18 +21,21 @@ function varargout = dcgain(varargin)
   end
 
   if isa(sys, 'tf')
+    isDiscrete = (sys.Ts ~= 0);
+    numerators = sys.Numerator;
+    denominators = sys.Denominator;
     for i = 1:size(sys, 1)
       for j = 1:size(sys, 2)
-        % Get necessary info
-        % Get the static gain
-        numerators = sys.Numerator;
-        denominators = sys.Denominator;
         numerator = numerators{i, j};
         denominator = denominators{i, j};
-        dc(i, j) = numerator(length(numerator)) / denominator(length(denominator));
-        % If divided by zero - Is not a number
+        if isDiscrete
+          % discrete-time static gain is the transfer function at z = 1
+          dc(i, j) = sum(numerator) / sum(denominator);
+        else
+          % continuous-time static gain is the transfer function at s = 0
+          dc(i, j) = numerator(length(numerator)) / denominator(length(denominator));
+        end
         if isnan(dc(i, j))
-          disp(sprintf('Divided my zero - dcgain (%i, %i) set to 0', i, j))
           dc(i, j) = 0;
         end
       end
@@ -42,7 +45,12 @@ function varargout = dcgain(varargin)
     B = sys.B;
     C = sys.C;
     D = sys.D;
-    dc = C * inv(-A) * B + D;
+    if sys.Ts ~= 0
+      % discrete-time static gain evaluates the model at z = 1
+      dc = C * ((eye(size(A)) - A) \ B) + D;
+    else
+      dc = C * ((-A) \ B) + D;
+    end
   elseif isa(sys, 'zpk')
     dc = dcgain(zpk2tf(sys));
   else

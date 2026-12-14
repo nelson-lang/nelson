@@ -23,8 +23,34 @@ function varargout = freqresp(varargin)
 
   Ts = sys.Ts;
   w = varargin{2};
-  sys = tf(sys);
+  wout = w;
   L = length(w); % Number of frequency elements
+  if isa(sys, 'ss')
+    % evaluate the state-space model directly so a descriptor matrix E is honoured
+    A = sys.A;
+    B = sys.B;
+    C = sys.C;
+    D = sys.D;
+    E = sys.E;
+    if isempty(E)
+      E = eye(size(A, 1));
+    end
+    H = zeros(size(D, 1), size(D, 2), L);
+    for k = 1:L
+      if (Ts > 0)
+        s = exp(1i * wout(k) * Ts);
+      else
+        s = 1i * wout(k);
+      end
+      H(:, :, k) = C * ((s * E - A) \ B) + D;
+    end
+    varargout{1} = H;
+    if nargout > 1
+      varargout{2} = wout;
+    end
+    return
+  end
+  sys = tf(sys);
   H = zeros(size(sys, 1), size(sys, 2), L);
   delay = 0;
   for i = 1:size(sys, 1)
