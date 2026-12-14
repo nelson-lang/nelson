@@ -20,7 +20,8 @@ for j = 1:8
   asserts.istrue(norm((K + e(j) * C + e(j) ^ 2 * M) * X(:, j)) < 1e-12);
 end
 asserts.isapprox(vecnorm(X), ones(1, 8), 1e-12);
-asserts.istrue(all(s >= 1));
+sref = [0.581251; 0.701238; 0.785521; 0.860935; 1.223237; 1.292198; 10.051892; 10.109730];
+asserts.isapprox(sort(s), sref, 1e-4);
 asserts.isapprox(polyeig(K, C, M), e, 0);
 %=============================================================================
 A = magic(4);

@@ -27,7 +27,10 @@ asserts.isapprox(single(A) * Xs + Xs * single(B), single(C), 1e-5);
 %=============================================================================
 asserts.isequal(sylvester(zeros(0), zeros(0), zeros(0)), zeros(0));
 %=============================================================================
-asserts.checkerror('sylvester([1 0; 0 2], [-1 0; 0 5], ones(2))', _('The solution of this Sylvester equation does not exist or is not unique.'));
+% a shared eigenvalue between A and -B gives no unique solution: the result is
+% non-finite rather than an error
+X = sylvester([1 0; 0 2], [-1 0; 0 5], ones(2));
+asserts.istrue(all(~isfinite(X(:))));
 asserts.checkerror('sylvester(sparse(A), B, C)', _('Sparse inputs are not supported.'));
 asserts.checkerror('sylvester(A, B, ones(2))', _('The third input argument must have as many rows as the first one and as many columns as the second one.'));
 asserts.checkerror('sylvester(ones(2, 3), B, C)', sprintf(_('%s expected.'), 'Square matrix'));

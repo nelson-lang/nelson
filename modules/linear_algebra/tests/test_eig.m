@@ -446,3 +446,16 @@ asserts.isequal(class(V), 'single');
 asserts.isequal(class(D), 'single');
 asserts.isapprox(A * V, V * D, 1e-4);
 %=============================================================================
+A = [4 1 2; 0 3 -1; 1 0 5];
+% Three outputs also return the left eigenvectors: W' * A = D * W'.
+[V, D, W] = eig(A);
+asserts.isapprox(A * V, V * D, 1e-10);
+asserts.isapprox(W' * A, D * W', 1e-10);
+% 'vector' returns a column of eigenvalues, 'matrix' the diagonal form.
+ev = eig(A, 'vector');
+asserts.istrue(iscolumn(ev));
+asserts.isapprox(sort(ev), sort(diag(D)), 1e-10);
+em = eig(A, 'matrix');
+asserts.isapprox(em, diag(diag(em)), 1e-10);
+asserts.isapprox(sort(diag(em)), sort(ev), 1e-10);
+%=============================================================================

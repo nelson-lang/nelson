@@ -9,6 +9,7 @@
 //=============================================================================
 #include <algorithm>
 #include <complex>
+#include <limits>
 #include <vector>
 #include "SylvesterEquation.hpp"
 #include "SchurDecomposition.hpp"
@@ -163,8 +164,27 @@ SylvesterEquation(const ArrayOf& A, const ArrayOf& B, const ArrayOf& C)
         break;
     }
     if (!solved) {
-        Error("Nelson:sylvester:solutionNotUnique",
-            "The solution of this Sylvester equation does not exist or is not unique.");
+        // A and -B share an eigenvalue: the equation has no unique solution.
+        // In that case a non-finite result is returned rather than raising an error.
+        size_t count = static_cast<size_t>(X.rows()) * static_cast<size_t>(X.columns());
+        switch (commonClass) {
+        case NLS_SINGLE: {
+            single* ptr = static_cast<single*>(X.readWriteDataPointer());
+            std::fill(ptr, ptr + count, std::numeric_limits<single>::quiet_NaN());
+        } break;
+        case NLS_SCOMPLEX: {
+            single* ptr = static_cast<single*>(X.readWriteDataPointer());
+            std::fill(ptr, ptr + 2 * count, std::numeric_limits<single>::quiet_NaN());
+        } break;
+        case NLS_DCOMPLEX: {
+            double* ptr = static_cast<double*>(X.readWriteDataPointer());
+            std::fill(ptr, ptr + 2 * count, std::numeric_limits<double>::quiet_NaN());
+        } break;
+        default: {
+            double* ptr = static_cast<double*>(X.readWriteDataPointer());
+            std::fill(ptr, ptr + count, std::numeric_limits<double>::quiet_NaN());
+        } break;
+        }
     }
     if (isComplex) {
         X.demoteIfReal();

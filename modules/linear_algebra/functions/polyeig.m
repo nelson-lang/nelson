@@ -55,18 +55,13 @@ function varargout = polyeig(varargin)
     varargout{1} = generalizedEigenvalues(AA, BB);
     return
   end
-  if nargout < 3
-    [AA, BB, Q, Z, V] = qz(A, B);
-    W = [];
-  else
-    [AA, BB, Q, Z, V, W] = qz(A, B);
-  end
+  [AA, BB, Q, Z, V] = qz(A, B);
   e = generalizedEigenvalues(AA, BB);
   X = selectEigenvectors(coefficients, V, e, n, p);
   varargout{1} = X;
   varargout{2} = e;
   if nargout > 2
-    varargout{3} = conditionNumbers(coefficients, X, W(1:n, :), e, p);
+    varargout{3} = conditionNumbers(coefficients, X, e, n, p);
   end
 end
 %=============================================================================
@@ -120,49 +115,61 @@ function R = polynomialTimes(coefficients, V, e, p)
   end
 end
 %=============================================================================
-function s = conditionNumbers(coefficients, X, Y, e, p)
-  % Normwise condition number of each eigenvalue, the coefficients being
-  % measured by their 2-norm: with y the left eigenvector,
-  % s = (sum(abs(lambda)^k * norm(Ak)) * norm(x) * norm(y)) / (abs(lambda) * abs(y' * P'(lambda) * x)).
+function s = conditionNumbers(coefficients, X, e, n, p)
+  % Homogeneous (projective) condition number of each eigenvalue, the
+  % eigenvalue written as a / b and the coefficients measured by their
+  % Frobenius norm (Dedieu and Tisseur).
   np = numel(e);
-  lambda = reshape(e, 1, []);
-  weights = zeros(1, p + 1);
-  for k = 1:p + 1
-    weights(k) = norm(coefficients{k});
+  outClass = class(X);
+  rcondP = rcond(coefficients{p + 1});
+  rcond0 = rcond(coefficients{1});
+  if max(rcondP, rcond0) <= eps
+    error('Nelson:polyeig:nonSingularCoeffMatrix', ...
+      'At least one of the first and last coefficient matrices must be nonsingular.');
   end
-  isSmall = abs(lambda) <= 1;
-  % Work with mu = 1 / lambda for the large eigenvalues: the reversed
-  % polynomial has the same condition numbers.
-  variable = lambda;
-  variable(~isSmall) = 1 ./ lambda(~isSmall);
+  E = reshape(e, [], 1);
+  % recover the left eigenvectors from the right ones through the better
+  % conditioned extreme coefficient
+  if rcondP >= rcond0
+    V = coefficients{p + 1};
+    E1 = E;
+  else
+    V = coefficients{1};
+    E1 = 1 ./ E;
+  end
+  Y = zeros(np, np, outClass);
+  Y(1:n, :) = X;
+  for i = 2:p
+    idx = (i - 1) * n;
+    Y(idx + 1:idx + n, :) = X .* (E1 .^ (i - 1)).';
+  end
+  Bsel = zeros(np, n, outClass);
+  Bsel(np - n + 1:(np + 1):end) = 1;
+  Y = (Y \ Bsel) / V;
+  for i = 1:np
+    Y(i, :) = Y(i, :) / norm(Y(i, :));
+  end
+  % eigenvalues as a / b, with a / b = Inf represented by b = 0
+  a = E;
+  b = ones(np, 1, outClass);
+  k = isinf(a);
+  a(k) = 1;
+  b(k) = 0;
+  nu = zeros(p + 1, 1);
+  for i = 1:p + 1
+    nu(i) = norm(coefficients{i}, 'fro');
+  end
   s = zeros(np, 1, class(real(X)));
-  for group = 1:2
-    if group == 1
-      columns = find(isSmall);
-      ordered = coefficients;
-      orderedWeights = weights;
-    else
-      columns = find(~isSmall);
-      ordered = coefficients(end:-1:1);
-      orderedWeights = weights(end:-1:1);
+  for j = 1:np
+    ab = (a(j) .^ (0:p - 1)) .* (b(j) .^ (p - 1:-1:0));
+    Da = ab(1) * coefficients{2};
+    Db = p * ab(1) * coefficients{1};
+    for k = 2:p
+      Da = Da + k * ab(k) * coefficients{k + 1};
+      Db = Db + (p - k + 1) * ab(k) * coefficients{k};
     end
-    if isempty(columns)
-      continue
-    end
-    z = variable(columns);
-    Xg = X(:, columns);
-    Yg = Y(:, columns);
-    % derivative of the polynomial applied to the right eigenvectors
-    D = p * (ordered{p + 1} * Xg);
-    for k = p:-1:2
-      D = D .* z + (k - 1) * (ordered{k} * Xg);
-    end
-    total = orderedWeights(p + 1) * ones(1, numel(columns));
-    for k = p:-1:1
-      total = total .* abs(z) + orderedWeights(k);
-    end
-    denominator = abs(z) .* abs(sum(conj(Yg) .* D, 1));
-    s(columns) = (total .* vecnorm(Xg) .* vecnorm(Yg) ./ denominator).';
+    nab = norm((a(j) .^ (0:p)) .* (b(j) .^ (p:-1:0)) .* nu.');
+    s(j) = nab / abs(Y(j, :) * (conj(b(j)) * Da - conj(a(j)) * Db) * X(:, j));
   end
 end
 %=============================================================================
