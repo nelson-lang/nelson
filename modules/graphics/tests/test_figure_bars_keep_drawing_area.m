@@ -41,17 +41,10 @@ assert_native_stays(f, requested);
 close(f);
 %=============================================================================
 function assert_native_stays(f, expected)
-  % the window needs a few event-loop turns to take the change and report its place
-  for k = 1:30
-    drawnow();
-    pause(0.05);
-  end
-  native = nelson.graphics.internal.figureNativeGeometry(f);
-  asserts.isfalse(isempty(native), 'no native figure window');
-  % macOS window manager can round the content-area height by up to 4 px
-  asserts.istrue(all(abs(native - expected) <= 4), ...
-    sprintf('drawing area on screen [%s] expected to stay near [%s]', num2str(native), ...
-    num2str(expected)));
+  % A page loading under a busy test run can settle more slowly than a warm page.
+  % Keep checking the native geometry, as when the window opens, instead of relying
+  % on one fixed delay.
+  assert_native_near(f, expected);
   asserts.isequal(f.Position, expected);
   asserts.isequal(f.InnerPosition, expected);
   asserts.isequal(f.OuterPosition, expected);
