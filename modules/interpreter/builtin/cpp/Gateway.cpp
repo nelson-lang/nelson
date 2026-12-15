@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "NelsonGateway.hpp"
+#include "ClassdefMixinNames.hpp"
 #include "OverloadName.hpp"
 #include "iskeywordBuiltin.hpp"
 #include "max_recursion_depthBuiltin.hpp"
@@ -15,6 +16,11 @@
 #include "parsestringBuiltin.hpp"
 #include "classdefParseDumpBuiltin.hpp"
 #include "classdefTokenizeBuiltin.hpp"
+#include "metafunctionBuiltin.hpp"
+#include "resolvefunctionBuiltin.hpp"
+#include "functiondependenciesBuiltin.hpp"
+#include "astversionBuiltin.hpp"
+#include "astparseBuiltin.hpp"
 #include "codeAnalyzerBuiltin.hpp"
 #include "bytecodeArtifactBuiltin.hpp"
 #include "applicationEnvironmentBuiltin.hpp"
@@ -40,6 +46,18 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN_WITH_EVALUATOR },
     { "parsestring", (ptrBuiltin)Nelson::InterpreterGateway::parsestringBuiltin, 1, 1,
         CPP_BUILTIN_WITH_EVALUATOR },
+    { "metafunction", (ptrBuiltin)Nelson::InterpreterGateway::metafunctionBuiltin, 1, -1,
+        CPP_BUILTIN_WITH_EVALUATOR },
+    { "nelson.introspection.resolvefunction",
+        (ptrBuiltin)Nelson::InterpreterGateway::resolvefunctionBuiltin, 1, -1,
+        CPP_BUILTIN_WITH_EVALUATOR },
+    { "nelson.introspection.functiondependencies",
+        (ptrBuiltin)Nelson::InterpreterGateway::functiondependenciesBuiltin, 3, -1,
+        CPP_BUILTIN_WITH_EVALUATOR },
+    { "nelson.introspection.astversion", (ptrBuiltin)Nelson::InterpreterGateway::astversionBuiltin,
+        1, 0, CPP_BUILTIN_WITH_EVALUATOR },
+    { "nelson.introspection.astparse", (ptrBuiltin)Nelson::InterpreterGateway::astparseBuiltin, -1,
+        -1, CPP_BUILTIN_WITH_EVALUATOR },
     { "nelson.lang.internal.classdefIntrospect",
         (ptrBuiltin)Nelson::InterpreterGateway::classdefIntrospectBuiltin, 1, 2,
         CPP_BUILTIN_WITH_EVALUATOR },

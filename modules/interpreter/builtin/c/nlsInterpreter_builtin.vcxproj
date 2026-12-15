@@ -213,6 +213,11 @@
     <ClCompile Include="..\cpp\onCleanup_usedBuiltin.cpp" />
     <ClCompile Include="..\cpp\parsefileBuiltin.cpp" />
     <ClCompile Include="..\cpp\parsestringBuiltin.cpp" />
+    <ClCompile Include="..\cpp\astparseBuiltin.cpp" />
+    <ClCompile Include="..\cpp\metafunctionBuiltin.cpp" />
+    <ClCompile Include="..\cpp\astversionBuiltin.cpp" />
+    <ClCompile Include="..\cpp\resolvefunctionBuiltin.cpp" />
+    <ClCompile Include="..\cpp\functiondependenciesBuiltin.cpp" />
     <ClCompile Include="..\cpp\classdefParseDumpBuiltin.cpp" />
     <ClCompile Include="..\cpp\classdefTokenizeBuiltin.cpp" />
     <ClCompile Include="..\cpp\smartindentBuiltin.cpp" />
@@ -235,6 +240,11 @@
     <ClInclude Include="..\include\onCleanup_usedBuiltin.hpp" />
     <ClInclude Include="..\include\parsefileBuiltin.hpp" />
     <ClInclude Include="..\include\parsestringBuiltin.hpp" />
+    <ClInclude Include="..\include\astparseBuiltin.hpp" />
+    <ClInclude Include="..\include\metafunctionBuiltin.hpp" />
+    <ClInclude Include="..\include\astversionBuiltin.hpp" />
+    <ClInclude Include="..\include\resolvefunctionBuiltin.hpp" />
+    <ClInclude Include="..\include\functiondependenciesBuiltin.hpp" />
     <ClInclude Include="..\include\classdefParseDumpBuiltin.hpp" />
     <ClInclude Include="..\include\classdefTokenizeBuiltin.hpp" />
     <ClInclude Include="..\include\smartindentBuiltin.hpp" />
