@@ -10,8 +10,8 @@
 #pragma once
 //=============================================================================
 #include <cstdio>
-#include <string>
 #include <utility>
+#include <string>
 #include <vector>
 #include "AbstractSyntaxTree.hpp"
 #include "FunctionDef.hpp"
@@ -43,6 +43,40 @@ struct ParserContext
     }
 };
 //=============================================================================
+// Owning result for static parses. The raw ParserContext remains convenient for
+// existing interpreter paths; this wrapper takes ownership of all nodes created
+// by one parse and of any unregistered function definitions returned by it.
+class NLSINTERPRETER_IMPEXP ParserSessionResult
+{
+public:
+    ParserContext parserContext;
+    AbstractSyntaxTreePtrVector astNodes;
+
+    ParserSessionResult() = default;
+    ~ParserSessionResult();
+    ParserSessionResult(const ParserSessionResult&) = delete;
+    ParserSessionResult&
+    operator=(const ParserSessionResult&)
+        = delete;
+    ParserSessionResult(ParserSessionResult&& other) noexcept;
+    ParserSessionResult&
+    operator=(ParserSessionResult&& other) noexcept;
+
+private:
+    MacroFunctionDef* functionDefinitions = nullptr;
+    friend NLSINTERPRETER_IMPEXP ParserSessionResult
+    parseStringSession(
+        LexerContext& lexerContext, const std::string& source, const std::string& sourceName);
+};
+//=============================================================================
+NLSINTERPRETER_IMPEXP ParserSessionResult
+parseStringSession(
+    LexerContext& lexerContext, const std::string& source, const std::string& sourceName = "");
+NLSINTERPRETER_IMPEXP ParserSessionResult
+parseStringSession(const std::string& source, const std::string& sourceName = "");
+NLSINTERPRETER_IMPEXP void
+clearLastParserResult();
+//=============================================================================
 NLSINTERPRETER_IMPEXP void
 resetParser();
 NLSINTERPRETER_IMPEXP AbstractSyntaxTreePtr
@@ -61,10 +95,17 @@ NLSINTERPRETER_IMPEXP ParserContext
 parseFileResult(LexerContext& lexerContext, FILE* /*fp*/, const std::string& /*fname*/);
 /**
  * Ranges [start, end) of the metaclass queries "?Name" / "?pkg.Name" in the source
- * (strings and comments skipped). The parser rewrites them as metaclass('Name').
+ * (strings and comments skipped). Runtime parsing rewrites them as
+ * metaclass('Name'); AST parsing uses an internal equivalent and preserves the source range.
  */
 NLSINTERPRETER_IMPEXP std::vector<std::pair<size_t, size_t>>
 findMetaclassQueryRanges(const std::string& txt);
+// Lex a source buffer to its end without constructing or registering functions.
+// The caller supplies source text with metaclass queries replaced by equal-width
+// identifiers, and receives offsets in that same buffer.
+NLSINTERPRETER_IMPEXP bool
+collectSourceLexemes(const std::string& source, std::vector<LexerTokenSourceSpan>& tokens,
+    std::vector<LexerCommentSourceSpan>& comments, std::string& error);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================

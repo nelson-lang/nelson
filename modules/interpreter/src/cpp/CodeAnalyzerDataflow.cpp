@@ -9,6 +9,7 @@
 //=============================================================================
 #include "CodeAnalyzerDataflow.hpp"
 #include "CodeAnalyzerAst.hpp"
+#include "CodeAnalyzerScopeIndex.hpp"
 #include "CodeAnalyzerDataflowClassdef.hpp"
 #include "CodeAnalyzerDataflowFixes.hpp"
 #include "CodeAnalyzerDataflowImports.hpp"
@@ -111,110 +112,6 @@ namespace {
         return false;
     }
     //=============================================================================
-    std::set<std::string>
-    localFunctionNamesFor(
-        const CodeAnalyzerFunction& function, const std::vector<CodeAnalyzerFunction>& functions)
-    {
-        std::set<std::string> names;
-        for (const CodeAnalyzerFunction& localFunction : functions) {
-            if (localFunction.line != function.line && !localFunction.name.empty()
-                && !localFunction.classdefMethod
-                && (localFunction.parentLine == function.parentLine
-                    || localFunction.parentLine == function.line)) {
-                names.insert(localFunction.name);
-            }
-        }
-        return names;
-    }
-    //=============================================================================
-    const CodeAnalyzerFunction*
-    childFunctionAtLine(const CodeAnalyzerFunction& function,
-        const std::vector<CodeAnalyzerFunction>& functions, int lineNumber)
-    {
-        for (const CodeAnalyzerFunction& candidate : functions) {
-            if (candidate.parentLine == function.line && candidate.line == lineNumber) {
-                return &candidate;
-            }
-        }
-        return nullptr;
-    }
-    //=============================================================================
-    const CodeAnalyzerFunction*
-    functionByLine(const std::vector<CodeAnalyzerFunction>& functions, int lineNumber)
-    {
-        for (const CodeAnalyzerFunction& function : functions) {
-            if (function.line == lineNumber) {
-                return &function;
-            }
-        }
-        return nullptr;
-    }
-    //=============================================================================
-    void
-    appendFunctionSymbols(std::set<std::string>& symbols, const CodeAnalyzerFunction& function)
-    {
-        symbols.insert(function.inputs.begin(), function.inputs.end());
-        symbols.insert(function.outputs.begin(), function.outputs.end());
-    }
-    //=============================================================================
-    void
-    appendAssignedSymbols(std::set<std::string>& symbols, const CodeAnalyzerFunction& function,
-        const std::vector<CodeAnalyzerFunction>& functions,
-        const std::vector<CodeAnalyzerLineUsage>& lineUsages)
-    {
-        bool inArgumentsBlock = false;
-        for (int lineNumber = function.line; lineNumber <= function.endLine; ++lineNumber) {
-            const CodeAnalyzerLineUsage* usage = lineUsageAt(lineUsages, lineNumber);
-            if (usage == nullptr) {
-                continue;
-            }
-            if (lineNumber == function.line) {
-                // The header line counts only for the body of a one-line function.
-                if (!usage->usageFromAst && !usage->assignmentFromAst) {
-                    continue;
-                }
-            } else if (usage->functionDeclaration) {
-                const CodeAnalyzerFunction* child
-                    = childFunctionAtLine(function, functions, lineNumber);
-                if (child != nullptr) {
-                    lineNumber = child->endLine;
-                    continue;
-                }
-                break;
-            }
-            if (inArgumentsBlock) {
-                if (usage->endsBlock) {
-                    inArgumentsBlock = false;
-                }
-                continue;
-            }
-            if (usage->startsArgumentsBlock) {
-                inArgumentsBlock = true;
-                continue;
-            }
-            symbols.insert(usage->assigned.begin(), usage->assigned.end());
-        }
-    }
-    //=============================================================================
-    std::set<std::string>
-    parentScopeSymbolsFor(const CodeAnalyzerFunction& function,
-        const std::vector<CodeAnalyzerFunction>& functions,
-        const std::vector<CodeAnalyzerLineUsage>& lineUsages)
-    {
-        std::set<std::string> symbols;
-        // Only a nested function shares the workspace of its parent.
-        if (!function.nested) {
-            return symbols;
-        }
-        const CodeAnalyzerFunction* parent = functionByLine(functions, function.parentLine);
-        while (parent != nullptr) {
-            appendFunctionSymbols(symbols, *parent);
-            appendAssignedSymbols(symbols, *parent, functions, lineUsages);
-            parent = functionByLine(functions, parent->parentLine);
-        }
-        return symbols;
-    }
-    //=============================================================================
     void
     appendParentShadowDiagnostic(const std::filesystem::path& path, const stringVector& lines,
         const std::function<void(CodeAnalyzerDiagnostic)>& appendDiagnostic,
@@ -275,7 +172,8 @@ namespace {
     void
     applyForFunction(const std::filesystem::path& path, const stringVector& lines,
         const std::function<void(CodeAnalyzerDiagnostic)>& appendDiagnostic,
-        const CodeAnalyzerFunction& function, const std::vector<CodeAnalyzerFunction>& functions,
+        const CodeAnalyzerFunction& function, const CodeAnalyzerScopeIndex& scopeIndex,
+        const std::vector<CodeAnalyzerFunction>& functions,
         const std::vector<CodeAnalyzerLineUsage>& lineUsages,
         const std::vector<CodeAnalyzerClassdef>& classdefs)
     {
@@ -305,9 +203,8 @@ namespace {
         std::map<std::string, std::string> importedSpecs;
         std::map<std::string, int> importedLine;
         std::set<std::string> usedImports;
-        std::set<std::string> localFunctionNames = localFunctionNamesFor(function, functions);
-        std::set<std::string> parentScopeSymbols
-            = parentScopeSymbolsFor(function, functions, lineUsages);
+        std::set<std::string> localFunctionNames = scopeIndex.localFunctionNamesFor(function);
+        std::set<std::string> parentScopeSymbols = scopeIndex.parentScopeSymbolsFor(function);
         std::set<std::string> reportedParentShadows;
         std::set<std::string> reportedBuiltinShadows;
         std::set<std::string> reportedPropertyShadows;
@@ -360,7 +257,7 @@ namespace {
                 }
             } else if (usage->functionDeclaration) {
                 const CodeAnalyzerFunction* child
-                    = childFunctionAtLine(function, functions, lineNumber);
+                    = scopeIndex.childFunctionAtLine(function, lineNumber);
                 if (child != nullptr) {
                     // A nested function reads the variables of this workspace.
                     if (child->nested) {
@@ -943,13 +840,14 @@ applyCodeAnalyzerDataflowRules(const std::filesystem::path& path, const stringVe
     const std::function<void(CodeAnalyzerDiagnostic)>& appendDiagnostic)
 {
     CodeAnalyzerAstModel model = buildCodeAnalyzerAstModel(lines, parserContext);
+    const CodeAnalyzerScopeIndex scopeIndex(model.functions, model.lineUsages);
     applyEmptyBlockRules(path, model.lineUsages, appendDiagnostic);
     applyUnreachableCodeRules(path, lines, model.lineUsages, appendDiagnostic);
     applyConstantConditionRules(path, model.lineUsages, appendDiagnostic);
     applyLoopGrowthAndStrfindRules(path, model.lineUsages, appendDiagnostic);
     for (const CodeAnalyzerFunction& function : model.functions) {
-        applyForFunction(path, lines, appendDiagnostic, function, model.functions, model.lineUsages,
-            model.classdefs);
+        applyForFunction(path, lines, appendDiagnostic, function, scopeIndex, model.functions,
+            model.lineUsages, model.classdefs);
     }
     applyLocalFunctionRules(path, model.functions, model.lineUsages, appendDiagnostic);
     applyFunctionSizeRules(path, options, model.functions, appendDiagnostic);

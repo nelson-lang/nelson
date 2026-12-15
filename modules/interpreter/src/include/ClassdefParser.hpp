@@ -27,6 +27,7 @@ struct ClassdefPropertyDefinition
 {
     std::string name;
     std::string defaultExpression;
+    bool hasExplicitDefault = false;
     std::string validationExpression;
     std::string definingClassName;
     stringVector attributes;
@@ -36,6 +37,8 @@ struct ClassdefMethodDefinition
 {
     std::string name;
     std::string source;
+    std::string description;
+    std::string detailedDescription;
     std::string definingClassName;
     stringVector attributes;
     size_t sourceStartLine = 0;

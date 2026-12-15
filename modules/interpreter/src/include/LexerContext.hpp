@@ -14,6 +14,7 @@
 #include <string>
 #include <functional>
 #include <unordered_set>
+#include <vector>
 #include "Keywords.hpp"
 #include "AbstractSyntaxTree.hpp"
 //=============================================================================
@@ -47,6 +48,21 @@ enum LexingStates
     Initial,
     Scanning,
     SpecScan
+};
+//=============================================================================
+struct LexerTokenSourceSpan
+{
+    int context = 0;
+    int tokenType = 0;
+    size_t startOffset = 0;
+    size_t endOffset = 0;
+};
+// Source-only token emitted for a continuation marker during lexical export.
+inline constexpr int LEXER_SOURCE_CONTINUATION = -1;
+struct LexerCommentSourceSpan
+{
+    size_t startOffset = 0;
+    size_t endOffset = 0;
 };
 //=============================================================================
 #define DEFAULT_BUFFER_SIZE_LEXER 256
@@ -106,6 +122,15 @@ struct LexerContext
     //    live. A name counts as a variable when either source reports it.
     std::function<bool(const std::string&)> isVariableHook;
     std::unordered_set<std::string> lexicalVariableNames;
+    // Non-null only for callers that explicitly request source token spans.
+    // Ordinary interpreter parsing performs no span allocation or collection.
+    std::vector<LexerTokenSourceSpan>* sourceTokenSpans = nullptr;
+    // Comment spans are collected only by callers that request comment export.
+    std::vector<LexerCommentSourceSpan>* sourceCommentSpans = nullptr;
+    // AST export can preserve metaclass query syntax while the grammar parses
+    // an internal equivalent. Null/false for ordinary interpreter parsing.
+    bool preserveMetaclassQueries = false;
+    std::vector<size_t>* rewrittenSourceOffsets = nullptr;
     //=============================================================================
 };
 //=============================================================================

@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.4.0",
+  "requiredFeatures": [
+    "ordered-node-ids",
+    "utf8-byte-spans",
+    "named-node-roles"
+  ],
+  "source": {
+    "name": "<memory>",
+    "kind": "text",
+    "encoding": "UTF-8",
+    "revision": "",
+    "hashAlgorithm": "SHA-256",
+    "hash": "80ee09b062cd84f3a1ed6ca3ed051449dfa1b18ebcb9c8ec44aeb47310e84310",
+    "positionEncoding": "utf8"
+  },
+  "root": {
+    "kind": "File",
+    "id": 1,
+    "span": {
+      "startByte": 0,
+      "endByte": 51,
+      "startLine": 1,
+      "startColumn": 1,
+      "endLine": 6,
+      "endColumn": 4,
+      "precision": "exact"
+    },
+    "children": [
+      {
+        "kind": "Class",
+        "id": 2,
+        "span": {
+          "startByte": 0,
+          "endByte": 51,
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 6,
+          "endColumn": 4,
+          "precision": "exact"
+        },
+        "children": [
+          {
+            "kind": "Enumeration",
+            "id": 3,
+            "span": {
+              "startByte": 28,
+              "endByte": 35,
+              "startLine": 3,
+              "startColumn": 2,
+              "endLine": 4,
+              "endColumn": 1,
+              "precision": "exact"
+            },
+            "name": "Red",
+            "argumentSource": "1"
+          },
+          {
+            "kind": "Enumeration",
+            "id": 4,
+            "span": {
+              "startByte": 36,
+              "endByte": 44,
+              "startLine": 4,
+              "startColumn": 2,
+              "endLine": 5,
+              "endColumn": 1,
+              "precision": "exact"
+            },
+            "name": "Blue",
+            "argumentSource": "2"
+          }
+        ],
+        "name": "Color",
+        "attributes": [],
+        "superclasses": []
+      }
+    ]
+  },
+  "diagnostics": [],
+  "complete": true
+}

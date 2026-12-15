@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <algorithm>
+#include <unordered_map>
 #include "AbstractSyntaxTree.hpp"
 //=============================================================================
 namespace Nelson {
@@ -55,9 +56,58 @@ public:
         return storage;
     }
     //=============================================================================
+    size_t
+    size() const
+    {
+        return storage.size();
+    }
+    //=============================================================================
+    AbstractSyntaxTreePtrVector
+    takeFrom(size_t mark)
+    {
+        if (mark > storage.size()) {
+            mark = storage.size();
+        }
+        AbstractSyntaxTreePtrVector result(
+            storage.begin() + static_cast<std::ptrdiff_t>(mark), storage.end());
+        storage.erase(storage.begin() + static_cast<std::ptrdiff_t>(mark), storage.end());
+        return result;
+    }
+    //=============================================================================
 };
 //=============================================================================
 static thread_local ASTThreadStorage g_astStorage;
+// Large statement blocks otherwise append by walking the whole sibling list.
+// Only parser statement lists use this cache; small blocks keep the old path.
+static thread_local std::unordered_map<AbstractSyntaxTreePtr, AbstractSyntaxTreePtr> g_blockTails;
+
+void
+appendParsedStatement(AbstractSyntaxTreePtr block, AbstractSyntaxTreePtr statement)
+{
+    constexpr int cacheThreshold = 16;
+    if (block->tokenNumber == 0) {
+        block->tokenNumber = 1;
+    }
+    if (block->tokenNumber < cacheThreshold) {
+        block->addChild(statement);
+        ++block->tokenNumber;
+        return;
+    }
+    auto& tail = g_blockTails[block];
+    if (block->tokenNumber == cacheThreshold) {
+        // A block address can be reused after a session is released elsewhere.
+        tail = block->down;
+        ++block->tokenNumber;
+    } else if (tail == nullptr) {
+        tail = block->down;
+    }
+    while (tail->right != nullptr) {
+        tail = tail->right;
+    }
+    tail->right = statement;
+    statement->right = nullptr;
+    tail = statement;
+}
 //=============================================================================
 void
 AbstractSyntaxTree::clearReferences()
@@ -87,6 +137,18 @@ AbstractSyntaxTreePtrVector
 AbstractSyntaxTree::getReferences()
 {
     return g_astStorage.copy();
+}
+//=============================================================================
+size_t
+AbstractSyntaxTree::referenceCount()
+{
+    return g_astStorage.size();
+}
+//=============================================================================
+AbstractSyntaxTreePtrVector
+AbstractSyntaxTree::takeReferencesFrom(size_t mark)
+{
+    return g_astStorage.takeFrom(mark);
 }
 //=============================================================================
 AbstractSyntaxTreePtr
@@ -227,6 +289,9 @@ AbstractSyntaxTree::AbstractSyntaxTree(OP_TYPE op, AbstractSyntaxTreePtr lt,
 //=============================================================================
 AbstractSyntaxTree::~AbstractSyntaxTree()
 {
+    if (type == non_terminal && opNum == OP_BLOCK && tokenNumber >= 16) {
+        g_blockTails.erase(this);
+    }
     m_context = 0;
     type = non_terminal;
     text.clear();

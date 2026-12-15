@@ -1,0 +1,805 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nelson-lang.org/schemas/ast-1.4.0.json",
+  "title": "Nelson public AST envelope",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "requiredFeatures",
+    "source",
+    "root",
+    "diagnostics",
+    "complete"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.4.0"
+    },
+    "requiredFeatures": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "ordered-node-ids",
+          "utf8-byte-spans",
+          "named-node-roles"
+        ]
+      }
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "root": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/node"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "File"
+            }
+          }
+        }
+      ]
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/diagnostic"
+      }
+    },
+    "comments": {
+      "description": "Present only when IncludeComments is true.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/comment"
+      }
+    },
+    "tokens": {
+      "description": "Present only when IncludeTokens is true.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/token"
+      }
+    },
+    "complete": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "encoding",
+        "revision",
+        "hashAlgorithm",
+        "hash",
+        "positionEncoding"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "text"
+          ]
+        },
+        "encoding": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "hashAlgorithm": {
+          "const": "SHA-256"
+        },
+        "hash": {
+          "oneOf": [
+            {
+              "const": ""
+            },
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          ]
+        },
+        "positionEncoding": {
+          "enum": [
+            "utf8",
+            "utf16"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "span": {
+      "type": "object",
+      "required": [
+        "precision"
+      ],
+      "properties": {
+        "startByte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endByte": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startUtf16": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endUtf16": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startColumn": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endColumn": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "precision": {
+          "enum": [
+            "exact",
+            "approximate",
+            "unknown"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "precision"
+            ],
+            "properties": {
+              "precision": {
+                "const": "exact"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "startByte",
+              "endByte",
+              "startLine",
+              "endLine",
+              "startColumn",
+              "endColumn"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "startByte",
+              "endByte"
+            ]
+          },
+          "then": {
+            "properties": {
+              "endByte": {
+                "minimum": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "startUtf16"
+            ]
+          },
+          "then": {
+            "required": [
+              "endUtf16"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "endUtf16"
+            ]
+          },
+          "then": {
+            "required": [
+              "startUtf16"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "span"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "File",
+            "Script",
+            "Function",
+            "Class",
+            "Method",
+            "Property",
+            "Event",
+            "Enumeration",
+            "Parameter",
+            "ArgumentsBlock",
+            "ArgumentDecl",
+            "Dimension",
+            "Validator",
+            "Block",
+            "Assignment",
+            "ExpressionStatement",
+            "Return",
+            "Break",
+            "Continue",
+            "If",
+            "Branch",
+            "Switch",
+            "Case",
+            "For",
+            "While",
+            "Try",
+            "Catch",
+            "Name",
+            "Literal",
+            "Unary",
+            "Binary",
+            "Range",
+            "Group",
+            "Matrix",
+            "Cell",
+            "IgnoredOutput",
+            "ParenApply",
+            "BraceIndex",
+            "Field",
+            "DynamicField",
+            "EndIndex",
+            "AllIndices",
+            "FunctionHandle",
+            "AnonymousFunction",
+            "Import",
+            "Global",
+            "Persistent",
+            "MetaClassQuery",
+            "Command",
+            "Empty",
+            "Expression",
+            "Call",
+            "RowSeparator",
+            "DisplayStatement",
+            "Keyword",
+            "Postfix",
+            "SuperclassCall",
+            "ControlStatement",
+            "UnsupportedSyntax"
+          ]
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "keywordSpan": {
+          "$ref": "#/$defs/span"
+        },
+        "text": {
+          "type": "string"
+        },
+        "lexeme": {
+          "type": "string",
+          "description": "Original source spelling of a literal."
+        },
+        "dimension": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based index position for EndIndex."
+        },
+        "name": {
+          "type": "string"
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "superclasses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "defaultExpression": {
+          "type": "string"
+        },
+        "hasDefault": {
+          "type": "boolean"
+        },
+        "validationExpression": {
+          "type": "string"
+        },
+        "argumentSource": {
+          "type": "string"
+        },
+        "prototype": {
+          "type": "boolean"
+        },
+        "operator": {
+          "type": "string"
+        },
+        "operatorSpan": {
+          "$ref": "#/$defs/span"
+        },
+        "message": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "signature": {
+          "$ref": "#/$defs/signature"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "left": {
+          "$ref": "#/$defs/node"
+        },
+        "right": {
+          "$ref": "#/$defs/node"
+        },
+        "body": {
+          "$ref": "#/$defs/node"
+        },
+        "condition": {
+          "$ref": "#/$defs/node"
+        },
+        "variable": {
+          "$ref": "#/$defs/node"
+        },
+        "iterable": {
+          "$ref": "#/$defs/node"
+        },
+        "expression": {
+          "$ref": "#/$defs/node"
+        },
+        "value": {
+          "$ref": "#/$defs/node"
+        },
+        "binding": {
+          "$ref": "#/$defs/node"
+        },
+        "otherwise": {
+          "$ref": "#/$defs/node"
+        },
+        "handler": {
+          "$ref": "#/$defs/node"
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "Binary"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "Class"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "name",
+              "attributes",
+              "superclasses",
+              "children"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "Property"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "name",
+              "attributes",
+              "hasDefault",
+              "defaultExpression",
+              "validationExpression"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "Method"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "name",
+              "attributes",
+              "prototype"
+            ],
+            "anyOf": [
+              {
+                "required": [
+                  "signature"
+                ]
+              },
+              {
+                "required": [
+                  "children"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "Event"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "name",
+              "attributes"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "Enumeration"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "name",
+              "argumentSource"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "diagnostic": {
+      "type": "object",
+      "required": [
+        "code",
+        "severity",
+        "message",
+        "line",
+        "column",
+        "producer",
+        "phase",
+        "primarySpan",
+        "relatedSpans",
+        "parameters",
+        "suggestion"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "information"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "producer": {
+          "const": "Nelson"
+        },
+        "phase": {
+          "enum": [
+            "source",
+            "lexing",
+            "parsing",
+            "conversion"
+          ]
+        },
+        "primarySpan": {
+          "$ref": "#/$defs/span"
+        },
+        "relatedSpans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/span"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "suggestion": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "comment": {
+      "type": "object",
+      "required": [
+        "kind",
+        "text",
+        "span"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "line",
+            "block"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        }
+      },
+      "additionalProperties": false
+    },
+    "token": {
+      "type": "object",
+      "required": [
+        "kind",
+        "text",
+        "span"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "identifier",
+            "number",
+            "character",
+            "string",
+            "command",
+            "separator",
+            "keyword",
+            "operator",
+            "punctuation",
+            "metaclassQuery"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        }
+      },
+      "additionalProperties": false
+    },
+    "signature": {
+      "type": "object",
+      "required": [
+        "declaredInputs",
+        "executionInputs",
+        "outputs",
+        "inputs",
+        "repeatingInputs",
+        "nameValueInputs",
+        "outputDeclarations",
+        "hasInputBlock",
+        "hasOutputBlock"
+      ],
+      "properties": {
+        "declaredInputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "executionInputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inputs": {
+          "$ref": "#/$defs/argumentDeclarations"
+        },
+        "repeatingInputs": {
+          "$ref": "#/$defs/argumentDeclarations"
+        },
+        "nameValueInputs": {
+          "$ref": "#/$defs/argumentDeclarations"
+        },
+        "outputDeclarations": {
+          "$ref": "#/$defs/argumentDeclarations"
+        },
+        "hasInputBlock": {
+          "type": "boolean"
+        },
+        "hasOutputBlock": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "argumentDeclarations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/argumentDeclaration"
+      }
+    },
+    "argumentDeclaration": {
+      "type": "object",
+      "required": [
+        "name",
+        "rootName",
+        "fieldPath",
+        "sizeSpec",
+        "className",
+        "validators",
+        "hasDefault",
+        "defaultValue",
+        "sourceBlock",
+        "sourceLine",
+        "span"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "rootName": {
+          "type": "string"
+        },
+        "fieldPath": {
+          "type": "string"
+        },
+        "sizeSpec": {
+          "type": "string"
+        },
+        "className": {
+          "type": "string"
+        },
+        "validators": {
+          "type": "string"
+        },
+        "hasDefault": {
+          "type": "boolean"
+        },
+        "defaultValue": {
+          "type": "string"
+        },
+        "sourceBlock": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sourceLine": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

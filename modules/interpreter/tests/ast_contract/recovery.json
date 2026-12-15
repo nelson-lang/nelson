@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.4.0",
+  "requiredFeatures": [
+    "ordered-node-ids",
+    "utf8-byte-spans",
+    "named-node-roles"
+  ],
+  "source": {
+    "name": "<memory>",
+    "kind": "text",
+    "encoding": "UTF-8",
+    "revision": "",
+    "hashAlgorithm": "SHA-256",
+    "hash": "cd41ea070961ee171bdc583da81645da494de21c779f4e91ff16309cc9033288",
+    "positionEncoding": "utf8"
+  },
+  "root": {
+    "kind": "File",
+    "id": 1,
+    "span": {
+      "startByte": 0,
+      "endByte": 20,
+      "startLine": 1,
+      "startColumn": 1,
+      "endLine": 1,
+      "endColumn": 21,
+      "precision": "exact"
+    },
+    "children": []
+  },
+  "diagnostics": [
+    {
+      "code": "NLS-AST-001",
+      "severity": "error",
+      "message": "Expecting (possibly empty) argument list after '('",
+      "line": 1,
+      "column": 21,
+      "producer": "Nelson",
+      "phase": "parsing",
+      "primarySpan": {
+        "startByte": 20,
+        "endByte": 20,
+        "startLine": 1,
+        "startColumn": 21,
+        "endLine": 1,
+        "endColumn": 21,
+        "precision": "approximate"
+      },
+      "relatedSpans": [],
+      "parameters": {},
+      "suggestion": ""
+    }
+  ],
+  "complete": false
+}

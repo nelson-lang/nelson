@@ -13,6 +13,7 @@
 #pragma warning(disable : 4251)
 #endif
 //=============================================================================
+#include <cstddef>
 #include <string>
 #include <vector>
 #include "nlsInterpreter_exports.h"
@@ -146,6 +147,13 @@ public:
     //=============================================================================
     static AbstractSyntaxTreePtrVector
     getReferences();
+    // Number of AST nodes owned by the current thread's parser storage.
+    static size_t
+    referenceCount();
+    // Transfer ownership of nodes allocated since `mark`, leaving earlier
+    // references intact for an enclosing parser session.
+    static AbstractSyntaxTreePtrVector
+    takeReferencesFrom(size_t mark);
     //=============================================================================
     int
     getContext();

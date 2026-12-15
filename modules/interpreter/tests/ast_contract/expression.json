@@ -1,0 +1,274 @@
+{
+  "schemaVersion": "1.4.0",
+  "requiredFeatures": [
+    "ordered-node-ids",
+    "utf8-byte-spans",
+    "named-node-roles"
+  ],
+  "source": {
+    "name": "<memory>",
+    "kind": "text",
+    "encoding": "UTF-8",
+    "revision": "",
+    "hashAlgorithm": "SHA-256",
+    "hash": "ba555a8cb6d4f5ad092733c92ea9a83bd167abfe7d3af9930595ea3af4236b16",
+    "positionEncoding": "utf8"
+  },
+  "root": {
+    "kind": "File",
+    "id": 1,
+    "span": {
+      "startByte": 0,
+      "endByte": 31,
+      "startLine": 1,
+      "startColumn": 1,
+      "endLine": 2,
+      "endColumn": 21,
+      "precision": "exact"
+    },
+    "children": [
+      {
+        "kind": "Script",
+        "id": 2,
+        "span": {
+          "startByte": 0,
+          "endByte": 31,
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 2,
+          "endColumn": 21,
+          "precision": "exact"
+        },
+        "children": [
+          {
+            "kind": "ExpressionStatement",
+            "id": 3,
+            "children": [
+              {
+                "kind": "Assignment",
+                "id": 4,
+                "operator": "=",
+                "operatorSpan": {
+                  "startByte": 2,
+                  "endByte": 3,
+                  "startLine": 1,
+                  "startColumn": 3,
+                  "endLine": 1,
+                  "endColumn": 4,
+                  "precision": "exact"
+                },
+                "children": [
+                  {
+                    "kind": "Name",
+                    "id": 5,
+                    "text": "y",
+                    "children": [],
+                    "span": {
+                      "startByte": 0,
+                      "endByte": 1,
+                      "startLine": 1,
+                      "startColumn": 1,
+                      "endLine": 1,
+                      "endColumn": 2,
+                      "precision": "exact"
+                    }
+                  },
+                  {
+                    "kind": "Binary",
+                    "id": 6,
+                    "operator": "*",
+                    "operatorSpan": {
+                      "startByte": 6,
+                      "endByte": 7,
+                      "startLine": 1,
+                      "startColumn": 7,
+                      "endLine": 1,
+                      "endColumn": 8,
+                      "precision": "exact"
+                    },
+                    "left": {
+                      "kind": "Name",
+                      "id": 7,
+                      "text": "k",
+                      "children": [],
+                      "span": {
+                        "startByte": 4,
+                        "endByte": 5,
+                        "startLine": 1,
+                        "startColumn": 5,
+                        "endLine": 1,
+                        "endColumn": 6,
+                        "precision": "exact"
+                      }
+                    },
+                    "right": {
+                      "kind": "Name",
+                      "id": 8,
+                      "text": "x",
+                      "children": [],
+                      "span": {
+                        "startByte": 8,
+                        "endByte": 9,
+                        "startLine": 1,
+                        "startColumn": 9,
+                        "endLine": 1,
+                        "endColumn": 10,
+                        "precision": "exact"
+                      }
+                    },
+                    "span": {
+                      "startByte": 4,
+                      "endByte": 9,
+                      "startLine": 1,
+                      "startColumn": 5,
+                      "endLine": 1,
+                      "endColumn": 10,
+                      "precision": "exact"
+                    }
+                  }
+                ],
+                "span": {
+                  "startByte": 0,
+                  "endByte": 9,
+                  "startLine": 1,
+                  "startColumn": 1,
+                  "endLine": 1,
+                  "endColumn": 10,
+                  "precision": "exact"
+                }
+              }
+            ],
+            "span": {
+              "startByte": 0,
+              "endByte": 10,
+              "startLine": 1,
+              "startColumn": 1,
+              "endLine": 1,
+              "endColumn": 11,
+              "precision": "exact"
+            }
+          },
+          {
+            "kind": "ExpressionStatement",
+            "id": 9,
+            "children": [
+              {
+                "kind": "Assignment",
+                "id": 10,
+                "operator": "=",
+                "operatorSpan": {
+                  "startByte": 13,
+                  "endByte": 14,
+                  "startLine": 2,
+                  "startColumn": 3,
+                  "endLine": 2,
+                  "endColumn": 4,
+                  "precision": "exact"
+                },
+                "children": [
+                  {
+                    "kind": "Name",
+                    "id": 11,
+                    "text": "z",
+                    "children": [],
+                    "span": {
+                      "startByte": 11,
+                      "endByte": 12,
+                      "startLine": 2,
+                      "startColumn": 1,
+                      "endLine": 2,
+                      "endColumn": 2,
+                      "precision": "exact"
+                    }
+                  },
+                  {
+                    "kind": "Cell",
+                    "id": 12,
+                    "children": [
+                      {
+                        "kind": "RowSeparator",
+                        "id": 13,
+                        "children": [
+                          {
+                            "kind": "Literal",
+                            "id": 14,
+                            "text": "42",
+                            "children": [],
+                            "lexeme": "0x2A",
+                            "span": {
+                              "startByte": 16,
+                              "endByte": 20,
+                              "startLine": 2,
+                              "startColumn": 6,
+                              "endLine": 2,
+                              "endColumn": 10,
+                              "precision": "exact"
+                            }
+                          },
+                          {
+                            "kind": "Literal",
+                            "id": 15,
+                            "text": "it's",
+                            "children": [],
+                            "lexeme": "'it''s'",
+                            "span": {
+                              "startByte": 22,
+                              "endByte": 29,
+                              "startLine": 2,
+                              "startColumn": 12,
+                              "endLine": 2,
+                              "endColumn": 19,
+                              "precision": "exact"
+                            }
+                          }
+                        ],
+                        "span": {
+                          "startByte": 16,
+                          "endByte": 29,
+                          "startLine": 2,
+                          "startColumn": 6,
+                          "endLine": 2,
+                          "endColumn": 19,
+                          "precision": "exact"
+                        }
+                      }
+                    ],
+                    "span": {
+                      "startByte": 15,
+                      "endByte": 30,
+                      "startLine": 2,
+                      "startColumn": 5,
+                      "endLine": 2,
+                      "endColumn": 20,
+                      "precision": "exact"
+                    }
+                  }
+                ],
+                "span": {
+                  "startByte": 11,
+                  "endByte": 30,
+                  "startLine": 2,
+                  "startColumn": 1,
+                  "endLine": 2,
+                  "endColumn": 20,
+                  "precision": "exact"
+                }
+              }
+            ],
+            "span": {
+              "startByte": 11,
+              "endByte": 31,
+              "startLine": 2,
+              "startColumn": 1,
+              "endLine": 2,
+              "endColumn": 21,
+              "precision": "exact"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [],
+  "complete": true
+}

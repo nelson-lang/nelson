@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>nelson.introspection.astversion</keyword>
+  <short_description>Return the public AST schema version.</short_description>
+  <syntax>
+    <syntax_item>version = nelson.introspection.astversion()</syntax_item>
+  </syntax>
+  <param_output>
+    <param_output_item>
+      <param_name>version</param_name>
+      <param_description>a string: the version of the public AST schema.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>nelson.introspection.astversion</b> returns the version of the public AST schema independently of the Nelson release version. Version 1.2.0 adds literal lexemes and structured diagnostics. Version 1.3.0 adds class and member export to the schema used by <b>nelson.introspection.astparse</b>.</p>
+    <p>Version 1.4.0 adds spans for argument declaration lines.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Read the current AST schema version.</example_item_description>
+      <example_item_data><![CDATA[nelson.introspection.astversion()]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}nelson.introspection.astparse">nelson.introspection.astparse</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>Initial public AST schema.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,25 @@
+{
+  "Inputs": [],
+  "RepeatingInputs": [],
+  "NameValueInputs": [],
+  "Outputs": [
+    {
+      "Identifier": "version",
+      "Required": true,
+      "Repeating": false,
+      "NameValue": false,
+      "Validation": "",
+      "DefaultValue": "",
+      "SourceClass": "",
+      "SourceBlock": 0,
+      "SourceLine": 0
+    }
+  ],
+  "DeclaredInputs": [],
+  "ExecutionInputs": [],
+  "HasInputValidation": false,
+  "HasOutputValidation": false,
+  "Coverage": "partial",
+  "InputArity": 0,
+  "OutputArity": 1
+}

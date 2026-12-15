@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "sum",
+    "Kind": "callOrIndex",
+    "Origin": "body",
+    "Scope": "script",
+    "Status": "resolved",
+    "QualifiedName": "sum",
+    "FullPath": "",
+    "StartByte": 4,
+    "EndByte": 7,
+    "Line": 1,
+    "Column": 5,
+    "Candidates": [],
+    "Reason": ""
+  }
+]

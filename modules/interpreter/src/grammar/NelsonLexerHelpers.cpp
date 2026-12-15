@@ -430,15 +430,19 @@ isPathCommandShortCut(const std::wstring& wcommand, const std::wstring& wline)
 }
 //=============================================================================
 inline bool
-isNoArgumentPathCommandShortCut(const std::wstring& wline)
+isNoArgumentPathCommandShortCut(const char* line)
 {
-    std::wstring trimmedLine = StringHelpers::trim_copy(wline);
-    if (StringHelpers::ends_with(trimmedLine, L"\n")) {
-        trimmedLine.pop_back();
-    }
-    static const std::wstring commands[] = { L"ls", L"cd", L"dir" };
-    for (const auto& command : commands) {
-        if (trimmedLine == command) {
+    static const char* commands[] = { "ls", "cd", "dir" };
+    for (const char* command : commands) {
+        const size_t length = std::strlen(command);
+        if (std::strncmp(line, command, length) != 0) {
+            continue;
+        }
+        const char* rest = line + length;
+        while (*rest != '\0' && std::isspace(static_cast<unsigned char>(*rest))) {
+            ++rest;
+        }
+        if (*rest == '\0') {
             return true;
         }
     }
@@ -467,7 +471,44 @@ isDebugCommandShortCut(
 inline bool
 testSpecialFuncs(LexerContext& lexerContext)
 {
-    const std::wstring wline = utf8_to_wstring(std::string(lexerContext.datap));
+    // Restrict conversion to a physical line and to possible commands.
+    static const char* prefixes[] = { "dbstop", "dbclear", "ls", "cd", "dir", "addpath", "rmpath" };
+    bool possibleCommand = false;
+    for (const char* prefix : prefixes) {
+        const size_t length = std::strlen(prefix);
+        if (std::strncmp(lexerContext.datap, prefix, length) == 0
+            && (lexerContext.datap[length] == ' ' || lexerContext.datap[length] == '\t'
+                || lexerContext.datap[length] == '\r' || lexerContext.datap[length] == '\n'
+                || lexerContext.datap[length] == '\0')) {
+            const char* argument = lexerContext.datap + length;
+            while (*argument == ' ' || *argument == '\t') {
+                ++argument;
+            }
+            if (*argument == '=' && std::strncmp(prefix, "db", 2) != 0) {
+                return false;
+            }
+            possibleCommand = true;
+            break;
+        }
+    }
+    if (!possibleCommand) {
+        return false;
+    }
+    const size_t lineLength = std::strcspn(lexerContext.datap, "\r\n");
+    const std::wstring wline = utf8_to_wstring(std::string(lexerContext.datap, lineLength));
+    // A bare command on an earlier line previously followed the ordinary
+    // identifier path. Keep that behavior for variables with these names.
+    if (lexerContext.datap[lineLength] == '\r' || lexerContext.datap[lineLength] == '\n') {
+        const char* rest = lexerContext.datap + lineLength;
+        while (*rest != '\0' && std::isspace(static_cast<unsigned char>(*rest))) {
+            ++rest;
+        }
+        if (*rest != '\0'
+            && (wline == L"ls" || wline == L"cd" || wline == L"dir" || wline == L"addpath"
+                || wline == L"rmpath")) {
+            return false;
+        }
+    }
 
     // Early return if the first character is not alphabetic
     if (wline.empty() || !iswalpha(wline[0])) {
@@ -837,6 +878,16 @@ skipContinuationLine(LexerContext& lexerContext)
 }
 //=============================================================================
 static void
+recordSourceContinuation(LexerContext& lexerContext)
+{
+    if (lexerContext.sourceCommentSpans != nullptr && lexerContext.sourceTokenSpans != nullptr
+        && lexerContext.textbuffer != nullptr) {
+        const size_t end = static_cast<size_t>(lexerContext.datap - lexerContext.textbuffer);
+        lexerContext.sourceTokenSpans->push_back({ 0, LEXER_SOURCE_CONTINUATION, end - 3, end });
+    }
+}
+//=============================================================================
+static void
 skipContinuationTrivia(LexerContext& lexerContext)
 {
     skipContinuationLine(lexerContext);
@@ -852,7 +903,14 @@ skipContinuationTrivia(LexerContext& lexerContext)
             continue;
         }
         if (lexerContext.datap[0] == '%') {
+            const char* commentStart = lexerContext.datap;
             skipContinuationLine(lexerContext);
+            if (lexerContext.sourceCommentSpans != nullptr && lexerContext.textbuffer != nullptr
+                && commentStart >= lexerContext.textbuffer && lexerContext.datap >= commentStart) {
+                lexerContext.sourceCommentSpans->push_back(
+                    { static_cast<size_t>(commentStart - lexerContext.textbuffer),
+                        static_cast<size_t>(lexerContext.datap - lexerContext.textbuffer) });
+            }
             keepScanning = true;
         }
         if (match(lexerContext, "\r\n") != 0 || match(lexerContext, "\n") != 0) {
@@ -860,6 +918,7 @@ skipContinuationTrivia(LexerContext& lexerContext)
             keepScanning = true;
         }
         if (match(lexerContext, "...") != 0) {
+            recordSourceContinuation(lexerContext);
             lexerContext.continuationCount++;
             while (lexerContext.datap[0] != '\0' && lexerContext.datap[0] != '\n'
                 && lexerContext.datap[0] != '\r') {
@@ -1148,11 +1207,7 @@ lexIdentifier(LexerContext& lexerContext)
     char ident[IDENTIFIER_LENGTH_MAX + 1];
     while (testAlphaNumChar(lexerContext) != 0) {
         if (i >= IDENTIFIER_LENGTH_MAX) {
-            std::string msg = formatI18nMessage(
-                Nelson::resolveMessageTemplate("Nelson:interpreter:exceedsNelsonMaximumName",
-                    "exceeds the Nelson maximum name length of %d characters."),
-                IDENTIFIER_LENGTH_MAX);
-            LexerException(lexerContext, msg);
+            Error("Nelson:namelengthmaxexceeded", "Maximum name length exceeded.");
         }
         ident[i++] = currentChar(lexerContext);
         discardChar(lexerContext);
@@ -1165,23 +1220,14 @@ lexIdentifier(LexerContext& lexerContext)
             && (isalpha(static_cast<unsigned char>(lexerContext.datap[1]))
                 || lexerContext.datap[1] == '_')) {
             if (i >= IDENTIFIER_LENGTH_MAX) {
-                std::string msg = formatI18nMessage(
-                    Nelson::resolveMessageTemplate("Nelson:interpreter:exceedsNelsonMaximumName",
-                        "exceeds the Nelson maximum name length of %d characters."),
-                    IDENTIFIER_LENGTH_MAX);
-                LexerException(lexerContext, msg);
+                Error("Nelson:namelengthmaxexceeded", "Maximum name length exceeded.");
             }
             ident[i++] = currentChar(lexerContext); // include >
             discardChar(lexerContext);
             // Continue reading the subfunction name
             while (testAlphaNumChar(lexerContext) != 0) {
                 if (i >= IDENTIFIER_LENGTH_MAX) {
-                    std::string msg = formatI18nMessage(
-                        Nelson::resolveMessageTemplate(
-                            "Nelson:interpreter:exceedsNelsonMaximumName",
-                            "exceeds the Nelson maximum name length of %d characters."),
-                        IDENTIFIER_LENGTH_MAX);
-                    LexerException(lexerContext, msg);
+                    Error("Nelson:namelengthmaxexceeded", "Maximum name length exceeded.");
                 }
                 ident[i++] = currentChar(lexerContext);
                 discardChar(lexerContext);
@@ -1790,15 +1836,28 @@ lexNumber(LexerContext& lexerContext)
 static void
 fetchComment(LexerContext& lexerContext)
 {
+    const char* commentStart = lexerContext.datap;
     while (isNewline(lexerContext) == 0) {
         discardChar(lexerContext);
     }
+    const char* commentEnd = lexerContext.datap;
+    if (commentEnd > commentStart && commentEnd[-1] == '\n') {
+        --commentEnd;
+    }
     NextLine(lexerContext);
+    if (lexerContext.sourceCommentSpans != nullptr && commentStart != nullptr
+        && lexerContext.textbuffer != nullptr && commentStart >= lexerContext.textbuffer
+        && lexerContext.datap >= commentStart) {
+        lexerContext.sourceCommentSpans->push_back(
+            { static_cast<size_t>(commentStart - lexerContext.textbuffer),
+                static_cast<size_t>(commentEnd - lexerContext.textbuffer) });
+    }
 }
 //=============================================================================
 static void
 fetchMultilineComment(LexerContext& lexerContext)
 {
+    const char* commentStart = lexerContext.datap;
     // Skip the %{
     lexerContext.datap += 2;
     lexerContext.inMultilineComment = true;
@@ -1809,6 +1868,13 @@ fetchMultilineComment(LexerContext& lexerContext)
             // Found the end, skip %}
             lexerContext.datap += 2;
             lexerContext.inMultilineComment = false;
+            if (lexerContext.sourceCommentSpans != nullptr && commentStart != nullptr
+                && lexerContext.textbuffer != nullptr && commentStart >= lexerContext.textbuffer
+                && lexerContext.datap >= commentStart) {
+                lexerContext.sourceCommentSpans->push_back(
+                    { static_cast<size_t>(commentStart - lexerContext.textbuffer),
+                        static_cast<size_t>(lexerContext.datap - lexerContext.textbuffer) });
+            }
             return;
         }
         if (isNewline(lexerContext)) {
@@ -1824,6 +1890,13 @@ fetchMultilineComment(LexerContext& lexerContext)
     }
 
     // If we get here, we reached end of buffer without closing %}
+    if (lexerContext.sourceCommentSpans != nullptr && commentStart != nullptr
+        && lexerContext.textbuffer != nullptr && commentStart >= lexerContext.textbuffer
+        && lexerContext.datap >= commentStart) {
+        lexerContext.sourceCommentSpans->push_back(
+            { static_cast<size_t>(commentStart - lexerContext.textbuffer),
+                static_cast<size_t>(lexerContext.datap - lexerContext.textbuffer) });
+    }
     // In interactive mode, this is expected and we need more input
     // The inMultilineComment flag will signal this to lexCheckForMoreInput
 }
@@ -2198,6 +2271,7 @@ void
 lexScanningState(LexerContext& lexerContext)
 {
     if (match(lexerContext, "...") != 0) {
+        recordSourceContinuation(lexerContext);
         setTokenType(lexerContext, WS);
         lexerContext.continuationCount++;
         skipContinuationTrivia(lexerContext);
@@ -2441,7 +2515,7 @@ lexInitialState(LexerContext& lexerContext)
             // Single-line comment
             fetchComment(lexerContext);
         }
-    } else if (isNoArgumentPathCommandShortCut(utf8_to_wstring(std::string(lexerContext.datap)))) {
+    } else if (isNoArgumentPathCommandShortCut(lexerContext.datap)) {
         lexIdentifier(lexerContext);
         setSpecialCallToken(lexerContext);
         lexerContext.lexState = Scanning;
@@ -2629,8 +2703,17 @@ yylexScreen(LexerContext& lexerContext, const char*& tokenStart)
         lexerContext.pendingCommaContext = 0;
     } else {
         lexerContext.tokenActive = 0;
-        while (lexerContext.tokenActive == 0) {
-            yylexDoLex(lexerContext);
+        if (lexerContext.sourceTokenSpans != nullptr) {
+            // Initial-state whitespace and comments may be consumed before a
+            // token is emitted. Keep the start of the actual lexical step.
+            while (lexerContext.tokenActive == 0) {
+                tokenStart = lexerContext.datap;
+                yylexDoLex(lexerContext);
+            }
+        } else {
+            while (lexerContext.tokenActive == 0) {
+                yylexDoLex(lexerContext);
+            }
         }
         if ((lexerContext.tokenType == WS) && (lexerContext.vcFlag != 0)) {
             /* Check for virtual commas... */
@@ -2742,6 +2825,27 @@ nelsonManualLex(LexerContext& lexerContext)
     // separator that closes a function body is a token like any other, and the
     // statement node built from it reports the position of the implicit return.
     setTokenContextIfMissing(yylval, static_cast<int>(ContextInt(lexerContext)));
+    if (lexerContext.sourceTokenSpans != nullptr && retval > 0 && tokenStart != nullptr
+        && lexerContext.textbuffer != nullptr && tokenStart >= lexerContext.textbuffer
+        && lexerContext.datap >= tokenStart) {
+        const int tokenContext = yylval.isToken
+            ? yylval.v.i
+            : (yylval.v.p != nullptr ? yylval.v.p->getContext()
+                                     : static_cast<int>(ContextInt(lexerContext)));
+        size_t start = static_cast<size_t>(tokenStart - lexerContext.textbuffer);
+        size_t end = static_cast<size_t>(lexerContext.datap - lexerContext.textbuffer);
+        const auto& text = lexerContext.textbufferStorage;
+        end = std::min(end, text.size());
+        if ((retval == ENDSTMNT || retval == ENDQSTMNT) && start < end && text[start] == '%') {
+            const size_t newline = text.find('\n', start);
+            if (newline != std::string::npos && newline < end) {
+                start = newline;
+            }
+        } else if (retval != ENDSTMNT && retval != ENDQSTMNT) {
+            end = trimFormattingTokenEnd(text, start, end);
+        }
+        lexerContext.sourceTokenSpans->push_back({ tokenContext, retval, start, end });
+    }
     if (isAfterFunctionTerminator(lexerContext)) {
         if (retval <= 0) {
             return retval;

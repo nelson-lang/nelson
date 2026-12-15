@@ -37,6 +37,7 @@ struct ClassdefSkeletonNative
     // (size/class/validators) source of each property, captured from the token
     // offsets and folded with the same helpers as the text scanner.
     stringVector propertyDefaults;
+    std::vector<bool> propertyHasExplicitDefaults;
     stringVector propertyValidations;
     // Parallel to properties: the ";"-joined block attributes each inherits.
     stringVector propertyAttributes;
@@ -46,6 +47,8 @@ struct ClassdefSkeletonNative
     stringVector methodAttributes;
     stringVector methodStatic;
     stringVector methodSources;
+    stringVector methodDescriptions;
+    stringVector methodDetailedDescriptions;
     // Parallel to methods: 1-based source line where each method begins.
     std::vector<size_t> methodSourceStartLines;
     // Source of the local functions that follow the closing classdef 'end'.
@@ -56,6 +59,26 @@ struct ClassdefSkeletonNative
     // Parallel to enumerations: the argument list source of each member.
     stringVector enumerationArguments;
 };
+// Source locations are collected only for callers that request them.
+struct ClassdefSourceLocationsNative
+{
+    struct Member
+    {
+        std::string kind;
+        size_t index;
+        size_t start;
+        size_t end;
+        bool prototype = false;
+        bool hasDefault = false;
+    };
+    size_t classStart = 0;
+    size_t classEnd = 0;
+    std::vector<Member> members;
+};
+NLSINTERPRETER_IMPEXP bool
+parseClassdefSkeletonWithLocationsNative(const std::string& source,
+    ClassdefSkeletonNative& skeleton, ClassdefSourceLocationsNative& locations,
+    std::string& errorMessage);
 //=============================================================================
 // Parse the classdef structure (header plus the properties/methods/events/
 // enumeration blocks) recovering the member names. Returns false with

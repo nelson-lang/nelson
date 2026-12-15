@@ -82,6 +82,9 @@ namespace Nelson {
 }
 //=============================================================================
 using namespace Nelson;
+namespace Nelson {
+  void appendParsedStatement(AbstractSyntaxTreePtr block, AbstractSyntaxTreePtr statement);
+}
 //=============================================================================
 
 #line 88 "modules/interpreter/src/grammar/NelSonParserCpp.cpp"
@@ -906,7 +909,7 @@ namespace Nelson {
 
   case 45: // statementList: statementList statement
 #line 244 "modules/interpreter/src/grammar/NelSonParserCpp.yxx"
-                          {yylhs.value.v.p = yystack_[1].value.v.p; yylhs.value.v.p->addChild(yystack_[0].value.v.p);}
+                          {yylhs.value.v.p = yystack_[1].value.v.p; appendParsedStatement(yylhs.value.v.p, yystack_[0].value.v.p);}
 #line 911 "modules/interpreter/src/grammar/NelSonParserCpp.cpp"
     break;
 

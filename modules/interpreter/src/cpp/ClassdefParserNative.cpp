@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "ClassdefParserNative.hpp"
+#include "MetaFunction.hpp"
 #include "ClassdefParserTokenizer.hpp"
 #include "ClassdefParserHelpers.hpp"
 #include "ClassdefParserConstants.hpp"
@@ -241,11 +242,21 @@ skipToStatementEnd(const std::vector<ClassdefToken>& tokens, size_t& i)
     }
 }
 //=============================================================================
-bool
-parseClassdefSkeletonNative(
-    const std::string& source, ClassdefSkeletonNative& skeleton, std::string& errorMessage)
+template <bool CollectLocations>
+static bool
+parseClassdefSkeletonImpl(const std::string& source, ClassdefSkeletonNative& skeleton,
+    ClassdefSourceLocationsNative* locations, std::string& errorMessage)
 {
     skeleton = ClassdefSkeletonNative {};
+    if constexpr (CollectLocations) {
+        *locations = ClassdefSourceLocationsNative {};
+    }
+    auto addLocation = [&](const char* kind, size_t index, size_t start, size_t end,
+                           bool prototype = false, bool hasDefault = false) {
+        if constexpr (CollectLocations) {
+            locations->members.push_back({ kind, index, start, end, prototype, hasDefault });
+        }
+    };
     errorMessage.clear();
 
     std::vector<ClassdefToken> tokens;
@@ -256,6 +267,14 @@ parseClassdefSkeletonNative(
     size_t i = 0;
     if (!parseHeaderFromTokens(tokens, i, skeleton.name, skeleton.superclasses, errorMessage)) {
         return false;
+    }
+    if constexpr (CollectLocations) {
+        for (const auto& token : tokens) {
+            if (token.type == ClassdefTokenType::Identifier && token.text == "classdef") {
+                locations->classStart = token.offset;
+                break;
+            }
+        }
     }
     // Reuse the scanner's parseClassHeader on the folded header line so the
     // attributes are captured identically and trailing text ("classdef X
@@ -297,6 +316,9 @@ parseClassdefSkeletonNative(
             return false;
         }
         if (token.type == ClassdefTokenType::Identifier && token.text == "end") {
+            if constexpr (CollectLocations) {
+                locations->classEnd = token.offset + token.text.size();
+            }
             // Local functions are the source lines after the closing 'end'.
             if (token.line >= 1 && token.line < sourceLines.size()) {
                 skeleton.localFunctionsSource
@@ -404,6 +426,13 @@ parseClassdefSkeletonNative(
                         methodSource = joinLines(sourceLines, functionLineIndex, endLineIndex);
                     }
                     skeleton.methodSources.back() = normalizedInlineFunctionSource(methodSource);
+                    const auto descriptions
+                        = getFunctionDescriptionsFromLines(sourceLines, pendingMethodStartLine);
+                    skeleton.methodDescriptions.back() = descriptions.first;
+                    skeleton.methodDetailedDescriptions.back() = descriptions.second;
+                    if (CollectLocations && !locations->members.empty()) {
+                        locations->members.back().end = bodyToken.offset + bodyToken.text.size();
+                    }
                 }
                 if (nesting == 1) {
                     pendingMethod = false;
@@ -417,13 +446,20 @@ parseClassdefSkeletonNative(
                 if (bodyToken.text == "function" && nesting == 0 && blockKind == "methods") {
                     const std::string methodName = methodNameBeforeParen(tokens, i + 1);
                     if (!methodName.empty()) {
+                        addLocation(
+                            "Method", skeleton.methods.size(), bodyToken.offset, bodyToken.offset);
                         skeleton.methods.push_back(methodName);
                         skeleton.methodAttributes.push_back(blockAttributesJoined);
                         skeleton.methodStatic.push_back(methodStaticFlag);
                         skeleton.methodSources.push_back(std::string());
+                        skeleton.methodDescriptions.push_back(std::string());
+                        skeleton.methodDetailedDescriptions.push_back(std::string());
                         skeleton.methodSourceStartLines.push_back(bodyToken.line);
                         pendingMethod = true;
                         pendingMethodStartLine = bodyToken.line;
+                    } else {
+                        addLocation("UnsupportedSyntax", 0, bodyToken.offset,
+                            bodyToken.offset + bodyToken.text.size());
                     }
                 }
                 ++nesting;
@@ -437,14 +473,25 @@ parseClassdefSkeletonNative(
                 && (bodyToken.type == ClassdefTokenType::Identifier
                     || bodyToken.type == ClassdefTokenType::LeftBracket)) {
                 const std::string methodName = methodNameBeforeParen(tokens, i);
-                if (!methodName.empty()) {
+                const bool foundMethod = !methodName.empty();
+                if (foundMethod) {
+                    addLocation("Method", skeleton.methods.size(), bodyToken.offset,
+                        bodyToken.offset, true);
                     skeleton.methods.push_back(methodName);
                     skeleton.methodAttributes.push_back(blockAttributesJoined);
                     skeleton.methodStatic.push_back(methodStaticFlag);
                     skeleton.methodSources.push_back(std::string()); // abstract: no body
+                    skeleton.methodDescriptions.push_back(std::string());
+                    skeleton.methodDetailedDescriptions.push_back(std::string());
                     skeleton.methodSourceStartLines.push_back(bodyToken.line);
                 }
                 skipToStatementEnd(tokens, i);
+                if (!foundMethod) {
+                    addLocation("UnsupportedSyntax", 0, bodyToken.offset, bodyToken.offset);
+                }
+                if (CollectLocations && !locations->members.empty() && i > 0) {
+                    locations->members.back().end = tokens[i - 1].offset;
+                }
                 continue;
             }
             if (statementStart && nesting == 0 && bodyToken.type == ClassdefTokenType::Identifier
@@ -481,14 +528,18 @@ parseClassdefSkeletonNative(
                         ? std::string()
                         : trim(declaration.substr(propertyName.size()));
                     if (!propertyName.empty()) {
+                        addLocation("Property", skeleton.properties.size(), startOffset, endOffset,
+                            false, equals != std::string::npos);
                         skeleton.properties.push_back(propertyName);
                         skeleton.propertyDefaults.push_back(defaultExpression);
+                        skeleton.propertyHasExplicitDefaults.push_back(equals != std::string::npos);
                         skeleton.propertyValidations.push_back(validation);
                         skeleton.propertyAttributes.push_back(blockAttributesJoined);
                     }
                 } else if (blockKind == "events") {
                     const std::string eventName = parseLeadingIdentifier(logicalLine);
                     if (!eventName.empty()) {
+                        addLocation("Event", skeleton.events.size(), startOffset, endOffset);
                         skeleton.events.push_back(eventName);
                         skeleton.eventAttributes.push_back(blockAttributesJoined);
                     }
@@ -505,12 +556,24 @@ parseClassdefSkeletonNative(
                             return false;
                         }
                         skeleton.enumerations.push_back(enumerationName);
+                        addLocation("Enumeration", skeleton.enumerations.size() - 1, startOffset,
+                            endOffset);
                         skeleton.enumerationArguments.push_back(enumerationArgs);
                     }
                 }
                 continue;
             }
-            skipToStatementEnd(tokens, i);
+            if constexpr (CollectLocations) {
+                const size_t unrecognizedStart = bodyToken.offset;
+                const bool unrecognizedMember = nesting == 0;
+                skipToStatementEnd(tokens, i);
+                if (unrecognizedMember) {
+                    const size_t end = i > 0 ? tokens[i - 1].offset : unrecognizedStart;
+                    addLocation("UnsupportedSyntax", 0, unrecognizedStart, end);
+                }
+            } else {
+                skipToStatementEnd(tokens, i);
+            }
         }
         if (!blockClosed) {
             errorMessage = "Missing end for " + blockKind + " block.";
@@ -519,6 +582,21 @@ parseClassdefSkeletonNative(
     }
     errorMessage = "Missing end for classdef.";
     return false;
+}
+//==============================================================================
+bool
+parseClassdefSkeletonNative(
+    const std::string& source, ClassdefSkeletonNative& skeleton, std::string& errorMessage)
+{
+    return parseClassdefSkeletonImpl<false>(source, skeleton, nullptr, errorMessage);
+}
+//==============================================================================
+bool
+parseClassdefSkeletonWithLocationsNative(const std::string& source,
+    ClassdefSkeletonNative& skeleton, ClassdefSourceLocationsNative& locations,
+    std::string& errorMessage)
+{
+    return parseClassdefSkeletonImpl<true>(source, skeleton, &locations, errorMessage);
 }
 //=============================================================================
 static stringVector
@@ -558,6 +636,8 @@ parseClassdefSourceNativeFull(
         property.name = skeleton.properties[p];
         property.defaultExpression
             = p < skeleton.propertyDefaults.size() ? skeleton.propertyDefaults[p] : std::string();
+        property.hasExplicitDefault = p < skeleton.propertyHasExplicitDefaults.size()
+            && skeleton.propertyHasExplicitDefaults[p];
         property.validationExpression = p < skeleton.propertyValidations.size()
             ? skeleton.propertyValidations[p]
             : std::string();
@@ -576,6 +656,11 @@ parseClassdefSourceNativeFull(
         method.isStatic = m < skeleton.methodStatic.size() && skeleton.methodStatic[m] == "1";
         method.sourceStartLine
             = m < skeleton.methodSourceStartLines.size() ? skeleton.methodSourceStartLines[m] : 0;
+        method.description = m < skeleton.methodDescriptions.size() ? skeleton.methodDescriptions[m]
+                                                                    : std::string();
+        method.detailedDescription = m < skeleton.methodDetailedDescriptions.size()
+            ? skeleton.methodDetailedDescriptions[m]
+            : std::string();
         if (m < skeleton.methodAttributes.size()) {
             method.attributes = splitJoinedAttributes(skeleton.methodAttributes[m]);
         }

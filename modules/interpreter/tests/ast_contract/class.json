@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.4.0",
+  "requiredFeatures": [
+    "ordered-node-ids",
+    "utf8-byte-spans",
+    "named-node-roles"
+  ],
+  "source": {
+    "name": "<memory>",
+    "kind": "text",
+    "encoding": "UTF-8",
+    "revision": "",
+    "hashAlgorithm": "SHA-256",
+    "hash": "dc0b09f5d65c8aea75d183d534e071ab78b31034190c0d58ee1ff00ab940ac04",
+    "positionEncoding": "utf8"
+  },
+  "root": {
+    "kind": "File",
+    "id": 1,
+    "span": {
+      "startByte": 0,
+      "endByte": 20,
+      "startLine": 1,
+      "startColumn": 1,
+      "endLine": 2,
+      "endColumn": 4,
+      "precision": "exact"
+    },
+    "children": [
+      {
+        "kind": "Class",
+        "id": 2,
+        "span": {
+          "startByte": 0,
+          "endByte": 20,
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 2,
+          "endColumn": 4,
+          "precision": "exact"
+        },
+        "children": [],
+        "name": "Example",
+        "attributes": [],
+        "superclasses": []
+      }
+    ]
+  },
+  "diagnostics": [],
+  "complete": true
+}

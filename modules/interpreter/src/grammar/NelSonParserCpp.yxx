@@ -55,6 +55,9 @@ namespace Nelson {
 }
 //=============================================================================
 using namespace Nelson;
+namespace Nelson {
+  void appendParsedStatement(AbstractSyntaxTreePtr block, AbstractSyntaxTreePtr statement);
+}
 //=============================================================================
 %}
 
@@ -241,7 +244,7 @@ inputArgument:
 
 statementList:
   statement {$$.v.p = AbstractSyntaxTree::createNode(OP_BLOCK,$1.v.p,$1.v.p->getContext());} |
-  statementList statement {$$.v.p = $1.v.p; $$.v.p->addChild($2.v.p);}
+  statementList statement {$$.v.p = $1.v.p; appendParsedStatement($$.v.p, $2.v.p);}
   ;
 
 statement:

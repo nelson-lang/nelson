@@ -1,0 +1,25 @@
+{
+  "Status": "resolved",
+  "DispatchStatus": "notRequested",
+  "Name": "nelson.introspection.astversion",
+  "QualifiedName": "nelson.introspection.astversion",
+  "Kind": "builtin",
+  "FullPath": "",
+  "InputArity": 0,
+  "OutputArity": 1,
+  "Candidates": [
+    "builtin:nelson.introspection.astversion"
+  ],
+  "Reason": "",
+  "Trace": [
+    {
+      "Candidate": "builtin:nelson.introspection.astversion",
+      "Outcome": "selected",
+      "Reason": "",
+      "Kind": "builtin",
+      "FullPath": "",
+      "Class": "",
+      "ArgumentIndex": 0
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>nelson.introspection.astparse</keyword>
+  <short_description>Analyser une source Nelson vers un arbre syntaxique versionné.</short_description>
+  <syntax>
+    <syntax_item>[tree, diagnostics] = nelson.introspection.astparse(source)</syntax_item>
+    <syntax_item>[tree, diagnostics] = nelson.introspection.astparse(source, "Source", "text")</syntax_item>
+    <syntax_item>[json, diagnostics] = nelson.introspection.astparse(source, "Source", "text", "Format", "json")</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>source</param_name>
+      <param_description>une chaîne : un nom de fichier ou du texte source Nelson.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Source</param_name>
+      <param_description>une chaîne : file par défaut, ou text.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>SourceName</param_name>
+      <param_description>une chaîne : nom de source affiché lorsque Source vaut text.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Revision</param_name>
+      <param_description>une chaîne : révision de la source fournie par l&apos;éditeur ou l&apos;appelant.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>PositionEncoding</param_name>
+      <param_description>une chaîne : utf8 par défaut, ou utf16 pour ajouter des décalages UTF-16 aux plages.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Format</param_name>
+      <param_description>une chaîne : struct par défaut, ou json.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Mode</param_name>
+      <param_description>une chaîne : strict par défaut, ou editor.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>SchemaVersion</param_name>
+      <param_description>une chaîne : version du schéma AST public à utiliser.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>IncludeComments</param_name>
+      <param_description>un scalaire logique : inclure les commentaires source avec leurs plages exactes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>IncludeTokens</param_name>
+      <param_description>un scalaire logique : inclure les jetons lexicaux et les séparateurs avec leurs plages exactes.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>tree</param_name>
+      <param_description>une structure : l&apos;enveloppe AST versionnée, ou une chaîne JSON si Format vaut json.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>diagnostics</param_name>
+      <param_description>un tableau structuré : les diagnostics de l&apos;enveloppe AST.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>nelson.introspection.astparse</b> analyse le fichier ou le texte fourni explicitement sans exécuter ses instructions, expressions par défaut, validateurs ni constructeurs. La fonction ne résout pas les noms et ne consulte pas le chemin de Nelson.</p>
+    <p><b>Source</b> vaut <b>file</b> par défaut. Utilisez <b>text</b> pour analyser le texte sans consulter le système de fichiers. <b>SourceName</b> définit le nom affiché. <b>Format</b> vaut <b>struct</b> par défaut ou <b>json</b>. <b>Mode</b> accepte <b>strict</b> ou <b>editor</b>; le mode éditeur conserve un arbre partiel si le parseur en renvoie un. <b>SchemaVersion</b> doit désigner un schéma disponible.</p>
+    <p>L&apos;enveloppe contient <b>schemaVersion</b>, <b>source</b>, <b>root</b>, <b>diagnostics</b> et <b>complete</b>. Les champs de source indiquent son nom logique, le type de source, l&apos;encodage détecté ou décodé, la révision fournie par l&apos;appelant et l&apos;empreinte SHA-256 des octets source avant décodage. Le deuxième résultat facultatif contient les mêmes diagnostics. Pour une source lisible, les plages de <b>File</b> et <b>Script</b> couvrent toute la source décodée. Les plages exactes utilisent des décalages en octets UTF-8 à partir de zéro, avec une fin exclue; les lignes et colonnes commencent à 1 et les colonnes comptent les points de code Unicode. Choisissez <b>PositionEncoding</b> égal à <b>utf16</b> pour ajouter aux plages des décalages en unités de code UTF-16 à partir de zéro. Les nœuds de contrôle exposent leur mot-clé et sa plage exacte <b>keywordSpan</b>; leur plage globale <b>span</b> reste inconnue si le convertisseur ne peut pas délimiter tout le bloc. Les plages des déclarations de fonction et des blocs de corps sont aussi inconnues; vérifiez la <b>precision</b> de chaque plage avant de l&apos;utiliser.</p>
+    <p><b>IncludeComments</b> et <b>IncludeTokens</b> valent faux par défaut. Lorsqu&apos;elles sont activées, les champs facultatifs correspondants de l&apos;enveloppe contiennent le texte source et les plages exactes; les jetons sont classés en identifiants, littéraux, mots-clés, opérateurs, ponctuation et séparateurs. Les commentaires restent distincts des jetons et des nœuds syntaxiques. Ces champs sont introduits dans la version 1.1.0 du schéma AST et sont omis lorsque leur option vaut faux. Les syntaxes sans nœud public restent signalées comme non prises en charge. Depuis la version 1.3.0, les classes exposent leurs membres dans l’ordre source, avec leurs attributs, leurs superclasses et les signatures et corps de méthodes disponibles. Depuis le schéma 1.2.0, les littéraux fournissent leur orthographe source dans <b>lexeme</b> lorsqu’elle est disponible. Les diagnostics comprennent <b>producer</b>, <b>phase</b>, <b>primarySpan</b>, <b>relatedSpans</b>, <b>parameters</b> et <b>suggestion</b>. Une suggestion vide indique qu’aucune suggestion n’est disponible.</p>
+    <p>Couverture de l'export : <b>File</b>, <b>Script</b>, <b>Function</b>, les signatures, les expressions, les affectations, les requêtes de métaclasse et les instructions de contrôle structurées sont représentés par des nœuds publics. Un <b>If</b> possède des <b>branches</b> ordonnées; chaque <b>Branch</b> possède un <b>body</b> et, sauf pour <b>else</b>, une <b>condition</b>. <b>For</b> possède <b>variable</b>, <b>iterable</b> et <b>body</b>; <b>While</b> possède <b>condition</b> et <b>body</b>. <b>Switch</b> possède <b>expression</b>, des <b>cases</b> ordonnés avec <b>value</b> et <b>body</b>, et une branche <b>otherwise</b> facultative. <b>Try</b> possède un <b>body</b> et un <b>handler</b> facultatif avec <b>body</b> et éventuellement <b>binding</b>. <b>Return</b>, <b>Break</b> et <b>Continue</b> conservent la plage de leur mot-clé. L'expression source <b>?ClassName</b> est un <b>MetaClassQuery</b>. Un <b>Binary</b> nomme ses opérandes <b>left</b> et <b>right</b>. <b>IgnoredOutput</b> représente <b>~</b> sans exposer de nom interne. <b>complete</b> signifie que l'analyse a réussi et que le convertisseur a représenté la syntaxe; cela ne garantit ni la résolution des noms ni la compilation. Les syntaxes sans nœud public sont signalées comme non prises en charge.</p>
+    <p>La liste <b>requiredFeatures</b> permet au lecteur de refuser une fonctionnalité inconnue. <b>Group</b> conserve les parenthèses explicites. <b>BraceIndex</b> et <b>ParenApply</b> conservent la syntaxe des accès; <b>EndIndex.dimension</b> indique la position de l’indice contenant <b>end</b>, à partir de 1. <b>Global</b>, <b>Persistent</b> et <b>Import</b> exposent les noms déclarés dans <b>names</b>.</p>
+    <p>La conversion limite la profondeur des arbres syntaxiques. Si elle atteint cette limite, le résultat est incomplet et contient un nœud <b>UnsupportedSyntax</b> accompagné d’un diagnostic. Le lexer signale aussi les imbrications excessives de délimiteurs comme des erreurs.</p>
+    <p>L’analyse vérifie les demandes d’interruption entre les phases et pendant la conversion des grands arbres. Une demande reçue pendant l’analyse syntaxique prend effet au retour du parseur.</p>
+    <p>Depuis le schéma 1.3.0, <b>Class</b> contient les enfants ordonnés <b>Property</b>, <b>Method</b>, <b>Event</b> et <b>Enumeration</b>. Les attributs de classe et de membres sont des chaînes source. <b>superclasses</b> liste les classes de base déclarées. Une propriété expose <b>hasDefault</b>, <b>defaultExpression</b> et <b>validationExpression</b> sans les évaluer. Une méthode expose sa <b>signature</b> et son <b>body</b> lorsqu’ils sont disponibles. Une déclaration sans corps porte <b>prototype</b> égal à vrai. Les arguments d’une énumération sont conservés dans <b>argumentSource</b>. Les fonctions suivant une classe sont exportées comme enfants du fichier.</p>
+    <p><b>Couverture syntaxique</b>. L’export décrit la syntaxe; il ne garantit ni la compilation ni la résolution des noms.</p>
+    <table>
+      <tr><th>Famille</th><th>Grammaire Nelson</th><th>Export public</th><th>Compilation</th></tr>
+      <tr><td>Documents et fonctions</td><td>Reconnus</td><td>File, Script et Function exportés; les plages des déclarations de fonction peuvent être inconnues.</td><td>Selon la fonction et les types pris en charge par le consommateur.</td></tr>
+      <tr><td>Contrats arguments</td><td>Reconnus</td><td>Les signatures sont exportées; les défauts et validations restent du texte source.</td><td>Les contraintes doivent être prises en charge explicitement.</td></tr>
+      <tr><td>Instructions de contrôle</td><td>Reconnues</td><td>If, For, While, Switch et Try exportés avec des rôles nommés.</td><td>Selon les instructions prises en charge par le consommateur.</td></tr>
+      <tr><td>Expressions et accès</td><td>Reconnus</td><td>Opérateurs, groupes, matrices, cellules, indexations et requêtes de métaclasse exportés. La distinction appel ou indexation reste ouverte.</td><td>Selon les opérateurs, types et dimensions pris en charge.</td></tr>
+      <tr><td>Déclarations de portée</td><td>Reconnues</td><td>Global, Persistent et Import exportés avec leurs noms.</td><td>À vérifier par le consommateur.</td></tr>
+      <tr><td>Définitions de classe</td><td>Reconnues</td><td>Class, Property, Method, Event et Enumeration sont exportés. Les méthodes déclarées sans corps portent prototype. Les fonctions locales sont des enfants du fichier. Une méthode non convertible rend l’export incomplet.</td><td>La prise en charge des classes dépend du consommateur.</td></tr>
+    </table>
+    <p>Depuis le schéma 1.4.0, chaque déclaration d’argument fournit une plage <b>span</b> couvrant ses lignes physiques, avec leur indentation et leurs commentaires éventuels. La précision vaut <b>unknown</b> si la position est indisponible.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Analyser du texte source en structure ou en JSON.</example_item_description>
+      <example_item_data><![CDATA[source = 'y = k * x;';
+[tree, diagnostics] = nelson.introspection.astparse(source, 'Source', 'text');
+[json, diagnostics] = nelson.introspection.astparse(source, 'Source', 'text', 'Format', 'json');
+tree.complete]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}nelson.introspection.astversion">nelson.introspection.astversion</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${interpreter}parsestring">parsestring</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${interpreter}parsefile">parsefile</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>Schéma AST public initial.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

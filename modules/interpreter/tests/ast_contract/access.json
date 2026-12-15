@@ -1,0 +1,554 @@
+{
+  "schemaVersion": "1.4.0",
+  "requiredFeatures": [
+    "ordered-node-ids",
+    "utf8-byte-spans",
+    "named-node-roles"
+  ],
+  "source": {
+    "name": "<memory>",
+    "kind": "text",
+    "encoding": "UTF-8",
+    "revision": "",
+    "hashAlgorithm": "SHA-256",
+    "hash": "31ba0ca6190578e747ed6d9a64068927b3ab8f6e2daf8076108aa41d1eee8000",
+    "positionEncoding": "utf8"
+  },
+  "root": {
+    "kind": "File",
+    "id": 1,
+    "span": {
+      "startByte": 0,
+      "endByte": 76,
+      "startLine": 1,
+      "startColumn": 1,
+      "endLine": 5,
+      "endColumn": 16,
+      "precision": "exact"
+    },
+    "children": [
+      {
+        "kind": "Script",
+        "id": 2,
+        "span": {
+          "startByte": 0,
+          "endByte": 76,
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 5,
+          "endColumn": 16,
+          "precision": "exact"
+        },
+        "children": [
+          {
+            "kind": "DisplayStatement",
+            "id": 3,
+            "children": [
+              {
+                "kind": "Global",
+                "id": 4,
+                "text": "global",
+                "keywordSpan": {
+                  "startByte": 0,
+                  "endByte": 6,
+                  "startLine": 1,
+                  "startColumn": 1,
+                  "endLine": 1,
+                  "endColumn": 7,
+                  "precision": "exact"
+                },
+                "names": [
+                  {
+                    "kind": "Name",
+                    "id": 5,
+                    "text": "x",
+                    "span": {
+                      "startByte": 7,
+                      "endByte": 8,
+                      "startLine": 1,
+                      "startColumn": 8,
+                      "endLine": 1,
+                      "endColumn": 9,
+                      "precision": "exact"
+                    }
+                  },
+                  {
+                    "kind": "Name",
+                    "id": 6,
+                    "text": "y",
+                    "span": {
+                      "startByte": 9,
+                      "endByte": 10,
+                      "startLine": 1,
+                      "startColumn": 10,
+                      "endLine": 1,
+                      "endColumn": 11,
+                      "precision": "exact"
+                    }
+                  }
+                ],
+                "span": {
+                  "startByte": 0,
+                  "endByte": 10,
+                  "startLine": 1,
+                  "startColumn": 1,
+                  "endLine": 1,
+                  "endColumn": 11,
+                  "precision": "exact"
+                }
+              }
+            ],
+            "span": {
+              "startByte": 0,
+              "endByte": 10,
+              "startLine": 1,
+              "startColumn": 1,
+              "endLine": 1,
+              "endColumn": 11,
+              "precision": "exact"
+            }
+          },
+          {
+            "kind": "DisplayStatement",
+            "id": 7,
+            "children": [
+              {
+                "kind": "Persistent",
+                "id": 8,
+                "text": "persistent",
+                "keywordSpan": {
+                  "startByte": 11,
+                  "endByte": 21,
+                  "startLine": 2,
+                  "startColumn": 1,
+                  "endLine": 2,
+                  "endColumn": 11,
+                  "precision": "exact"
+                },
+                "names": [
+                  {
+                    "kind": "Name",
+                    "id": 9,
+                    "text": "z",
+                    "span": {
+                      "startByte": 22,
+                      "endByte": 23,
+                      "startLine": 2,
+                      "startColumn": 12,
+                      "endLine": 2,
+                      "endColumn": 13,
+                      "precision": "exact"
+                    }
+                  }
+                ],
+                "span": {
+                  "startByte": 11,
+                  "endByte": 23,
+                  "startLine": 2,
+                  "startColumn": 1,
+                  "endLine": 2,
+                  "endColumn": 13,
+                  "precision": "exact"
+                }
+              }
+            ],
+            "span": {
+              "startByte": 11,
+              "endByte": 23,
+              "startLine": 2,
+              "startColumn": 1,
+              "endLine": 2,
+              "endColumn": 13,
+              "precision": "exact"
+            }
+          },
+          {
+            "kind": "DisplayStatement",
+            "id": 10,
+            "children": [
+              {
+                "kind": "Import",
+                "id": 11,
+                "text": "import",
+                "keywordSpan": {
+                  "startByte": 24,
+                  "endByte": 30,
+                  "startLine": 3,
+                  "startColumn": 1,
+                  "endLine": 3,
+                  "endColumn": 7,
+                  "precision": "exact"
+                },
+                "names": [
+                  {
+                    "kind": "Name",
+                    "id": 12,
+                    "text": "pkg.*",
+                    "span": {
+                      "startByte": 31,
+                      "endByte": 36,
+                      "startLine": 3,
+                      "startColumn": 8,
+                      "endLine": 3,
+                      "endColumn": 13,
+                      "precision": "exact"
+                    }
+                  }
+                ],
+                "span": {
+                  "startByte": 24,
+                  "endByte": 36,
+                  "startLine": 3,
+                  "startColumn": 1,
+                  "endLine": 3,
+                  "endColumn": 13,
+                  "precision": "exact"
+                }
+              }
+            ],
+            "span": {
+              "startByte": 24,
+              "endByte": 36,
+              "startLine": 3,
+              "startColumn": 1,
+              "endLine": 3,
+              "endColumn": 13,
+              "precision": "exact"
+            }
+          },
+          {
+            "kind": "ExpressionStatement",
+            "id": 13,
+            "children": [
+              {
+                "kind": "Assignment",
+                "id": 14,
+                "operator": "=",
+                "operatorSpan": {
+                  "startByte": 39,
+                  "endByte": 40,
+                  "startLine": 4,
+                  "startColumn": 3,
+                  "endLine": 4,
+                  "endColumn": 4,
+                  "precision": "exact"
+                },
+                "children": [
+                  {
+                    "kind": "Name",
+                    "id": 15,
+                    "text": "v",
+                    "children": [],
+                    "span": {
+                      "startByte": 37,
+                      "endByte": 38,
+                      "startLine": 4,
+                      "startColumn": 1,
+                      "endLine": 4,
+                      "endColumn": 2,
+                      "precision": "exact"
+                    }
+                  },
+                  {
+                    "kind": "Expression",
+                    "id": 16,
+                    "children": [
+                      {
+                        "kind": "Name",
+                        "id": 17,
+                        "text": "a",
+                        "children": [
+                          {
+                            "kind": "BraceIndex",
+                            "id": 18,
+                            "children": [
+                              {
+                                "kind": "Literal",
+                                "id": 19,
+                                "text": "1",
+                                "children": [],
+                                "lexeme": "1",
+                                "span": {
+                                  "startByte": 43,
+                                  "endByte": 44,
+                                  "startLine": 4,
+                                  "startColumn": 7,
+                                  "endLine": 4,
+                                  "endColumn": 8,
+                                  "precision": "exact"
+                                }
+                              }
+                            ],
+                            "span": {
+                              "startByte": 42,
+                              "endByte": 45,
+                              "startLine": 4,
+                              "startColumn": 6,
+                              "endLine": 4,
+                              "endColumn": 9,
+                              "precision": "exact"
+                            }
+                          },
+                          {
+                            "kind": "Field",
+                            "id": 20,
+                            "children": [
+                              {
+                                "kind": "Name",
+                                "id": 21,
+                                "text": "field",
+                                "children": [],
+                                "span": {
+                                  "startByte": 46,
+                                  "endByte": 51,
+                                  "startLine": 4,
+                                  "startColumn": 10,
+                                  "endLine": 4,
+                                  "endColumn": 15,
+                                  "precision": "exact"
+                                }
+                              }
+                            ],
+                            "span": {
+                              "startByte": 45,
+                              "endByte": 51,
+                              "startLine": 4,
+                              "startColumn": 9,
+                              "endLine": 4,
+                              "endColumn": 15,
+                              "precision": "exact"
+                            }
+                          },
+                          {
+                            "kind": "ParenApply",
+                            "id": 22,
+                            "children": [
+                              {
+                                "kind": "EndIndex",
+                                "id": 23,
+                                "children": [],
+                                "span": {
+                                  "startByte": 52,
+                                  "endByte": 55,
+                                  "startLine": 4,
+                                  "startColumn": 16,
+                                  "endLine": 4,
+                                  "endColumn": 19,
+                                  "precision": "exact"
+                                },
+                                "dimension": 1
+                              },
+                              {
+                                "kind": "AllIndices",
+                                "id": 24,
+                                "children": [],
+                                "span": {
+                                  "startByte": 57,
+                                  "endByte": 58,
+                                  "startLine": 4,
+                                  "startColumn": 21,
+                                  "endLine": 4,
+                                  "endColumn": 22,
+                                  "precision": "exact"
+                                }
+                              }
+                            ],
+                            "span": {
+                              "startByte": 51,
+                              "endByte": 59,
+                              "startLine": 4,
+                              "startColumn": 15,
+                              "endLine": 4,
+                              "endColumn": 23,
+                              "precision": "exact"
+                            }
+                          }
+                        ],
+                        "span": {
+                          "startByte": 41,
+                          "endByte": 59,
+                          "startLine": 4,
+                          "startColumn": 5,
+                          "endLine": 4,
+                          "endColumn": 23,
+                          "precision": "exact"
+                        }
+                      }
+                    ],
+                    "span": {
+                      "startByte": 41,
+                      "endByte": 59,
+                      "startLine": 4,
+                      "startColumn": 5,
+                      "endLine": 4,
+                      "endColumn": 23,
+                      "precision": "exact"
+                    }
+                  }
+                ],
+                "span": {
+                  "startByte": 37,
+                  "endByte": 59,
+                  "startLine": 4,
+                  "startColumn": 1,
+                  "endLine": 4,
+                  "endColumn": 23,
+                  "precision": "exact"
+                }
+              }
+            ],
+            "span": {
+              "startByte": 37,
+              "endByte": 60,
+              "startLine": 4,
+              "startColumn": 1,
+              "endLine": 4,
+              "endColumn": 24,
+              "precision": "exact"
+            }
+          },
+          {
+            "kind": "ExpressionStatement",
+            "id": 25,
+            "children": [
+              {
+                "kind": "Assignment",
+                "id": 26,
+                "operator": "=",
+                "operatorSpan": {
+                  "startByte": 63,
+                  "endByte": 64,
+                  "startLine": 5,
+                  "startColumn": 3,
+                  "endLine": 5,
+                  "endColumn": 4,
+                  "precision": "exact"
+                },
+                "children": [
+                  {
+                    "kind": "Name",
+                    "id": 27,
+                    "text": "e",
+                    "children": [],
+                    "span": {
+                      "startByte": 61,
+                      "endByte": 62,
+                      "startLine": 5,
+                      "startColumn": 1,
+                      "endLine": 5,
+                      "endColumn": 2,
+                      "precision": "exact"
+                    }
+                  },
+                  {
+                    "kind": "Matrix",
+                    "id": 28,
+                    "children": [],
+                    "span": {
+                      "startByte": 65,
+                      "endByte": 67,
+                      "startLine": 5,
+                      "startColumn": 5,
+                      "endLine": 5,
+                      "endColumn": 7,
+                      "precision": "exact"
+                    }
+                  }
+                ],
+                "span": {
+                  "startByte": 61,
+                  "endByte": 67,
+                  "startLine": 5,
+                  "startColumn": 1,
+                  "endLine": 5,
+                  "endColumn": 7,
+                  "precision": "exact"
+                }
+              }
+            ],
+            "span": {
+              "startByte": 61,
+              "endByte": 68,
+              "startLine": 5,
+              "startColumn": 1,
+              "endLine": 5,
+              "endColumn": 8,
+              "precision": "exact"
+            }
+          },
+          {
+            "kind": "ExpressionStatement",
+            "id": 29,
+            "children": [
+              {
+                "kind": "Assignment",
+                "id": 30,
+                "operator": "=",
+                "operatorSpan": {
+                  "startByte": 71,
+                  "endByte": 72,
+                  "startLine": 5,
+                  "startColumn": 11,
+                  "endLine": 5,
+                  "endColumn": 12,
+                  "precision": "exact"
+                },
+                "children": [
+                  {
+                    "kind": "Name",
+                    "id": 31,
+                    "text": "c",
+                    "children": [],
+                    "span": {
+                      "startByte": 69,
+                      "endByte": 70,
+                      "startLine": 5,
+                      "startColumn": 9,
+                      "endLine": 5,
+                      "endColumn": 10,
+                      "precision": "exact"
+                    }
+                  },
+                  {
+                    "kind": "Cell",
+                    "id": 32,
+                    "children": [],
+                    "span": {
+                      "startByte": 73,
+                      "endByte": 75,
+                      "startLine": 5,
+                      "startColumn": 13,
+                      "endLine": 5,
+                      "endColumn": 15,
+                      "precision": "exact"
+                    }
+                  }
+                ],
+                "span": {
+                  "startByte": 69,
+                  "endByte": 75,
+                  "startLine": 5,
+                  "startColumn": 9,
+                  "endLine": 5,
+                  "endColumn": 15,
+                  "precision": "exact"
+                }
+              }
+            ],
+            "span": {
+              "startByte": 69,
+              "endByte": 76,
+              "startLine": 5,
+              "startColumn": 9,
+              "endLine": 5,
+              "endColumn": 16,
+              "precision": "exact"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "diagnostics": [],
+  "complete": true
+}

@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <utility>
 #include <vector>
 #include "NelsonParserHelpers.hpp"
 #include "ClassdefParser.hpp"
@@ -26,6 +27,8 @@
 #include "ErrorID.hpp"
 #include "NelsonException.hpp"
 #include "NelsonFormattingTokens.hpp"
+#include "NelsonLexerHelpers.hpp"
+#include "NelsonParserTokens.hpp"
 #include "i18n.hpp"
 //=============================================================================
 namespace Nelson {
@@ -43,7 +46,7 @@ static ParserContext
 parseStringWithContext(LexerContext& lexerContext, const std::string& txt, bool rethrowException,
     bool allowMixedScript);
 static std::string
-rewriteMetaclassQuerySyntax(const std::string& txt);
+rewriteMetaclassQuerySyntax(const std::string& txt, LexerContext* lexerContext = nullptr);
 //=============================================================================
 class ActiveParserContextScope
 {
@@ -302,6 +305,9 @@ isLikelySingleQuotedTextStart(const std::string& txt, size_t quotePosition)
 std::vector<std::pair<size_t, size_t>>
 findMetaclassQueryRanges(const std::string& txt)
 {
+    if (txt.find('?') == std::string::npos) {
+        return {};
+    }
     enum class ScanState
     {
         Normal,
@@ -340,7 +346,7 @@ findMetaclassQueryRanges(const std::string& txt)
             state = ScanState::SingleQuotedText;
         } else if (ch == '"') {
             state = ScanState::DoubleQuotedText;
-        } else if (ch == '?' && isMetaclassIdentifierStart(next)) {
+        } else if (ch == '?' && isMetaclassIdentifierStart(next) && (k < 2 || txt[k - 2] != '.')) {
             size_t end = k + 1;
             while (end < txt.size()) {
                 while (end < txt.size() && isMetaclassIdentifierPart(txt[end])) {
@@ -360,19 +366,70 @@ findMetaclassQueryRanges(const std::string& txt)
 }
 //=============================================================================
 static std::string
-rewriteMetaclassQuerySyntax(const std::string& txt)
+rewriteMetaclassQuerySyntax(const std::string& txt, LexerContext* lexerContext)
 {
+    const bool preserveQueries = lexerContext != nullptr && lexerContext->preserveMetaclassQueries;
+    std::vector<size_t>* rewrittenOffsets
+        = lexerContext == nullptr ? nullptr : lexerContext->rewrittenSourceOffsets;
+    const auto queryRanges = findMetaclassQueryRanges(txt);
+    if (!preserveQueries && rewrittenOffsets == nullptr) {
+        // Keep the ordinary parser's original allocation and copy path. Source
+        // mapping is opt-in and used only by the public AST parser.
+        std::string result;
+        result.reserve(txt.size());
+        size_t copied = 0;
+        for (const auto& range : queryRanges) {
+            result.append(txt, copied, range.first - copied);
+            result += "metaclass('";
+            result.append(txt, range.first + 1, range.second - range.first - 1);
+            result += "')";
+            copied = range.second;
+        }
+        result.append(txt, copied, std::string::npos);
+        return result;
+    }
     std::string result;
     result.reserve(txt.size());
+    if (rewrittenOffsets != nullptr) {
+        rewrittenOffsets->clear();
+        rewrittenOffsets->push_back(0);
+    }
+    auto appendSource = [&](size_t start, size_t end) {
+        result.append(txt, start, end - start);
+        if (rewrittenOffsets != nullptr) {
+            for (size_t offset = start + 1; offset <= end; ++offset) {
+                rewrittenOffsets->push_back(offset);
+            }
+        }
+    };
+    auto appendSynthetic = [&](const std::string& value, size_t sourceOffset) {
+        result += value;
+        if (rewrittenOffsets != nullptr) {
+            rewrittenOffsets->insert(rewrittenOffsets->end(), value.size(), sourceOffset);
+        }
+    };
     size_t copied = 0;
-    for (const auto& range : findMetaclassQueryRanges(txt)) {
-        result.append(txt, copied, range.first - copied);
-        result += "metaclass('";
-        result.append(txt, range.first + 1, range.second - range.first - 1);
-        result += "')";
+    for (const auto& range : queryRanges) {
+        appendSource(copied, range.first);
+        if (preserveQueries) {
+            // The token's mapped boundaries cover the original ?Name spelling;
+            // synthetic call punctuation is zero-width at the end of the query.
+            appendSynthetic("__nelson_internal_metaclass_query__", range.first);
+            if (rewrittenOffsets != nullptr) {
+                rewrittenOffsets->back() = range.second;
+            }
+            appendSynthetic("('x')", range.second);
+        } else {
+            appendSynthetic("metaclass('", range.first);
+            if (rewrittenOffsets != nullptr) {
+                rewrittenOffsets->back() = range.first;
+            }
+            appendSource(range.first + 1, range.second);
+            appendSynthetic("')", range.second);
+        }
         copied = range.second;
     }
-    result.append(txt, copied, std::string::npos);
+    appendSource(copied, txt.size());
     return result;
 }
 //=============================================================================
@@ -972,7 +1029,7 @@ parseStringWithContext(LexerContext& lexerContext, const std::string& txt, bool 
         lastParserContext = parserContext;
         return lastParserContext;
     }
-    const std::string rewrittenText = rewriteMetaclassQuerySyntax(txt);
+    const std::string rewrittenText = rewriteMetaclassQuerySyntax(txt, &lexerContext);
     // Fast path: a script that interleaves top-level local functions is always rejected by
     // the pure grammar, so route it straight to the mixed-script parser and avoid a
     // guaranteed-to-fail grammar parse plus exception unwinding. On the rare miss (the file
@@ -1038,6 +1095,125 @@ ParserContext
 parseStringResult(LexerContext& lexerContext, const std::string& txt)
 {
     return parseStringWithContext(lexerContext, txt, false, true);
+}
+//=============================================================================
+bool
+collectSourceLexemes(const std::string& source, std::vector<LexerTokenSourceSpan>& tokens,
+    std::vector<LexerCommentSourceSpan>& comments, std::string& error)
+{
+    // The parser can stop after a function terminator. This lexical pass is
+    // independent of it and retains ownership of every temporary lexer node.
+    ParserContext scratchContext;
+    ActiveParserContextScope activeContext(scratchContext);
+    const size_t astMark = AbstractSyntaxTree::referenceCount();
+    const ParseRHS previousValue = ::yylval;
+    auto cleanup = [&]() {
+        auto nodes = AbstractSyntaxTree::takeReferencesFrom(astMark);
+        AbstractSyntaxTree::deleteReferences(nodes);
+        ::yylval = previousValue;
+    };
+    LexerContext lexerContext;
+    lexerContext.sourceTokenSpans = &tokens;
+    lexerContext.sourceCommentSpans = &comments;
+    try {
+        setLexBuffer(lexerContext, source);
+        while (nelsonManualLex(lexerContext) > 0) {
+            // A function terminator normally makes the parser reject further
+            // statements. A lexical scan must continue through local functions.
+            if (lexerContext.pendingCommaContext == -10) {
+                lexerContext.pendingCommaContext = 0;
+                lexerContext.countEndFunction = 0;
+            }
+        }
+    } catch (const NelsonException& exception) {
+        error = wstring_to_utf8(exception.message());
+        cleanup();
+        return false;
+    } catch (...) {
+        cleanup();
+        throw;
+    }
+    cleanup();
+    return true;
+}
+//=============================================================================
+ParserSessionResult::~ParserSessionResult()
+{
+    if (functionDefinitions != nullptr) {
+        destroyMacroFunctionDef(functionDefinitions);
+        functionDefinitions = nullptr;
+    }
+    parserContext.macroFunctionDef = nullptr;
+    parserContext.ast = nullptr;
+    AbstractSyntaxTree::deleteReferences(astNodes);
+}
+//=============================================================================
+ParserSessionResult::ParserSessionResult(ParserSessionResult&& other) noexcept
+    : parserContext(std::move(other.parserContext))
+    , astNodes(std::move(other.astNodes))
+    , functionDefinitions(other.functionDefinitions)
+{
+    other.functionDefinitions = nullptr;
+    other.parserContext.macroFunctionDef = nullptr;
+    other.parserContext.ast = nullptr;
+}
+//=============================================================================
+ParserSessionResult&
+ParserSessionResult::operator=(ParserSessionResult&& other) noexcept
+{
+    if (this != &other) {
+        if (functionDefinitions != nullptr) {
+            destroyMacroFunctionDef(functionDefinitions);
+        }
+        AbstractSyntaxTree::deleteReferences(astNodes);
+        parserContext = std::move(other.parserContext);
+        astNodes = std::move(other.astNodes);
+        functionDefinitions = other.functionDefinitions;
+        other.functionDefinitions = nullptr;
+        other.parserContext.macroFunctionDef = nullptr;
+        other.parserContext.ast = nullptr;
+    }
+    return *this;
+}
+//=============================================================================
+void
+clearLastParserResult()
+{
+    lastParserContext = ParserContext {};
+}
+//=============================================================================
+ParserSessionResult
+parseStringSession(
+    LexerContext& lexerContext, const std::string& source, const std::string& sourceName)
+{
+    ParserSessionResult result;
+    const size_t astMark = AbstractSyntaxTree::referenceCount();
+    const std::wstring previousFilename = getParserFilenameW();
+    try {
+        setParserFilename(sourceName);
+        result.parserContext = parseStringResult(lexerContext, source);
+    } catch (...) {
+        result.astNodes = AbstractSyntaxTree::takeReferencesFrom(astMark);
+        result.functionDefinitions = result.parserContext.macroFunctionDef;
+        clearLastParserResult();
+        setParserFilename(previousFilename);
+        throw;
+    }
+    result.astNodes = AbstractSyntaxTree::takeReferencesFrom(astMark);
+    result.functionDefinitions = result.parserContext.macroFunctionDef;
+    if (!sourceName.empty() && result.parserContext.diagnostic.filename.empty()) {
+        result.parserContext.diagnostic.filename = sourceName;
+    }
+    clearLastParserResult();
+    setParserFilename(previousFilename);
+    return result;
+}
+//=============================================================================
+ParserSessionResult
+parseStringSession(const std::string& source, const std::string& sourceName)
+{
+    LexerContext lexerContext;
+    return parseStringSession(lexerContext, source, sourceName);
 }
 //=============================================================================
 static ParserContext

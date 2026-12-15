@@ -1,0 +1,462 @@
+{
+  "schemaVersion": "1.4.0",
+  "requiredFeatures": [
+    "ordered-node-ids",
+    "utf8-byte-spans",
+    "named-node-roles"
+  ],
+  "source": {
+    "name": "<memory>",
+    "kind": "text",
+    "encoding": "UTF-8",
+    "revision": "",
+    "hashAlgorithm": "SHA-256",
+    "hash": "046ed36d74d9cb38e94b211f7a9a7602e603347c6486b73b5339eddbb65c5fad",
+    "positionEncoding": "utf8"
+  },
+  "root": {
+    "kind": "File",
+    "id": 1,
+    "span": {
+      "startByte": 0,
+      "endByte": 158,
+      "startLine": 1,
+      "startColumn": 1,
+      "endLine": 16,
+      "endColumn": 4,
+      "precision": "exact"
+    },
+    "children": [
+      {
+        "kind": "Class",
+        "id": 2,
+        "span": {
+          "startByte": 0,
+          "endByte": 99,
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 10,
+          "endColumn": 4,
+          "precision": "exact"
+        },
+        "children": [
+          {
+            "kind": "Method",
+            "id": 3,
+            "span": {
+              "startByte": 34,
+              "endByte": 91,
+              "startLine": 3,
+              "startColumn": 1,
+              "endLine": 8,
+              "endColumn": 4,
+              "precision": "exact"
+            },
+            "name": "value",
+            "attributes": [
+              "Static"
+            ],
+            "prototype": false,
+            "signature": {
+              "declaredInputs": [
+                "x"
+              ],
+              "outputs": [
+                "y"
+              ],
+              "inputs": [
+                {
+                  "name": "x",
+                  "rootName": "x",
+                  "fieldPath": "",
+                  "sizeSpec": "",
+                  "className": "double",
+                  "validators": "",
+                  "hasDefault": false,
+                  "defaultValue": "",
+                  "sourceBlock": 1,
+                  "sourceLine": 5,
+                  "span": {
+                    "startByte": 66,
+                    "endByte": 75,
+                    "startLine": 5,
+                    "startColumn": 1,
+                    "endLine": 5,
+                    "endColumn": 10,
+                    "precision": "exact"
+                  }
+                }
+              ],
+              "repeatingInputs": [],
+              "nameValueInputs": [],
+              "outputDeclarations": [],
+              "hasInputBlock": true,
+              "hasOutputBlock": false,
+              "executionInputs": [
+                "x"
+              ]
+            },
+            "inputs": [
+              "x"
+            ],
+            "outputs": [
+              "y"
+            ],
+            "body": {
+              "kind": "Block",
+              "id": 4,
+              "span": {
+                "precision": "unknown"
+              },
+              "children": [
+                {
+                  "kind": "Block",
+                  "id": 5,
+                  "children": [
+                    {
+                      "kind": "DisplayStatement",
+                      "id": 6,
+                      "children": [
+                        {
+                          "kind": "ArgumentsBlock",
+                          "id": 7,
+                          "children": [
+                            {
+                              "kind": "Literal",
+                              "id": 8,
+                              "text": "arguments\n x double\nend",
+                              "children": [],
+                              "span": {
+                                "precision": "unknown"
+                              }
+                            }
+                          ],
+                          "span": {
+                            "precision": "unknown"
+                          }
+                        }
+                      ],
+                      "span": {
+                        "precision": "unknown"
+                      }
+                    },
+                    {
+                      "kind": "ExpressionStatement",
+                      "id": 9,
+                      "children": [
+                        {
+                          "kind": "Assignment",
+                          "id": 10,
+                          "operator": "=",
+                          "operatorSpan": {
+                            "startByte": 83,
+                            "endByte": 84,
+                            "startLine": 7,
+                            "startColumn": 4,
+                            "endLine": 7,
+                            "endColumn": 5,
+                            "precision": "exact"
+                          },
+                          "children": [
+                            {
+                              "kind": "Name",
+                              "id": 11,
+                              "text": "y",
+                              "children": [],
+                              "span": {
+                                "startByte": 81,
+                                "endByte": 82,
+                                "startLine": 7,
+                                "startColumn": 2,
+                                "endLine": 7,
+                                "endColumn": 3,
+                                "precision": "exact"
+                              }
+                            },
+                            {
+                              "kind": "Expression",
+                              "id": 12,
+                              "children": [
+                                {
+                                  "kind": "Name",
+                                  "id": 13,
+                                  "text": "x",
+                                  "children": [],
+                                  "span": {
+                                    "startByte": 85,
+                                    "endByte": 86,
+                                    "startLine": 7,
+                                    "startColumn": 6,
+                                    "endLine": 7,
+                                    "endColumn": 7,
+                                    "precision": "exact"
+                                  }
+                                }
+                              ],
+                              "span": {
+                                "startByte": 85,
+                                "endByte": 86,
+                                "startLine": 7,
+                                "startColumn": 6,
+                                "endLine": 7,
+                                "endColumn": 7,
+                                "precision": "exact"
+                              }
+                            }
+                          ],
+                          "span": {
+                            "startByte": 81,
+                            "endByte": 86,
+                            "startLine": 7,
+                            "startColumn": 2,
+                            "endLine": 7,
+                            "endColumn": 7,
+                            "precision": "exact"
+                          }
+                        }
+                      ],
+                      "span": {
+                        "startByte": 81,
+                        "endByte": 87,
+                        "startLine": 7,
+                        "startColumn": 2,
+                        "endLine": 7,
+                        "endColumn": 8,
+                        "precision": "exact"
+                      }
+                    },
+                    {
+                      "kind": "DisplayStatement",
+                      "id": 14,
+                      "children": [
+                        {
+                          "kind": "Empty",
+                          "id": 15,
+                          "span": {
+                            "precision": "unknown"
+                          },
+                          "children": []
+                        }
+                      ],
+                      "span": {
+                        "precision": "unknown"
+                      }
+                    }
+                  ],
+                  "span": {
+                    "precision": "unknown"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "name": "Example",
+        "attributes": [],
+        "superclasses": []
+      },
+      {
+        "kind": "Function",
+        "id": 16,
+        "span": {
+          "precision": "unknown"
+        },
+        "name": "helper",
+        "inputs": [
+          "x"
+        ],
+        "outputs": [
+          "y"
+        ],
+        "signature": {
+          "declaredInputs": [
+            "x"
+          ],
+          "outputs": [
+            "y"
+          ],
+          "inputs": [
+            {
+              "name": "x",
+              "rootName": "x",
+              "fieldPath": "",
+              "sizeSpec": "",
+              "className": "double",
+              "validators": "",
+              "hasDefault": false,
+              "defaultValue": "",
+              "sourceBlock": 1,
+              "sourceLine": 13,
+              "span": {
+                "startByte": 133,
+                "endByte": 142,
+                "startLine": 13,
+                "startColumn": 1,
+                "endLine": 13,
+                "endColumn": 10,
+                "precision": "exact"
+              }
+            }
+          ],
+          "repeatingInputs": [],
+          "nameValueInputs": [],
+          "outputDeclarations": [],
+          "hasInputBlock": true,
+          "hasOutputBlock": false,
+          "executionInputs": [
+            "x"
+          ]
+        },
+        "body": {
+          "kind": "Block",
+          "id": 17,
+          "span": {
+            "precision": "unknown"
+          },
+          "children": [
+            {
+              "kind": "Block",
+              "id": 18,
+              "children": [
+                {
+                  "kind": "DisplayStatement",
+                  "id": 19,
+                  "children": [
+                    {
+                      "kind": "ArgumentsBlock",
+                      "id": 20,
+                      "children": [
+                        {
+                          "kind": "Literal",
+                          "id": 21,
+                          "text": "arguments\n x double\nend",
+                          "children": [],
+                          "span": {
+                            "precision": "unknown"
+                          }
+                        }
+                      ],
+                      "span": {
+                        "precision": "unknown"
+                      }
+                    }
+                  ],
+                  "span": {
+                    "precision": "unknown"
+                  }
+                },
+                {
+                  "kind": "ExpressionStatement",
+                  "id": 22,
+                  "children": [
+                    {
+                      "kind": "Assignment",
+                      "id": 23,
+                      "operator": "=",
+                      "operatorSpan": {
+                        "startByte": 150,
+                        "endByte": 151,
+                        "startLine": 15,
+                        "startColumn": 4,
+                        "endLine": 15,
+                        "endColumn": 5,
+                        "precision": "exact"
+                      },
+                      "children": [
+                        {
+                          "kind": "Name",
+                          "id": 24,
+                          "text": "y",
+                          "children": [],
+                          "span": {
+                            "startByte": 148,
+                            "endByte": 149,
+                            "startLine": 15,
+                            "startColumn": 2,
+                            "endLine": 15,
+                            "endColumn": 3,
+                            "precision": "exact"
+                          }
+                        },
+                        {
+                          "kind": "Expression",
+                          "id": 25,
+                          "children": [
+                            {
+                              "kind": "Name",
+                              "id": 26,
+                              "text": "x",
+                              "children": [],
+                              "span": {
+                                "startByte": 152,
+                                "endByte": 153,
+                                "startLine": 15,
+                                "startColumn": 6,
+                                "endLine": 15,
+                                "endColumn": 7,
+                                "precision": "exact"
+                              }
+                            }
+                          ],
+                          "span": {
+                            "startByte": 152,
+                            "endByte": 153,
+                            "startLine": 15,
+                            "startColumn": 6,
+                            "endLine": 15,
+                            "endColumn": 7,
+                            "precision": "exact"
+                          }
+                        }
+                      ],
+                      "span": {
+                        "startByte": 148,
+                        "endByte": 153,
+                        "startLine": 15,
+                        "startColumn": 2,
+                        "endLine": 15,
+                        "endColumn": 7,
+                        "precision": "exact"
+                      }
+                    }
+                  ],
+                  "span": {
+                    "startByte": 148,
+                    "endByte": 154,
+                    "startLine": 15,
+                    "startColumn": 2,
+                    "endLine": 15,
+                    "endColumn": 8,
+                    "precision": "exact"
+                  }
+                },
+                {
+                  "kind": "DisplayStatement",
+                  "id": 27,
+                  "children": [
+                    {
+                      "kind": "Empty",
+                      "id": 28,
+                      "span": {
+                        "precision": "unknown"
+                      },
+                      "children": []
+                    }
+                  ],
+                  "span": {
+                    "precision": "unknown"
+                  }
+                }
+              ],
+              "span": {
+                "precision": "unknown"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "diagnostics": [],
+  "complete": true
+}

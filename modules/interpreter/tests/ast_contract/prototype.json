@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1.4.0",
+  "requiredFeatures": [
+    "ordered-node-ids",
+    "utf8-byte-spans",
+    "named-node-roles"
+  ],
+  "source": {
+    "name": "<memory>",
+    "kind": "text",
+    "encoding": "UTF-8",
+    "revision": "",
+    "hashAlgorithm": "SHA-256",
+    "hash": "d7b58a125c31f1365a33a471541b4b2371e52e02a5981b57ba37c0de48745d62",
+    "positionEncoding": "utf8"
+  },
+  "root": {
+    "kind": "File",
+    "id": 1,
+    "span": {
+      "startByte": 0,
+      "endByte": 67,
+      "startLine": 1,
+      "startColumn": 1,
+      "endLine": 5,
+      "endColumn": 4,
+      "precision": "exact"
+    },
+    "children": [
+      {
+        "kind": "Class",
+        "id": 2,
+        "span": {
+          "startByte": 0,
+          "endByte": 67,
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 5,
+          "endColumn": 4,
+          "precision": "exact"
+        },
+        "children": [
+          {
+            "kind": "Method",
+            "id": 3,
+            "span": {
+              "startByte": 46,
+              "endByte": 60,
+              "startLine": 3,
+              "startColumn": 2,
+              "endLine": 4,
+              "endColumn": 1,
+              "precision": "exact"
+            },
+            "name": "area",
+            "attributes": [
+              "Abstract"
+            ],
+            "prototype": true,
+            "signature": {
+              "declaredInputs": [
+                "obj"
+              ],
+              "outputs": [
+                "y"
+              ],
+              "inputs": [],
+              "repeatingInputs": [],
+              "nameValueInputs": [],
+              "outputDeclarations": [],
+              "hasInputBlock": false,
+              "hasOutputBlock": false,
+              "executionInputs": [
+                "obj"
+              ]
+            },
+            "inputs": [
+              "obj"
+            ],
+            "outputs": [
+              "y"
+            ]
+          }
+        ],
+        "name": "Shape",
+        "attributes": [
+          "Abstract"
+        ],
+        "superclasses": []
+      }
+    ]
+  },
+  "diagnostics": [],
+  "complete": true
+}

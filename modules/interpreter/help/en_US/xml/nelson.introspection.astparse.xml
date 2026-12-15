@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>nelson.introspection.astparse</keyword>
+  <short_description>Parse Nelson source into a versioned syntax tree.</short_description>
+  <syntax>
+    <syntax_item>[tree, diagnostics] = nelson.introspection.astparse(source)</syntax_item>
+    <syntax_item>[tree, diagnostics] = nelson.introspection.astparse(source, "Source", "text")</syntax_item>
+    <syntax_item>[json, diagnostics] = nelson.introspection.astparse(source, "Source", "text", "Format", "json")</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>source</param_name>
+      <param_description>a string: a file name or Nelson source text.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Source</param_name>
+      <param_description>a string: file by default, or text.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>SourceName</param_name>
+      <param_description>a string: displayed source name when Source is text.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Revision</param_name>
+      <param_description>a string: source revision supplied by the editor or caller.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>PositionEncoding</param_name>
+      <param_description>a string: utf8 by default, or utf16 to add UTF-16 code-unit offsets to spans.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Format</param_name>
+      <param_description>a string: struct by default, or json.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Mode</param_name>
+      <param_description>a string: strict by default, or editor.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>SchemaVersion</param_name>
+      <param_description>a string: public AST schema version to use.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>IncludeComments</param_name>
+      <param_description>a logical scalar: include source comments with their exact spans.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>IncludeTokens</param_name>
+      <param_description>a logical scalar: include lexical tokens and separators with their exact spans.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>tree</param_name>
+      <param_description>a struct: a versioned AST envelope, or a JSON string when Format is json.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>diagnostics</param_name>
+      <param_description>a struct array: diagnostics returned in the tree envelope.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>nelson.introspection.astparse</b> parses an explicitly supplied file or text without executing its statements, default expressions, validators, or constructors. It does not resolve names or consult the Nelson search path.</p>
+    <p><b>Source</b> is <b>file</b> by default. Set it to <b>text</b> to parse source text without probing the file system. <b>SourceName</b> sets the displayed source name. <b>Format</b> is <b>struct</b> by default or <b>json</b>. <b>Mode</b> accepts <b>strict</b> or <b>editor</b>; editor mode retains a partial tree when the parser returns one. <b>SchemaVersion</b> must name an available schema.</p>
+    <p>The envelope contains <b>schemaVersion</b>, <b>source</b>, <b>root</b>, <b>diagnostics</b>, and <b>complete</b>. The source fields report its logical name, source kind, detected or decoded character encoding, caller-supplied revision, and SHA-256 hash of the source bytes before decoding. The optional second output contains the same diagnostics. For readable input, <b>File</b> and <b>Script</b> spans cover the full decoded source. Exact spans use zero-based UTF-8 byte offsets with an exclusive end; line and column values start at 1, and columns count Unicode code points. Set <b>PositionEncoding</b> to <b>utf16</b> to add zero-based UTF-16 code-unit offsets to exact spans. Control nodes expose their keyword and its exact <b>keywordSpan</b>; the full <b>span</b> remains unknown when the converter cannot bound the whole control block. Function declaration and body block spans are also currently unknown, so check each span&apos;s <b>precision</b> before using it.</p>
+    <p><b>IncludeComments</b> and <b>IncludeTokens</b> default to false. When enabled, the corresponding optional envelope field contains source text and exact spans; token entries classify identifiers, literals, keywords, operators, punctuation, and separators. Comments are kept separate from tokens and syntax nodes. These fields are introduced in AST schema version 1.1.0 and omitted when their option is false. Syntax without a public node is still reported as unsupported. Since version 1.3.0, classes expose members in source order, with attributes, superclasses, and available method signatures and bodies. Since schema 1.2.0, literal nodes include the original source spelling in <b>lexeme</b> when available. Diagnostics include <b>producer</b>, <b>phase</b>, <b>primarySpan</b>, <b>relatedSpans</b>, <b>parameters</b>, and <b>suggestion</b>. An empty suggestion means none is available.</p>
+    <p>Export coverage: <b>File</b>, <b>Script</b>, <b>Function</b>, signatures, expressions, assignments, metaclass queries, and structured control statements are represented by public nodes. An <b>If</b> has ordered <b>branches</b>; each <b>Branch</b> has a <b>body</b> and, except for <b>else</b>, a <b>condition</b>. <b>For</b> has <b>variable</b>, <b>iterable</b>, and <b>body</b>; <b>While</b> has <b>condition</b> and <b>body</b>. <b>Switch</b> has <b>expression</b>, ordered <b>cases</b> with <b>value</b> and <b>body</b>, and an optional <b>otherwise</b> branch. <b>Try</b> has a <b>body</b> and an optional <b>handler</b> with a <b>body</b> and optional <b>binding</b>. <b>Return</b>, <b>Break</b>, and <b>Continue</b> preserve their keyword spans. The source expression <b>?ClassName</b> is a <b>MetaClassQuery</b>. A <b>Binary</b> names its operands <b>left</b> and <b>right</b>. <b>IgnoredOutput</b> represents <b>~</b> without exposing an internal name. <b>complete</b> means parsing succeeded and the converter represented the source syntax; it does not imply name resolution or compilability. Syntax without a public node is reported as unsupported.</p>
+    <p>The envelope lists <b>requiredFeatures</b> so readers can reject features they do not understand. <b>Group</b> preserves explicit parentheses. <b>BraceIndex</b> and <b>ParenApply</b> preserve access syntax; <b>EndIndex.dimension</b> is the one-based position of the index containing <b>end</b>. <b>Global</b>, <b>Persistent</b>, and <b>Import</b> expose their declared <b>names</b>.</p>
+    <p>Deep syntax trees are limited during export. If the conversion reaches its depth limit, the result is incomplete and contains an <b>UnsupportedSyntax</b> node with a diagnostic. The lexer also reports excessive delimiter nesting as an error.</p>
+    <p>Analysis checks for interruption between phases and during conversion of large trees. An interruption requested during parsing takes effect when the parser returns.</p>
+    <p>Since schema 1.3.0, <b>Class</b> contains ordered <b>Property</b>, <b>Method</b>, <b>Event</b> and <b>Enumeration</b> children. Class and member attributes are source strings. <b>superclasses</b> lists the declared base classes. A property exposes <b>hasDefault</b>, <b>defaultExpression</b> and <b>validationExpression</b> without evaluating them. A method exposes its <b>signature</b> and <b>body</b> when available. A declaration without a body has <b>prototype</b> set to true. Enumeration arguments are preserved in <b>argumentSource</b>. Functions following a class are exported as file children.</p>
+    <p><b>Syntax coverage</b>. Export describes syntax only; it does not guarantee compilation or name resolution.</p>
+    <table>
+      <tr><th>Family</th><th>Nelson grammar</th><th>Public export</th><th>Compilation</th></tr>
+      <tr><td>Document and functions</td><td>Recognized</td><td>File, Script and Function exported; function declaration spans may be unknown.</td><td>Depends on the function and types supported by the consumer.</td></tr>
+      <tr><td>Argument contracts</td><td>Recognized</td><td>Structured signature fields exported; default and validation expressions remain source text.</td><td>Constraints require explicit support.</td></tr>
+      <tr><td>Control statements</td><td>Recognized</td><td>If, For, While, Switch and Try exported with named roles.</td><td>Depends on the statements supported by the consumer.</td></tr>
+      <tr><td>Expressions and access</td><td>Recognized</td><td>Operators, groups, matrices, cells, indexing and metaclass queries exported. Call versus indexing remains unresolved.</td><td>Depends on supported operators, types and dimensions.</td></tr>
+      <tr><td>Scope declarations</td><td>Recognized</td><td>Global, Persistent and Import exported with names.</td><td>The consumer must verify support.</td></tr>
+      <tr><td>Class definitions</td><td>Recognized</td><td>Class, Property, Method, Event and Enumeration are exported. Methods without bodies have prototype set to true. Local functions are file children. A method that cannot be converted makes the export incomplete.</td><td>Class support depends on the consumer.</td></tr>
+    </table>
+    <p>Since schema 1.4.0, each argument declaration has a <b>span</b> covering its physical lines, including indentation and any comments. Its precision is <b>unknown</b> when the location is unavailable.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Parse source text as a struct or JSON.</example_item_description>
+      <example_item_data><![CDATA[source = 'y = k * x;';
+[tree, diagnostics] = nelson.introspection.astparse(source, 'Source', 'text');
+[json, diagnostics] = nelson.introspection.astparse(source, 'Source', 'text', 'Format', 'json');
+tree.complete]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}nelson.introspection.astversion">nelson.introspection.astversion</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${interpreter}parsestring">parsestring</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${interpreter}parsefile">parsefile</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>Initial public AST schema.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
