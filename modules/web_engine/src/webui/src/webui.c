@@ -14725,16 +14725,16 @@ _webui_socket_test_listen_win32(size_t port_num)
     iResult = bind(ListenSocket, result->ai_addr, (int)result->ai_addrlen);
     if (iResult == (size_t)SOCKET_ERROR) {
         freeaddrinfo(result);
-        closesocket(ListenSocket);
         shutdown(ListenSocket, SD_BOTH);
+        closesocket(ListenSocket);
         // WSACleanup();
         return false;
     }
 
     // Clean
     freeaddrinfo(result);
-    closesocket(ListenSocket);
     shutdown(ListenSocket, SD_BOTH);
+    closesocket(ListenSocket);
     // WSACleanup();
 
     // Listening Success

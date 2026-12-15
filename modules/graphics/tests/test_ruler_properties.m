@@ -47,6 +47,7 @@ assert_isequal(x.LimitsChangedFcn, '');
 assert_isequal(x.HandleVisibility, 'off');
 %=============================================================================
 % links ruler <-> axes
+ax.XTick = 0:10;
 x.MinorTick = 'on';
 assert_isequal(char(ax.XMinorTick), 'on');
 mv = x.MinorTickValues;

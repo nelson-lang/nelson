@@ -2206,10 +2206,13 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         }
         return false;
     }
-    const size_t window = desktopDraws ? m_window : m_exportWindow;
     // A picture the page did not answer in time is asked for again; a late answer to the
     // first request finds no capture under its id and is dropped.
     for (int attempt = 0; attempt < EXPORT_CAPTURE_ATTEMPTS && !m_shuttingDown.load(); ++attempt) {
+        const size_t window = desktopDraws ? m_window : m_exportWindow;
+        if (window == 0) {
+            break;
+        }
         const uint32_t id = ++m_captureId;
         m_captures[id] = FigureCapture();
         lock.unlock();
@@ -2242,6 +2245,31 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         std::fprintf(stderr, "Nelson figure export: picture %u not answered after %lld ms.\n", id,
             static_cast<long long>(EXPORT_CAPTURE_TIMEOUT.count()));
         std::fflush(stderr);
+        if (!desktopDraws && attempt + 1 < EXPORT_CAPTURE_ATTEMPTS && !m_shuttingDown.load()) {
+            const size_t stale = m_exportWindow;
+            std::fprintf(stderr,
+                "Nelson figure export: replacing unresponsive window %zu before retrying.\n",
+                stale);
+            std::fflush(stderr);
+            m_exportWindow = 0;
+            m_exportPageReady = false;
+            m_exportRoleAsked = false;
+            m_exportWindowRequested = true;
+            postWindowLifetimeTask([this, stale]() {
+                if (stale != 0) {
+                    webui_set_close_handler_wv(stale, nullptr);
+                    webui_close(stale);
+                    webui_destroy(stale);
+                }
+                openExportWindowOnMainThread();
+            });
+            if (!waitForExportPage(lock, EXPORT_PAGE_SECOND_TIMEOUT, pageReady)) {
+                if (m_exportWindow == 0) {
+                    m_exportWindowRequested = false;
+                }
+                return false;
+            }
+        }
     }
     return false;
 }

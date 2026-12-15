@@ -282,7 +282,7 @@ GOConstantLine::paintMe(RenderInterface& gc)
         if (hasLabel && label.breaksLine) {
             drawLineWithGap(gc, vertical, mxs, mys, mzs, label);
         } else {
-            gc.lineSeries(mxs, mys, mzs);
+            gc.line(mxs[0], mys[0], mzs[0], mxs[1], mys[1], mzs[1]);
         }
     }
     if (hasLabel) {
@@ -424,7 +424,7 @@ drawLineWithGap(RenderInterface& gc, bool vertical, const std::vector<double>& m
             py.push_back(mys[0] + f * (mys[1] - mys[0]));
             pz.push_back(mzs[0] + f * (mzs[1] - mzs[0]));
         }
-        gc.lineSeries(px, py, pz);
+        gc.line(px[0], py[0], pz[0], px[1], py[1], pz[1]);
     };
     piece(0., f0);
     piece(f1, 1.);

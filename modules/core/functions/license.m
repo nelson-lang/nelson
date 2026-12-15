@@ -17,7 +17,7 @@ function varargout = license(varargin)
     if ismodule('fftw')
       fft_file_info = dir([modulepath('nelson', 'builtin'), '/libfftw3-3.dll']);
       % fftw mkl wrapper > 20 Mo dll
-      isFFTMKLWRAPPER = (fft_file_info.bytes > 20000000);
+      isFFTMKLWRAPPER = ~isempty(fft_file_info) && (fft_file_info.bytes > 20000000);
       isLGPL = isFFTMKLWRAPPER;
     else
       isLGPL = true;

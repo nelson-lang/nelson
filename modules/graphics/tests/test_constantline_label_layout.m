@@ -61,7 +61,7 @@ function [lineColumn, labelColumns, labelRows, height] = redPixels(f)
   red = isRed(img);
   counts = sum(red, 1);
   [~, lineColumn] = max(counts);
-  red(:, lineColumn + (-1:1)) = false;
+  red(:, lineColumn + (-2:2)) = false;
   [labelRows, labelColumns] = find(red);
   assert_istrue(numel(labelRows) > 20);
 end

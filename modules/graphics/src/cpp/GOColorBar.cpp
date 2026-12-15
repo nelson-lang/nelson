@@ -759,6 +759,15 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
     if (stringCheck(GO_BOX_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_ON_STR)) {
         gc.rect(pos[0], pos[1], pos[0] + pos[2], pos[1] + pos[3]);
     }
+    // Keep the ruler side a standalone segment. The web canvas can otherwise lose the vertical
+    // side of a polyline frame at fractional pixel coordinates, which also hides its ticks.
+    if (isVertical()) {
+        const double edge = rulerSide(loc, out) == L"left" ? pos[0] : pos[0] + pos[2];
+        gc.line(edge, pos[1], edge, pos[1] + pos[3]);
+    } else {
+        const double edge = rulerSide(loc, out) == L"top" ? pos[1] + pos[3] : pos[1];
+        gc.line(pos[0], edge, pos[0] + pos[2], edge);
+    }
     const bool logScale = isLogScale(limits);
     for (size_t k = 0; k < ticks.size(); ++k) {
         double t = logScale ? (std::log10(ticks[k]) - std::log10(limits[0]))
@@ -823,7 +832,7 @@ GOColorBar::drawFrameAndTicks(RenderInterface& gc, const std::vector<double>& po
     if (tickDirection == GO_PROPERTY_VALUE_NONE_STR) {
         return;
     }
-    const double minorLen = tickLen / 2.0;
+    const double minorLen = std::max(2.0, tickLen / 2.0);
     const bool firstSide
         = isVertical() ? rulerSide(loc, out) == L"left" : rulerSide(loc, out) == L"top";
     for (double value : colorBarMinorTicks(limits, logScale,

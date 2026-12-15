@@ -275,13 +275,23 @@ export function paintFigure2D(
         }
         break;
       }
-      case 'line':
+      case 'line': {
+        // A one-pixel axis-aligned stroke centered on an integer is split between two
+        // device pixels. Snap it to a pixel center, as the native renderer does, so
+        // rulers and constant lines remain crisp at every device scale.
+        const pixelCenter = (value: number) => (Math.floor(value * dpr) + 0.5) / dpr;
+        const vertical = Math.abs(p.x1 - p.x2) < 1e-9;
+        const horizontal = Math.abs(p.y1 - p.y2) < 1e-9;
+        const x1 = p.width === 1 && vertical ? pixelCenter(p.x1) : p.x1;
+        const x2 = p.width === 1 && vertical ? pixelCenter(p.x2) : p.x2;
+        const y1 = p.width === 1 && horizontal ? pixelCenter(p.y1) : p.y1;
+        const y2 = p.width === 1 && horizontal ? pixelCenter(p.y2) : p.y2;
         ctx.beginPath();
         traceDashedPolyline(
           ctx,
           [
-            [p.x1, p.y1],
-            [p.x2, p.y2],
+            [x1, y1],
+            [x2, y2],
           ],
           p.dash ?? []
         );
@@ -289,6 +299,7 @@ export function paintFigure2D(
         ctx.lineWidth = p.width || 1;
         ctx.stroke();
         break;
+      }
       case 'segments': {
         const pts = decodePointPairs(p.pointsB64, p.count);
         if (pts.length < 2) break;

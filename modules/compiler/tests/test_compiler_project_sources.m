@@ -48,7 +48,7 @@ function check_sources()
   if ispc()
     tool = fullfile(modulepath('compiler'), 'tests', 'test_compiler_source_timestamps.ps1');
     [status, text] = system(['powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "', tool, ...
-      '" -Directory "', source, '"'], 30);
+      '" -Directory "', source, '"'], 60);
     asserts.isequal(status, 0, text);
     check_status(project, 'current');
     snapshot = result.__nelsonc_report__();

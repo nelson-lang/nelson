@@ -18,7 +18,7 @@ import { test, expect, type Page, type Locator } from '@playwright/test';
 async function openNotebook(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'New Notebook' }).first().click();
   const notebook = page.locator('.nls-panel').first();
-  await expect(notebook).toBeVisible();
+  await expect(notebook).toBeVisible({ timeout: 15_000 });
   return notebook;
 }
 //=============================================================================

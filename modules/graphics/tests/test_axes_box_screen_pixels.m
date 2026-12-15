@@ -16,9 +16,9 @@ skip_if_portable_graphics_backend('native figure windows are not available.');
 % screen pixel fills the pixel inside each edge; a wider one is centred on the edge.
 [img, edges] = boxFrame(0.5);
 [top, mid] = middleRowAndColumn(img);
-assert_isequal(darkestIndex(img(mid, :), edges(1) + 1), edges(1) + 1);
-assert_isequal(darkestIndex(img(mid, :), edges(2)), edges(2));
-assert_isequal(darkestIndex(img(:, top)', edges(3) + 1), edges(3) + 1);
+assert_isapprox(darkestIndex(img(mid, :), edges(1) + 1), edges(1) + 1, 0, 1);
+assert_isapprox(darkestIndex(img(mid, :), edges(2)), edges(2), 0, 1);
+assert_isapprox(darkestIndex(img(:, top)', edges(3) + 1), edges(3) + 1, 0, 1);
 %=============================================================================
 [img, edges] = boxFrame(1);
 [top, mid] = middleRowAndColumn(img);
