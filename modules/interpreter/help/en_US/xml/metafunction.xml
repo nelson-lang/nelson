@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>metafunction</keyword>
+  <short_description>Function metadata.</short_description>
+  <syntax>
+    <syntax_item>f = metafunction(functionName)</syntax_item>
+    <syntax_item>m = metafunction(className/methodName)</syntax_item>
+    <syntax_item>m = metafunction(functionName, "ArgumentTypes", types)</syntax_item>
+    <syntax_item>m = metafunction(functionName, "Arguments", values)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>functionName</param_name>
+      <param_description>a string: the name of a function or a class/method name.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ArgumentTypes</param_name>
+      <param_description>a string array or cell array: class names used for method dispatch.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Arguments</param_name>
+      <param_description>a cell array: values used for method dispatch.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>f</param_name>
+      <param_description>a nelson.metadata.Function or nelson.metadata.Method object: metadata for the selected definition.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>metafunction</b> returns read-only metadata for a function or method. A qualified <b>className/methodName</b> requests a method directly. <b>ArgumentTypes</b> accepts a string array or cell array of class names. <b>Arguments</b> accepts a cell array of values that the caller has already evaluated. These options are mutually exclusive. Dispatch metadata uses Nelson&apos;s method priority and does not construct an object or call a method.</p>
+    <p><b>Name</b> is the function name, <b>FullPath</b> is its source path, and <b>NamespaceName</b> is its package name when present. <b>Signature</b> is a <b>nelson.metadata.CallSignature</b> object.</p>
+    <p><b>Signature.Inputs</b> lists all declared input arguments in source order, including repeating and name-value arguments. <b>RepeatingInputs</b> and <b>NameValueInputs</b> also provide those groups separately. The signature lists outputs and input and output validation blocks. Each argument has an <b>Identifier</b> object with <b>Name</b> and <b>GroupName</b>, except the literal <b>varargin</b> and <b>varargout</b> names. <b>Validation</b> describes the class, dimensions, and validators. <b>Validation.Size</b> contains <b>nelson.metadata.FixedDimension</b> and <b>nelson.metadata.UnrestrictedDimension</b> values. <b>Validation.Class</b> contains the available class metadata. <b>DefaultValue.Expression</b> preserves source text and <b>ReferencedArguments</b> lists recognized arguments. <b>SourceClass</b> is empty when no class defines a name-value option. <b>SourceBlock</b> identifies the one-based source order of its <b>arguments</b> block, and <b>SourceLine</b> gives the declaration line when available. Default expressions are not evaluated by this query.</p>
+    <p>For options declared with <code>opts.?ClassName</code>, <b>SourceClass</b> contains the defining class metadata, including when a later declaration replaces one option&apos;s validation. Name-value arguments have <b>Required</b> set to false.</p>
+    <p><b>evaluate(defaultValue, values...)</b> explicitly evaluates the default expression with one value per referenced argument. <b>metafunction</b> does not perform this evaluation.</p>
+    <p>For an interpreted function, <b>Description</b> is the first line of its leading function help comments and <b>DetailedDescription</b> contains that comment block. These fields are currently empty for native functions.</p>
+    <p>For a method, <b>Description</b> and <b>DetailedDescription</b> come from its leading method help comments. A qualified <b>className/methodName</b> or a selected overload returns a <b>nelson.metadata.Method</b> object. Its <b>DefiningClass</b> property contains the defining class metadata, including its method and property lists. <b>FullPath</b> and the inherited method signature are available when known. <b>metaclass(...).MethodDetails</b> exposes the same method descriptions.</p>
+    <p>Native functions report their registered input and output arities. Their argument names and validation declarations are unknown unless a descriptor is registered, so <b>Signature.Coverage</b> is <b>partial</b> or <b>unknown</b>; an input arity of zero is distinct from an unknown arity of -1. External functions without Nelson metadata produce an unsupported-metadata error.</p>
+    <p>Use <b>file&gt;local</b> to inspect a file local function. For a nested function use <b>file&gt;outer&gt;inner</b>. The source is parsed without executing the function or its defaults. Ambiguous local definitions and unavailable source are reported as errors.</p>
+    <p>The core catalogue provides public input and output names for <b>nelson.introspection.astparse</b>, <b>nelson.introspection.astversion</b>, <b>metafunction</b>, <b>nelson.introspection.resolvefunction</b>, and <b>nelson.introspection.functiondependencies</b>. These native signatures have partial coverage; registered arities remain authoritative.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Inspect an interpreted function signature.</example_item_description>
+      <example_item_data><![CDATA[f = metafunction('isdeployed');
+f.Name
+native = metafunction('nelson.introspection.astversion');
+native.Signature.InputArity
+typed = metafunction('plus', 'ArgumentTypes', {'double', 'double'});
+typed.Signature.Coverage]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}function">function</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${interpreter}arguments">arguments</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>Initial function metadata API.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>nelson.metadata.DefaultArgumentValue.evaluate</keyword>
+  <short_description>Évaluer une expression par défaut avec les valeurs des arguments référencés.</short_description>
+  <syntax>
+    <syntax_item>valeur = evaluate(valeurParDefaut, valeursReferencees...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>valeurParDefaut</param_name>
+      <param_description>un objet nelson.metadata.DefaultArgumentValue obtenu avec metafunction.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>valeursReferencees</param_name>
+      <param_description>une valeur par identifiant de ReferencedArguments, dans le même ordre.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>valeur</param_name>
+      <param_description>la valeur obtenue par évaluation de l&apos;expression conservée.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>evaluate</b> évalue <b>valeurParDefaut.Expression</b> en liant chaque valeur fournie à l&apos;identifiant correspondant dans <b>ReferencedArguments</b>. L&apos;expression est exécutée seulement lors de l&apos;appel à <b>evaluate</b>.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Évaluer une valeur par défaut qui dépend d&apos;une entrée.</example_item_description>
+      <example_item_data runnable="false"><![CDATA[metadata = metafunction('maFonction');
+valeurParDefaut = metadata.Signature.Inputs(2).DefaultValue;
+valeur = evaluate(valeurParDefaut, 4);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}metafunction">metafunction</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>Première version de la méthode d&apos;évaluation des valeurs par défaut.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -587,9 +587,17 @@ static ArrayOf
 preserveClassType(const ArrayOf& source, ArrayOf result)
 {
     if (source.isClassType() && result.isClassType()) {
-        result.setClassType(source.classType());
+        const std::string sourceClass = source.classType();
+        result.setClassType(sourceClass);
         if (source.dataClass() == NLS_CLASSDEF_ARRAY && result.dataClass() == NLS_CLASSDEF_ARRAY) {
             result.setClassdefLayout(source.classdefLayout());
+            // Metadata dimensions form a heterogeneous array. The array has
+            // the common base type; a scalar selection exposes its subtype.
+            if (sourceClass == "nelson.metadata.ArrayDimension" && result.isScalar()) {
+                result.setClassType(result.field("Unrestricted").asLogicalScalar()
+                        ? "nelson.metadata.UnrestrictedDimension"
+                        : "nelson.metadata.FixedDimension");
+            }
         }
     }
     return result;

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>metafunction</keyword>
+  <short_description>Métadonnées d&apos;une fonction.</short_description>
+  <syntax>
+    <syntax_item>f = metafunction(nomFonction)</syntax_item>
+    <syntax_item>m = metafunction(nomClasse/nomMéthode)</syntax_item>
+    <syntax_item>m = metafunction(nomFonction, "ArgumentTypes", types)</syntax_item>
+    <syntax_item>m = metafunction(nomFonction, "Arguments", valeurs)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>nomFonction</param_name>
+      <param_description>une chaîne : le nom d&apos;une fonction ou un nom de méthode sous la forme classe/méthode.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ArgumentTypes</param_name>
+      <param_description>un tableau de chaînes ou un tableau cellule : noms de classes pour la sélection de méthode.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Arguments</param_name>
+      <param_description>un tableau cellule : valeurs utilisées pour la sélection de méthode.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>f</param_name>
+      <param_description>un objet nelson.metadata.Function ou nelson.metadata.Method : métadonnées de la définition sélectionnée.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>metafunction</b> renvoie les métadonnées en lecture seule d&apos;une fonction ou d&apos;une méthode. Le nom qualifié <b>nomClasse/nomMéthode</b> demande directement une méthode. <b>ArgumentTypes</b> reçoit un tableau de chaînes ou un tableau cellule de noms de classes. <b>Arguments</b> reçoit un tableau cellule de valeurs déjà évaluées par l&apos;appelant. Ces options sont mutuellement exclusives. La sélection suit les priorités de méthode de Nelson et ne construit aucun objet ni n&apos;appelle de méthode.</p>
+    <p><b>Name</b> est le nom de la fonction, <b>FullPath</b> son chemin source et <b>NamespaceName</b> son nom de paquet lorsqu&apos;il existe. <b>Signature</b> est un objet <b>nelson.metadata.CallSignature</b>.</p>
+    <p><b>Signature.Inputs</b> liste tous les arguments d&apos;entrée dans l&apos;ordre de déclaration, y compris les arguments répétitifs et nom-valeur. <b>RepeatingInputs</b> et <b>NameValueInputs</b> exposent également ces groupes séparément. La signature décrit les sorties et les blocs de validation. Chaque argument possède un objet <b>Identifier</b> avec <b>Name</b> et <b>GroupName</b>, sauf <b>varargin</b> et <b>varargout</b> qui conservent leur nom littéral. <b>Validation</b> expose la classe, les dimensions et les validateurs. <b>Validation.Size</b> contient des valeurs <b>nelson.metadata.FixedDimension</b> et <b>nelson.metadata.UnrestrictedDimension</b>. <b>Validation.Class</b> contient les métadonnées de classe disponibles. <b>DefaultValue.Expression</b> conserve le texte source et <b>ReferencedArguments</b> les arguments reconnus. <b>SourceClass</b> est vide lorsqu&apos;aucune classe ne définit l&apos;option nom-valeur. <b>SourceBlock</b> indique l&apos;ordre du bloc <b>arguments</b> dans le fichier, à partir de 1, et <b>SourceLine</b> donne la ligne de déclaration lorsqu&apos;elle est disponible. Cette requête n&apos;évalue pas les expressions par défaut.</p>
+    <p>Pour les options déclarées avec <code>opts.?NomClasse</code>, <b>SourceClass</b> contient les métadonnées de la classe, y compris lorsqu&apos;une déclaration suivante remplace la validation d&apos;une option. Les arguments nom-valeur ont <b>Required</b> égal à false.</p>
+    <p><b>evaluate(valeurParDefaut, valeurs...)</b> évalue explicitement l&apos;expression par défaut avec une valeur par argument référencé. L&apos;inspection par <b>metafunction</b> ne déclenche pas cette évaluation.</p>
+    <p>Pour une fonction interprétée, <b>Description</b> contient la première ligne de ses commentaires d&apos;aide placés au début de la fonction et <b>DetailedDescription</b> contient ce bloc de commentaires. Ces champs sont actuellement vides pour les fonctions natives.</p>
+    <p>Pour une méthode, <b>Description</b> et <b>DetailedDescription</b> proviennent des commentaires d&apos;aide placés au début de sa méthode. Un nom qualifié <b>nomClasse/nomMéthode</b> ou une surcharge sélectionnée renvoie un objet <b>nelson.metadata.Method</b>. Sa propriété <b>DefiningClass</b> contient les métadonnées de la classe qui définit la méthode, notamment les listes de méthodes et de propriétés. <b>FullPath</b> et la signature héritée sont disponibles lorsqu&apos;ils sont connus. <b>metaclass(...).MethodDetails</b> expose les mêmes descriptions.</p>
+    <p>Les fonctions natives indiquent les arités enregistrées des entrées et sorties. Leurs noms d&apos;arguments et validations restent inconnus sans descripteur; <b>Signature.Coverage</b> vaut alors <b>partial</b> ou <b>unknown</b>. Une arité d&apos;entrée nulle est distincte d&apos;une arité inconnue égale à -1. Les fonctions externes sans métadonnées Nelson déclenchent une erreur de métadonnées non prises en charge.</p>
+    <p>Utiliser <b>fichier&gt;locale</b> pour décrire une fonction locale du fichier. Pour une fonction imbriquée, utiliser <b>fichier&gt;externe&gt;interne</b>. La source est analysée sans exécuter la fonction ni ses défauts. Une définition ambiguë ou une source indisponible produit une erreur.</p>
+    <p>Le catalogue cœur fournit les noms publics des entrées et sorties de <b>nelson.introspection.astparse</b>, <b>nelson.introspection.astversion</b>, <b>metafunction</b>, <b>nelson.introspection.resolvefunction</b> et <b>nelson.introspection.functiondependencies</b>. Ces signatures natives ont une couverture partielle; les arités enregistrées restent la référence.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Examiner la signature d&apos;une fonction interprétée.</example_item_description>
+      <example_item_data><![CDATA[f = metafunction('isdeployed');
+f.Name
+native = metafunction('nelson.introspection.astversion');
+native.Signature.InputArity
+typed = metafunction('plus', 'ArgumentTypes', {'double', 'double'});
+typed.Signature.Coverage]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}function">function</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${interpreter}arguments">arguments</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>API initiale de métadonnées des fonctions.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

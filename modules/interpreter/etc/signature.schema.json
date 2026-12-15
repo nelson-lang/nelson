@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nelson-lang.org/schemas/signature-1.0.0.json",
+  "title": "Nelson function call signature",
+  "type": "object",
+  "required": [
+    "Inputs",
+    "RepeatingInputs",
+    "NameValueInputs",
+    "Outputs",
+    "DeclaredInputs",
+    "ExecutionInputs",
+    "HasInputValidation",
+    "HasOutputValidation",
+    "Coverage",
+    "InputArity",
+    "OutputArity"
+  ],
+  "properties": {
+    "Inputs": {
+      "$ref": "#/$defs/arguments"
+    },
+    "RepeatingInputs": {
+      "$ref": "#/$defs/arguments"
+    },
+    "NameValueInputs": {
+      "$ref": "#/$defs/arguments"
+    },
+    "Outputs": {
+      "$ref": "#/$defs/arguments"
+    },
+    "DeclaredInputs": {
+      "$ref": "#/$defs/names"
+    },
+    "ExecutionInputs": {
+      "$ref": "#/$defs/names"
+    },
+    "HasInputValidation": {
+      "type": "boolean"
+    },
+    "HasOutputValidation": {
+      "type": "boolean"
+    },
+    "Coverage": {
+      "enum": [
+        "complete",
+        "partial",
+        "unknown"
+      ]
+    },
+    "InputArity": {
+      "type": "integer",
+      "minimum": -1
+    },
+    "OutputArity": {
+      "type": "integer",
+      "minimum": -1
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "arguments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/argument"
+      }
+    },
+    "argument": {
+      "type": "object",
+      "required": [
+        "Identifier",
+        "Required",
+        "Repeating",
+        "NameValue",
+        "Validation",
+        "DefaultValue",
+        "SourceClass",
+        "SourceBlock",
+        "SourceLine"
+      ],
+      "properties": {
+        "Identifier": {
+          "type": "string"
+        },
+        "Required": {
+          "type": "boolean"
+        },
+        "Repeating": {
+          "type": "boolean"
+        },
+        "NameValue": {
+          "type": "boolean"
+        },
+        "Validation": {
+          "type": "string"
+        },
+        "DefaultValue": {
+          "type": "string"
+        },
+        "SourceClass": {
+          "type": "string"
+        },
+        "SourceBlock": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "SourceLine": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -13,9 +13,12 @@
 #include "ClassdefHandleObject.hpp"
 #include "ClassdefParser.hpp"
 #include "ClassdefMixinNames.hpp"
+#include "ArgumentsSignature.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
+#include "FunctionsInMemory.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
+#include "MacroFunctionDef.hpp"
 #include "i18n.hpp"
 //=============================================================================
 using namespace Nelson;
@@ -408,7 +411,8 @@ methodDetailsStruct(const std::vector<ClassdefMethodDefinition>& methods)
 {
     stringVector fieldnames = { METACLASS_FIELD_NAME, METACLASS_FIELD_DEFINING_CLASS,
         METACLASS_FIELD_ACCESS, METACLASS_FIELD_STATIC, METACLASS_FIELD_HIDDEN,
-        METACLASS_FIELD_SEALED, METACLASS_FIELD_ABSTRACT, METACLASS_FIELD_ATTRIBUTES };
+        METACLASS_FIELD_SEALED, METACLASS_FIELD_ABSTRACT, METACLASS_FIELD_ATTRIBUTES, "Signature",
+        "Description", "DetailedDescription" };
     if (methods.empty()) {
         return emptyStructArray(fieldnames);
     }
@@ -421,6 +425,9 @@ methodDetailsStruct(const std::vector<ClassdefMethodDefinition>& methods)
     std::vector<bool> sealedValues;
     std::vector<bool> abstractValues;
     std::vector<stringVector> attributeValues;
+    ArrayOfVector signatures;
+    stringVector descriptions;
+    stringVector detailedDescriptions;
 
     for (const auto& method : methods) {
         names.push_back(method.name);
@@ -432,6 +439,25 @@ methodDetailsStruct(const std::vector<ClassdefMethodDefinition>& methods)
         sealedValues.push_back(attributeListContains(method.attributes, METACLASS_ATTR_SEALED));
         abstractValues.push_back(attributeListContains(method.attributes, METACLASS_ATTR_ABSTRACT));
         attributeValues.push_back(method.attributes);
+        std::string functionName;
+        const bool resolved = method.isStatic
+            ? classdefResolveStaticMethodFunction(
+                  method.definingClassName, method.name, functionName)
+            : classdefResolveMethodFunction(method.definingClassName, method.name, functionName);
+        FunctionDefPtr definition = nullptr;
+        if (resolved && FunctionsInMemory::getInstance()->find(functionName, definition)
+            && definition != nullptr) {
+            auto* macro = dynamic_cast<MacroFunctionDef*>(definition);
+            if (macro != nullptr) {
+                signatures.push_back(buildMetaCallSignature(*macro));
+                descriptions.push_back(method.description);
+                detailedDescriptions.push_back(method.detailedDescription);
+                continue;
+            }
+        }
+        signatures.push_back(buildEmptyMetaCallSignature());
+        descriptions.emplace_back();
+        detailedDescriptions.emplace_back();
     }
 
     ArrayOfVector values;
@@ -443,6 +469,9 @@ methodDetailsStruct(const std::vector<ClassdefMethodDefinition>& methods)
     values << cellArrayOfLogicalColumnVector(sealedValues);
     values << cellArrayOfLogicalColumnVector(abstractValues);
     values << cellArrayOfCellstrColumnVector(attributeValues);
+    values << cellArrayOfArrayColumnVector(signatures);
+    values << ArrayOf::cellArrayFromArrayOfCharacterColumnVectors(descriptions);
+    values << ArrayOf::cellArrayFromArrayOfCharacterColumnVectors(detailedDescriptions);
     return ArrayOf::structArray(fieldnames, values);
 }
 //=============================================================================

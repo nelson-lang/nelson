@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>nelson.metadata.DefaultArgumentValue.evaluate</keyword>
+  <short_description>Evaluate a default argument expression with supplied argument values.</short_description>
+  <syntax>
+    <syntax_item>value = evaluate(defaultValue, referencedValues...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>defaultValue</param_name>
+      <param_description>a nelson.metadata.DefaultArgumentValue object obtained through metafunction.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>referencedValues</param_name>
+      <param_description>one value for each identifier in ReferencedArguments, in that order.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>value</param_name>
+      <param_description>the value produced by evaluating the stored expression.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>evaluate</b> evaluates <b>defaultValue.Expression</b> with each supplied value bound to the corresponding identifier in <b>ReferencedArguments</b>. The expression is executed only when <b>evaluate</b> is called.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Evaluate a default that depends on one input.</example_item_description>
+      <example_item_data runnable="false"><![CDATA[metadata = metafunction('myFunction');
+defaultValue = metadata.Signature.Inputs(2).DefaultValue;
+value = evaluate(defaultValue, 4);]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}metafunction">metafunction</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>Initial default argument evaluation method.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

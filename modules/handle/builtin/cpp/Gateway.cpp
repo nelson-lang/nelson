@@ -200,8 +200,20 @@ initializeHandleModule(Evaluator*)
             "Dynamic", "ValidationExpression", "Attributes" },
         {}, {}, true);
     classdefRegisterBuiltinClass("meta.method",
-        { "Name", "DefiningClass", "Access", "Static", "Hidden", "Sealed", "Abstract",
-            "Attributes" },
+        { "Name", "DefiningClass", "Access", "Static", "Hidden", "Sealed", "Abstract", "Attributes",
+            "Signature" },
+        {}, {}, true);
+    classdefRegisterBuiltinClass(NLS_META_FUNCTION,
+        { "Name", "FullPath", "NamespaceName", "Signature", "Description", "DetailedDescription" },
+        {}, {}, true);
+    classdefRegisterBuiltinClass(NLS_META_CALL_SIGNATURE,
+        { "Inputs", "RepeatingInputs", "NameValueInputs", "Outputs", "DeclaredInputs",
+            "ExecutionInputs", "HasInputValidation", "HasOutputValidation", "Coverage",
+            "InputArity", "OutputArity" },
+        {}, {}, true);
+    classdefRegisterBuiltinClass(NLS_META_ARGUMENT,
+        { "Identifier", "Description", "DetailedDescription", "Required", "Repeating", "NameValue",
+            "Validation", "DefaultValue", "SourceClass", "SourceBlock", "SourceLine" },
         {}, {}, true);
     classdefRegisterBuiltinClass("meta.event",
         { "Name", "DefiningClass", "ListenAccess", "NotifyAccess", "Hidden", "Attributes" }, {}, {},
@@ -212,13 +224,37 @@ initializeHandleModule(Evaluator*)
         { "Name", "FunctionList", "ClassList", "PackageList", "ContainingPackage" }, {}, {}, true);
     // metaclass() returns nelson.metadata.* objects. The legacy meta.* classes are
     // their superclasses so isa(m, 'meta.class') stays true. Properties are inherited.
-    classdefRegisterBuiltinClass(NLS_METADATA_CLASS, {}, {}, {}, true, {}, { NLS_META_CLASS });
+    classdefRegisterBuiltinClass(NLS_METADATA_META_DATA, {}, {}, {}, true);
+    classdefRegisterBuiltinClass(
+        NLS_METADATA_CLASS, {}, {}, {}, true, {}, { NLS_META_CLASS, NLS_METADATA_META_DATA });
     classdefRegisterBuiltinClass(
         NLS_METADATA_PROPERTY, {}, {}, {}, true, {}, { NLS_META_PROPERTY });
-    classdefRegisterBuiltinClass(NLS_METADATA_METHOD, {}, {}, {}, true, {}, { NLS_META_METHOD });
+    classdefRegisterBuiltinClass(NLS_METADATA_METHOD,
+        { "Description", "DetailedDescription", "FullPath" }, {}, {}, true, {},
+        { NLS_META_METHOD, NLS_METADATA_META_DATA });
     classdefRegisterBuiltinClass(NLS_METADATA_EVENT, {}, {}, {}, true, {}, { NLS_META_EVENT });
     classdefRegisterBuiltinClass(
         NLS_METADATA_ENUMERATED_VALUE, {}, {}, {}, true, {}, { NLS_META_ENUMERATION_MEMBER });
+    classdefRegisterBuiltinClass(
+        NLS_METADATA_FUNCTION, {}, {}, {}, true, {}, { NLS_META_FUNCTION, NLS_METADATA_META_DATA });
+    classdefRegisterBuiltinClass(
+        NLS_METADATA_CALL_SIGNATURE, {}, {}, {}, true, {}, { NLS_META_CALL_SIGNATURE });
+    classdefRegisterBuiltinClass(
+        NLS_METADATA_ARGUMENT, {}, {}, {}, true, {}, { NLS_META_ARGUMENT });
+    classdefRegisterBuiltinClass(
+        NLS_METADATA_ARGUMENT_IDENTIFIER, { "Name", "GroupName" }, {}, {}, true);
+    classdefRegisterBuiltinClass(
+        NLS_METADATA_ARGUMENT_VALIDATION, { "Class", "Size", "Functions" }, {}, {}, true);
+    classdefRegisterBuiltinClass(
+        NLS_METADATA_DEFAULT_ARGUMENT_VALUE, { "Expression", "ReferencedArguments" }, {}, {}, true);
+    classdefRegisterBuiltinClass(NLS_METADATA_ARGUMENT_VALIDATOR,
+        { "Name", "Function", "ReferencedArguments" }, {}, {}, true);
+    classdefRegisterBuiltinClass(
+        NLS_METADATA_ARRAY_DIMENSION, { "Length", "Unrestricted", "Expression" }, {}, {}, true);
+    classdefRegisterBuiltinClass(
+        NLS_METADATA_FIXED_DIMENSION, {}, {}, {}, true, {}, { NLS_METADATA_ARRAY_DIMENSION });
+    classdefRegisterBuiltinClass(NLS_METADATA_UNRESTRICTED_DIMENSION, {}, {}, {}, true, {},
+        { NLS_METADATA_ARRAY_DIMENSION });
     return true;
 }
 //=============================================================================
