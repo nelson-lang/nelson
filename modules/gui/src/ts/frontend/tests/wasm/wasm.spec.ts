@@ -504,6 +504,31 @@ test('runs the portable generated audio demo through Web Audio', async ({ page, 
     .toMatchObject({ sampleRate: 8000, channels: 1 });
 });
 //=============================================================================
+test('exports interpreter analysis from the portable runtime', async ({ page }) => {
+  await openRuntime(page);
+  await run(page, "analysisTree = nelson.introspection.astparse('y = k * x;', 'Source', 'text');");
+  await run(
+    page,
+    "analysisResolution = nelson.introspection.resolvefunction('nelson.introspection.astversion');"
+  );
+  await run(page, "analysisMetadata = metafunction('nelson.introspection.astversion');");
+  await run(
+    page,
+    "analysisDependencies = nelson.introspection.functiondependencies('y = sum(x);', 'Source', 'text');"
+  );
+  await run(
+    page,
+    'if analysisTree.complete && strcmp(analysisTree.schemaVersion, nelson.introspection.astversion()) && ' +
+      "strcmp(analysisResolution.Status, 'resolved') && strcmp(analysisMetadata.Name, 'nelson.introspection.astversion') && " +
+      "numel(analysisDependencies) == 1 && strcmp(analysisDependencies(1).Name, 'sum'); " +
+      "disp(['interpreter analysis ' 'export verified']); end;"
+  );
+  await expect(page.getByRole('region', { name: 'Command Window transcript' })).toContainText(
+    'interpreter analysis export verified',
+    { timeout: 60_000 }
+  );
+});
+
 test('uses the desktop Command Window to evaluate code', async ({ page }) => {
   await openRuntime(page);
   await run(page, 'missingWasmFunction();');
