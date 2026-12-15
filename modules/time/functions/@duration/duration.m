@@ -338,8 +338,8 @@ classdef duration
         out = duration.fromSeconds(av + bv, a.FormatValue);
         return
       end
-      if isa(a, 'datetime') || isa(b, 'datetime')
-        out = plusDatetimeDuration(a, b);
+      if isa(b, 'datetime')
+        out = b + a;
         return
       end
       error('Nelson:time:additionDefinedTheseOperands', '%s is not defined for these operands.', 'Addition');
