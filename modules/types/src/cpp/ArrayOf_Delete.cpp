@@ -26,6 +26,8 @@ buildIndexMap(constIndexPtr indexes, indexType indexCount, indexType dimensionLe
 //=============================================================================
 static void
 realWhenEmpty(ArrayOf& A);
+static std::string
+emptiedClassTypeName(const ArrayOf& A, const std::string& classTypeName);
 //=============================================================================
 void
 ArrayOf::deleteVectorSubset(ArrayOf& arg)
@@ -35,7 +37,7 @@ ArrayOf::deleteVectorSubset(ArrayOf& arg)
         // A(:) = [] empties the array, which keeps its class
         Dimensions emptyDims(0, 0);
         bool wasSparse = dp->sparse;
-        std::string structTypeName = dp->classTypeName();
+        std::string structTypeName = emptiedClassTypeName(*this, dp->classTypeName());
         dp = dp->putData(dp->dataClass, emptyDims, nullptr, false, dp->fieldNames());
         dp->setClassTypeName(structTypeName);
         realWhenEmpty(*this);
@@ -98,7 +100,8 @@ ArrayOf::deleteVectorSubset(ArrayOf& arg)
             newDim[0] = 1;
             newDim[1] = newSize;
         }
-        std::string structTypeName = dp->classTypeName();
+        std::string structTypeName
+            = newSize == 0 ? emptiedClassTypeName(*this, dp->classTypeName()) : dp->classTypeName();
         dp = dp->putData(dp->dataClass, newDim, qp, dp->sparse, fieldNames);
         dp->setClassTypeName(structTypeName);
     } catch (const NelsonException&) {
@@ -233,7 +236,9 @@ ArrayOf::deleteNDimSubset(ArrayOfVector& args)
                 }
             }
             retDims.simplify();
-            std::string structTypeName = dp->classTypeName();
+            std::string structTypeName = retDims.elementCount() == 0
+                ? emptiedClassTypeName(*this, dp->classTypeName())
+                : dp->classTypeName();
             dp = dp->putData(dp->dataClass, retDims, cp, dp->sparse, fieldNames);
             dp->setClassTypeName(structTypeName);
         }
@@ -266,6 +271,19 @@ realWhenEmpty(ArrayOf& A)
     if (A.isComplex()) {
         A = decomplexify(A);
     }
+}
+//=============================================================================
+static std::string
+emptiedClassTypeName(const ArrayOf& A, const std::string& classTypeName)
+{
+    // an emptied handle or graphics array keeps the class of the elements it held
+    if (A.isHandle()) {
+        return A.handleCategory();
+    }
+    if (A.isGraphicsObject()) {
+        return A.graphicsObjectClassName();
+    }
+    return classTypeName;
 }
 //=============================================================================
 } // namespace Nelson

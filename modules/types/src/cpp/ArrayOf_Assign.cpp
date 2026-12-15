@@ -22,6 +22,7 @@
 #include "HandleState.hpp"
 #include "MutableArrayOfView.hpp"
 #include "ArrayOf_AssignFastPath.hpp"
+#include "GraphicsObjectClassNameResolver.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -105,6 +106,48 @@ isAscendingUnitStrideIndex(constIndexPtr index, indexType length)
 //=============================================================================
 static NelsonType
 ordinalIndexClassForAssignView();
+//=============================================================================
+namespace {
+    // Elements a graphics assignment leaves untouched; when listed, they are the ranges
+    // [afterBegin, afterEnd) and [0, beforeEnd) of the result.
+    struct KeptGraphicsElements
+    {
+        bool any = false;
+        bool listed = false;
+        indexType beforeEnd = 0;
+        indexType afterBegin = 0;
+        indexType afterEnd = 0;
+    };
+} // namespace
+//=============================================================================
+static std::string
+keptGraphicsClassName(const ArrayOf& destination);
+//=============================================================================
+static void
+settleGraphicsVectorAssignmentClass(ArrayOf& destination, const ArrayOf& assigned,
+    const std::string& keptClassName, indexType keptCount, constIndexPtr index,
+    indexType indexLength);
+//=============================================================================
+static void
+settleGraphicsNDimAssignmentClass(ArrayOf& destination, const ArrayOf& assigned,
+    const std::string& keptClassName, indexType keptCount, indexType writtenCount);
+//=============================================================================
+static void
+settleGraphicsAssignmentClass(ArrayOf& destination, const ArrayOf& assigned,
+    const std::string& keptClassName, const KeptGraphicsElements& kept, bool hasUnwrittenElements);
+//=============================================================================
+static std::string
+assignedGraphicsClassName(const ArrayOf& assigned);
+//=============================================================================
+static bool
+isSettledGraphicsClassName(const std::string& className);
+//=============================================================================
+static std::string
+graphicsElementClassName(nelson_handle element);
+//=============================================================================
+static bool
+graphicsElementsHaveClass(
+    const nelson_handle* elements, indexType begin, indexType end, const std::string& className);
 //=============================================================================
 static bool
 trySetFullColonCellScalar(
@@ -681,6 +724,9 @@ ArrayOf::setNDimSubset(ArrayOfVector& index, ArrayOf& rightData)
         }
     }
     try {
+        const indexType keptCount = elementCount();
+        const std::string keptClassName
+            = (dp->dataClass == NLS_GO_HANDLE) ? keptGraphicsClassName(*this) : std::string();
         indexType L = index.size();
         Dimensions myDims(dp->dimensions_);
         // With fewer subscripts than dimensions, the last subscript addresses the product of the
@@ -935,7 +981,8 @@ ArrayOf::setNDimSubset(ArrayOfVector& index, ArrayOf& rightData)
         if (trySetContiguousBlocks(
                 rightData, qp, outDimsInt, srcDimsInt, indx, L, colonIndex, advance)) {
             if (dp->dataClass == NLS_GO_HANDLE) {
-                refreshGraphicsObjectClassName();
+                settleGraphicsNDimAssignmentClass(
+                    *this, rightData, keptClassName, keptCount, dataCount);
             }
             dp->dimensions_.simplify();
             dp->refreshDimensionCache();
@@ -1016,7 +1063,8 @@ ArrayOf::setNDimSubset(ArrayOfVector& index, ArrayOf& rightData)
             setNDimSubsetDispatchReal<nelson_handle>(colonIndex, static_cast<nelson_handle*>(qp),
                 static_cast<const nelson_handle*>(rightData.dataPointer()), outDimsInt, srcDimsInt,
                 indx, L, advance);
-            refreshGraphicsObjectClassName();
+            settleGraphicsNDimAssignmentClass(
+                *this, rightData, keptClassName, keptCount, dataCount);
             break;
         case NLS_CHAR:
             setNDimSubsetDispatchReal<charType>(colonIndex, static_cast<charType*>(qp),
@@ -1280,6 +1328,9 @@ ArrayOf::setVectorSubset(ArrayOf& index, ArrayOf& rightData)
             return;
         }
     }
+    const indexType keptCount = elementCount();
+    const std::string keptClassName
+        = (dp->dataClass == NLS_GO_HANDLE) ? keptGraphicsClassName(*this) : std::string();
     vectorResize(max_index);
     void* qp = readWriteDataPointer();
     if (dp->dataClass == NLS_CELL_ARRAY && isCellScalarAssignmentValue(rightData)) {
@@ -1301,7 +1352,8 @@ ArrayOf::setVectorSubset(ArrayOf& index, ArrayOf& rightData)
     if (advance == 1 && isAscendingUnitStrideIndex(index_p, index_length)) {
         rightData.copyElements(0, qp, index_p[0] - 1, index_length);
         if (dataClass() == NLS_GO_HANDLE) {
-            refreshGraphicsObjectClassName();
+            settleGraphicsVectorAssignmentClass(
+                *this, rightData, keptClassName, keptCount, index_p, index_length);
         }
         return;
     }
@@ -1316,7 +1368,8 @@ ArrayOf::setVectorSubset(ArrayOf& index, ArrayOf& rightData)
         srcIndex += advance;
     }
     if (dataClass() == NLS_GO_HANDLE) {
-        refreshGraphicsObjectClassName();
+        settleGraphicsVectorAssignmentClass(
+            *this, rightData, keptClassName, keptCount, index_p, index_length);
     }
 }
 //=============================================================================
@@ -1382,13 +1435,21 @@ ArrayOf::setValueAtIndex(uint64 index, const ArrayOf& scalarValue)
                 ptr[index * dstFieldCount + j] = val[j];
             }
         } else {
+            const std::string keptClassName
+                = (dp->dataClass == NLS_GO_HANDLE) ? keptGraphicsClassName(*this) : std::string();
             indexType elSize(elementSize());
             char* ptr = static_cast<char*>(readWriteDataPointer());
             const char* val = static_cast<const char*>(scalarValue.dataPointer());
             memcpy(ptr + index * elSize, val, scalarValue.byteSize());
-        }
-        if (dataClass() == NLS_GO_HANDLE) {
-            refreshGraphicsObjectClassName();
+            if (dp->dataClass == NLS_GO_HANDLE) {
+                KeptGraphicsElements kept;
+                kept.any = length > 1;
+                kept.listed = true;
+                kept.beforeEnd = static_cast<indexType>(index);
+                kept.afterBegin = static_cast<indexType>(index) + 1;
+                kept.afterEnd = static_cast<indexType>(length);
+                settleGraphicsAssignmentClass(*this, scalarValue, keptClassName, kept, false);
+            }
         }
     }
 }
@@ -1401,6 +1462,137 @@ ordinalIndexClassForAssignView()
 #else
     return NLS_UINT32;
 #endif
+}
+//=============================================================================
+static std::string
+keptGraphicsClassName(const ArrayOf& destination)
+{
+    return destination.isEmpty() ? std::string() : destination.graphicsObjectClassName();
+}
+//=============================================================================
+static void
+settleGraphicsVectorAssignmentClass(ArrayOf& destination, const ArrayOf& assigned,
+    const std::string& keptClassName, indexType keptCount, constIndexPtr index,
+    indexType indexLength)
+{
+    KeptGraphicsElements kept;
+    bool hasUnwrittenElements = false;
+    if (isAscendingUnitStrideIndex(index, indexLength)) {
+        // one block of positions: the untouched elements lie before and after it, and the
+        // new elements before it were never written
+        const indexType first = index[0] - 1;
+        const indexType last = first + indexLength;
+        kept.listed = true;
+        kept.beforeEnd = std::min(first, keptCount);
+        kept.afterBegin = last;
+        kept.afterEnd = std::max(last, keptCount);
+        kept.any = (kept.beforeEnd > 0) || (kept.afterEnd > kept.afterBegin);
+        hasUnwrittenElements = first > keptCount;
+    } else if (destination.elementCount() == keptCount && indexLength < keptCount) {
+        kept.any = true;
+    } else {
+        destination.refreshGraphicsObjectClassName();
+        return;
+    }
+    settleGraphicsAssignmentClass(destination, assigned, keptClassName, kept, hasUnwrittenElements);
+}
+//=============================================================================
+static void
+settleGraphicsNDimAssignmentClass(ArrayOf& destination, const ArrayOf& assigned,
+    const std::string& keptClassName, indexType keptCount, indexType writtenCount)
+{
+    // subscripts may repeat a position: only one written position, or fewer than the
+    // array holds, tells cheaply what is left untouched
+    const indexType count = destination.elementCount();
+    KeptGraphicsElements kept;
+    bool hasUnwrittenElements = false;
+    if (count > keptCount && writtenCount == 1) {
+        kept.any = keptCount > 0;
+        hasUnwrittenElements = (count - keptCount) > 1;
+    } else if (count == keptCount && writtenCount < keptCount) {
+        kept.any = true;
+    } else {
+        destination.refreshGraphicsObjectClassName();
+        return;
+    }
+    settleGraphicsAssignmentClass(destination, assigned, keptClassName, kept, hasUnwrittenElements);
+}
+//=============================================================================
+static void
+settleGraphicsAssignmentClass(ArrayOf& destination, const ArrayOf& assigned,
+    const std::string& keptClassName, const KeptGraphicsElements& kept, bool hasUnwrittenElements)
+{
+    // An assigned graphics array takes the class its elements share, Graphics when they
+    // differ; elements are resolved only when their class is not settled yet.
+    if (!assigned.isGraphicsObject()) {
+        destination.refreshGraphicsObjectClassName();
+        return;
+    }
+    // new elements nothing was written to are placeholders
+    std::string className = assignedGraphicsClassName(assigned);
+    if (hasUnwrittenElements && className != NLS_GRAPHICS_PLACEHOLDER_CLASS_STR) {
+        className = NLS_GRAPHICS_OBJECT_CLASS_STR;
+    }
+    if (kept.any && className != NLS_GRAPHICS_OBJECT_CLASS_STR) {
+        if (isSettledGraphicsClassName(keptClassName)) {
+            if (keptClassName != className) {
+                className = NLS_GRAPHICS_OBJECT_CLASS_STR;
+            }
+        } else if (kept.listed) {
+            // the elements after the written ones first: an array filled in order still
+            // holds its placeholders there
+            const auto* elements = static_cast<const nelson_handle*>(destination.dataPointer());
+            if (!graphicsElementsHaveClass(elements, kept.afterBegin, kept.afterEnd, className)
+                || !graphicsElementsHaveClass(elements, 0, kept.beforeEnd, className)) {
+                className = NLS_GRAPHICS_OBJECT_CLASS_STR;
+            }
+        } else {
+            destination.refreshGraphicsObjectClassName();
+            return;
+        }
+    }
+    destination.setGraphicsObjectClassName(className);
+}
+//=============================================================================
+static std::string
+assignedGraphicsClassName(const ArrayOf& assigned)
+{
+    std::string className = assigned.graphicsObjectClassName();
+    const indexType count = assigned.elementCount();
+    if (isSettledGraphicsClassName(className) || count == 0) {
+        return className;
+    }
+    const auto* elements = static_cast<const nelson_handle*>(assigned.dataPointer());
+    className = graphicsElementClassName(elements[0]);
+    return graphicsElementsHaveClass(elements, 1, count, className)
+        ? className
+        : std::string(NLS_GRAPHICS_OBJECT_CLASS_STR);
+}
+//=============================================================================
+static bool
+isSettledGraphicsClassName(const std::string& className)
+{
+    // Graphics may still hide elements that share one class
+    return !className.empty() && className != NLS_GRAPHICS_OBJECT_CLASS_STR;
+}
+//=============================================================================
+static std::string
+graphicsElementClassName(nelson_handle element)
+{
+    std::string className = resolveGraphicsObjectClassName(static_cast<go_handle>(element));
+    return className.empty() ? std::string(NLS_GRAPHICS_OBJECT_CLASS_STR) : className;
+}
+//=============================================================================
+static bool
+graphicsElementsHaveClass(
+    const nelson_handle* elements, indexType begin, indexType end, const std::string& className)
+{
+    for (indexType k = begin; k < end; ++k) {
+        if (graphicsElementClassName(elements[k]) != className) {
+            return false;
+        }
+    }
+    return true;
 }
 //=============================================================================
 } // namespace Nelson

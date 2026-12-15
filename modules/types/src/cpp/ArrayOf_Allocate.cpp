@@ -14,8 +14,13 @@
 #include "ErrorID.hpp"
 #include "NewWithException.hpp"
 #include "i18n.hpp"
+#include <algorithm>
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+// the graphics module's HANDLE_UNASSIGNED_OBJECT, the handle of a placeholder
+static constexpr nelson_handle unassignedGraphicsHandle = static_cast<nelson_handle>(-1);
+//=============================================================================
 void*
 ArrayOf::allocateArrayOf(
     NelsonType type, indexType length, const stringVector& names, bool initializeValues)
@@ -25,7 +30,11 @@ ArrayOf::allocateArrayOf(
         return (void*)new_with_exception<HandleRef>(length);
     } break;
     case NLS_GO_HANDLE: {
-        return (void*)new_with_exception<nelson_handle>(length);
+        // a slot nothing is written to, as when an array grows, is a placeholder: handle 0
+        // is the first figure
+        auto* handles = new_with_exception<nelson_handle>(length, false);
+        std::fill_n(handles, length, unassignedGraphicsHandle);
+        return (void*)handles;
     } break;
     // new ArrayOf[] already builds every slot as an empty double: no second construction
     case NLS_STRING_ARRAY:

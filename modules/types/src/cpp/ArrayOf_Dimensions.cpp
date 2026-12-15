@@ -173,14 +173,14 @@ ArrayOf::resize(Dimensions& a)
 static bool
 canUseVectorCapacity(NelsonType dataClass)
 {
-    // sparse storage is rejected by the caller; handle-like slots keep the
+    // sparse storage is rejected by the caller; counted handle slots keep the
     // reallocating path, every other type is element-major (allocateArrayOf
     // counts length * fieldNames and copyElements applies the same stride,
-    // so spare capacity slots behave like the reallocating path)
+    // so spare capacity slots behave like the reallocating path); graphics
+    // handles are plain integers, spare slots hold placeholders
     switch (dataClass) {
     case NLS_FUNCTION_HANDLE:
     case NLS_HANDLE:
-    case NLS_GO_HANDLE:
     case NLS_UNKNOWN:
         return false;
     default:

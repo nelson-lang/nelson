@@ -387,6 +387,11 @@ ArrayOf::vectorSubset(ArrayOf& index)
             return decomplexify(res);
         }
         indexType length = index.elementCount();
+        if (length == 0) {
+            // an all-false mask selects nothing
+            return preserveClassType(*this,
+                emptySubset(*this, emptySubsetClass(dp->dataClass), retdims, dp->fieldNames()));
+        }
         const stringVector& fieldNames = dp->fieldNames();
         // every element is written below
         qp = allocateArrayOf(dp->dataClass, index.elementCount(), fieldNames, false);
@@ -610,6 +615,13 @@ static ArrayOf
 emptySubset(
     const ArrayOf& source, NelsonType dataClass, Dimensions dims, const stringVector& fieldNames)
 {
+    // an empty subset holds no element to take a class from: it keeps its source's class
+    if (source.isHandle()) {
+        return ArrayOf::emptyHandle(source.handleCategory(), dims);
+    }
+    if (source.isGraphicsObject()) {
+        return ArrayOf::emptyGraphicsObject(source.graphicsObjectClassName(), dims);
+    }
     if (!source.isSparse()) {
         return ArrayOf(dataClass, dims, nullptr, false, fieldNames);
     }
