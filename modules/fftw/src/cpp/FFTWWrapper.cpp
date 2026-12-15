@@ -15,6 +15,7 @@
 #include <algorithm>
 #include "FFTWDynamicLibrary.hpp"
 #include "FFTWWrapper.hpp"
+#include "FftHelpers.hpp"
 #include "DynamicLibrary.hpp"
 #include "characters_encoding.hpp"
 //=============================================================================
@@ -286,6 +287,8 @@ bool
 freeFFTWLibrary()
 {
     if (fftwLoaded) {
+        releaseFftwPlans();
+        fftwLoaded = false;
         fftw_executePtr = nullptr;
         fftw_plan_dft_1dPtr = nullptr;
         fftw_destroy_planPtr = nullptr;

@@ -11,6 +11,7 @@
 #include <cstring>
 #include <fftw3.h>
 #include "FFTWWrapper.hpp"
+#include "FFTWDynamicLibrary.hpp"
 #include "FftHelpers.hpp"
 #include "ClassName.hpp"
 #include "Error.hpp"
@@ -42,6 +43,13 @@ static int cN = 0;
 //=============================================================================
 static size_t sizeOfDouble = sizeof(double);
 static size_t sizeOfSingle = sizeof(single);
+//=============================================================================
+static void
+releaseDoublePlans();
+static void
+releaseSinglePlans();
+static void
+requireFFTWLibrary();
 //=============================================================================
 static int
 getFftFlags(FftPlannerMethod /*unused*/, int Narg)
@@ -75,6 +83,7 @@ getFftFlags(FftPlannerMethod /*unused*/, int Narg)
 bool
 setDoubleWisdomInformation(const std::wstring& info)
 {
+    requireFFTWLibrary();
     std::string uinfo = wstring_to_utf8(info);
     return (dyn_fftw_import_wisdom_from_string(uinfo.c_str()) == 1);
 }
@@ -82,6 +91,7 @@ setDoubleWisdomInformation(const std::wstring& info)
 bool
 setSingleWisdomInformation(const std::wstring& info)
 {
+    requireFFTWLibrary();
     std::string uinfo = wstring_to_utf8(info);
     return (dyn_fftwf_import_wisdom_from_string(uinfo.c_str()) == 1);
 }
@@ -118,12 +128,14 @@ setPlannerInformation(FftPlannerMethod newMethod)
 void
 resetDoubleWisdom()
 {
+    requireFFTWLibrary();
     dyn_fftw_forget_wisdom();
 }
 //=============================================================================
 void
 resetSingleWisdom()
 {
+    requireFFTWLibrary();
     dyn_fftwf_forget_wisdom();
 }
 //=============================================================================
@@ -139,18 +151,7 @@ dcomplex_fft_init(int Narg, bool forward)
     if (zN == Narg && asForwardDouble == forward) {
         return;
     }
-    if (zN != 0) {
-        if (p_forward != nullptr) {
-            dyn_fftw_destroy_plan(p_forward);
-            p_forward = nullptr;
-        }
-        if (p_backward != nullptr) {
-            dyn_fftw_destroy_plan(p_backward);
-            p_backward = nullptr;
-        }
-        dyn_fftw_free(in);
-        dyn_fftw_free(out);
-    }
+    releaseDoublePlans();
     in = (fftw_complex*)dyn_fftw_malloc(sizeof(fftw_complex) * (size_t)Narg);
     out = (fftw_complex*)dyn_fftw_malloc(sizeof(fftw_complex) * (size_t)Narg);
     int flags = getFftFlags(currentFftMethod, Narg);
@@ -169,18 +170,7 @@ scomplex_fft_init(int Narg, bool forward)
     if (cN == Narg && asForwardSingle == forward) {
         return;
     }
-    if (cN != 0) {
-        if (pf_forward != nullptr) {
-            dyn_fftwf_destroy_plan(pf_forward);
-            pf_forward = nullptr;
-        }
-        if (pf_backward != nullptr) {
-            dyn_fftwf_destroy_plan(pf_backward);
-            pf_backward = nullptr;
-        }
-        dyn_fftwf_free(inf);
-        dyn_fftwf_free(outf);
-    }
+    releaseSinglePlans();
     inf = (fftwf_complex*)dyn_fftwf_malloc(sizeof(fftwf_complex) * (size_t)Narg);
     outf = (fftwf_complex*)dyn_fftwf_malloc(sizeof(fftwf_complex) * (size_t)Narg);
     int flags = getFftFlags(currentFftMethod, Narg);
@@ -241,6 +231,7 @@ dcomplex_fft_backward(int Narg, double* dp)
 ArrayOf
 scomplexFFTW(const ArrayOf& X, indexType n, indexType dim, bool asInverse)
 {
+    requireFFTWLibrary();
     bool needToConvertToComplex = (X.dataClass() == NLS_SINGLE);
     Dimensions inDim = X.dimensions();
     Dimensions outDim(inDim);
@@ -303,6 +294,7 @@ scomplexFFTW(const ArrayOf& X, indexType n, indexType dim, bool asInverse)
 ArrayOf
 dcomplexFFTW(const ArrayOf& X, indexType n, indexType dim, bool asInverse)
 {
+    requireFFTWLibrary();
     bool needToConvertToComplex = (X.dataClass() == NLS_DOUBLE);
     Dimensions inDim = X.dimensions();
     Dimensions outDim(inDim);
@@ -434,6 +426,7 @@ computeDim(const ArrayOf& X)
 std::wstring
 getDoubleWisdomInformation()
 {
+    requireFFTWLibrary();
     char* buffer = dyn_fftw_export_wisdom_to_string();
     std::wstring res;
     if (buffer != nullptr) {
@@ -446,6 +439,7 @@ getDoubleWisdomInformation()
 std::wstring
 getSingleWisdomInformation()
 {
+    requireFFTWLibrary();
     char* buffer = dyn_fftwf_export_wisdom_to_string();
     std::wstring res;
     if (buffer != nullptr) {
@@ -475,6 +469,64 @@ getPlannerInformation()
     } break;
     }
     return res;
+}
+//=============================================================================
+void
+releaseFftwPlans()
+{
+    releaseDoublePlans();
+    releaseSinglePlans();
+}
+//=============================================================================
+static void
+releaseDoublePlans()
+{
+    if (zN == 0) {
+        return;
+    }
+    if (p_forward != nullptr) {
+        dyn_fftw_destroy_plan(p_forward);
+        p_forward = nullptr;
+    }
+    if (p_backward != nullptr) {
+        dyn_fftw_destroy_plan(p_backward);
+        p_backward = nullptr;
+    }
+    dyn_fftw_free(in);
+    dyn_fftw_free(out);
+    in = nullptr;
+    out = nullptr;
+    zN = 0;
+}
+//=============================================================================
+static void
+releaseSinglePlans()
+{
+    if (cN == 0) {
+        return;
+    }
+    if (pf_forward != nullptr) {
+        dyn_fftwf_destroy_plan(pf_forward);
+        pf_forward = nullptr;
+    }
+    if (pf_backward != nullptr) {
+        dyn_fftwf_destroy_plan(pf_backward);
+        pf_backward = nullptr;
+    }
+    dyn_fftwf_free(inf);
+    dyn_fftwf_free(outf);
+    inf = nullptr;
+    outf = nullptr;
+    cN = 0;
+}
+//=============================================================================
+static void
+requireFFTWLibrary()
+{
+    // the library is gone after FFTWwrapper('free') or once the module DLL was unloaded
+    if (!loadFFTWLibrary()) {
+        Error(L"Nelson:fftw:loadingFails", L"library fftw not loaded.");
+    }
 }
 //=============================================================================
 } // namespace Nelson

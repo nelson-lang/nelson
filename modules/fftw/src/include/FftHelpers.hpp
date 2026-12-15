@@ -73,5 +73,9 @@ resetSingleWisdom();
 NLSFFTW_IMPEXP void
 resetPlanner();
 //=============================================================================
+// destroys the cached plans and buffers before the library that allocated them is closed
+void
+releaseFftwPlans();
+//=============================================================================
 } // namespace Nelson
 //=============================================================================
