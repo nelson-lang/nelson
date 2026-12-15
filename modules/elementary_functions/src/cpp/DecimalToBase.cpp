@@ -167,9 +167,11 @@ DecimalToBase(ArrayOf& A, ArrayOf& Base, ArrayOf& Ndigits, bool& needToOverload)
             L"#%d argument: positive integer value expected.", 3);
     }
     auto ndigits = static_cast<size_t>(fdigits);
-    if (ibase != lastBase) {
+    // the cached strings are padded to the number of digits they were asked with
+    if (ibase != lastBase || ndigits != lastDigits) {
         baseConverted.clear();
         lastBase = ibase;
+        lastDigits = ndigits;
     }
     if (A.isEmpty(false)) {
         baseConverted.clear();
