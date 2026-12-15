@@ -266,8 +266,11 @@ h5Create(const std::wstring& filename, const std::wstring& dataSetName,
             H5Fclose(fid);
             throw;
         }
-        for (size_t k = 0; k < chunksize.size(); k++) {
-            dimsChunk[k] = (hsize_t)chunksize[k];
+        // chunk dimensions must be reversed like the dataspace dimensions above,
+        // so that a non-square chunk matches the HDF5 (row-major) layout
+        size_t nbChunk = chunksize.size();
+        for (size_t k = 0; k < nbChunk; k++) {
+            dimsChunk[k] = (hsize_t)chunksize[nbChunk - 1 - k];
         }
         if (H5Pset_layout(dcpl, H5D_CHUNKED) == H5I_INVALID_HID) {
             delete[] dimsChunk;
