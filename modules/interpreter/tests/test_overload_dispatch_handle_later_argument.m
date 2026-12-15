@@ -35,10 +35,22 @@ asserts.isequal(overloadDispatchLaterFoo(h), 'handle method');
 asserts.isequal(overloadDispatchLaterFoo(5, h), 'handle method');
 asserts.isequal(overloadDispatchLaterFoo('a', 2, h), 'handle method');
 asserts.isequal(overloadDispatchLaterFoo(5, 6), 'plain function');
+laterHandleValues = nelson.introspection.resolvefunction('overloadDispatchLaterFoo', 'Arguments', {5, h});
+laterHandleTypes = nelson.introspection.resolvefunction('overloadDispatchLaterFoo', 'ArgumentTypes', ...
+  {'double', 'OverloadDispatchLaterHandle'});
+asserts.isequal(laterHandleValues.QualifiedName, ...
+  'OverloadDispatchLaterHandle/overloadDispatchLaterFoo');
+asserts.isequal(laterHandleTypes.QualifiedName, laterHandleValues.QualifiedName);
 %=============================================================================
 % native handles in a later position keep the plain function
 m = containers.Map();
 asserts.isequal(overloadDispatchLaterFoo(5, m), 'plain function');
+nativeHandleValues = nelson.introspection.resolvefunction('overloadDispatchLaterFoo', 'Arguments', {5, m});
+nativeHandleTypes = nelson.introspection.resolvefunction('overloadDispatchLaterFoo', 'ArgumentTypes', ...
+  {'double', 'containers.Map'});
+asserts.isequal(nativeHandleValues.Kind, 'macro');
+asserts.isequal(nativeHandleTypes.Kind, 'macro');
+asserts.isequal(nativeHandleValues.FullPath, nativeHandleTypes.FullPath);
 %=============================================================================
 % generated handle accessors are not reached from a later position
 s = struct('a', h);

@@ -38,7 +38,8 @@
       Validation functions throw an error when the condition is not met; unlike class, they never modify the argument value.</p>
     <p>
       <b>= defaultValue</b>: An expression that provides a default value and makes the argument optional.
-      The expression may reference previously declared arguments.
+      The expression is evaluated when a call omits the argument and may reference previously declared arguments.
+      It is not evaluated when the function is loaded or when the caller supplies the argument.
       Optional arguments must be positioned after all required arguments in the function signature and in the <b>arguments</b> block.</p>
     <p>
       <b>arguments (Repeating) ... end</b> declares repeating input arguments.
@@ -55,6 +56,8 @@
       At most one repeating output argument is allowed per function.<code>varargout</code> may appear in a repeating output block only when it is the sole output argument.</p>
     <p>      For name-value arguments, use <code>nv.name</code> notation in the <b>arguments</b> block,
       where <code>nv</code> matches the structure name used in the function signature.</p>
+    <p>A function can declare multiple name-value structures when option names are unique across them. Calls can abbreviate an option name if the abbreviation identifies exactly one option. An exact name takes precedence over abbreviations. Repeated options use the last supplied value.</p>
+    <p>Use <code>nv.?ClassName</code> to declare the publicly settable properties of a class as name-value options. In that class&apos;s constructor, immutable properties are also accepted. This form can occur once per function and also accepts a class in a namespace. Property validation applies to each option. A following <code>nv.PropertyName</code> declaration replaces that property&apos;s validation and can supply a different default value. These options are always optional; their <b>metafunction</b> metadata identifies <code>ClassName</code> in <b>SourceClass</b>.</p>
     <p>
       <b>arguments</b> blocks cannot be used in nested functions, abstract methods, or handle class destructor methods.</p>
   </description>

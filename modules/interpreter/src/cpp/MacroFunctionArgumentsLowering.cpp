@@ -8,6 +8,8 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <string>
+#include <memory>
+#include <utility>
 #include <vector>
 #include "MacroFunctionArgumentsLowering.hpp"
 #include "ArgumentsBlockLowering.hpp"
@@ -50,6 +52,7 @@ applyArgumentsBlockLowering(MacroFunctionDef* self)
     // Gather the leading arguments blocks (interleaved blank statements are
     // preserved), rebuilding the body statement chain without them.
     std::vector<std::string> blockTexts;
+    std::vector<uint32> blockStartLines;
     AbstractSyntaxTreePtr keptHead = nullptr;
     AbstractSyntaxTreePtr keptTail = nullptr;
     bool inLeading = true;
@@ -60,6 +63,8 @@ applyArgumentsBlockLowering(MacroFunctionDef* self)
         if (isArgumentsStmt) {
             AbstractSyntaxTreePtr textNode = stmt->down->down;
             blockTexts.push_back(textNode != nullptr ? textNode->text : std::string());
+            const int context = stmt->down->getContext();
+            blockStartLines.push_back(context < 0 ? 0 : static_cast<uint32>(context & 0xFFFF));
         } else {
             if (stmt->down != nullptr && !stmt->down->isEmpty()) {
                 inLeading = false;
@@ -76,7 +81,12 @@ applyArgumentsBlockLowering(MacroFunctionDef* self)
     }
     body->down = keptHead;
 
-    ArgumentsLoweringResult lowered = lowerArgumentsBlocks(blockTexts, self->arguments);
+    ArgumentsLoweringResult lowered = lowerArgumentsBlocks(blockTexts, self->arguments,
+        blockStartLines, self->classdefOwnerClassName, self->classdefConstructor);
+    if (lowered.signature.hasInputBlock || lowered.signature.hasOutputBlock) {
+        self->argumentsSignature
+            = std::make_unique<ArgumentsFunctionSignature>(std::move(lowered.signature));
+    }
     if (lowered.paramsPatched) {
         self->arguments = lowered.patchedParams;
     }

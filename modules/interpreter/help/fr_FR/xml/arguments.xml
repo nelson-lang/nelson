@@ -38,7 +38,8 @@
       Les fonctions de validation génèrent une erreur lorsque la condition n&apos;est pas remplie ; contrairement à la classe, elles ne modifient jamais la valeur de l&apos;argument.</p>
     <p>
       <b>= defaultValue</b> : Une expression qui fournit une valeur par défaut et rend l&apos;argument optionnel.
-      L&apos;expression peut faire référence aux arguments déclarés précédemment.
+      L&apos;expression est évaluée si un appel omet l&apos;argument et peut faire référence aux arguments déclarés précédemment.
+      Elle n&apos;est évaluée ni lors du chargement de la fonction ni lorsque l&apos;appelant fournit l&apos;argument.
       Les arguments optionnels doivent être positionnés après tous les arguments requis dans la signature de la fonction et dans le bloc <b>arguments</b>.</p>
     <p>
       <b>arguments (Repeating) ... end</b> déclare des arguments d&apos;entrée répétitifs.
@@ -55,6 +56,8 @@
       Au maximum un argument de sortie répétitif est autorisé par fonction.<code>varargout</code> peut apparaître dans un bloc de sortie répétitif uniquement lorsqu&apos;il est le seul argument de sortie.</p>
     <p>      Pour les arguments nom-valeur, utilisez la notation <code>nv.name</code> dans le bloc <b>arguments</b>,
       où <code>nv</code> correspond au nom de la structure utilisé dans la signature de la fonction.</p>
+    <p>Une fonction peut déclarer plusieurs structures nom-valeur si les noms des options sont distincts entre elles. Un appel peut abréger un nom lorsque l&apos;abréviation désigne une seule option. Un nom exact est prioritaire sur les abréviations. Si une option est répétée, la dernière valeur fournie est utilisée.</p>
+    <p>Utilisez <code>nv.?NomClasse</code> pour déclarer comme options nom-valeur les propriétés d&apos;une classe dont l&apos;écriture est publique. Dans le constructeur de cette classe, les propriétés immuables sont également admises. Cette forme est admise une seule fois par fonction et accepte une classe dans un namespace. La validation de chaque propriété s&apos;applique à l&apos;option correspondante. Une déclaration <code>nv.NomPropriete</code> placée ensuite remplace cette validation et peut fournir une autre valeur par défaut. Ces options sont toujours facultatives ; leurs métadonnées <b>metafunction</b> indiquent la classe dans <b>SourceClass</b>.</p>
     <p>      Les blocs <b>arguments</b> ne peuvent pas être utilisés dans les fonctions imbriquées, les méthodes abstraites ou les méthodes destructrices de classes handle.</p>
   </description>
   <used_function />

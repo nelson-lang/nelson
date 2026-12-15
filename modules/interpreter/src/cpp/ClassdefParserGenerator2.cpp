@@ -243,6 +243,35 @@ injectConstructorInitialization(
         generated.sourceLineMap.push_back(sourceLine);
     };
     appendLine(lines.front(), constructor.sourceStartLine);
+    // Keep leading arguments blocks directly after the function declaration.
+    // The generated property initialization belongs to the constructor body.
+    size_t bodyStart = 1;
+    size_t cursor = 1;
+    bool foundArgumentsBlock = false;
+    for (;;) {
+        while (cursor < lines.size() && trim(stripComment(lines[cursor])).empty()) {
+            ++cursor;
+        }
+        if (cursor >= lines.size()
+            || !startsWithKeyword(trim(stripComment(lines[cursor])), "arguments")) {
+            break;
+        }
+        foundArgumentsBlock = true;
+        ++cursor;
+        while (cursor < lines.size()) {
+            const std::string statement = trim(stripComment(lines[cursor]));
+            ++cursor;
+            if (statement == "end" || statement == "end;") {
+                break;
+            }
+        }
+        bodyStart = cursor;
+    }
+    if (foundArgumentsBlock) {
+        for (size_t k = 1; k < bodyStart; ++k) {
+            appendLine(lines[k], constructor.sourceStartLine + k);
+        }
+    }
     std::vector<std::string> initializationLines
         = splitLines(classInitializationSource(definition, objectName));
     for (const auto& line : initializationLines) {
@@ -251,7 +280,7 @@ injectConstructorInitialization(
     // Superclasses the body does not construct explicitly are constructed
     // with no argument before the body runs.
     stringVector explicitlyCalled;
-    for (size_t k = 1; k < lines.size(); ++k) {
+    for (size_t k = bodyStart; k < lines.size(); ++k) {
         std::string superclass;
         std::string atOperand;
         std::string lhs;
@@ -265,7 +294,7 @@ injectConstructorInitialization(
         appendLine(
             objectName + " = " + objectName + "@" + ancestor + "();", constructor.sourceStartLine);
     }
-    for (size_t k = 1; k < lines.size(); ++k) {
+    for (size_t k = bodyStart; k < lines.size(); ++k) {
         // obj@Super(...) is parsed natively (OP_SUPERCLASS_CALL).
         appendLine(lines[k], constructor.sourceStartLine + k);
     }

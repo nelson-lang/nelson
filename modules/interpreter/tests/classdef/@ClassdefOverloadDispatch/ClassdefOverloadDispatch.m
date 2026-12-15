@@ -23,5 +23,18 @@ classdef ClassdefOverloadDispatch
     function tf = isnan(obj)
       tf = isnan(obj.Value);
     end
+
+    function resolution = resolvePrivateDispatch(obj)
+      resolution = nelson.introspection.resolvefunction('privateDispatch', 'ArgumentTypes', ...
+        {'ClassdefOverloadDispatch'});
+    end
+  end
+
+  methods (Access = private)
+    function result = privateDispatch(obj)
+      global resolvefunction_private_dispatch_marker
+      resolvefunction_private_dispatch_marker = 1;
+      result = obj.Value;
+    end
   end
 end

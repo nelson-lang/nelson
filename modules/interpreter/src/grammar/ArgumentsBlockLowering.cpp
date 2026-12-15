@@ -20,10 +20,16 @@
 // natively by the grammar instead of scanning the whole source buffer.
 //=============================================================================
 #include <cctype>
+#include <algorithm>
 #include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
 #include "ArgumentsBlockLowering.hpp"
+#include "ArgumentsSignature.hpp"
+#include "ClassdefParser.hpp"
+#include "ClassdefParserAttributes.hpp"
+#include "ClassdefParserHelpers.hpp"
 #include "ErrorID.hpp"
 //=============================================================================
 namespace Nelson {
@@ -452,23 +458,43 @@ parseDottedIdentifierName(const std::string& line, size_t& cursor, std::string& 
     return true;
 }
 //=============================================================================
-struct LexerArgumentDeclaration
+static bool
+parseNameValueSourceClass(const std::string& sourceLine, std::string& rootName,
+    std::string& className)
 {
-    std::string name;
-    std::string rootName;
-    std::string fieldPath;
-    std::string sizeSpec;
-    std::string className;
-    std::string validators;
-    std::string defaultValue;
-    bool hasDefault = false;
-};
+    std::string line = trimLexerString(stripLineComment(sourceLine));
+    if (!line.empty() && line.back() == ';') {
+        line = trimLexerString(line.substr(0, line.size() - 1));
+    }
+    const size_t marker = line.find(".?");
+    if (marker == std::string::npos) return false;
+    const std::string root = line.substr(0, marker);
+    const std::string sourceClass = line.substr(marker + 2);
+    size_t cursor = 0;
+    std::string parsed;
+    if (!parseDottedIdentifierName(root, cursor, parsed) || cursor != root.size()
+        || root.find('.') != std::string::npos) {
+        return false;
+    }
+    if (!parseDottedIdentifierName(sourceClass, cursor, parsed)
+        || cursor != sourceClass.size()) {
+        return false;
+    }
+    rootName = root;
+    className = sourceClass;
+    return true;
+}
 //=============================================================================
 static bool
-parseArgumentDeclarationParts(const std::string& sourceLine, LexerArgumentDeclaration& declaration)
+parseArgumentDeclarationParts(
+    const std::string& sourceLine, ArgumentsArgumentDeclaration& declaration)
 {
-    declaration = LexerArgumentDeclaration();
+    declaration = ArgumentsArgumentDeclaration();
     std::string line = trimLexerString(stripLineComment(sourceLine));
+    // A statement terminator is not part of the declared default expression.
+    if (!line.empty() && line.back() == ';' && findTopLevelChar(line, ';') == line.size() - 1) {
+        line = trimLexerString(line.substr(0, line.size() - 1));
+    }
     if (line.empty()) {
         return false;
     }
@@ -559,7 +585,8 @@ substituteIdentifierOccurrences(
 }
 //=============================================================================
 static std::string
-argumentValidationCode(const std::string& targetName, const LexerArgumentDeclaration& declaration)
+argumentValidationCode(
+    const std::string& targetName, const ArgumentsArgumentDeclaration& declaration)
 {
     std::string generated;
     if (!declaration.className.empty()) {
@@ -593,7 +620,7 @@ escapeForGeneratedLiteral(const std::string& text)
     return escaped;
 }
 static std::string
-positionalArgumentCode(const LexerArgumentDeclaration& declaration, int position)
+positionalArgumentCode(const ArgumentsArgumentDeclaration& declaration, int position)
 {
     std::string generated;
     if (!declaration.hasDefault) {
@@ -614,8 +641,10 @@ positionalArgumentCode(const LexerArgumentDeclaration& declaration, int position
 }
 //=============================================================================
 static std::string
-rewriteOutputArgumentDeclaration(const std::string& sourceLine)
+rewriteOutputArgumentDeclaration(
+    const std::string& sourceLine, ArgumentsArgumentDeclaration& declaration)
 {
+    declaration = ArgumentsArgumentDeclaration();
     std::string line = trimLexerString(stripLineComment(sourceLine));
     if (line.empty()) {
         return {};
@@ -659,6 +688,18 @@ rewriteOutputArgumentDeclaration(const std::string& sourceLine)
         }
     }
     const std::string className = trimLexerString(rest);
+
+    declaration.name = name;
+    const size_t fieldSeparator = name.find('.');
+    if (fieldSeparator == std::string::npos) {
+        declaration.rootName = name;
+    } else {
+        declaration.rootName = name.substr(0, fieldSeparator);
+        declaration.fieldPath = name.substr(fieldSeparator + 1);
+    }
+    declaration.sizeSpec = sizeSpec;
+    declaration.className = className;
+    declaration.validators = validators;
 
     std::string generated;
     if (!className.empty()) {
@@ -756,11 +797,12 @@ parseSignatureParameters(const std::string& signatureLine)
 struct LexerFunctionArgumentsState
 {
     std::vector<std::string> parameters;
-    std::vector<LexerArgumentDeclaration> positionalEntries;
-    std::vector<LexerArgumentDeclaration> repeatingEntries;
-    std::vector<LexerArgumentDeclaration> nvEntries;
+    ArgumentsFunctionSignature signature;
     std::string outputValidations;
     std::string invalidMessage;
+    std::string sourceClassRootName;
+    std::string ownerClassName;
+    bool isClassConstructor = false;
     bool sawInputBlocks = false;
     bool sawOutputArgumentsBlock = false;
     bool flushed = false;
@@ -803,18 +845,19 @@ buildArgumentsFlushCode(LexerFunctionArgumentsState& state, std::string& patched
         return "error(_('" + state.invalidMessage + "'));";
     }
     std::string generated;
-    const bool hasRepeating = !state.repeatingEntries.empty();
-    const bool hasNameValue = !state.nvEntries.empty();
+    const bool hasRepeating = !state.signature.repeatingInputs.empty();
+    const bool hasNameValue = !state.signature.nameValueInputs.empty()
+        || !state.sourceClassRootName.empty();
     const bool hasTail = hasRepeating || hasNameValue;
 
-    std::string nvRootName;
-    if (hasNameValue) {
-        for (const auto& entry : state.nvEntries) {
-            if (nvRootName.empty()) {
-                nvRootName = entry.rootName;
-            } else if (nvRootName != entry.rootName) {
-                return "error(_('Only one name-value structure argument is supported.'));";
-            }
+    std::vector<std::string> nvRootNames;
+    if (!state.sourceClassRootName.empty()) {
+        nvRootNames.push_back(state.sourceClassRootName);
+    }
+    for (const auto& entry : state.signature.nameValueInputs) {
+        if (std::find(nvRootNames.begin(), nvRootNames.end(), entry.rootName)
+            == nvRootNames.end()) {
+            nvRootNames.push_back(entry.rootName);
         }
     }
 
@@ -824,8 +867,9 @@ buildArgumentsFlushCode(LexerFunctionArgumentsState& state, std::string& patched
         size_t tailStart = state.parameters.size();
         for (size_t k = 0; k < state.parameters.size(); ++k) {
             const std::string& parameter = state.parameters[k];
-            bool isTailParameter = parameter == nvRootName;
-            for (const auto& entry : state.repeatingEntries) {
+            bool isTailParameter = std::find(nvRootNames.begin(), nvRootNames.end(), parameter)
+                != nvRootNames.end();
+            for (const auto& entry : state.signature.repeatingInputs) {
                 if (parameter == entry.name) {
                     isTailParameter = true;
                     break;
@@ -861,7 +905,7 @@ buildArgumentsFlushCode(LexerFunctionArgumentsState& state, std::string& patched
             patchedSignature = originalSignature.substr(0, open + 1) + parameterList
                 + originalSignature.substr(close);
         }
-        for (const auto& entry : state.repeatingEntries) {
+        for (const auto& entry : state.signature.repeatingInputs) {
             if (entry.hasDefault) {
                 return "error(_('Repeating arguments cannot specify default values.'));";
             }
@@ -869,7 +913,7 @@ buildArgumentsFlushCode(LexerFunctionArgumentsState& state, std::string& patched
     }
 
     int position = 1;
-    for (const auto& entry : state.positionalEntries) {
+    for (const auto& entry : state.signature.positionalInputs) {
         generated += positionalArgumentCode(entry, position);
         ++position;
     }
@@ -879,35 +923,47 @@ buildArgumentsFlushCode(LexerFunctionArgumentsState& state, std::string& patched
         if (hasNameValue) {
             std::string nvNamesList;
             std::vector<std::string> seenNames;
-            for (const auto& entry : state.nvEntries) {
+            std::vector<std::string> seenRoots;
+            for (const auto& entry : state.signature.nameValueInputs) {
                 std::string topName = entry.fieldPath;
                 const size_t dot = topName.find('.');
                 if (dot != std::string::npos) {
                     topName = topName.substr(0, dot);
                 }
-                bool known = false;
-                for (const auto& seen : seenNames) {
-                    if (seen == topName) {
-                        known = true;
-                        break;
+                const auto existing = std::find(seenNames.begin(), seenNames.end(), topName);
+                if (existing != seenNames.end()) {
+                    if (seenRoots[static_cast<size_t>(existing - seenNames.begin())]
+                        != entry.rootName) {
+                        return "error(_('Duplicate name-value argument.'));";
                     }
-                }
-                if (known) {
                     continue;
                 }
                 seenNames.push_back(topName);
+                seenRoots.push_back(entry.rootName);
                 if (!nvNamesList.empty()) {
                     nvNamesList += ", ";
                 }
                 nvNamesList += "'" + topName + "'";
             }
             generated += "__nls_nv_names = {" + nvNamesList + "};\n";
+            if (nvRootNames.size() > 1) {
+                std::string nvRootsList;
+                for (const auto& root : seenRoots) {
+                    if (!nvRootsList.empty()) {
+                        nvRootsList += ", ";
+                    }
+                    nvRootsList += "'" + root + "'";
+                }
+                generated += "__nls_nv_roots = {" + nvRootsList + "};\n";
+            }
         }
         if (hasRepeating && hasNameValue) {
             generated += "__nls_nv_start = numel(__nls_tail) + 1;\n";
             generated += "for __nls_k = 1:numel(__nls_tail); __nls_v = __nls_tail{__nls_k}; "
                          "if ((ischar(__nls_v) && (size(__nls_v, 1) == 1)) || (isstring(__nls_v) "
-                         "&& isscalar(__nls_v))) && any(strcmp(char(__nls_v), __nls_nv_names)); "
+                         "&& isscalar(__nls_v))) && ~isempty(char(__nls_v)) && "
+                         "(any(strcmp(char(__nls_v), __nls_nv_names)) || "
+                         "any(strncmp(__nls_nv_names, char(__nls_v), numel(char(__nls_v))))); "
                          "__nls_nv_start = __nls_k; break; end; "
                          "if isstruct(__nls_v) && (__nls_k == numel(__nls_tail)); "
                          "__nls_nv_start = __nls_k; break; end; end;\n";
@@ -918,13 +974,13 @@ buildArgumentsFlushCode(LexerFunctionArgumentsState& state, std::string& patched
         }
         if (hasRepeating) {
             generated += "__nls_rep = __nls_tail(1:(__nls_nv_start - 1));\n";
-            const std::string groupSize = std::to_string(state.repeatingEntries.size());
+            const std::string groupSize = std::to_string(state.signature.repeatingInputs.size());
             generated += "if mod(numel(__nls_rep), " + groupSize
                 + ") ~= 0; error(sprintf(_('Invalid argument list. Repeating arguments, if "
                   "specified, must be in groups of %d.'), "
                 + groupSize + ")); end;\n";
-            for (size_t k = 0; k < state.repeatingEntries.size(); ++k) {
-                const LexerArgumentDeclaration& entry = state.repeatingEntries[k];
+            for (size_t k = 0; k < state.signature.repeatingInputs.size(); ++k) {
+                const ArgumentsArgumentDeclaration& entry = state.signature.repeatingInputs[k];
                 generated += entry.name + " = __nls_rep(" + std::to_string(k + 1) + ":" + groupSize
                     + ":end);\n";
                 const std::string validation = argumentValidationCode("__nls_e", entry);
@@ -937,18 +993,60 @@ buildArgumentsFlushCode(LexerFunctionArgumentsState& state, std::string& patched
         }
         if (hasNameValue) {
             generated += "__nls_nvargs = __nls_tail(__nls_nv_start:end);\n";
-            generated += nvRootName + " = struct();\n";
-            generated += "if (numel(__nls_nvargs) == 1) && isstruct(__nls_nvargs{1}); "
-                + nvRootName
-                + " = __nls_nvargs{1}; elseif ~isempty(__nls_nvargs); "
-                  "if mod(numel(__nls_nvargs), 2) ~= 0; "
-                  "error('Nelson:interpreter:nameValuePair', '" + escapeForGeneratedLiteral(Nelson::resolveMessageTemplate("Nelson:interpreter:nameValuePair", "Name-value arguments must be paired.")) + "'); end; "
+            for (const auto& root : nvRootNames) {
+                generated += root + " = struct();\n";
+            }
+            if (nvRootNames.size() == 1) {
+                generated += "if (numel(__nls_nvargs) == 1) && isstruct(__nls_nvargs{1}); "
+                    + nvRootNames.front() + " = __nls_nvargs{1}; else; ";
+            } else {
+                generated += "if (numel(__nls_nvargs) == 1) && isstruct(__nls_nvargs{1}); "
+                    "__nls_nvargs = namedargs2cell(__nls_nvargs{1}); end; ";
+            }
+            generated += "if ~isempty(__nls_nvargs); "
+                "if mod(numel(__nls_nvargs), 2) ~= 0; "
+                "error('Nelson:interpreter:nameValuePair', '"
+                + escapeForGeneratedLiteral(Nelson::resolveMessageTemplate(
+                    "Nelson:interpreter:nameValuePair", "Name-value arguments must be paired."))
+                + "'); end; "
                   "for __nls_k = 1:2:numel(__nls_nvargs); __nls_n = __nls_nvargs{__nls_k}; "
                   "if isstring(__nls_n) && isscalar(__nls_n); __nls_n = char(__nls_n); end; "
-                  "if ~ischar(__nls_n) || ~any(strcmp(__nls_n, __nls_nv_names)); "
+                  "if ~ischar(__nls_n) || isempty(__nls_n) || size(__nls_n, 1) ~= 1; "
+                  "error(_('Unrecognized name-value argument.')); end; ";
+            if (nvRootNames.size() == 1) {
+                generated += "if any(strcmp(__nls_n, __nls_nv_names)); "
+                    + nvRootNames.front() + ".(__nls_n) = __nls_nvargs{__nls_k + 1}; "
+                      "else; __nls_match = "
+                      "find(strncmp(__nls_nv_names, __nls_n, numel(__nls_n))); ";
+            } else {
+                generated += "__nls_match = find(strcmp(__nls_n, __nls_nv_names)); "
+                    "if isempty(__nls_match); __nls_match = "
+                    "find(strncmp(__nls_nv_names, __nls_n, numel(__nls_n))); end; ";
+            }
+            generated +=
+                  "if isempty(__nls_match); "
                   "error(_('Unrecognized name-value argument.')); end; "
-                + nvRootName + ".(__nls_n) = __nls_nvargs{__nls_k + 1}; end; end;\n";
-            for (const auto& entry : state.nvEntries) {
+                  "if numel(__nls_match) ~= 1; "
+                  "error(_('Ambiguous name-value argument.')); end; "
+                  "__nls_n = __nls_nv_names{__nls_match}; ";
+            if (nvRootNames.size() == 1) {
+                generated += nvRootNames.front()
+                    + ".(__nls_n) = __nls_nvargs{__nls_k + 1}; end; ";
+            } else {
+                for (size_t rootIndex = 0; rootIndex < nvRootNames.size(); ++rootIndex) {
+                    generated += rootIndex == 0 ? "if " : "elseif ";
+                    generated += "strcmp(__nls_nv_roots{__nls_match}, '"
+                        + nvRootNames[rootIndex] + "'); " + nvRootNames[rootIndex]
+                        + ".(__nls_n) = __nls_nvargs{__nls_k + 1}; ";
+                }
+                generated += "end; ";
+            }
+            generated += "end; end; ";
+            if (nvRootNames.size() == 1) {
+                generated += "end; ";
+            }
+            generated += "\n";
+            for (const auto& entry : state.signature.nameValueInputs) {
                 if (entry.hasDefault) {
                     if (entry.defaultValue.find("nargin") != std::string::npos) {
                         generated += "error(_('Function nargin is not allowed in arguments block "
@@ -959,7 +1057,14 @@ buildArgumentsFlushCode(LexerFunctionArgumentsState& state, std::string& patched
                         += "if " + isfieldChainCondition(entry.rootName, entry.fieldPath, false)
                         + "; " + entry.name + " = " + entry.defaultValue + "; end;\n";
                 }
-                const std::string validation = argumentValidationCode(entry.name, entry);
+                std::string validation;
+                if (entry.sourceClassValidation) {
+                    validation = entry.name + " = __classdef_validate_property__('"
+                        + entry.sourceClassName + "', '" + entry.fieldPath + "', "
+                        + entry.name + ");\n";
+                } else {
+                    validation = argumentValidationCode(entry.name, entry);
+                }
                 if (!validation.empty()) {
                     generated += "if "
                         + isfieldChainCondition(entry.rootName, entry.fieldPath, true) + ";\n"
@@ -1002,10 +1107,12 @@ splitBlockLines(const std::string& blockText)
 // consumed.
 static void
 processBlockBody(const std::vector<std::string>& lines, LexerArgumentsBlockKind kind,
-    LexerFunctionArgumentsState& state)
+    size_t sourceBlock, uint32 blockStartLine, LexerFunctionArgumentsState& state)
 {
     size_t i = 1; // skip the header line
     while (i < lines.size()) {
+        const uint32 declarationLine
+            = blockStartLine > 0 ? blockStartLine + static_cast<uint32>(i) : 0;
         const std::string& line = lines[i];
         if (trimLexerString(stripLineComment(line)) == "end") {
             break;
@@ -1032,47 +1139,134 @@ processBlockBody(const std::vector<std::string>& lines, LexerArgumentsBlockKind 
             declarationDepth += lexerBracketDepthDelta(nextLine);
             previousExplicit = nextExplicit;
         }
+        const uint32 declarationEndLine
+            = blockStartLine > 0 ? blockStartLine + static_cast<uint32>(i - 1) : 0;
         if (kind == LexerArgumentsBlockKind::Output) {
-            const std::string validation = rewriteOutputArgumentDeclaration(logicalLine);
+            ArgumentsArgumentDeclaration declaration;
+            const std::string validation = rewriteOutputArgumentDeclaration(logicalLine, declaration);
+            if (!declaration.name.empty()) {
+                declaration.sourceBlock = sourceBlock;
+                declaration.sourceLine = declarationLine;
+                declaration.sourceEndLine = declarationEndLine;
+                state.signature.outputs.push_back(declaration);
+            }
             if (!validation.empty()) {
                 state.outputValidations += validation + " ";
             }
             continue;
         }
-        LexerArgumentDeclaration declaration;
-        if (parseArgumentDeclarationParts(logicalLine, declaration)) {
+        if (logicalLine.find(".?") != std::string::npos) {
+            std::string rootName;
+            std::string sourceClass;
+            if (!parseNameValueSourceClass(logicalLine, rootName, sourceClass)
+                || kind == LexerArgumentsBlockKind::Repeating
+                || !state.sourceClassRootName.empty()) {
+                state.invalidMessage = "Invalid name-value class declaration.";
+                continue;
+            }
+            if (!classdefLoadClass(sourceClass)) {
+                state.invalidMessage = "Name-value source class was not found.";
+                continue;
+            }
+            state.sourceClassRootName = rootName;
             state.sawInputBlocks = true;
+            state.signature.hasInputBlock = true;
+            for (const auto& property : classdefPropertyDefinitions(sourceClass)) {
+                const bool publiclySettable
+                    = classdefCanSetProperty(sourceClass, property.name, "", true, nullptr);
+                const bool constructorImmutable = state.isClassConstructor
+                    && sourceClass == state.ownerClassName
+                    && classdef_detail::equalsIgnoreCase(
+                        classdef_detail::propertyAccessAttributeValue(
+                            property.attributes, CLASSDEF_ATTR_SET_ACCESS),
+                        CLASSDEF_ACCESS_IMMUTABLE);
+                if (!publiclySettable && !constructorImmutable) {
+                    continue;
+                }
+                ArgumentsArgumentDeclaration option;
+                const std::string declarationText
+                    = rootName + "." + property.name + " " + property.validationExpression;
+                if (!parseArgumentDeclarationParts(declarationText, option)) {
+                    state.invalidMessage = "Invalid name-value class property.";
+                    continue;
+                }
+                option.sourceClassName = sourceClass;
+                option.sourceClassValidation = true;
+                option.sourceBlock = sourceBlock;
+                // Expanded properties have no spelling of their own in the
+                // function source, so no exact declaration span is available.
+                option.sourceLine = 0;
+                option.sourceEndLine = 0;
+                option.defaultValue = property.defaultExpression;
+                option.hasDefault = property.hasExplicitDefault;
+                auto existing = std::find_if(state.signature.nameValueInputs.begin(),
+                    state.signature.nameValueInputs.end(), [&](const auto& entry) {
+                        return entry.rootName == rootName && entry.fieldPath == option.fieldPath;
+                    });
+                if (existing == state.signature.nameValueInputs.end()) {
+                    state.signature.nameValueInputs.push_back(std::move(option));
+                }
+            }
+            continue;
+        }
+        ArgumentsArgumentDeclaration declaration;
+        if (parseArgumentDeclarationParts(logicalLine, declaration)) {
+            declaration.sourceBlock = sourceBlock;
+            declaration.sourceLine = declarationLine;
+            declaration.sourceEndLine = declarationEndLine;
+            state.sawInputBlocks = true;
+            state.signature.hasInputBlock = true;
             if (kind == LexerArgumentsBlockKind::Repeating) {
                 if (!declaration.fieldPath.empty()) {
                     state.invalidMessage
                         = "Name-value arguments are not allowed in arguments (Repeating) "
                           "blocks.";
                 } else {
-                    state.repeatingEntries.push_back(declaration);
+                    state.signature.repeatingInputs.push_back(declaration);
                 }
             } else if (!declaration.fieldPath.empty()) {
-                state.nvEntries.push_back(declaration);
+                auto existing = std::find_if(state.signature.nameValueInputs.begin(),
+                    state.signature.nameValueInputs.end(), [&](const auto& entry) {
+                        return entry.rootName == declaration.rootName
+                            && entry.fieldPath == declaration.fieldPath
+                            && !entry.sourceClassName.empty();
+                    });
+                if (existing != state.signature.nameValueInputs.end()) {
+                    declaration.sourceClassName = existing->sourceClassName;
+                    if (!declaration.hasDefault) {
+                        declaration.defaultValue = existing->defaultValue;
+                        declaration.hasDefault = existing->hasDefault;
+                    }
+                    *existing = std::move(declaration);
+                } else {
+                    state.signature.nameValueInputs.push_back(std::move(declaration));
+                }
             } else {
-                state.positionalEntries.push_back(declaration);
+                state.signature.positionalInputs.push_back(declaration);
             }
         }
     }
 }
 //=============================================================================
 } // namespace
-//=============================================================================
 ArgumentsLoweringResult
 lowerArgumentsBlocks(
-    const std::vector<std::string>& blockTexts, const std::vector<std::string>& signatureParams)
+    const std::vector<std::string>& blockTexts, const std::vector<std::string>& signatureParams,
+    const std::vector<uint32>& blockStartLines,
+    const std::string& ownerClassName, bool isClassConstructor)
 {
     ArgumentsLoweringResult result;
     LexerFunctionArgumentsState state;
+    state.ownerClassName = ownerClassName;
+    state.isClassConstructor = isClassConstructor;
     state.parameters = signatureParams;
     // Inline errors are emitted at the header position of their block, so they
     // run before the (later) input flush code: preserve that source order.
     std::string inlineErrors;
 
+    size_t sourceBlock = 0;
     for (const std::string& blockText : blockTexts) {
+        ++sourceBlock;
         std::vector<std::string> lines = splitBlockLines(blockText);
         if (lines.empty()) {
             continue;
@@ -1090,11 +1284,17 @@ lowerArgumentsBlocks(
         }
         if (kind == LexerArgumentsBlockKind::Output) {
             state.sawOutputArgumentsBlock = true;
+            state.signature.hasOutputBlock = true;
+        } else if (kind != LexerArgumentsBlockKind::Invalid) {
+            state.signature.hasInputBlock = true;
         }
         if (skip) {
             continue;
         }
-        processBlockBody(lines, kind, state);
+        const uint32 blockStartLine = sourceBlock <= blockStartLines.size()
+            ? blockStartLines[sourceBlock - 1]
+            : 0;
+        processBlockBody(lines, kind, sourceBlock, blockStartLine, state);
     }
 
     std::string flush;
@@ -1131,6 +1331,12 @@ lowerArgumentsBlocks(
     // have been assigned (matching the historical rewrite, which merges them
     // just before the function 'end').
     result.outputValidationCode = trimLexerString(state.outputValidations);
+    if (state.signature.hasInputBlock || state.signature.hasOutputBlock) {
+        state.signature.declaredInputNames = signatureParams;
+        state.signature.executionInputNames
+            = result.paramsPatched ? result.patchedParams : signatureParams;
+    }
+    result.signature = std::move(state.signature);
     return result;
 }
 //=============================================================================

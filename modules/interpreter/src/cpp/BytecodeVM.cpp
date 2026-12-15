@@ -7457,6 +7457,28 @@ namespace bcvm_detail {
                             }
                             break;
                         }
+                        if (name == "__classdef_validate_property__") {
+                            ArrayOfVector validationArgs = expandCommaLists(popVector(ins.B));
+                            if (validationArgs.size() != 3
+                                || !validationArgs[0].isRowVectorCharacterArray()
+                                || !validationArgs[1].isRowVectorCharacterArray()) {
+                                RaiseError("Invalid class property validation request.",
+                                    "Nelson:interpreter:invalidPropertyValidation");
+                            }
+                            const std::string className = validationArgs[0].asUtf8String();
+                            const std::string propertyName = validationArgs[1].asUtf8String();
+                            ClassdefPropertyDefinition property;
+                            if (!classdefPropertyDefinition(className, propertyName, property)) {
+                                RaiseError("Class property not found: " + propertyName,
+                                    "Nelson:interpreter:invalidPropertyValidation");
+                            }
+                            ArrayOf validated
+                                = classdefValidatePropertyValue(eval, property, validationArgs[2]);
+                            for (uint16_t i = 0; i < ins.C; ++i) {
+                                stack.push_back(i == 0 ? validated : ArrayOf::empty());
+                            }
+                            break;
+                        }
                         if (name == "__classdef_handle_set_stored__") {
                             ArrayOfVector storedArgs = expandCommaLists(popVector(ins.B));
                             evaluateClassdefSetStored(eval, storedArgs);

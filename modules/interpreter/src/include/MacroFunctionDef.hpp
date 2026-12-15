@@ -18,6 +18,7 @@
 #include "LexerContext.hpp"
 #include "Context.hpp"
 #include "ParserState.hpp"
+#include "ArgumentsSignature.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -50,6 +51,9 @@ public:
     AbstractSyntaxTreePtrVector ptrAstCodeAsVector;
     std::unique_ptr<BytecodeChunk> bytecodeChunk;
     std::string classdefOwnerClassName;
+    // Parsed declarations retained for introspection. Runtime validation uses
+    // the lowered body and does not consult this model on function calls.
+    std::unique_ptr<ArgumentsFunctionSignature> argumentsSignature;
     // Constructor with a non-public Access attribute: calls are checked
     // against the caller classdef context before entering the function.
     bool classdefConstructorRestricted = false;
