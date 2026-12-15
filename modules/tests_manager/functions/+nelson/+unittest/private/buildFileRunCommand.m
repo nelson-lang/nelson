@@ -21,6 +21,8 @@ function [cmd, command_filename, outputfile, redirect_err] = buildFileRunCommand
   % The script ends with exit: no path restore is needed.
   content = {['setenv(''NELSON_UNITTEST_RUNFILE_WORKER'', ''TRUE'');'];
     ['addpath(', nelsonStringLiteral(private_dir), ');'];
+    'if ~ismodule(''tests_manager''); run([nelsonroot(), ''/modules/tests_manager/loader.m'']); end;';
+    'if ~ismodule(''json''); run([nelsonroot(), ''/modules/json/loader.m'']); end;';
     ['encode_runfile_payload(struct(''r'', 0, ''msg'', '''', ''stdout'', '''', ''timing'', 0));']};
   if ~isempty(moduleName)
     % Optional modules (declared {name, false} in modules.m) are not auto-loaded

@@ -14,6 +14,8 @@ function worker = progressive_create_reusable_worker(testCase)
   content = {
     'setenv(''NELSON_UNITTEST_RUNFILE_WORKER'', ''TRUE'');'
     ['addpath(', nelsonStringLiteral(privateDir), ');']
+    'if ~ismodule(''tests_manager''); run([nelsonroot(), ''/modules/tests_manager/loader.m'']); end;'
+    'if ~ismodule(''json''); run([nelsonroot(), ''/modules/json/loader.m'']); end;'
     'while true'
     '  worker_file = nelson.unittest.internal.workerReceive();'
     '  if isempty(worker_file)'

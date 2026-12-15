@@ -8,6 +8,9 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function [status, test_suites] = run_impl(varargin)
+  if ~ismodule('json')
+    run([nelsonroot(), '/modules/json/loader.m']);
+  end
   nbWorkers = maxNumCompThreads();
   cleanupOnExit = ~is_unittest_runfile_worker();
   try

@@ -10,6 +10,8 @@ function content = worker_pool_script_header(privateDir)
   content = {
     'setenv(''NELSON_UNITTEST_RUNFILE_WORKER'', ''TRUE'');'
     ['addpath(', nelsonStringLiteral(privateDir), ');']
+    'if ~ismodule(''tests_manager''); run([nelsonroot(), ''/modules/tests_manager/loader.m'']); end;'
+    'if ~ismodule(''json''); run([nelsonroot(), ''/modules/json/loader.m'']); end;'
     'worker_files = {};'
   };
 end
