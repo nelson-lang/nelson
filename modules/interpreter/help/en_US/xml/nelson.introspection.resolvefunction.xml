@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>nelson.introspection.resolvefunction</keyword>
+  <short_description>Resolve a function name without calling it.</short_description>
+  <syntax>
+    <syntax_item>resolution = nelson.introspection.resolvefunction(name)</syntax_item>
+    <syntax_item>resolution = nelson.introspection.resolvefunction(name, "ArgumentTypes", types)</syntax_item>
+    <syntax_item>resolution = nelson.introspection.resolvefunction(name, "Arguments", arguments)</syntax_item>
+    <syntax_item>resolution = nelson.introspection.resolvefunction(name, "Trace", true)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>name</param_name>
+      <param_description>a string: a function name available in the current Nelson context.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ArgumentTypes</param_name>
+      <param_description>a string array or cell array: class names used to resolve method dispatch.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Arguments</param_name>
+      <param_description>a cell array: values used to resolve method dispatch without invoking methods.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Trace</param_name>
+      <param_description>a logical scalar: include indexed candidates and structured selection reasons.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>CallerFile</param_name>
+      <param_description>a string: an explicit caller source file.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Scope</param_name>
+      <param_description>a string: the lexical scope within CallerFile.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>resolution</param_name>
+      <param_description>a struct: resolution status, definition identity, arities and optional candidates.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>nelson.introspection.resolvefunction</b> looks up a function without invoking it. It checks definitions in the active scope, the ordered Nelson path and the native function catalogue. A native gateway is described from its registered metadata without loading it.</p>
+    <p><b>ArgumentTypes</b> supplies class names and <b>Arguments</b> supplies values for method dispatch. These options cannot be combined and are not accepted with a qualified class/method name. Nelson&apos;s class priority rules select a method when the available information is sufficient. No object is constructed and no method is called. Without either option, the name may be resolved while <b>DispatchStatus</b> remains <b>notRequested</b> or <b>unknown</b>.</p>
+    <p>The result includes <b>Status</b> (<b>resolved</b>, <b>notFound</b>, or <b>dynamic</b>), <b>DispatchStatus</b>, <b>Name</b>, <b>QualifiedName</b>, <b>Kind</b>, <b>FullPath</b>, <b>InputArity</b>, <b>OutputArity</b>, <b>Candidates</b>, <b>Reason</b> and a structured <b>Trace</b>. Each trace entry reports its candidate, outcome, reason, kind, path, selected class and one-based argument position (zero when no argument selected dispatch). <b>Trace</b> is empty unless the option is true; path shadowing and overload candidates are explained when available. An arity of -1 means that the registered definition accepts a variable number of arguments.</p>
+    <p>The lookup uses the current scope. It does not analyze a call site, so a name bound to a variable is reported as <b>dynamic</b>. It does not load source files to resolve names that are absent from the current indexes.</p>
+    <p>Use <b>CallerFile</b> to resolve from an explicit source snapshot without executing or registering it. <b>Scope</b> selects a function using names separated by <b>&gt;</b>, for example <b>outer&gt;inner</b>; use <b>&lt;script&gt;</b> for a script. Without Scope the first function or script is selected. An unavailable file or scope returns <b>dynamic</b>. Variable bindings are treated conservatively across the scope.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Inspect a native definition and an overloaded operation by class.</example_item_description>
+      <example_item_data><![CDATA[native = nelson.introspection.resolvefunction('nelson.introspection.astversion', 'Trace', true);
+native.Status
+native.InputArity
+typed = nelson.introspection.resolvefunction('plus', 'ArgumentTypes', {'double', 'double'});
+typed.DispatchStatus]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}metafunction">metafunction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${interpreter}nelson.introspection.astparse">nelson.introspection.astparse</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>Initial function resolution API.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

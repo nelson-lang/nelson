@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>nelson.introspection.resolvefunction</keyword>
+  <short_description>Résout un nom de fonction sans l'appeler.</short_description>
+  <syntax>
+    <syntax_item>resolution = nelson.introspection.resolvefunction(nom)</syntax_item>
+    <syntax_item>resolution = nelson.introspection.resolvefunction(nom, "ArgumentTypes", types)</syntax_item>
+    <syntax_item>resolution = nelson.introspection.resolvefunction(nom, "Arguments", arguments)</syntax_item>
+    <syntax_item>resolution = nelson.introspection.resolvefunction(nom, "Trace", true)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>nom</param_name>
+      <param_description>une chaîne : nom d'une fonction visible dans le contexte Nelson courant.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>ArgumentTypes</param_name>
+      <param_description>un tableau de chaînes ou un tableau cellule : classes utilisées pour résoudre la sélection d'une méthode.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Arguments</param_name>
+      <param_description>un tableau cellule : valeurs utilisées pour résoudre une méthode sans l&apos;appeler.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Trace</param_name>
+      <param_description>un scalaire logique : inclut les candidats indexés et les raisons de sélection structurées.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>CallerFile</param_name>
+      <param_description>une chaîne : le fichier source de l’appelant.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Scope</param_name>
+      <param_description>une chaîne : la portée lexicale dans CallerFile.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>resolution</param_name>
+      <param_description>une structure : état, identité de définition, arités et candidats facultatifs.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>nelson.introspection.resolvefunction</b> recherche une fonction sans l'exécuter. La fonction consulte les définitions de la portée active, le chemin ordonné de Nelson et le catalogue des fonctions natives. Une passerelle native est décrite depuis ses métadonnées enregistrées sans être chargée.</p>
+    <p><b>ArgumentTypes</b> fournit les noms des classes et <b>Arguments</b> les valeurs pour sélectionner une méthode. Ces options ne peuvent pas être combinées et ne sont pas acceptées avec un nom de classe/méthode qualifié. Les règles de priorité des classes de Nelson choisissent une méthode lorsque les informations disponibles suffisent. Aucun objet n&apos;est construit et aucune méthode n&apos;est appelée. Sans aucune de ces options, le nom peut être résolu alors que <b>DispatchStatus</b> vaut <b>notRequested</b> ou <b>unknown</b>.</p>
+    <p>Le résultat contient <b>Status</b> (<b>resolved</b>, <b>notFound</b> ou <b>dynamic</b>), <b>DispatchStatus</b>, <b>Name</b>, <b>QualifiedName</b>, <b>Kind</b>, <b>FullPath</b>, <b>InputArity</b>, <b>OutputArity</b>, <b>Candidates</b>, <b>Reason</b> et une <b>Trace</b> structurée. Chaque entrée indique le candidat, son résultat, la raison, le type, le chemin, la classe sélectionnée et le rang d&apos;argument à partir de 1 (zéro si aucun argument ne détermine la sélection). <b>Trace</b> est vide sans option true; les masquages par le chemin et les candidats de surcharge sont expliqués lorsque disponibles. Une arité de -1 indique un nombre variable d&apos;arguments accepté par la définition enregistrée.</p>
+    <p>La recherche utilise la portée courante. Elle n'analyse pas un site d'appel : un nom lié à une variable est donc signalé comme <b>dynamic</b>. Elle ne charge pas les fichiers source pour résoudre un nom absent des index courants.</p>
+    <p><b>CallerFile</b> permet de résoudre un nom depuis une source explicite sans l’exécuter ni l’enregistrer. <b>Scope</b> sélectionne une fonction par des noms séparés par <b>&gt;</b>, par exemple <b>outer&gt;inner</b>; utiliser <b>&lt;script&gt;</b> pour un script. Sans Scope, la première fonction ou le script est sélectionné. Un fichier ou une portée indisponible renvoie <b>dynamic</b>. Les liaisons de variables sont traitées prudemment dans toute la portée.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Inspecte une définition native et une opération surchargée selon sa classe.</example_item_description>
+      <example_item_data><![CDATA[native = nelson.introspection.resolvefunction('nelson.introspection.astversion', 'Trace', true);
+native.Status
+native.InputArity
+typed = nelson.introspection.resolvefunction('plus', 'ArgumentTypes', {'double', 'double'});
+typed.DispatchStatus]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}metafunction">metafunction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${interpreter}nelson.introspection.astparse">nelson.introspection.astparse</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>Première version de l'API de résolution des fonctions.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

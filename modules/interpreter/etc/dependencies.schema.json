@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nelson-lang.org/schemas/dependencies-1.0.0.json",
+  "title": "Nelson direct function dependency references",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "Name",
+      "Kind",
+      "Origin",
+      "Scope",
+      "Status",
+      "QualifiedName",
+      "FullPath",
+      "StartByte",
+      "EndByte",
+      "Line",
+      "Column",
+      "Candidates",
+      "Reason"
+    ],
+    "properties": {
+      "Name": {
+        "type": "string"
+      },
+      "Kind": {
+        "enum": [
+          "callOrIndex",
+          "functionHandle",
+          "methodCall",
+          "validator"
+        ]
+      },
+      "Origin": {
+        "enum": [
+          "body",
+          "default",
+          "validator"
+        ]
+      },
+      "Scope": {
+        "type": "string"
+      },
+      "Status": {
+        "enum": [
+          "resolved",
+          "notFound",
+          "dynamic"
+        ]
+      },
+      "QualifiedName": {
+        "type": "string"
+      },
+      "FullPath": {
+        "type": "string"
+      },
+      "StartByte": {
+        "type": "integer",
+        "minimum": -1
+      },
+      "EndByte": {
+        "type": "integer",
+        "minimum": -1
+      },
+      "Line": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "Column": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "Candidates": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "Reason": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  }
+}

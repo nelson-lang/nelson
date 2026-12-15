@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nelson-lang.org/schemas/resolution-1.0.0.json",
+  "title": "Nelson function resolution result",
+  "type": "object",
+  "required": [
+    "Status",
+    "DispatchStatus",
+    "Name",
+    "QualifiedName",
+    "Kind",
+    "FullPath",
+    "InputArity",
+    "OutputArity",
+    "Candidates",
+    "Reason",
+    "Trace"
+  ],
+  "properties": {
+    "Status": {
+      "enum": [
+        "resolved",
+        "notFound",
+        "dynamic"
+      ]
+    },
+    "DispatchStatus": {
+      "enum": [
+        "notRequested",
+        "resolved",
+        "unknown"
+      ]
+    },
+    "Name": {
+      "type": "string"
+    },
+    "QualifiedName": {
+      "type": "string"
+    },
+    "Kind": {
+      "enum": [
+        "local",
+        "macro",
+        "anonymous",
+        "builtin",
+        "mex",
+        "method",
+        "unknown"
+      ]
+    },
+    "FullPath": {
+      "type": "string"
+    },
+    "InputArity": {
+      "type": "integer",
+      "minimum": -1
+    },
+    "OutputArity": {
+      "type": "integer",
+      "minimum": -1
+    },
+    "Candidates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "Reason": {
+      "type": "string"
+    },
+    "Trace": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "Candidate",
+          "Outcome",
+          "Reason",
+          "Kind",
+          "FullPath",
+          "Class",
+          "ArgumentIndex"
+        ],
+        "properties": {
+          "Candidate": {
+            "type": "string"
+          },
+          "Outcome": {
+            "enum": [
+              "selected",
+              "rejected",
+              "unavailable",
+              "dynamic",
+              "unresolved"
+            ]
+          },
+          "Reason": {
+            "type": "string"
+          },
+          "Kind": {
+            "type": "string"
+          },
+          "FullPath": {
+            "type": "string"
+          },
+          "Class": {
+            "type": "string"
+          },
+          "ArgumentIndex": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

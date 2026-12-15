@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>nelson.introspection.functiondependencies</keyword>
+  <short_description>Liste les références directes d'un document source.</short_description>
+  <syntax>
+    <syntax_item>[references, diagnostics, complete] = nelson.introspection.functiondependencies(source)</syntax_item>
+    <syntax_item>[references, diagnostics, complete] = nelson.introspection.functiondependencies(source, "Source", "text")</syntax_item>
+    <syntax_item>[references, diagnostics, complete] = nelson.introspection.functiondependencies(source, "Trace", true)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>source</param_name>
+      <param_description>une chaîne : nom d'un fichier ou texte Nelson.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Source</param_name>
+      <param_description>une chaîne : file par défaut, ou text.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>SourceName</param_name>
+      <param_description>une chaîne : nom affiché lorsque Source vaut text.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Trace</param_name>
+      <param_description>un scalaire logique : inclut les candidats pour chaque référence.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>references</param_name>
+      <param_description>un tableau de structures : appels ou indexations, références de handle, de méthode et de validateurs.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>diagnostics</param_name>
+      <param_description>un tableau de structures : diagnostics du parseur isolé.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>complete</param_name>
+      <param_description>un scalaire logique : vrai si le source a été analysé sans syntaxe non prise en charge.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>nelson.introspection.functiondependencies</b> analyse le texte fourni sans l'exécuter et liste les références directes dans l'ordre du source. Chaque élément contient le nom, le type de référence, la portée lexicale, l'état de résolution, le nom qualifié, le chemin, la plage d'octets, la ligne et la colonne, les candidats et une explication.</p>
+    <p>Les définitions du même fichier sont indexées avant la résolution des références. Les paramètres, cibles d&apos;affectation simples et variables de boucles scalaires sur des plages sont considérés comme des variables dans leur portée lexicale; les fonctions imbriquées héritent des noms visibles dans les fonctions englobantes et sont signalées séparément. Les autres formes de liaison ne sont pas encore indexées. Un accès parenthésé à une variable est signalé comme <b>dynamic</b>, car il peut s&apos;agir d&apos;une indexation. Une référence nommée est recherchée dans le chemin Nelson actif et le catalogue natif sans charger de passerelle. Les appels qualifiés par un paquetage et les imports de fonctions explicites et génériques d&apos;une portée sont utilisés pour résoudre les références. Un appel comme <b>object.method(...)</b> est signalé par <b>methodCall</b> avec un état dynamique lorsque la classe du récepteur est inconnue; la résolution des méthodes de classe et le parcours transitif ne sont pas encore indexés. Les valeurs par défaut et déclarations de validateurs des blocs <b>arguments</b> sont indexées séparément des références du corps et ne sont jamais évaluées. Ces références indiquent la ligne de déclaration; leurs décalages en octets valent -1 lorsque la plage exacte n&apos;est pas disponible. Le champ <b>Origin</b> distingue le corps, une valeur par défaut et un validateur; <b>Kind</b> vaut callOrIndex, functionHandle, methodCall ou validator. Le deuxième résultat contient les diagnostics et le troisième indique si l&apos;analyse est complète.</p>
+    <p><b>Trace</b> inclut les candidats indexés sur le chemin. Par défaut, la liste des candidats est omise pour réduire le résultat. Cette fonction ne construit aucun objet et n'appelle aucune référence analysée.</p>
+  </description>
+  <used_function>
+  </used_function>
+  <bibliography>
+  </bibliography>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Inspecte les références directes d'un texte source.</example_item_description>
+      <example_item_data><![CDATA[source = ['function y = filter_signal(x)' char(10) ...
+  'y = normalize_signal(x) + sum(x);' char(10) 'end'];
+[references, diagnostics, complete] = nelson.introspection.functiondependencies(source, 'Source', 'text', 'Trace', true);
+{references.Name}
+{references.Status}
+complete]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${interpreter}nelson.introspection.resolvefunction">nelson.introspection.resolvefunction</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${interpreter}nelson.introspection.astparse">nelson.introspection.astparse</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.1.0</history_version>
+      <history_description>Première requête des dépendances directes.</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
