@@ -7,75 +7,92 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-%#ok<NLS0026>
+% one function: a local function call costs more than the product of two 3-element vectors
+%#ok<NLS0014,NLS0015,NLS0026>
 function c = cross(varargin)
-  narginchk(2, 3);
-  nargoutchk(0, 1);
+  % same errors as narginchk(2, 3) and nargoutchk(0, 1), which cost more than a small product
+  if nargin < 2
+    error('Nelson:narginchk:notEnoughInputs', 'Not enough input arguments.');
+  end
+  if nargin > 3
+    error('Nelson:narginchk:tooManyInputs', 'Too many input arguments.');
+  end
+  if nargout > 1
+    error('Nelson:nargoutchk:tooManyOutputs', 'Too many output arguments.');
+  end
 
-  leftValue = varargin{1};
-  rightValue = varargin{2};
+  a = varargin{1};
+  b = varargin{2};
 
-  workingDimension = [];
   if nargin == 3
-    workingDimension = varargin{3};
-    if ~isscalar(workingDimension)
+    dim = varargin{3};
+    if ~isscalar(dim) || ischar(dim)
       error('Nelson:special_functions:invalidDimension', 'Dimension argument must be a positive integer scalar.');
     end
   end
 
-  vectorsOnlyCase = isvector(leftValue) && isvector(rightValue);
-  if ~vectorsOnlyCase
-    c = generalCaseCrossProduct(leftValue, rightValue, workingDimension, nargin);
-  else
-    c = vectorCrossProduct(leftValue, rightValue, workingDimension, nargin);
+  if isvector(a) && isvector(b)
+    if nargin == 3
+      isWrongLength = size(a, dim) ~= 3 || size(b, dim) ~= 3;
+    else
+      isWrongLength = numel(a) ~= 3 || numel(b) ~= 3;
+    end
+    if isWrongLength
+      error('Nelson:cross:invalidLength', 'Length must 3 in the dimension in which the cross product expected.');
+    end
+    a1 = a(1); a2 = a(2); a3 = a(3);
+    b1 = b(1); b2 = b(2); b3 = b(3);
+    c = [a2 .* b3 - a3 .* b2, a3 .* b1 - a1 .* b3, a1 .* b2 - a2 .* b1];
+    if size(a, 2) == 1 && size(b, 2) == 1
+      c = c.';
+    end
+    return
   end
-end
-%=============================================================================
-function c = vectorCrossProduct(leftValue, rightValue, workingDimension, nRhs)
 
-  isWrongDimRhs3 = (nRhs == 3) && ...
-    (size(leftValue, workingDimension) ~= 3 || size(rightValue, workingDimension) ~= 3);
-  isWrongDimRhs2 = (nRhs == 2) && (length(leftValue) ~= 3 || length(rightValue) ~= 3);
-
-  if isWrongDimRhs3 || isWrongDimRhs2
-    error('Nelson:cross:invalidLength', 'Length must 3 in the dimension in which the cross product expected.');
-  end
-
-  c1 = leftValue(2) .* rightValue(3) - leftValue(3) .* rightValue(2);
-  c2 = leftValue(3) .* rightValue(1) - leftValue(1) .* rightValue(3);
-  c3 = leftValue(1) .* rightValue(2) - leftValue(2) .* rightValue(1);
-
-  allColumns = iscolumn(leftValue) && iscolumn(rightValue);
-  if ~allColumns
-    c = [c1, c2, c3];
-  else
-    c = [c1; c2; c3];
-  end
-end
-%=============================================================================
-function c = generalCaseCrossProduct(leftValue, rightValue, workingDimension, nRhs)
-  activeDimension = workingDimension;
-  if ~isequal(size(leftValue), size(rightValue))
+  sz = size(a);
+  if ~isequal(sz, size(b))
     error('Nelson:dimagree:sizeExpected', 'Same size expected.');
   end
-  if (nRhs == 3 && size(leftValue, activeDimension) ~= 3)
-    error('Nelson:cross:invalidLength', 'Length must 3 in the dimension in which the cross product expected.');
+  if nargin == 3
+    if size(a, dim) ~= 3
+      error('Nelson:cross:invalidLength', 'Length must 3 in the dimension in which the cross product expected.');
+    end
+    dim = double(dim);
   else
-    if (nRhs == 2)
-      activeDimension = find(size(leftValue) == 3, 1);
-      if isempty(activeDimension)
-        error('Nelson:cross:noLength3Dimension', 'At least one dimension of length 3 expected.');
-      end
+    dim = find(sz == 3, 1);
+    if isempty(dim)
+      error('Nelson:cross:noLength3Dimension', 'At least one dimension of length 3 expected.');
     end
   end
-  permutationOrder = [activeDimension:max(length(size(leftValue)), activeDimension), ...
-                      1:activeDimension - 1];
-  permutedLeft = permute(leftValue, permutationOrder);
-  permutedRight = permute(rightValue, permutationOrder);
-  c = zeros(size(permutedLeft));
-  c([3, 1, 2], :) = permutedLeft([1, 2, 3], :) .* permutedRight([2, 3, 1], :) - ...
-    permutedLeft([2, 3, 1], :) .* permutedRight([1, 2, 3], :);
-  c = reshape(c, size(permutedLeft));
-  c = ipermute(c, permutationOrder);
+
+  % the array is seen as p x 3 x q, the components being its middle index;
+  % they are indexed inside each product: keeping them as variables is slower on large arrays
+  p = prod(sz(1:dim - 1));
+  q = prod(sz(dim + 1:end));
+  if q == 1
+    if numel(sz) > 2
+      a = reshape(a, p, 3);
+      b = reshape(b, p, 3);
+    end
+    c = [a(:, 2) .* b(:, 3) - a(:, 3) .* b(:, 2), a(:, 3) .* b(:, 1) - a(:, 1) .* b(:, 3), ...
+         a(:, 1) .* b(:, 2) - a(:, 2) .* b(:, 1)];
+  elseif p == 1
+    if numel(sz) > 2
+      a = reshape(a, 3, q);
+      b = reshape(b, 3, q);
+    end
+    % joining columns then transposing is faster than stacking rows
+    c = [(a(2, :) .* b(3, :) - a(3, :) .* b(2, :)).', (a(3, :) .* b(1, :) - a(1, :) .* b(3, :)).', ...
+         (a(1, :) .* b(2, :) - a(2, :) .* b(1, :)).'].';
+  else
+    a = reshape(a, p, 3, q);
+    b = reshape(b, p, 3, q);
+    c = cat(2, a(:, 2, :) .* b(:, 3, :) - a(:, 3, :) .* b(:, 2, :), ...
+            a(:, 3, :) .* b(:, 1, :) - a(:, 1, :) .* b(:, 3, :), ...
+            a(:, 1, :) .* b(:, 2, :) - a(:, 2, :) .* b(:, 1, :));
+  end
+  if numel(sz) > 2
+    c = reshape(c, sz);
+  end
 end
 %=============================================================================
