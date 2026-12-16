@@ -33,7 +33,7 @@
     <p>
       <b>timezoneslist</b> returns the names of the time zones known to the time zone functions. It is the low-level function behind <b>timezones</b>, which passes the database shipped with Nelson.</p>
     <p
-    >When a database is set, the list holds its zones and aliases with the 'local' pseudo-zone, and <b>version</b> is the database version. Without a database, the list holds 'local' and a short list of common zones, and <b>version</b> is 'date-3.0.4-posix'.</p>
+    >When a database is set, the list holds its zones and aliases with the 'local' pseudo-zone, and <b>version</b> is the database version. Without a database, the list holds 'local' and a short list of common zones, and <b>version</b> is 'date-3.0.5-posix'.</p>
     <p
     >When <b>dataPath</b> is given, it becomes the database folder of all the time zone functions for the rest of the session.</p>
   </description>

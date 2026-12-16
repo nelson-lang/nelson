@@ -8,17 +8,24 @@
   - [utf8::next](#utf8next)
   - [utf8::next16](#utf8next16)
   - [utf8::peek_next](#utf8peek_next)
+  - [utf8::peek_next16](#utf8peek_next16)
   - [utf8::prior](#utf8prior)
+  - [utf8::prior16](#utf8prior16)
   - [utf8::advance](#utf8advance)
+  - [utf8::advance16](#utf8advance16)
   - [utf8::distance](#utf8distance)
+  - [utf8::distance16](#utf8distance16)
   - [utf8::utf16to8](#utf8utf16to8)
   - [utf8::utf16tou8](#utf8utf16tou8)
   - [utf8::utf8to16](#utf8utf8to16)
   - [utf8::utf32to8](#utf8utf32to8)
   - [utf8::utf8to32](#utf8utf8to32)
   - [utf8::find_invalid](#utf8find_invalid)
+  - [utf8::find_invalid16](#utf8find_invalid16)
   - [utf8::is_valid](#utf8is_valid)
+  - [utf8::is_valid16](#utf8is_valid16)
   - [utf8::replace_invalid](#utf8replace_invalid)
+  - [utf8::replace_invalid16](#utf8replace_invalid16)
   - [utf8::starts_with_bom](#utf8starts_with_bom)
 - [Types From utf8 Namespace](#types-from-utf8-namespace)
   - [utf8::exception](#utf8exception)
@@ -27,22 +34,29 @@
   - [utf8::invalid_utf16](#utf8invalid_utf16)
   - [utf8::not_enough_room](#utf8not_enough_room)
   - [utf8::iterator](#utf8iterator)
+  - [utf8::iterator16](#utf8iterator16)
 - [Functions From utf8::unchecked Namespace](#functions-from-utf8unchecked-namespace)
   - [utf8::unchecked::append](#utf8uncheckedappend)
   - [utf8::unchecked::append16](#utf8uncheckedappend16)
   - [utf8::unchecked::next](#utf8uncheckednext)
   - [utf8::next16](#utf8next16-1)
   - [utf8::unchecked::peek_next](#utf8uncheckedpeek_next)
+  - [utf8::unchecked::peek_next16](#utf8uncheckedpeek_next16)
   - [utf8::unchecked::prior](#utf8uncheckedprior)
+  - [utf8::unchecked::prior16](#utf8uncheckedprior16)
   - [utf8::unchecked::advance](#utf8uncheckedadvance)
+  - [utf8::unchecked::advance16](#utf8uncheckedadvance16)
   - [utf8::unchecked::distance](#utf8uncheckeddistance)
+  - [utf8::unchecked::distance16](#utf8uncheckeddistance16)
   - [utf8::unchecked::utf16to8](#utf8uncheckedutf16to8)
   - [utf8::unchecked::utf8to16](#utf8uncheckedutf8to16)
   - [utf8::unchecked::utf32to8](#utf8uncheckedutf32to8)
   - [utf8::unchecked::utf8to32](#utf8uncheckedutf8to32)
   - [utf8::unchecked::replace_invalid](#utf8uncheckedreplace_invalid)
+  - [utf8::unchecked::replace_invalid16](#utf8uncheckedreplace_invalid16)
 - [Types From utf8::unchecked Namespace](#types-from-utf8unchecked-namespace)
   - [utf8::iterator](#utf8iterator-1)
+  - [utf8::iterator16](#utf8iterator16-1)
 
 <!-- TOC --><a name="functions-from-utf8-namespace"></a>
 ### Functions From utf8 Namespace
@@ -221,8 +235,37 @@ assert (w, u + 1);
 
 This function is typically used to iterate through a UTF-16 encoded string.
 
-In case of an invalid UTF-16 sequence, a `utf8::invalid_utf8` exception is thrown.
+In case of an invalid UTF-16 sequence, a `utf8::invalid_utf16` exception is thrown.
 
+
+<!-- TOC --><a name="utf8peek_next16"></a>
+#### utf8::peek_next16
+
+Available in version 5.0 and later.
+
+Given the iterator to the beginning of a UTF-16 sequence, it returns the code point for the following sequence without changing the value of the iterator.
+
+```cpp
+template <typename word_iterator>
+utfchar32_t peek_next16(word_iterator it, word_iterator end);
+```
+
+`word_iterator`: an input iterator.<br>
+`it`: an iterator pointing to the beginning of a UTF-16 encoded code point.<br>
+`end`: end of the UTF-16 sequence to be processed. If `it` gets equal to `end` during the extraction of a code point, an `utf8::not_enough_room` exception is thrown.<br>
+Return value: the 32 bit representation of the processed UTF-16 code point.
+
+Example of use:
+
+```cpp
+const unsigned short u[] = {0x65e5, 0xd800, 0xdf46};
+const unsigned short* w = u;
+int cp = peek_next16(w, u + 3);
+assert (cp == 0x65e5);
+assert (w == u);
+```
+
+In case of an invalid UTF-16 sequence, a `utf8::invalid_utf16` exception is thrown.
 
 <!-- TOC --><a name="utf8peek_next"></a>
 #### utf8::peek_next
@@ -289,6 +332,37 @@ In case `start` is reached before a UTF-8 lead octet is hit, or if an invalid UT
 
 In case `start` equals `it`, a `not_enough_room` exception is thrown.
 
+<!-- TOC --><a name="utf8prior16"></a>
+#### utf8::prior16
+
+Available in version 5.0 and later.
+
+Given a reference to an iterator pointing to a word in a UTF-16 sequence, it decreases the iterator until it hits the beginning of the previous UTF-16 encoded code point and returns the 32 bit representation of the code point.
+
+```cpp
+template <typename word_iterator>
+utfchar32_t prior16(word_iterator& it, word_iterator start);
+```
+
+`word_iterator`: a bidirectional iterator.<br>
+`it`: a reference pointing to a word within a UTF-16 encoded string. After the function returns, it is decremented to point to the beginning of the previous code point.<br>
+`start`: an iterator to the beginning of the sequence where the search for the beginning of a code point is performed. It is a safety measure to prevent passing the beginning of the string in the search for a UTF-16 lead surrogate.<br>
+Return value: the 32 bit representation of the previous code point.
+
+Example of use:
+
+```cpp
+const unsigned short u[] = {0x65e5, 0xd800, 0xdf46};
+const unsigned short* w = u + 3;
+int cp = prior16(w, u);
+assert (cp == 0x10346);
+assert (w == u + 1);
+```
+
+In case a lone trail surrogate is encountered, or if an invalid UTF-16 sequence is started by a lead surrogate, an `invalid_utf16` exception is thrown.
+
+In case `start` equals `it`, a `not_enough_room` exception is thrown.
+
 <!-- TOC --><a name="utf8advance"></a>
 #### utf8::advance
 Available in version 1.0 and later.
@@ -319,6 +393,37 @@ assert (w == twochars);
 
 In case of an invalid code point, a `utf8::invalid_code_point` exception is thrown.
 
+<!-- TOC --><a name="utf8advance16"></a>
+#### utf8::advance16
+
+Available in version 5.0 and later.
+
+Advances an iterator by the specified number of code points within a UTF-16 sequence.
+
+```cpp
+template <typename word_iterator, typename distance_type>
+void advance16(word_iterator& it, distance_type n, word_iterator end);
+```
+
+`word_iterator`: a bidirectional iterator.<br>
+`distance_type`: an integral type convertible to `word_iterator`'s difference type.<br>
+`it`: a reference to an iterator pointing to the beginning of a UTF-16 encoded code point. After the function returns, it is incremented to point to the nth following code point.<br>
+`n`: number of code points `it` should be advanced. A negative value means decrement.<br>
+`end`: limit of the UTF-16 sequence to be processed. If `n` is positive, it is the end of the sequence; if `n` is negative, it is the beginning of the sequence.<br>
+
+Example of use:
+
+```cpp
+const unsigned short u[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+const unsigned short* w = u;
+advance16(w, 2, u + 4);
+assert (w == u + 3);
+advance16(w, -2, u);
+assert (w == u);
+```
+
+In case an invalid UTF-16 sequence is encountered, an `utf8::invalid_utf16` exception is thrown. If the sequence boundary is reached before the requested number of code points is advanced, an `utf8::not_enough_room` exception is thrown.
+
 <!-- TOC --><a name="utf8distance"></a>
 #### utf8::distance
 
@@ -347,6 +452,34 @@ assert (dist == 2);
 This function is used to find the length (in code points) of a UTF-8 encoded string. The reason it is called _distance_, rather than, say, _length_ is mainly because developers are used that _length_ is an O(1) function. Computing the length of an UTF-8 string is a linear operation, and it looked better to model it after `std::distance` algorithm.
 
 In case of an invalid UTF-8 sequence, a `utf8::invalid_utf8` exception is thrown. If `last` does not point to the past-of-end of a UTF-8 sequence, a `utf8::not_enough_room` exception is thrown.
+
+<!-- TOC --><a name="utf8distance16"></a>
+#### utf8::distance16
+
+Available in version 5.0 and later.
+
+Given the iterators to two UTF-16 encoded code points in a sequence, returns the number of code points between them.
+
+```cpp
+template <typename word_iterator>
+typename std::iterator_traits<word_iterator>::difference_type
+distance16(word_iterator first, word_iterator last);
+```
+
+`word_iterator`: a random-access iterator.<br>
+`first`: an iterator to the beginning of a UTF-16 encoded code point.<br>
+`last`: an iterator to the post-end of the last UTF-16 encoded code point in the sequence.<br>
+Return value: the distance between the iterators, in code points.
+
+Example of use:
+
+```cpp
+const unsigned short u[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+std::size_t dist = distance16(u, u + 4);
+assert (dist == 3);
+```
+
+In case of an invalid UTF-16 sequence, an `utf8::invalid_utf16` exception is thrown. If `last` does not point to the past-of-end of a UTF-16 sequence, an `utf8::not_enough_room` exception is thrown.
 
 <!-- TOC --><a name="utf8utf16to8"></a>
 #### utf8::utf16to8
@@ -945,6 +1078,80 @@ assert (invalid == utf_invalid + 5);
 
 This function is typically used to make sure a UTF-8 string is valid before processing it with other functions. It is especially important to call it if before doing any of the _unchecked_ operations on it.
 
+<!-- TOC --><a name="utf8find_invalid16"></a>
+#### utf8::find_invalid16
+<!-- TOC --><a name="word_iterator-find_invalid16word_iterator-start-word_iterator-end"></a>
+##### word_iterator find_invalid16(word_iterator start, word_iterator end)
+
+Available in version 5.0 and later.
+
+Detects an invalid sequence within a UTF-16 string.
+
+```cpp
+template <typename word_iterator>
+word_iterator find_invalid16(word_iterator start, word_iterator end);
+```
+
+`word_iterator`: an input iterator.<br>
+`start`: an iterator pointing to the beginning of the UTF-16 string to test for validity.<br>
+`end`: an iterator pointing to pass-the-end of the UTF-16 string to test for validity.<br>
+Return value: an iterator pointing to the first invalid word in the UTF-16 string. In case none were found, equals `end`.
+
+Example of use:
+
+```cpp
+utfchar16_t utf_invalid[] = {0x65e5, 0xd800, 0x0041};
+utfchar16_t* invalid = find_invalid16(utf_invalid, utf_invalid + 3);
+assert (invalid == utf_invalid + 1);
+```
+
+This function is typically used to make sure a UTF-16 string is valid before processing it with other functions.
+
+
+<!-- TOC --><a name="stdsize_t-find_invalid16const-stdu16string-s"></a>
+##### std::size_t find_invalid16(const std::u16string& s)
+
+Available in version 5.0 and later. Requires a C++ 11 compliant compiler.
+
+Detects an invalid sequence within a UTF-16 string.
+
+```cpp
+std::size_t find_invalid16(const std::u16string& s);
+```
+
+`s`: a UTF-16 encoded string.<br>
+Return value: the index of the first invalid word in the UTF-16 string. In case none were found, equals `std::u16string::npos`.
+
+Example of use:
+
+```cpp
+std::u16string utf_invalid = {0x65e5, 0xd800, 0x0041};
+auto invalid = find_invalid16(utf_invalid);
+assert (invalid == 1);
+```
+
+<!-- TOC --><a name="stdsize_t-find_invalid16stdu16string_view-s"></a>
+##### std::size_t find_invalid16(const std::u16string_view& s)
+
+Available in version 5.0 and later. Requires a C++ 17 compliant compiler.
+
+Detects an invalid sequence within a UTF-16 string.
+
+```cpp
+std::size_t find_invalid16(const std::u16string_view& s);
+```
+
+`s`: a UTF-16 encoded string view.<br>
+Return value: the index of the first invalid word in the UTF-16 string. In case none were found, equals `std::u16string_view::npos`.
+
+Example of use:
+
+```cpp
+std::u16string_view utf_invalid = u"\x65e5\xd800\x0041";
+auto invalid = find_invalid16(utf_invalid);
+assert (invalid == 1);
+```
+
 
 <!-- TOC --><a name="const-char-find_invalidconst-char-str"></a>
 ##### const char* find_invalid(const char* str)
@@ -1046,6 +1253,81 @@ assert (bvalid == false);
 ```
 
 `is_valid` is a shorthand for `find_invalid(start, end) == end;`. You may want to use it to make sure that a byte sequence is a valid UTF-8 string without the need to know where it fails if it is not valid.
+
+
+<!-- TOC --><a name="utf8is_valid16"></a>
+#### utf8::is_valid16
+<!-- TOC --><a name="bool-is_valid16word_iterator-start-word_iterator-end"></a>
+##### bool is_valid16(word_iterator start, word_iterator end)
+
+Available in version 5.0 and later.
+
+Checks whether a sequence of words is a valid UTF-16 string.
+
+```cpp
+template <typename word_iterator>
+bool is_valid16(word_iterator start, word_iterator end);
+```
+
+`word_iterator`: an input iterator.<br>
+`start`: an iterator pointing to the beginning of the UTF-16 string to test for validity.<br>
+`end`: an iterator pointing to pass-the-end of the UTF-16 string to test for validity.<br>
+Return value: `true` if the sequence is a valid UTF-16 string; `false` if not.
+
+Example of use:
+
+```cpp
+utfchar16_t utf_invalid[] = {0x65e5, 0xd800, 0x0041};
+bool bvalid = is_valid16(utf_invalid, utf_invalid + 3);
+assert (bvalid == false);
+```
+
+`is_valid16` is a shorthand for `find_invalid16(start, end) == end;`. You may want to use it to make sure that a word sequence is a valid UTF-16 string without the need to know where it fails if it is not valid.
+
+
+<!-- TOC --><a name="bool-is_valid16const-stdu16string-s"></a>
+##### bool is_valid16(const std::u16string& s)
+
+Available in version 5.0 and later. Requires a C++ 11 compliant compiler.
+
+Checks whether a string object contains valid UTF-16 encoded text.
+
+```cpp
+bool is_valid16(const std::u16string& s);
+```
+
+`s`: a UTF-16 encoded string.<br>
+Return value: `true` if the string contains valid UTF-16 encoded text; `false` if not.
+
+Example of use:
+
+```cpp
+std::u16string utf_invalid = {0x65e5, 0xd800, 0x0041};
+bool bvalid = is_valid16(utf_invalid);
+assert (bvalid == false);
+```
+
+<!-- TOC --><a name="bool-is_valid16stdu16string_view-s"></a>
+##### bool is_valid16(const std::u16string_view& s)
+
+Available in version 5.0 and later. Requires a C++ 17 compliant compiler.
+
+Checks whether a string view contains valid UTF-16 encoded text.
+
+```cpp
+bool is_valid16(const std::u16string_view& s);
+```
+
+`s`: a UTF-16 encoded string view.<br>
+Return value: `true` if the string view contains valid UTF-16 encoded text; `false` if not.
+
+Example of use:
+
+```cpp
+std::u16string_view utf_invalid = u"\x65e5\xd800\x0041";
+bool bvalid = is_valid16(utf_invalid);
+assert (bvalid == false);
+```
 
 
 <!-- TOC --><a name="bool-is_validconst-char-str"></a>
@@ -1213,6 +1495,95 @@ assert (bvalid);
 const string fixed_invalid_sequence = "a????z";
 assert(fixed_invalid_sequence, replace_invalid_result);
 ```
+
+<!-- TOC --><a name="utf8replace_invalid16"></a>
+#### utf8::replace_invalid16
+
+Available in version 5.0 and later.
+
+Replaces all invalid UTF-16 sequences within a string with a replacement marker.
+
+```cpp
+template <typename word_iterator, typename output_iterator>
+output_iterator replace_invalid16(word_iterator start, word_iterator end, output_iterator out, utfchar32_t replacement);
+template <typename word_iterator, typename output_iterator>
+output_iterator replace_invalid16(word_iterator start, word_iterator end, output_iterator out);
+```
+
+`word_iterator`: an input iterator.<br>
+`output_iterator`: an output iterator.<br>
+`start`: an iterator pointing to the beginning of the UTF-16 string to look for invalid UTF-16 sequences.<br>
+`end`: an iterator pointing to pass-the-end of the UTF-16 string to look for invalid UTF-16 sequences.<br>
+`out`: An output iterator to the range where the result of replacement is stored.<br>
+`replacement`: A Unicode code point for the replacement marker. The version without this parameter assumes the value `0xfffd`<br>
+Return value: An iterator pointing to the place after the UTF-16 string with replaced invalid sequences.
+
+Example of use:
+
+```cpp
+utfchar16_t invalid_sequence[] = {0x65e5, 0xd800, 0x0041};
+vector<utfchar16_t> replace_invalid_result;
+replace_invalid16(
+    invalid_sequence, invalid_sequence + 3, back_inserter(replace_invalid_result), '?');
+bool bvalid = is_valid16(replace_invalid_result.begin(), replace_invalid_result.end());
+assert (bvalid);
+```
+
+`replace_invalid16` does not perform in-place replacement of invalid sequences. Rather, it produces a copy of the original string with the invalid sequences replaced with a replacement marker. Therefore, `out` must not be in the `[start, end]` range.
+
+If a replacement is required and the supplied replacement marker is not a valid Unicode code point, `utf8::invalid_code_point` is thrown.
+
+<!-- TOC --><a name="stdu16string-replace_invalid16const-stdu16string-s-utfchar32_t-replacement"></a>
+##### std::u16string replace_invalid16(const std::u16string& s, utfchar32_t replacement)
+
+Available in version 5.0 and later. Requires a C++ 11 compliant compiler.
+
+Replaces all invalid UTF-16 sequences within a string with a replacement marker.
+
+```cpp
+std::u16string replace_invalid16(const std::u16string& s, utfchar32_t replacement);
+std::u16string replace_invalid16(const std::u16string& s);
+```
+
+`s`: a UTF-16 encoded string.<br>
+`replacement`: A Unicode code point for the replacement marker. The version without this parameter assumes the value `0xfffd`<br>
+Return value: A UTF-16 encoded string with replaced invalid sequences.
+
+Example of use:
+
+```cpp
+std::u16string invalid_sequence = {0x65e5, 0xd800, 0x0041};
+std::u16string replace_invalid_result = replace_invalid16(invalid_sequence, '?');
+assert (is_valid16(replace_invalid_result));
+```
+
+If a replacement is required and the supplied replacement marker is not a valid Unicode code point, `utf8::invalid_code_point` is thrown.
+
+<!-- TOC --><a name="stdu16string-replace_invalid16stdu16string_view-s-char32_t-replacement"></a>
+##### std::u16string replace_invalid16(std::u16string_view s, char32_t replacement)
+
+Available in version 5.0 and later. Requires a C++ 17 compliant compiler.
+
+Replaces all invalid UTF-16 sequences within a string with a replacement marker.
+
+```cpp
+std::u16string replace_invalid16(std::u16string_view s, char32_t replacement);
+std::u16string replace_invalid16(std::u16string_view s);
+```
+
+`s`: a UTF-16 encoded string view.<br>
+`replacement`: A Unicode code point for the replacement marker. The version without this parameter assumes the value `0xfffd`<br>
+Return value: A UTF-16 encoded string with replaced invalid sequences.
+
+Example of use:
+
+```cpp
+std::u16string_view invalid_sequence = u"\x65e5\xd800\x0041";
+std::u16string replace_invalid_result = replace_invalid16(invalid_sequence, '?');
+assert (is_valid16(replace_invalid_result));
+```
+
+If a replacement is required and the supplied replacement marker is not a valid Unicode code point, `utf8::invalid_code_point` is thrown.
 
 <!-- TOC --><a name="utf8starts_with_bom"></a>
 #### utf8::starts_with_bom
@@ -1450,6 +1821,55 @@ std::string s = "example";
 utf8::iterator i (s.begin(), s.begin(), s.end());
 ```
 
+<!-- TOC --><a name="utf8iterator16"></a>
+#### utf8::iterator16
+
+Available in version 5.0 and later.
+
+Adapts the underlying UTF-16 word iterator to iterate over code points, rather than raw words.
+
+```cpp
+template <typename word_iterator>
+class iterator16;
+```
+
+<!-- TOC --><a name="member-functions-iterator16"></a>
+##### Member functions
+
+`iterator16();` the default constructor; the underlying word iterator is constructed with its default constructor.
+
+`explicit iterator16(const word_iterator& word_it, const word_iterator& range_start, const word_iterator& range_end);` a constructor that initializes the underlying word iterator with `word_it` and sets the range in which the iterator is considered valid.
+
+`word_iterator base() const;` returns the underlying word iterator.
+
+`utfchar32_t operator * () const;` decodes the UTF-16 sequence the underlying word iterator is pointing to and returns the code point.
+
+`bool operator == (const iterator16& rhs) const;` returns `true` if the two underlying iterators are equal.
+
+`bool operator != (const iterator16& rhs) const;` returns `true` if the two underlying iterators are not equal.
+
+`iterator16& operator ++ ();` the prefix increment - moves the iterator to the next UTF-16 encoded code point.
+
+`iterator16 operator ++ (int);` the postfix increment - moves the iterator to the next UTF-16 encoded code point and returns the current one.
+
+`iterator16& operator -- ();` the prefix decrement - moves the iterator to the previous UTF-16 encoded code point.
+
+`iterator16 operator -- (int);` the postfix decrement - moves the iterator to the previous UTF-16 encoded code point and returns the current one.
+
+Example of use:
+
+```cpp
+const unsigned short codepoints[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+utf8::iterator16<const unsigned short*> it(codepoints, codepoints, codepoints + 4);
+assert (*it == 0x65e5);
+assert (*(++it) == 0x10346);
+assert (*(++it) == 0x0448);
+```
+
+The `utf8::iterator16` adapter enables easy iteration and use of STL algorithms with UTF-16 encoded strings. Increment and decrement operators are implemented in terms of `utf8::next16()` and `utf8::prior16()`.
+
+This is a checked iterator. It operates on the range specified in the constructor; attempts to go out of that range result in an exception. Comparison requires both iterator objects to be constructed against the same range; otherwise an exception is thrown.
+
 <!-- TOC --><a name="functions-from-utf8unchecked-namespace"></a>
 ### Functions From utf8::unchecked Namespace
 
@@ -1593,6 +2013,33 @@ assert (w == twochars);
 
 This is a faster but less safe version of `utf8::peek_next`. It does not check for validity of the supplied UTF-8 sequence.
 
+<!-- TOC --><a name="utf8uncheckedpeek_next16"></a>
+#### utf8::unchecked::peek_next16
+
+Available in version 5.0 and later.
+
+Given the iterator to the beginning of a UTF-16 sequence, it returns the code point without changing the value of the iterator.
+
+```cpp
+template <typename word_iterator>
+utfchar32_t peek_next16(word_iterator it);
+```
+
+`it`: an iterator pointing to the beginning of a UTF-16 encoded code point.<br>
+Return value: the 32 bit representation of the processed UTF-16 code point.
+
+Example of use:
+
+```cpp
+const unsigned short u[] = {0x65e5, 0xd800, 0xdf46};
+const unsigned short* w = u;
+int cp = unchecked::peek_next16(w);
+assert (cp == 0x65e5);
+assert (w == u);
+```
+
+This is a faster but less safe version of `utf8::peek_next16`. It does not check for validity of the supplied UTF-16 sequence.
+
 <!-- TOC --><a name="utf8uncheckedprior"></a>
 #### utf8::unchecked::prior
 
@@ -1620,6 +2067,33 @@ assert (w == twochars);
 
 This is a faster but less safe version of `utf8::prior`. It does not check for validity of the supplied UTF-8 sequence and offers no boundary checking.
 
+<!-- TOC --><a name="utf8uncheckedprior16"></a>
+#### utf8::unchecked::prior16
+
+Available in version 5.0 and later.
+
+Given a reference to an iterator pointing to a word in a UTF-16 sequence, it decreases the iterator until it hits the beginning of the previous UTF-16 encoded code point and returns the 32 bit representation of the code point.
+
+```cpp
+template <typename word_iterator>
+utfchar32_t prior16(word_iterator& it);
+```
+
+`it`: a reference pointing to a word within a UTF-16 encoded string. After the function returns, it is decremented to point to the beginning of the previous code point.<br>
+Return value: the 32 bit representation of the previous code point.
+
+Example of use:
+
+```cpp
+const unsigned short u[] = {0x65e5, 0xd800, 0xdf46};
+const unsigned short* w = u + 3;
+int cp = unchecked::prior16(w);
+assert (cp == 0x10346);
+assert (w == u + 1);
+```
+
+This is a faster but less safe version of `utf8::prior16`. It does not check for validity of the supplied UTF-16 sequence and offers no boundary checking.
+
 <!-- TOC --><a name="utf8uncheckedadvance"></a>
 #### utf8::unchecked::advance
 
@@ -1646,6 +2120,35 @@ assert (w == twochars + 5);
 
 This is a faster but less safe version of `utf8::advance`. It does not check for validity of the supplied UTF-8 sequence and offers no boundary checking.
 
+<!-- TOC --><a name="utf8uncheckedadvance16"></a>
+#### utf8::unchecked::advance16
+
+Available in version 5.0 and later.
+
+Advances an iterator by the specified number of code points within a UTF-16 sequence.
+
+```cpp
+template <typename word_iterator, typename distance_type>
+void advance16(word_iterator& it, distance_type n);
+```
+
+`word_iterator`: a bidirectional iterator.<br>
+`it`: a reference to an iterator pointing to the beginning of a UTF-16 encoded code point. After the function returns, it is incremented to point to the nth following code point.<br>
+`n`: number of code points `it` should be advanced. A negative value means decrement.<br>
+
+Example of use:
+
+```cpp
+const unsigned short u[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+const unsigned short* w = u;
+unchecked::advance16(w, 2);
+assert (w == u + 3);
+unchecked::advance16(w, -2);
+assert (w == u);
+```
+
+This is a faster but less safe version of `utf8::advance16`. It does not check for validity of the supplied UTF-16 sequence and offers no boundary checking.
+
 <!-- TOC --><a name="utf8uncheckeddistance"></a>
 #### utf8::unchecked::distance
 
@@ -1671,6 +2174,34 @@ assert (dist == 2);
 ```
 
 This is a faster but less safe version of `utf8::distance`. It does not check for validity of the supplied UTF-8 sequence.
+
+<!-- TOC --><a name="utf8uncheckeddistance16"></a>
+#### utf8::unchecked::distance16
+
+Available in version 5.0 and later.
+
+Given the iterators to two UTF-16 encoded code points in a sequence, returns the number of code points between them.
+
+```cpp
+template <typename word_iterator>
+typename std::iterator_traits<word_iterator>::difference_type
+distance16(word_iterator first, word_iterator last);
+```
+
+`word_iterator`: a random-access iterator.<br>
+`first`: an iterator to the beginning of a UTF-16 encoded code point.<br>
+`last`: an iterator to the post-end of the last UTF-16 encoded code point in the sequence.<br>
+Return value: the distance between the iterators, in code points.
+
+Example of use:
+
+```cpp
+const unsigned short u[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+std::size_t dist = unchecked::distance16(u, u + 4);
+assert (dist == 3);
+```
+
+This is a faster but less safe version of `utf8::distance16`. It does not check for validity of the supplied UTF-16 sequence.
 
 <!-- TOC --><a name="utf8uncheckedutf16to8"></a>
 #### utf8::unchecked::utf16to8
@@ -1824,6 +2355,43 @@ assert (std::equal(replace_invalid_result.begin(), replace_invalid_result.end(),
 
 Unlike `utf8::replace_invalid`, this function does not verify validity of the replacement marker.
 
+<!-- TOC --><a name="utf8uncheckedreplace_invalid16"></a>
+#### utf8::unchecked::replace_invalid16
+
+Available in version 5.0 and later.
+
+Replaces all invalid UTF-16 sequences within a string with a replacement marker.
+
+```cpp
+template <typename word_iterator, typename output_iterator>
+output_iterator replace_invalid16(word_iterator start, word_iterator end, output_iterator out, utfchar32_t replacement);
+template <typename word_iterator, typename output_iterator>
+output_iterator replace_invalid16(word_iterator start, word_iterator end, output_iterator out);
+```
+
+`word_iterator`: an input iterator.<br>
+`output_iterator`: an output iterator.<br>
+`start`: an iterator pointing to the beginning of the UTF-16 string to look for invalid UTF-16 sequences.<br>
+`end`: an iterator pointing to pass-the-end of the UTF-16 string to look for invalid UTF-16 sequences.<br>
+`out`: An output iterator to the range where the result of replacement is stored.<br>
+`replacement`: A Unicode code point for the replacement marker. The version without this parameter assumes the value `0xfffd`<br>
+Return value: An iterator pointing to the place after the UTF-16 string with replaced invalid sequences.
+
+Example of use:
+
+```cpp
+unsigned short invalid_sequence[] = {0x65e5, 0xd800, 0x0041};
+vector<unsigned short> replace_invalid_result;
+unchecked::replace_invalid16(
+    invalid_sequence, invalid_sequence + 3, back_inserter(replace_invalid_result), '?');
+bool bvalid = utf8::is_valid16(replace_invalid_result.begin(), replace_invalid_result.end());
+assert (bvalid);
+```
+
+`replace_invalid16` does not perform in-place replacement of invalid sequences. Rather, it produces a copy of the original string with the invalid sequences replaced with a replacement marker. Therefore, `out` must not be in the `[start, end]` range.
+
+This function does not verify validity of the replacement marker.
+
 <!-- TOC --><a name="types-from-utf8unchecked-namespace"></a>
 ### Types From utf8::unchecked Namespace
 
@@ -1884,3 +2452,50 @@ assert (*un_it == 0x10346);
 ```
 
 This is an unchecked version of `utf8::iterator`. It is faster in many cases, but offers no validity or range checks.
+
+<!-- TOC --><a name="utf8iterator16-1"></a>
+#### utf8::unchecked::iterator16
+
+Available in version 5.0 and later.
+
+Adapts the underlying UTF-16 word iterator to iterate over code points, rather than raw words.
+
+```cpp
+template <typename word_iterator>
+class iterator16;
+```
+
+<!-- TOC --><a name="member-functions-iterator16-1"></a>
+##### Member functions
+
+`iterator16();` the default constructor; the underlying word iterator is constructed with its default constructor.
+
+`explicit iterator16(const word_iterator& word_it);` a constructor that initializes the underlying word iterator with `word_it`.
+
+`word_iterator base() const;` returns the underlying word iterator.
+
+`utfchar32_t operator * () const;` decodes the UTF-16 sequence the underlying word iterator is pointing to and returns the code point.
+
+`bool operator == (const iterator16& rhs) const;` returns `true` if the two underlying iterators are equal.
+
+`bool operator != (const iterator16& rhs) const;` returns `true` if the two underlying iterators are not equal.
+
+`iterator16& operator ++ ();` the prefix increment - moves the iterator to the next UTF-16 encoded code point.
+
+`iterator16 operator ++ (int);` the postfix increment - moves the iterator to the next UTF-16 encoded code point and returns the current one.
+
+`iterator16& operator -- ();` the prefix decrement - moves the iterator to the previous UTF-16 encoded code point.
+
+`iterator16 operator -- (int);` the postfix decrement - moves the iterator to the previous UTF-16 encoded code point and returns the current one.
+
+Example of use:
+
+```cpp
+const unsigned short codepoints[] = {0x65e5, 0xd800, 0xdf46, 0x0448};
+utf8::unchecked::iterator16<const unsigned short*> it(codepoints);
+assert (*it == 0x65e5);
+assert (*(++it) == 0x10346);
+assert (*(++it) == 0x0448);
+```
+
+This is an unchecked version of `utf8::iterator16`. It is faster in many cases, but offers no validity or range checks.

@@ -552,7 +552,7 @@ TimeZoneDataVersion()
     if (tryGetTzdb(db)) {
         return db->version;
     }
-    return "date-3.0.4-posix";
+    return "date-3.0.5-posix";
 }
 //=============================================================================
 } // namespace Nelson

@@ -1337,7 +1337,7 @@ tdefl_compress_lz_codes(tdefl_compressor* d)
         return tdefl_compress_lz_codes(d);
     }
 
-    static const mz_uint s_tdefl_num_probes[11];
+    static const mz_uint s_tdefl_num_probes[11] = { 0, 1, 6, 32, 16, 32, 128, 256, 512, 768, 1500 };
 
     static int
     tdefl_flush_block(tdefl_compressor* d, int flush)
@@ -2260,8 +2260,6 @@ tdefl_find_match(tdefl_compressor* d, mz_uint lookahead_pos, mz_uint max_dist,
         return out_buf.m_size;
     }
 
-    static const mz_uint s_tdefl_num_probes[11] = { 0, 1, 6, 32, 16, 32, 128, 256, 512, 768, 1500 };
-
     /* level may actually range from [0,10] (10 is a "hidden" max level, where we want a bit more
      * compression and it's fine if throughput to fall off a cliff on some files). */
     mz_uint
@@ -2312,6 +2310,10 @@ tdefl_find_match(tdefl_compressor* d, mz_uint lookahead_pos, mz_uint max_dist,
         mz_uint32 c;
         *pLen_out = 0;
         if (!pComp) {
+            return NULL;
+        }
+        if (w <= 0 || h <= 0 || w > 0xFFFF || h > 0xFFFF || num_chans < 1 || num_chans > 4) {
+            MZ_FREE(pComp);
             return NULL;
         }
         MZ_CLEAR_OBJ(out_buf);
@@ -2867,6 +2869,9 @@ extern "C"
                             counter = sym2;
                             bit_buf >>= code_len;
                             num_bits -= code_len;
+                            if (code_len == 0) {
+                                TINFL_CR_RETURN_FOREVER(40, TINFL_STATUS_FAILED);
+                            }
                             if (counter & 256) {
                                 break;
                             }
@@ -2890,6 +2895,9 @@ extern "C"
                             }
                             bit_buf >>= code_len;
                             num_bits -= code_len;
+                            if (code_len == 0) {
+                                TINFL_CR_RETURN_FOREVER(54, TINFL_STATUS_FAILED);
+                            }
 
                             pOut_buf_cur[0] = (mz_uint8)counter;
                             if (sym2 & 256) {
@@ -3224,9 +3232,17 @@ extern "C"
 #else
 #include <sys/stat.h>
 
-#if defined(_MSC_VER) || defined(__MINGW64__)
+#if defined(_MSC_VER) || defined(__MINGW64__) || defined(__MINGW32__)
 
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef __cplusplus
+#define MICROSOFT_WINDOWS_WINBASE_H_DEFINE_INTERLOCKED_CPLUSPLUS_OVERLOADS 0
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 
 static WCHAR*
@@ -3262,6 +3278,16 @@ mz_freopen(const char* pPath, const char* pMode, FILE* pStream)
     return err ? NULL : pFile;
 }
 
+#if defined(__MINGW32__)
+static int
+mz_stat(const char* path, struct _stat* buffer)
+{
+    WCHAR* wPath = mz_utf8z_to_widechar(path);
+    int res = _wstat(wPath, buffer);
+    free(wPath);
+    return res;
+}
+#else
 static int
 mz_stat64(const char* path, struct __stat64* buffer)
 {
@@ -3270,6 +3296,7 @@ mz_stat64(const char* path, struct __stat64* buffer)
     free(wPath);
     return res;
 }
+#endif
 
 #ifndef MINIZ_NO_TIME
 #include <sys/utime.h>
@@ -3280,13 +3307,18 @@ mz_stat64(const char* path, struct __stat64* buffer)
 #define MZ_FWRITE fwrite
 #define MZ_FTELL64 _ftelli64
 #define MZ_FSEEK64 _fseeki64
+#if defined(__MINGW32__)
+#define MZ_FILE_STAT_STRUCT _stat
+#define MZ_FILE_STAT mz_stat
+#else
 #define MZ_FILE_STAT_STRUCT _stat64
 #define MZ_FILE_STAT mz_stat64
+#endif
 #define MZ_FFLUSH fflush
 #define MZ_FREOPEN mz_freopen
 #define MZ_DELETE_FILE remove
 
-#elif defined(__MINGW32__) || defined(__WATCOMC__)
+#elif defined(__WATCOMC__)
 #ifndef MINIZ_NO_TIME
 #include <sys/utime.h>
 #endif
@@ -3334,7 +3366,7 @@ mz_stat64(const char* path, struct __stat64* buffer)
 #define MZ_FREOPEN(p, m, s) freopen64(p, m, s)
 #define MZ_DELETE_FILE remove
 
-#elif defined(__APPLE__) || defined(__FreeBSD__)
+#elif defined(__APPLE__) || defined(__FreeBSD__) || (defined(__linux__) && defined(__x86_64__))
 #ifndef MINIZ_NO_TIME
 #include <utime.h>
 #endif
@@ -3861,7 +3893,8 @@ mz_stat64(const char* path, struct __stat64* buffer)
 
             /* Give up if we've searched the entire file, or we've gone back "too far" (~64kb) */
             if ((!cur_file_ofs)
-                || ((pZip->m_archive_size - cur_file_ofs) >= (MZ_UINT16_MAX + record_size))) {
+                || ((pZip->m_archive_size - cur_file_ofs)
+                    >= ((mz_uint64)(MZ_UINT16_MAX) + record_size))) {
                 return MZ_FALSE;
             }
 
@@ -3873,11 +3906,25 @@ mz_stat64(const char* path, struct __stat64* buffer)
     }
 
     static mz_bool
+    mz_zip_reader_eocd64_valid(mz_zip_archive* pZip, uint64_t offset, uint8_t* buf)
+    {
+        if (pZip->m_pRead(pZip->m_pIO_opaque, offset, buf, MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE)
+            == MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE) {
+            if (MZ_READ_LE32(buf + MZ_ZIP64_ECDH_SIG_OFS)
+                == MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIG) {
+                return MZ_TRUE;
+            }
+        }
+
+        return MZ_FALSE;
+    }
+
+    static mz_bool
     mz_zip_reader_read_central_dir(mz_zip_archive* pZip, mz_uint flags)
     {
         mz_uint cdir_size = 0, cdir_entries_on_this_disk = 0, num_this_disk = 0,
                 cdir_disk_index = 0;
-        mz_uint64 cdir_ofs = 0;
+        mz_uint64 cdir_ofs = 0, eocd_ofs = 0, archive_ofs = 0;
         mz_int64 cur_file_ofs = 0;
         const mz_uint8* p;
 
@@ -3907,6 +3954,7 @@ mz_stat64(const char* path, struct __stat64* buffer)
             return mz_zip_set_error(pZip, MZ_ZIP_FAILED_FINDING_CENTRAL_DIR);
         }
 
+        eocd_ofs = cur_file_ofs;
         /* Read and verify the end of central directory record. */
         if (pZip->m_pRead(
                 pZip->m_pIO_opaque, cur_file_ofs, pBuf, MZ_ZIP_END_OF_CENTRAL_DIR_HEADER_SIZE)
@@ -3926,21 +3974,36 @@ mz_stat64(const char* path, struct __stat64* buffer)
                 == MZ_ZIP64_END_OF_CENTRAL_DIR_LOCATOR_SIZE) {
                 if (MZ_READ_LE32(pZip64_locator + MZ_ZIP64_ECDL_SIG_OFS)
                     == MZ_ZIP64_END_OF_CENTRAL_DIR_LOCATOR_SIG) {
-                    zip64_end_of_central_dir_ofs
-                        = MZ_READ_LE64(pZip64_locator + MZ_ZIP64_ECDL_REL_OFS_TO_ZIP64_ECDR_OFS);
-                    if (zip64_end_of_central_dir_ofs
-                        > (pZip->m_archive_size - MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE)) {
-                        return mz_zip_set_error(pZip, MZ_ZIP_NOT_AN_ARCHIVE);
-                    }
+                    pZip->m_pState->m_zip64 = MZ_TRUE;
+                }
+            }
+        }
 
-                    if (pZip->m_pRead(pZip->m_pIO_opaque, zip64_end_of_central_dir_ofs,
-                            pZip64_end_of_central_dir, MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE)
-                        == MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE) {
-                        if (MZ_READ_LE32(pZip64_end_of_central_dir + MZ_ZIP64_ECDH_SIG_OFS)
-                            == MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIG) {
-                            pZip->m_pState->m_zip64 = MZ_TRUE;
-                        }
-                    }
+        if (pZip->m_pState->m_zip64) {
+            /* Try locating the EOCD64 right before the EOCD64 locator. This works even
+             * when the effective start of the zip header is not yet known. */
+            if (cur_file_ofs < MZ_ZIP64_END_OF_CENTRAL_DIR_LOCATOR_SIZE
+                    + MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE) {
+                return mz_zip_set_error(pZip, MZ_ZIP_NOT_AN_ARCHIVE);
+            }
+
+            zip64_end_of_central_dir_ofs = cur_file_ofs - MZ_ZIP64_END_OF_CENTRAL_DIR_LOCATOR_SIZE
+                - MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE;
+
+            if (!mz_zip_reader_eocd64_valid(
+                    pZip, zip64_end_of_central_dir_ofs, pZip64_end_of_central_dir)) {
+                /* That failed, try reading where the locator tells us to. */
+                zip64_end_of_central_dir_ofs
+                    = MZ_READ_LE64(pZip64_locator + MZ_ZIP64_ECDL_REL_OFS_TO_ZIP64_ECDR_OFS);
+
+                if (zip64_end_of_central_dir_ofs
+                    > (pZip->m_archive_size - MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE)) {
+                    return mz_zip_set_error(pZip, MZ_ZIP_NOT_AN_ARCHIVE);
+                }
+
+                if (!mz_zip_reader_eocd64_valid(
+                        pZip, zip64_end_of_central_dir_ofs, pZip64_end_of_central_dir)) {
+                    return mz_zip_set_error(pZip, MZ_ZIP_NOT_AN_ARCHIVE);
                 }
             }
         }
@@ -4016,8 +4079,33 @@ mz_stat64(const char* path, struct __stat64* buffer)
             return mz_zip_set_error(pZip, MZ_ZIP_INVALID_HEADER_OR_CORRUPTED);
         }
 
-        if ((cdir_ofs + (mz_uint64)cdir_size) > pZip->m_archive_size) {
+        if (cdir_size > pZip->m_archive_size || cdir_ofs > pZip->m_archive_size - cdir_size) {
             return mz_zip_set_error(pZip, MZ_ZIP_INVALID_HEADER_OR_CORRUPTED);
+        }
+
+        if (eocd_ofs < cdir_ofs + cdir_size) {
+            return mz_zip_set_error(pZip, MZ_ZIP_INVALID_HEADER_OR_CORRUPTED);
+        }
+
+        /* The end of central dir follows the central dir, unless the zip file has
+         * some trailing data (e.g. it is appended to an executable file). */
+        archive_ofs = eocd_ofs - (cdir_ofs + cdir_size);
+        if (pZip->m_pState->m_zip64) {
+            if (archive_ofs < MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE
+                    + MZ_ZIP64_END_OF_CENTRAL_DIR_LOCATOR_SIZE) {
+                return mz_zip_set_error(pZip, MZ_ZIP_INVALID_HEADER_OR_CORRUPTED);
+            }
+
+            archive_ofs -= MZ_ZIP64_END_OF_CENTRAL_DIR_HEADER_SIZE
+                + MZ_ZIP64_END_OF_CENTRAL_DIR_LOCATOR_SIZE;
+        }
+
+        /* Update the archive start position, but only if not specified. */
+        if ((pZip->m_zip_type == MZ_ZIP_TYPE_FILE || pZip->m_zip_type == MZ_ZIP_TYPE_CFILE
+                || pZip->m_zip_type == MZ_ZIP_TYPE_USER)
+            && pZip->m_pState->m_file_archive_start_ofs == 0) {
+            pZip->m_pState->m_file_archive_start_ofs = archive_ofs;
+            pZip->m_archive_size -= archive_ofs;
         }
 
         pZip->m_central_directory_file_ofs = cdir_ofs;
@@ -4351,7 +4439,7 @@ mz_stat64(const char* path, struct __stat64* buffer)
             return mz_zip_set_error(pZip, MZ_ZIP_INVALID_PARAMETER);
         }
 
-        pFile = MZ_FOPEN(pFilename, "rb");
+        pFile = MZ_FOPEN(pFilename, (flags & MZ_ZIP_FLAG_READ_ALLOW_WRITING) ? "r+b" : "rb");
         if (!pFile) {
             return mz_zip_set_error(pZip, MZ_ZIP_FILE_OPEN_FAILED);
         }
@@ -4899,7 +4987,7 @@ mz_stat64(const char* path, struct __stat64* buffer)
             return mz_zip_set_error(pZip, MZ_ZIP_INVALID_HEADER_OR_CORRUPTED);
         }
 
-        cur_file_ofs += MZ_ZIP_LOCAL_DIR_HEADER_SIZE
+        cur_file_ofs += (mz_uint64)(MZ_ZIP_LOCAL_DIR_HEADER_SIZE)
             + MZ_READ_LE16(pLocal_header + MZ_ZIP_LDH_FILENAME_LEN_OFS)
             + MZ_READ_LE16(pLocal_header + MZ_ZIP_LDH_EXTRA_LEN_OFS);
         if ((cur_file_ofs + file_stat.m_comp_size) > pZip->m_archive_size) {
@@ -5154,7 +5242,7 @@ mz_stat64(const char* path, struct __stat64* buffer)
             return mz_zip_set_error(pZip, MZ_ZIP_INVALID_HEADER_OR_CORRUPTED);
         }
 
-        cur_file_ofs += MZ_ZIP_LOCAL_DIR_HEADER_SIZE
+        cur_file_ofs += (mz_uint64)(MZ_ZIP_LOCAL_DIR_HEADER_SIZE)
             + MZ_READ_LE16(pLocal_header + MZ_ZIP_LDH_FILENAME_LEN_OFS)
             + MZ_READ_LE16(pLocal_header + MZ_ZIP_LDH_EXTRA_LEN_OFS);
         if ((cur_file_ofs + file_stat.m_comp_size) > pZip->m_archive_size) {
@@ -5400,7 +5488,7 @@ mz_stat64(const char* path, struct __stat64* buffer)
             return NULL;
         }
 
-        pState->cur_file_ofs += MZ_ZIP_LOCAL_DIR_HEADER_SIZE
+        pState->cur_file_ofs += (mz_uint64)(MZ_ZIP_LOCAL_DIR_HEADER_SIZE)
             + MZ_READ_LE16(pLocal_header + MZ_ZIP_LDH_FILENAME_LEN_OFS)
             + MZ_READ_LE16(pLocal_header + MZ_ZIP_LDH_EXTRA_LEN_OFS);
         if ((pState->cur_file_ofs + pState->file_stat.m_comp_size) > pZip->m_archive_size) {
@@ -6482,7 +6570,7 @@ mz_stat64(const char* path, struct __stat64* buffer)
                 return mz_zip_set_error(pZip, MZ_ZIP_INVALID_PARAMETER);
             }
 
-            if (pZip->m_zip_type == MZ_ZIP_TYPE_FILE) {
+            if (pZip->m_zip_type == MZ_ZIP_TYPE_FILE && !(flags & MZ_ZIP_FLAG_READ_ALLOW_WRITING)) {
                 if (!pFilename) {
                     return mz_zip_set_error(pZip, MZ_ZIP_INVALID_PARAMETER);
                 }
@@ -6832,6 +6920,8 @@ mz_stat64(const char* path, struct __stat64* buffer)
             time(&cur_time);
             mz_zip_time_t_to_dos_time(cur_time, &dos_time, &dos_date);
         }
+#else
+        (void)last_modified;
 #endif /* #ifndef MINIZ_NO_TIME */
 
         if (!(level_and_flags & MZ_ZIP_FLAG_COMPRESSED_DATA)) {
@@ -7171,6 +7261,8 @@ mz_stat64(const char* path, struct __stat64* buffer)
         if (pFile_time) {
             mz_zip_time_t_to_dos_time(*pFile_time, &dos_time, &dos_date);
         }
+#else
+        (void)pFile_time;
 #endif
 
         if (max_size <= 3) {
@@ -7711,7 +7803,7 @@ mz_stat64(const char* path, struct __stat64* buffer)
         local_header_comp_size = MZ_READ_LE32(pLocal_header + MZ_ZIP_LDH_COMPRESSED_SIZE_OFS);
         local_header_uncomp_size = MZ_READ_LE32(pLocal_header + MZ_ZIP_LDH_DECOMPRESSED_SIZE_OFS);
         src_archive_bytes_remaining
-            = local_header_filename_size + local_header_extra_len + src_file_stat.m_comp_size;
+            = src_file_stat.m_comp_size + local_header_filename_size + local_header_extra_len;
 
         /* Try to find a zip64 extended information field */
         if ((local_header_extra_len)
@@ -8205,14 +8297,17 @@ mz_stat64(const char* path, struct __stat64* buffer)
         } else {
             /* Append to an existing archive. */
             if (!mz_zip_reader_init_file_v2(&zip_archive, pZip_filename,
-                    level_and_flags | MZ_ZIP_FLAG_DO_NOT_SORT_CENTRAL_DIRECTORY, 0, 0)) {
+                    level_and_flags | MZ_ZIP_FLAG_DO_NOT_SORT_CENTRAL_DIRECTORY
+                        | MZ_ZIP_FLAG_READ_ALLOW_WRITING,
+                    0, 0)) {
                 if (pErr) {
                     *pErr = zip_archive.m_last_error;
                 }
                 return MZ_FALSE;
             }
 
-            if (!mz_zip_writer_init_from_reader_v2(&zip_archive, pZip_filename, level_and_flags)) {
+            if (!mz_zip_writer_init_from_reader_v2(&zip_archive, pZip_filename,
+                    level_and_flags | MZ_ZIP_FLAG_READ_ALLOW_WRITING)) {
                 if (pErr) {
                     *pErr = zip_archive.m_last_error;
                 }

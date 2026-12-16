@@ -144,7 +144,14 @@ ansi_color(Replxx::Color color_)
 #else
         static bool const has256colorDefault(false);
 #endif
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
         static char const* TERM(getenv("TERM"));
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
         static bool const has256color(TERM ? (strstr(TERM, "256") != nullptr) : has256colorDefault);
         static char const* ansiEscapeCodeTemplate
             = has256color ? "\033[0;9%d%s%sm" : "\033[0;1;3%d%s%sm";

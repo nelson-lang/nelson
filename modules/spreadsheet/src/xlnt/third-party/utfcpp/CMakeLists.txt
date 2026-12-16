@@ -1,11 +1,12 @@
 cmake_minimum_required(VERSION 3.14...3.27)
 project(utf8cpp
-  VERSION 4.1.0
+  VERSION 5.0.1
   LANGUAGES CXX
   DESCRIPTION "C++ portable library for working with utf-8 encoding"
 )
 
 add_library(${PROJECT_NAME} INTERFACE)
+add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
 
 include(GNUInstallDirs)
 

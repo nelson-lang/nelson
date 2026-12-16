@@ -115,7 +115,14 @@ namespace {
     static bool
     isUnsupportedTerm(void)
     {
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
         char* term = getenv("TERM");
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
         if (term == NULL) {
             return false;
         }

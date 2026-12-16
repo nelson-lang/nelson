@@ -51,7 +51,14 @@ public:
     assign(std::string const& str_)
     {
         realloc(static_cast<int>(str_.length()));
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
         strncpy(_data.get(), str_.c_str(), str_.length());
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
         _len = static_cast<int>(str_.length());
     }
 
@@ -59,7 +66,14 @@ public:
     assign(Utf8String const& other_)
     {
         realloc(other_._len);
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
         strncpy(_data.get(), other_._data.get(), other_._len);
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
         _len = other_._len;
     }
 

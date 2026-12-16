@@ -17,7 +17,7 @@ nelson_module_sources_from_glob(
   ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp
 )
 
-list(APPEND TIME_SRC ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/date-3.0.4/src/tz.cpp)
+list(APPEND TIME_SRC ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/date/src/tz.cpp)
 
 add_library(${module_library_name} ${TIME_SRC})
 
@@ -27,7 +27,7 @@ target_include_directories(${module_library_name}
     $<INSTALL_INTERFACE:include/${PROJECT_NAME}/${module_name}>
   PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/../interpreter/src/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/date-3.0.4/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/date/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../types/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../stream_manager/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/include
@@ -118,7 +118,7 @@ nelson_install_module_data(
 # read at runtime by the date backend (TimeZoneDataVersion/tzoffset). Its files
 # are extensionless (asia, europe, version, backward, ...), so they need a full
 # directory install, not a pattern match. Without it the installed build finds
-# no tzdb and falls back to "date-3.0.4-posix", breaking timezone conversions
+# no tzdb and falls back to "date-3.0.5-posix", breaking timezone conversions
 # and the datetime/timezone tests.
 install(
   DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/resources/tzdata

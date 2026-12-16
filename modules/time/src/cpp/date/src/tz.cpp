@@ -2690,7 +2690,8 @@ get_version()
         in >> version;
         return version;
     }
-    return "unknown";
+    version = "unknown";
+    return version;
 }
 
 static std::vector<leap_second>
@@ -3009,7 +3010,7 @@ remote_version()
     std::string version;
     std::string str;
     if (download_to_string("https://www.iana.org/time-zones", str)) {
-        CONSTDATA char db[] = "/time-zones/releases/tzdata";
+        CONSTDATA char db[] = "/time-zones/releases/";
         CONSTDATA auto db_size = sizeof(db) - 1;
         auto p = str.find(db, 0, db_size);
         const int ver_str_len = 5;
@@ -3056,7 +3057,7 @@ remove_folder_and_subfolders(const std::string& folder)
 #endif // !USE_SHELL_API
 #else // !_WIN32
 #if USE_SHELL_API
-    return std::system(("rm -R " + folder).c_str()) == EXIT_SUCCESS;
+    return std::system(("rm -R \"" + folder + "\"").c_str()) == EXIT_SUCCESS;
 #else // !USE_SHELL_API
     struct dir_deleter
     {
@@ -3123,7 +3124,7 @@ make_directory(const std::string& folder)
 #endif // !USE_SHELL_API
 #else // !_WIN32
 #if USE_SHELL_API
-    return std::system(("mkdir -p " + folder).c_str()) == EXIT_SUCCESS;
+    return std::system(("mkdir -p \"" + folder + "\"").c_str()) == EXIT_SUCCESS;
 #else // !USE_SHELL_API
     return mkdir(folder.c_str(), 0777) == 0;
 #endif // !USE_SHELL_API
@@ -3144,7 +3145,7 @@ delete_file(const std::string& file)
 #endif // !USE_SHELL_API
 #else // !_WIN32
 #if USE_SHELL_API
-    return std::system(("rm " + file).c_str()) == EXIT_SUCCESS;
+    return std::system(("rm \"" + file + "\"").c_str()) == EXIT_SUCCESS;
 #else // !USE_SHELL_API
     return unlink(file.c_str()) == 0;
 #endif // !USE_SHELL_API
@@ -3374,7 +3375,8 @@ extract_gz_file(const std::string&, const std::string& gz_file, const std::strin
 {
 #if USE_SHELL_API
     bool unzipped
-        = std::system(("tar -xzf " + gz_file + " -C " + get_install()).c_str()) == EXIT_SUCCESS;
+        = std::system(("tar -xzf \"" + gz_file + "\" -C \"" + get_install() + "\"").c_str())
+        == EXIT_SUCCESS;
 #else // !USE_SHELL_API
     const char prog[] = { "/usr/bin/tar" };
     const char* const args[]
@@ -3556,6 +3558,9 @@ init_tzdb()
                 std::istringstream in(line);
                 std::string word;
                 in >> word;
+                if (word.empty()) {
+                    continue;
+                }
                 tolower(word);
                 if (is_prefix_of(word, "rule")) {
                     db->rules.push_back(Rule(line));
@@ -3913,7 +3918,7 @@ tzdb::current_zone() const
     // timezone from the remainder of the path by removing the prefix
     // and hoping the rest resolves to a valid timezone.
     // It may not always work though. If it doesn't then an
-    // NelsonException will be thrown by local_timezone.
+    // exception will be thrown by local_timezone.
     // The path may also take a relative form:
     // "../usr/share/zoneinfo/America/Los_Angeles".
     {
@@ -3948,7 +3953,7 @@ tzdb::current_zone() const
     // timezone from the remainder of the path by removing the prefix
     // and hoping the rest resolves to valid timezone.
     // It may not always work though. If it doesn't then an
-    // NelsonException will be thrown by local_timezone.
+    // exception will be thrown by local_timezone.
     // The path may also take a relative form:
     // "../usr/share/zoneinfo/uclibc/America/Los_Angeles".
     {

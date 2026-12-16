@@ -934,10 +934,15 @@ public:
     DATE_API explicit leap_second(const std::string& s, detail::undocumented);
 #endif
 
-    sys_seconds
-    date() const
+    constexpr sys_seconds
+    date() const noexcept
     {
         return date_;
+    }
+    constexpr std::chrono::seconds
+    value() const noexcept
+    {
+        return std::chrono::seconds { 1 };
     }
 
     friend bool
