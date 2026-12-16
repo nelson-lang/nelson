@@ -11,17 +11,19 @@
 // Wires the base editor worker via Vite and registers a minimal Nelson
 // language for syntax highlighting.
 import { loader } from '@monaco-editor/react';
+import type { Environment } from 'monaco-editor';
 //=============================================================================
 // Editor core + all EDITOR contributions (context menu, suggest, hover,
 // parameter hints, find, etc.) but NOT the ~80 built-in language grammars.
 // `edcore.main` re-exports the API and registers the contributions as a side
 // effect, unlike bare `editor.api`, which ships no context menu and no suggest
 // widget. Only the Nelson language is registered below.
-import * as monaco from 'monaco-editor/esm/vs/editor/edcore.main';
+import * as monaco from 'monaco-editor/editor/editor.api';
+import 'monaco-editor/editor/editor.main';
 //=============================================================================
 // Inline the editor worker into the main bundle (?worker&inline → base64 blob)
 // so there is no separate worker file to ship.
-import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker&inline';
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker&inline';
 import { NELSON_KEYWORDS } from './nelsonSyntax';
 //=============================================================================
 let configured = false;
@@ -29,7 +31,7 @@ export function setupMonaco(): void {
   if (configured) return;
   configured = true;
 
-  (self as unknown as { MonacoEnvironment: monaco.Environment }).MonacoEnvironment = {
+  (self as unknown as { MonacoEnvironment: Environment }).MonacoEnvironment = {
     getWorker() {
       return new EditorWorker();
     },

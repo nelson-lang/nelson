@@ -38,7 +38,7 @@ import '../panels.css';
 import '../dialogs.css';
 import '../shell.css';
 import '@xterm/xterm/css/xterm.css';
-import 'dockview/dist/styles/dockview.css';
+import 'dockview-react/dist/styles/dockview.css';
 //=============================================================================
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 let downloadPlan: StartupDownloadPlan = {};
@@ -265,8 +265,8 @@ void (async () => {
     lastError instanceof Error
       ? lastError.message
       : typeof lastError === 'object'
-      ? JSON.stringify(lastError)
-      : String(lastError);
+        ? JSON.stringify(lastError)
+        : String(lastError);
   showStartError(message);
 })();
 //=============================================================================

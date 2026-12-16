@@ -22,7 +22,7 @@ import './debugger.css';
 import './dialogs.css';
 import './shell.css';
 import '@xterm/xterm/css/xterm.css';
-import 'dockview/dist/styles/dockview.css';
+import 'dockview-react/dist/styles/dockview.css';
 //=============================================================================
 installBrowserZoomLock();
 // host preferences and the catalog are loaded before the first render so menus and panels start translated

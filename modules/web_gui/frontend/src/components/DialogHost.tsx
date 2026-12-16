@@ -338,7 +338,13 @@ export function DialogHost(): JSX.Element | null {
                   <span className="dialog-field__label">{field.prompt}</span>
                   {field.lines > 1 ? (
                     <textarea
-                      ref={i === 0 ? (el) => (firstFieldRef.current = el) : undefined}
+                      ref={
+                        i === 0
+                          ? (el) => {
+                              firstFieldRef.current = el;
+                            }
+                          : undefined
+                      }
                       rows={field.lines}
                       value={values[i] ?? ''}
                       onChange={(e) =>
@@ -347,7 +353,13 @@ export function DialogHost(): JSX.Element | null {
                     />
                   ) : (
                     <input
-                      ref={i === 0 ? (el) => (firstFieldRef.current = el) : undefined}
+                      ref={
+                        i === 0
+                          ? (el) => {
+                              firstFieldRef.current = el;
+                            }
+                          : undefined
+                      }
                       type="text"
                       value={values[i] ?? ''}
                       onChange={(e) =>

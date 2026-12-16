@@ -10,7 +10,6 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "noEmit": true,
-    "baseUrl": ".",
     "paths": {
       "@nelson/dialogs": ["../../webview/frontend/dialogs/index.ts"],
       "@nelson/assistant": ["../../webview/frontend/assistant/index.ts"],
@@ -18,10 +17,10 @@
       "@nelson/example-gallery/*": ["../../webview/frontend/examples/*"],
       "@nelson/package-manager/*": ["../../nmm_gui/frontend/src/*"],
       "@nelson/wasm-client": ["../../../tools/wasm/nelson-worker-client.mjs"],
-      "react": ["node_modules/@types/react"],
-      "react/jsx-runtime": ["node_modules/@types/react/jsx-runtime"],
-      "react-dom": ["node_modules/@types/react-dom"],
-      "react-dom/client": ["node_modules/@types/react-dom/client"]
+      "react": ["./node_modules/@types/react"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "react-dom/client": ["./node_modules/@types/react-dom/client"]
     }
   },
   "include": [

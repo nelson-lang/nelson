@@ -904,10 +904,10 @@ export class MockEngine {
         msgMatch[1] === 'errordlg'
           ? 'error'
           : msgMatch[1] === 'warndlg'
-          ? 'warn'
-          : msgMatch[1] === 'helpdlg'
-          ? 'help'
-          : 'none';
+            ? 'warn'
+            : msgMatch[1] === 'helpdlg'
+              ? 'help'
+              : 'none';
       this.push('dialog.message', {
         title: msgMatch[1] === 'msgbox' ? 'Message' : `${msgMatch[1]}`,
         message: 'This is a message.',
@@ -1413,7 +1413,7 @@ export class MockEngine {
   //=============================================================================
   private summary(v: MockVar): WorkspaceVarSummary {
     const rows = v.isChar ? 1 : v.data.length;
-    const cols = v.isChar ? v.charValue?.length ?? 0 : v.data[0]?.length ?? 0;
+    const cols = v.isChar ? (v.charValue?.length ?? 0) : (v.data[0]?.length ?? 0);
     return {
       name: v.name,
       className: v.className,
@@ -1719,7 +1719,7 @@ export class MockEngine {
     const resizable = f.resizable ?? true;
     // A non-resizable figure keeps its authored drawing area (like a 'Resize','off'
     // figure whose Position the panel never changes); the panel scales it to fit.
-    const [w, h] = resizable ? this.figureSizes.get(handle) ?? [640, 400] : [layoutW, layoutH];
+    const [w, h] = resizable ? (this.figureSizes.get(handle) ?? [640, 400]) : [layoutW, layoutH];
     const res: FigureDisplayListResult = {
       handle,
       width: w,

@@ -411,7 +411,7 @@ describe('FigureControls uicontrol text and tabs', () => {
     expect(mono.textContent).toBe('9.2  32.2');
     expect(mono.style.whiteSpace).toBe('pre-wrap');
     expect(mono.style.alignItems).toBe('flex-start');
-    expect(mono.style.fontFamily).toBe('"Courier New", monospace');
+    expect(mono.style.fontFamily).toBe('Courier New, monospace');
     expect(plain.style.fontFamily).toBe('');
   });
 

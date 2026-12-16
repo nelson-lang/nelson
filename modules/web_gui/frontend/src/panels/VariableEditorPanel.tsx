@@ -153,7 +153,7 @@ export function VariableEditorPanel({
   // For the grid, rows/cols come from the loaded block; for the text view the
   // grid is empty, so fall back to the reported dimensions.
   const rows = meta?.kind === 'text' ? meta.rows : grid.length;
-  const cols = meta?.kind === 'text' ? meta.cols : grid[0]?.length ?? meta?.cols ?? 0;
+  const cols = meta?.kind === 'text' ? meta.cols : (grid[0]?.length ?? meta?.cols ?? 0);
   const isText = meta?.kind !== 'matrix';
   const canEdit = meta?.editable ?? false;
   const blank: Cell = isText ? '' : 0;

@@ -112,7 +112,7 @@ describe('uihtml host layer', () => {
     expect(clip?.style.width).toBe('200px');
     const layer = clip?.firstElementChild as HTMLElement;
     expect(layer.style.width).toBe('400px');
-    expect(layer.style.transform).toBe('scale(0.5, 0.5)');
+    expect(layer.style.transform).toBe('scale(0.5)');
   });
 
   // The contract: the dock takes the content element of an unselected tab out

@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+/* eslint-disable @typescript-eslint/no-explicit-any -- BlockNote requires open-ended custom block specifications. */
 import { createElement } from 'react';
 import { BlockNoteSchema, defaultBlockSpecs } from '@blocknote/core';
 import { createReactBlockSpec } from '@blocknote/react';

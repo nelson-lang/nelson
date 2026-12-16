@@ -17,7 +17,7 @@ export function FigureInspectorResize({
   width: number;
   onChange: (width: number) => void;
 }) {
-  const cleanup = useRef<() => void>();
+  const cleanup = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => cleanup.current?.(), []);
   const update = (value: number) => onChange(Math.max(220, Math.min(600, value)));
   return (

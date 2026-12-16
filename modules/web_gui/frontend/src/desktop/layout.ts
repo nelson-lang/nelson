@@ -221,13 +221,15 @@ export function sanitizeDockviewForPersistence(layout: SerializedDockview): Seri
   if (root) result.grid.root = root as SerializedDockview['grid']['root'];
   result.floatingGroups = result.floatingGroups
     ?.map((group) => {
-      const data = sanitizeGroup(group.data, groupIds);
+      if (!group.data) return null;
+      const data = sanitizeGroup(group.data as SerializedGroupData, groupIds);
       return data ? { ...group, data } : null;
     })
     .filter((group): group is NonNullable<typeof group> => group !== null);
   result.popoutGroups = result.popoutGroups
     ?.map((group) => {
-      const data = sanitizeGroup(group.data, groupIds);
+      if (!group.data) return null;
+      const data = sanitizeGroup(group.data as SerializedGroupData, groupIds);
       return data ? { ...group, data } : null;
     })
     .filter((group): group is NonNullable<typeof group> => group !== null);

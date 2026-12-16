@@ -418,8 +418,8 @@ class WebGl2Renderer implements FigureWebGlRenderer {
       mesh.triangleIndices instanceof Uint16Array || mesh.triangleIndices instanceof Uint32Array
         ? mesh.triangleIndices
         : mesh.triangleIndexType === 'uint16'
-        ? new Uint16Array(mesh.triangleIndices)
-        : new Uint32Array(mesh.triangleIndices);
+          ? new Uint16Array(mesh.triangleIndices)
+          : new Uint32Array(mesh.triangleIndices);
     gl.bindBuffer(gl.ARRAY_BUFFER, resource.vertices);
     gl.bufferData(gl.ARRAY_BUFFER, positionsData, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, resource.triangles);

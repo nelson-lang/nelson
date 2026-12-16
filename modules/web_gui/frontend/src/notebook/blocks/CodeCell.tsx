@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+/* eslint-disable @typescript-eslint/no-explicit-any -- BlockNote supplies heterogeneous block and editor objects. */
 import { useRef, useState } from 'react';
 import Editor, { type OnMount } from '@monaco-editor/react';
 import { setupMonaco } from '../../editor/monacoSetup';

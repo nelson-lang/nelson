@@ -22,7 +22,7 @@ export function ConsoleFindBar({
   onTermChange,
 }: {
   find: FindState;
-  findRef: RefObject<HTMLInputElement>;
+  findRef: RefObject<HTMLInputElement | null>;
   matchCount: number;
   onClose: () => void;
   onStep: (delta: number) => void;

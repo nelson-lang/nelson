@@ -35,13 +35,15 @@ export function useFigureInspector(
   const mutation = useRef(0);
   const chain = useRef(Promise.resolve());
   const delayedPick = useRef<Record<string, unknown> | null>(null);
-  const repeatAction = useRef<(request: Record<string, unknown>) => Promise<void>>();
+  const repeatAction = useRef<((request: Record<string, unknown>) => Promise<void>) | undefined>(
+    undefined
+  );
   const accept = useCallback((result: FigureActionResult) => {
     if (result.state) {
       const next = figureStateArrays(result.state);
       setState((current) => (JSON.stringify(current) === JSON.stringify(next) ? current : next));
       setAxesHandle((selected) =>
-        next.axes.some((axis) => axis.handle === selected) ? selected : next.axes[0]?.handle ?? 0
+        next.axes.some((axis) => axis.handle === selected) ? selected : (next.axes[0]?.handle ?? 0)
       );
     }
     if (result.displayList) apply.current(result.displayList);

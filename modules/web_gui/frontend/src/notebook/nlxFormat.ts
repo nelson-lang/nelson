@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+/* eslint-disable @typescript-eslint/no-explicit-any -- Notebook JSON payloads preserve extension-defined fields. */
 // .nlx is the native Notebook document: a zip (OPC-style) container.
 //
 //   manifest.json   - the format marker { format, version }

@@ -7,7 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { DockviewReact, type DockviewReadyEvent, type IDockviewPanelProps } from 'dockview';
+import { DockviewReact } from 'dockview-react';
+import type { DockviewReadyEvent, IDockviewPanelProps } from 'dockview';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ConsolePanel } from './panels/ConsolePanel';
 import { WorkspacePanel } from './panels/WorkspacePanel';
@@ -269,8 +270,8 @@ export function App(): JSX.Element {
           r.role === 'figure' && r.handle != null
             ? r.handle
             : r.role === 'notebook'
-            ? 'notebook'
-            : 'desktop';
+              ? 'notebook'
+              : 'desktop';
         setStandaloneFigure((prev) => (prev === 'pending' || prev === 'desktop' ? resolved : prev));
       })
       .catch(() => {
