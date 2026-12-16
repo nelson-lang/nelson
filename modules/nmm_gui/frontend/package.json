@@ -16,18 +16,18 @@
     "check": "npm run typecheck && npm run test && npm run test:e2e"
   },
   "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.62.0",
-    "@types/node": "^22.0.0",
-    "@types/react": "18.3.31",
-    "@types/react-dom": "18.3.7",
-    "@vitejs/plugin-react": "4.7.0",
-    "typescript": "5.9.3",
-    "vite": "7.3.7",
-    "vitest": "4.1.11"
+    "@playwright/test": "1.66.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
