@@ -16,6 +16,8 @@
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include <string>
+#include <cstdlib>
+#include <cstring>
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -29,7 +31,7 @@ namespace Nelson {
 static void
 appendFrameBytes(void* ctx, const char* data, int length);
 static bool
-windowsSessionDisconnected();
+headlessCaptureRequired();
 //=============================================================================
 bool
 captureWebFigure(GOFigureHost* host, int layoutWidth, int layoutHeight, double pixelRatio,
@@ -52,10 +54,6 @@ captureWebFigurePng(GOFigureHost* host, int layoutWidth, int layoutHeight, doubl
     GOFigure* fig = host != nullptr ? host->hostFigure() : nullptr;
     if (fig == nullptr || !bridge->hasWebFigureCaptureHook() || layoutWidth <= 0
         || layoutHeight <= 0 || outputWidth <= 0 || outputHeight <= 0) {
-        return false;
-    }
-    // a disconnected Windows session does not draw pages: no need to wait for one
-    if (windowsSessionDisconnected()) {
         return false;
     }
     // The frame is laid out at the logical size, whatever the window shows now.
@@ -81,6 +79,7 @@ captureWebFigurePng(GOFigureHost* host, int layoutWidth, int layoutHeight, doubl
     request.outputHeight = outputHeight;
     request.pixelRatio = pixelRatio;
     request.sceneOnly = sceneOnly;
+    request.headless = headlessCaptureRequired();
     return bridge->captureWebFigure(request, pngBase64) && !pngBase64.empty();
 }
 //=============================================================================
@@ -95,9 +94,9 @@ void
 figurePictureUnavailable()
 {
     if (figurePictureSource() == FigurePictureSource::Page) {
-        if (windowsSessionDisconnected()) {
-            Error(L"Nelson:graphics:figureSessionDisconnected",
-                L"Cannot draw the figure: the Windows session is disconnected.");
+        if (headlessCaptureRequired()) {
+            Error(L"Nelson:graphics:figureHeadlessUnavailable",
+                L"Cannot draw the figure: its headless renderer is unavailable.");
         }
         Error(L"Nelson:graphics:figurePageUnavailable",
             L"Cannot draw the figure: its page did not answer in time.");
@@ -115,36 +114,63 @@ appendFrameBytes(void* ctx, const char* data, int length)
 }
 //=============================================================================
 // The connection state of the current session, read through wtsapi32 loaded on demand.
-static bool
-windowsSessionDisconnected()
-{
 #ifdef _WIN32
+static int
+windowsSessionState()
+{
     using QuerySessionInformation = BOOL(WINAPI*)(HANDLE, DWORD, int, LPWSTR*, DWORD*);
     using FreeMemory = void(WINAPI*)(PVOID);
     static HMODULE wtsapi = LoadLibraryW(L"wtsapi32.dll");
     if (wtsapi == nullptr) {
-        return false;
+        return -1;
     }
     static auto query = reinterpret_cast<QuerySessionInformation>(
         GetProcAddress(wtsapi, "WTSQuerySessionInformationW"));
     static auto release = reinterpret_cast<FreeMemory>(GetProcAddress(wtsapi, "WTSFreeMemory"));
     if (query == nullptr || release == nullptr) {
-        return false;
+        return -1;
     }
     // current server, current session, WTSConnectState
     const DWORD currentSession = static_cast<DWORD>(-1);
     const int connectStateClass = 8;
-    const int disconnectedState = 4;
     LPWSTR buffer = nullptr;
     DWORD bytes = 0;
     if (!query(nullptr, currentSession, connectStateClass, &buffer, &bytes) || buffer == nullptr) {
-        return false;
+        return -1;
     }
-    const int state = bytes >= sizeof(int) ? *reinterpret_cast<const int*>(buffer) : 0;
+    const int state = bytes >= sizeof(int) ? *reinterpret_cast<const int*>(buffer) : -1;
     release(buffer);
-    return state == disconnectedState;
+    return state;
+}
+#endif
+//=============================================================================
+static bool
+headlessCaptureRequired()
+{
+#ifdef _WIN32
+    wchar_t forced[8] = {};
+    if (GetEnvironmentVariableW(L"NELSON_FIGURE_HEADLESS", forced, 8) == 1 && forced[0] == L'1') {
+        return true;
+    }
+    const int state = windowsSessionState();
+    return state >= 0 && state != 0;
+#else
+#ifdef __EMSCRIPTEN__
+    // The WebAssembly host already renders inside its browser page.
+    return false;
+#else
+    const char* forced = std::getenv("NELSON_FIGURE_HEADLESS");
+    if (forced != nullptr && std::strcmp(forced, "1") == 0) {
+        return true;
+    }
+#ifdef __linux__
+    const char* display = std::getenv("DISPLAY");
+    const char* wayland = std::getenv("WAYLAND_DISPLAY");
+    return (display == nullptr || display[0] == '\0') && (wayland == nullptr || wayland[0] == '\0');
 #else
     return false;
+#endif
+#endif
 #endif
 }
 //=============================================================================

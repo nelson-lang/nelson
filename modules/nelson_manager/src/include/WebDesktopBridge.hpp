@@ -45,6 +45,8 @@ struct WebFigureCaptureRequest
     double pixelRatio { 1.0 };
     // Only what the GPU draws, on a transparent background.
     bool sceneOnly { false };
+    // The caller has no usable interactive figure page.
+    bool headless { false };
 };
 struct WebFigureFrameAttachment
 {

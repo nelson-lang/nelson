@@ -30,6 +30,14 @@
 #include <string>
 #include <thread>
 #include <chrono>
+#include <cstdlib>
+#ifndef _WIN32
+#include <spawn.h>
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
+extern char** environ;
+#endif
 //=============================================================================
 extern "C"
 {
@@ -117,6 +125,249 @@ static constexpr std::chrono::milliseconds WINDOW_LIFETIME_TASK_BUDGET(10);
 // the WebView browser processes for the next figure (figures-only desktop).
 static constexpr std::chrono::milliseconds WARM_WINDOW_GRACE(10000);
 //=============================================================================
+// Read once when the server starts. An already-running desktop can later lose its
+// session; the capture request carries that change without touching the normal path.
+static bool
+headlessFigureSessionAtStartup()
+{
+#ifdef _WIN32
+    wchar_t forced[8] = {};
+    if (GetEnvironmentVariableW(L"NELSON_FIGURE_HEADLESS", forced, 8) == 1 && forced[0] == L'1') {
+        return true;
+    }
+    using QuerySessionInformation = BOOL(WINAPI*)(HANDLE, DWORD, int, LPWSTR*, DWORD*);
+    using FreeMemory = void(WINAPI*)(PVOID);
+    HMODULE library = LoadLibraryW(L"wtsapi32.dll");
+    if (library == nullptr) {
+        return false;
+    }
+    auto query = reinterpret_cast<QuerySessionInformation>(
+        GetProcAddress(library, "WTSQuerySessionInformationW"));
+    auto release = reinterpret_cast<FreeMemory>(GetProcAddress(library, "WTSFreeMemory"));
+    bool headless = false;
+    if (query != nullptr && release != nullptr) {
+        LPWSTR data = nullptr;
+        DWORD bytes = 0;
+        if (query(nullptr, static_cast<DWORD>(-1), 8, &data, &bytes) && data != nullptr) {
+            // WTSConnectState: WTSActive is 0; every other known state lacks an
+            // active user desktop for the process.
+            headless = bytes >= sizeof(int) && *reinterpret_cast<const int*>(data) != 0;
+            release(data);
+        }
+    }
+    FreeLibrary(library);
+    return headless;
+#else
+#ifdef __linux__
+    const char* forced = std::getenv("NELSON_FIGURE_HEADLESS");
+    if (forced != nullptr && std::strcmp(forced, "1") == 0) {
+        return true;
+    }
+    const char* display = std::getenv("DISPLAY");
+    const char* wayland = std::getenv("WAYLAND_DISPLAY");
+    return (display == nullptr || display[0] == '\0') && (wayland == nullptr || wayland[0] == '\0');
+#else
+    const char* forced = std::getenv("NELSON_FIGURE_HEADLESS");
+    return forced != nullptr && std::strcmp(forced, "1") == 0;
+#endif
+#endif
+}
+//=============================================================================
+class HeadlessFigureBrowser
+{
+public:
+    ~HeadlessFigureBrowser() { stop(); }
+
+    bool
+    start(const std::string& url)
+    {
+#ifdef _WIN32
+        stop();
+        std::vector<std::wstring> candidates;
+        wchar_t chosen[32768] = {};
+        const DWORD chosenLength
+            = GetEnvironmentVariableW(L"NELSON_FIGURE_HEADLESS_BROWSER", chosen, 32768);
+        if (chosenLength > 0 && chosenLength < 32768) {
+            candidates.emplace_back(chosen);
+        } else {
+            candidates = { L"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+                L"C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+                L"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+                L"C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe" };
+        }
+        std::wstring browser;
+        for (const auto& candidate : candidates) {
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(candidate, ec)) {
+                browser = candidate;
+                break;
+            }
+        }
+        if (browser.empty()) {
+            std::fprintf(stderr, "Nelson figure export: no headless Chromium browser found.\n");
+            return false;
+        }
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        m_profile = std::filesystem::temp_directory_path()
+            / ("nelson_figure_headless_" + std::to_string(GetCurrentProcessId()) + "_"
+                + std::to_string(stamp));
+        std::error_code ec;
+        std::filesystem::create_directories(m_profile, ec);
+        if (ec) {
+            return false;
+        }
+        const std::wstring command = L"\"" + browser
+            + L"\" --headless=new --no-first-run --no-default-browser-check"
+              L" --disable-extensions --disable-background-networking --disable-sync"
+              L" --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader"
+              L" --user-data-dir=\""
+            + m_profile.wstring() + L"\" \"" + utf8_to_wstring(url) + L"\"";
+        std::vector<wchar_t> mutableCommand(command.begin(), command.end());
+        mutableCommand.push_back(L'\0');
+        m_job = CreateJobObjectW(nullptr, nullptr);
+        if (m_job != nullptr) {
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits {};
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            if (!SetInformationJobObject(
+                    m_job, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
+                CloseHandle(m_job);
+                m_job = nullptr;
+            }
+        }
+        STARTUPINFOW startup {};
+        startup.cb = sizeof(startup);
+        PROCESS_INFORMATION process {};
+        if (!CreateProcessW(browser.c_str(), mutableCommand.data(), nullptr, nullptr, FALSE,
+                CREATE_NO_WINDOW | CREATE_SUSPENDED, nullptr, nullptr, &startup, &process)) {
+            std::fprintf(stderr, "Nelson figure export: cannot start headless Chromium.\n");
+            stop();
+            return false;
+        }
+        if (m_job != nullptr && !AssignProcessToJobObject(m_job, process.hProcess)) {
+            CloseHandle(m_job);
+            m_job = nullptr;
+        }
+        if (ResumeThread(process.hThread) == static_cast<DWORD>(-1)) {
+            TerminateProcess(process.hProcess, 0);
+            CloseHandle(process.hThread);
+            CloseHandle(process.hProcess);
+            stop();
+            return false;
+        }
+        CloseHandle(process.hThread);
+        m_process = process.hProcess;
+        return true;
+#else
+        stop();
+        std::vector<std::string> candidates;
+        if (const char* chosen = std::getenv("NELSON_FIGURE_HEADLESS_BROWSER")) {
+            candidates.emplace_back(chosen);
+        } else {
+#ifdef __APPLE__
+            candidates = { "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge" };
+#else
+            candidates
+                = { "google-chrome", "chromium", "chromium-browser", "google-chrome-stable" };
+#endif
+        }
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        m_profile = std::filesystem::temp_directory_path()
+            / ("nelson_figure_headless_" + std::to_string(getpid()) + "_" + std::to_string(stamp));
+        std::error_code ec;
+        std::filesystem::create_directories(m_profile, ec);
+        if (ec) {
+            return false;
+        }
+        for (const auto& browser : candidates) {
+            std::vector<std::string> args
+                = { browser, "--headless=new", "--no-first-run", "--no-default-browser-check",
+                      "--disable-extensions", "--disable-background-networking", "--disable-sync",
+                      "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+                      "--user-data-dir=" + m_profile.string(), url };
+            std::vector<char*> argv;
+            for (auto& arg : args) {
+                argv.push_back(arg.data());
+            }
+            argv.push_back(nullptr);
+            pid_t process = -1;
+            if (posix_spawnp(&process, browser.c_str(), nullptr, nullptr, argv.data(), environ)
+                == 0) {
+                m_process = process;
+                return true;
+            }
+        }
+        std::fprintf(stderr, "Nelson figure export: no headless Chromium browser found.\n");
+        stop();
+        return false;
+#endif
+    }
+
+    void
+    stop()
+    {
+#ifdef _WIN32
+        if (m_job != nullptr) {
+            CloseHandle(m_job);
+            m_job = nullptr;
+        }
+        if (m_process != nullptr) {
+            if (WaitForSingleObject(m_process, 0) == WAIT_TIMEOUT) {
+                TerminateProcess(m_process, 0);
+                WaitForSingleObject(m_process, 2000);
+            }
+            CloseHandle(m_process);
+            m_process = nullptr;
+        }
+#else
+        if (m_process > 0) {
+            int status = 0;
+            if (waitpid(m_process, &status, WNOHANG) == 0) {
+                kill(m_process, SIGTERM);
+                for (int attempt = 0; attempt < 40; ++attempt) {
+                    if (waitpid(m_process, &status, WNOHANG) != 0) {
+                        break;
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                }
+                if (waitpid(m_process, &status, WNOHANG) == 0) {
+                    kill(m_process, SIGKILL);
+                    waitpid(m_process, &status, 0);
+                }
+            }
+            m_process = -1;
+        }
+#endif
+        if (!m_profile.empty()) {
+            std::error_code ec;
+            // Chromium can still be releasing profile files after its main process exits.
+            // This wait is confined to the headless renderer's shutdown path.
+            for (int attempt = 0; attempt < 20; ++attempt) {
+                std::filesystem::remove_all(m_profile, ec);
+                if (!ec) {
+                    break;
+                }
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+            if (ec) {
+                std::fprintf(stderr,
+                    "Nelson figure export: cannot remove headless browser profile: %s\n",
+                    ec.message().c_str());
+            }
+            m_profile.clear();
+        }
+    }
+
+private:
+#ifdef _WIN32
+    HANDLE m_process { nullptr };
+    HANDLE m_job { nullptr };
+#else
+    pid_t m_process { -1 };
+#endif
+    std::filesystem::path m_profile;
+};
+//=============================================================================
 // webui_set_size sizes the whole window, but a figure Position is its client
 // area. Grow the window by its chrome so the client area matches, consistent
 // with the move/resize write-back. Windows only.
@@ -196,6 +447,13 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
     WebDesktopBridge::getInstance()->setWebViewUnavailableAtLaunch(false);
     if (!validateWebUiLaunchOptions(options, m_launchOptions, m_launchError)) {
         return false;
+    }
+    m_headlessOnly = headlessFigureSessionAtStartup();
+    if (m_headlessOnly && !m_launchOptions.figuresOnly && !m_launchOptions.notebookHost
+        && !m_launchOptions.headlessRpc) {
+        // A GUI process started without an interactive desktop still needs an
+        // evaluator and a figure server, but cannot create its desktop WebView.
+        m_launchOptions.serverMode = true;
     }
     // Headless figure RPC (notebook kernel): no WebUI window and no page. The
     // figure bridge hooks route to the push sink; dispatch is driven by the caller.
@@ -719,6 +977,9 @@ GuiServer::shutdown()
         m_exportPageReady = false;
     }
     m_captureCv.notify_all();
+    if (m_exportBrowser) {
+        m_exportBrowser->stop();
+    }
     if (exportWindow != 0) {
         webui_set_close_handler_wv(exportWindow, nullptr);
         webui_close(exportWindow);
@@ -888,7 +1149,7 @@ GuiServer::figureFrameReady(long long handle)
 {
     // A hidden figure without window keeps the pace of a page that is never behind:
     // its frames are built as for a window, then dropped (pushFigureFrame*).
-    if (figureWindowDeferred(handle)) {
+    if (m_headlessOnly || figureWindowDeferred(handle)) {
         return true;
     }
     std::lock_guard<std::mutex> lock(m_frameCreditMutex);
@@ -1501,6 +1762,11 @@ GuiServer::openFigureWindow(long long handle, int x, int y, int width, int heigh
 void
 GuiServer::openFigureWindowOnMainThread(long long handle, int x, int y, int width, int height)
 {
+    if (m_headlessOnly) {
+        std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
+        m_figureWindowDeferred.insert(handle);
+        return;
+    }
     {
         std::lock_guard<std::mutex> lock(m_figureWindowsMutex);
         auto it = m_figureWindows.find(handle);
@@ -2160,16 +2426,34 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         return false;
     }
     std::unique_lock<std::mutex> lock(m_captureMutex);
-    // Served from a browser there is no native window to open: the desktop page draws.
-    const bool desktopDraws = m_launchOptions.serverMode;
+    const bool headless = request.headless || m_headlessOnly;
+    // A connected browser desktop can draw only while a page is attached.
+    const bool desktopDraws = m_launchOptions.serverMode && !headless;
+    if (m_exportWindowRequested && m_exportWindowHeadless != headless) {
+        const size_t stale = m_exportWindow;
+        m_exportWindow = 0;
+        m_exportWindowRequested = false;
+        m_exportPageReady = false;
+        m_exportPageFailed = false;
+        m_exportRoleAsked = false;
+        postWindowLifetimeTask([this, stale]() { destroyExportWindowOnMainThread(stale); });
+    }
     if (!desktopDraws && !m_exportWindowRequested) {
         m_exportWindowRequested = true;
-        postWindowLifetimeTask([this]() { openExportWindowOnMainThread(); });
+        m_exportWindowHeadless = headless;
+        m_exportPageFailed = false;
+        postWindowLifetimeTask([this, headless]() { openExportWindowOnMainThread(headless); });
     }
     auto pageReady = [this, desktopDraws]() {
-        return desktopDraws ? m_desktopExportReady : m_exportPageReady;
+        return desktopDraws ? m_desktopExportReady : (m_exportPageReady || m_exportPageFailed);
     };
-    bool ready = waitForExportPage(lock, EXPORT_PAGE_READY_TIMEOUT, pageReady);
+    bool ready
+        = waitForExportPage(lock,
+              headless ? std::chrono::milliseconds(10000) : EXPORT_PAGE_READY_TIMEOUT, pageReady)
+        && (desktopDraws ? m_desktopExportReady : m_exportPageReady);
+    if (!ready && headless && m_exportPageFailed) {
+        return false;
+    }
     if (!ready && !desktopDraws && !m_shuttingDown.load()) {
         // The window or its page did not come up: say how far it went and start a new one.
         const size_t stale = m_exportWindow;
@@ -2181,17 +2465,17 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         std::fflush(stderr);
         m_exportWindow = 0;
         m_exportPageReady = false;
+        m_exportPageFailed = false;
         m_exportRoleAsked = false;
         m_exportWindowRequested = true;
-        postWindowLifetimeTask([this, stale]() {
-            if (stale != 0) {
-                webui_set_close_handler_wv(stale, nullptr);
-                webui_close(stale);
-                webui_destroy(stale);
-            }
-            openExportWindowOnMainThread();
+        postWindowLifetimeTask([this, stale, headless]() {
+            destroyExportWindowOnMainThread(stale);
+            openExportWindowOnMainThread(headless);
         });
-        ready = waitForExportPage(lock, EXPORT_PAGE_SECOND_TIMEOUT, pageReady);
+        ready = waitForExportPage(lock,
+                    headless ? std::chrono::milliseconds(15000) : EXPORT_PAGE_SECOND_TIMEOUT,
+                    pageReady)
+            && m_exportPageReady;
     }
     if (!ready) {
         if (!desktopDraws) {
@@ -2230,8 +2514,9 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
                 { "outputHeight", request.outputHeight }, { "pixelRatio", request.pixelRatio },
                 { "sceneOnly", request.sceneOnly } });
         lock.lock();
-        waitForExportPage(
-            lock, EXPORT_CAPTURE_TIMEOUT, [this, id]() { return m_captures[id].done; });
+        waitForExportPage(lock,
+            headless ? std::chrono::milliseconds(15000) : EXPORT_CAPTURE_TIMEOUT,
+            [this, id]() { return m_captures[id].done; });
         const bool answered = m_captures[id].done;
         const bool ok = answered && m_captures[id].ok;
         if (ok) {
@@ -2253,17 +2538,17 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
             std::fflush(stderr);
             m_exportWindow = 0;
             m_exportPageReady = false;
+            m_exportPageFailed = false;
             m_exportRoleAsked = false;
             m_exportWindowRequested = true;
-            postWindowLifetimeTask([this, stale]() {
-                if (stale != 0) {
-                    webui_set_close_handler_wv(stale, nullptr);
-                    webui_close(stale);
-                    webui_destroy(stale);
-                }
-                openExportWindowOnMainThread();
+            postWindowLifetimeTask([this, stale, headless]() {
+                destroyExportWindowOnMainThread(stale);
+                openExportWindowOnMainThread(headless);
             });
-            if (!waitForExportPage(lock, EXPORT_PAGE_SECOND_TIMEOUT, pageReady)) {
+            if (!waitForExportPage(lock,
+                    headless ? std::chrono::milliseconds(15000) : EXPORT_PAGE_SECOND_TIMEOUT,
+                    pageReady)
+                || !m_exportPageReady) {
                 if (m_exportWindow == 0) {
                     m_exportWindowRequested = false;
                 }
@@ -2299,16 +2584,24 @@ GuiServer::waitForExportPage(std::unique_lock<std::mutex>& lock, std::chrono::mi
 }
 //=============================================================================
 void
-GuiServer::openExportWindowOnMainThread()
+GuiServer::openExportWindowOnMainThread(bool headless)
 {
+    {
+        std::lock_guard<std::mutex> lock(m_captureMutex);
+        if (!m_exportWindowRequested || m_exportWindowHeadless != headless) {
+            return;
+        }
+    }
     const size_t win = webui_new_window();
     if (win != 0) {
         webui_set_root_folder(win, m_rootUtf8.c_str());
         webui_bind(win, "rpc", rpcCallback);
         webui_set_close_handler_wv(win, exportWindowCloseHandler);
-        webui_set_size(win, 320, 240);
-        // Never shown where the window system allows a hidden open.
-        webui_set_hide(win, true);
+        if (!headless) {
+            webui_set_size(win, 320, 240);
+            // Never shown where the window system allows a hidden open.
+            webui_set_hide(win, true);
+        }
     }
     {
         std::lock_guard<std::mutex> lock(m_captureMutex);
@@ -2318,13 +2611,42 @@ GuiServer::openExportWindowOnMainThread()
         return;
     }
     WebUiConfigScope waitForConnection(show_wait_connection, false);
-    if (!webui_show_wv(win, "figure.html")) {
+    bool started = false;
+    if (headless) {
+        const char* url = webui_start_server(win, "figure.html");
+        if (url != nullptr && url[0] != '\0') {
+            if (!m_exportBrowser) {
+                m_exportBrowser = std::make_unique<HeadlessFigureBrowser>();
+            }
+            started = m_exportBrowser->start(url);
+        }
+    } else {
+        started = webui_show_wv(win, "figure.html");
+    }
+    if (!started) {
         {
             std::lock_guard<std::mutex> lock(m_captureMutex);
             m_exportWindow = 0;
             m_exportWindowRequested = false;
+            m_exportPageFailed = true;
         }
+        m_captureCv.notify_all();
+        webui_set_close_handler_wv(win, nullptr);
+        webui_close(win);
         webui_destroy(win);
+    }
+}
+//=============================================================================
+void
+GuiServer::destroyExportWindowOnMainThread(size_t window)
+{
+    if (m_exportBrowser) {
+        m_exportBrowser->stop();
+    }
+    if (window != 0) {
+        webui_set_close_handler_wv(window, nullptr);
+        webui_close(window);
+        webui_destroy(window);
     }
 }
 //=============================================================================
@@ -2369,6 +2691,7 @@ GuiServer::handleExportRpc(
     reply = { { "result", { { "ok", true } } } };
     if (method == "export.ready") {
         (desktopPage ? m_desktopExportReady : m_exportPageReady) = true;
+        m_exportPageFailed = false;
     } else {
         const nlohmann::json params = request.value("params", nlohmann::json::object());
         const auto found = m_captures.find(params.value("id", 0u));

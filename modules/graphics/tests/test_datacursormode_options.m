@@ -122,8 +122,10 @@ function checkPlacement()
   % the panel belongs to the window: getframe shows it, an export leaves it out
   frame = getframe(f);
   corner = double(frame.cdata(end - 66:end - 2, end - 210:end - 4, :));
-  edge = all(abs(corner - 125) < 12, 3);
-  assert_istrue(nnz(edge) > 100);
+  % The panel border shade varies with the browser renderer and color profile.
+  % Its mid-gray pixels still distinguish it from the light figure background.
+  panelPixels = all(corner > 80 & corner < 190, 3);
+  assert_istrue(nnz(panelPixels) > 200);
   filename = [tempname(), '.svg'];
   exportgraphics(f, filename);
   assert_isfalse(contains(fileread(filename), 'Type: Line'));

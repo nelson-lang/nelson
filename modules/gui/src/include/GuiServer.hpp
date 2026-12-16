@@ -37,6 +37,7 @@ namespace Nelson {
 //=============================================================================
 class GuiRpc;
 class GuiTerminal;
+class HeadlessFigureBrowser;
 //=============================================================================
 // Owns the WebUI window: serves the bundled frontend (frontend/dist), binds the
 // single `rpc` function, and pushes events to the browser. Single-window model.
@@ -397,7 +398,9 @@ private:
     openFigureWindowOnMainThread(long long handle, int x, int y, int width, int height);
     // The export page lives in a window of its own, never shown, opened at the first capture.
     void
-    openExportWindowOnMainThread();
+    openExportWindowOnMainThread(bool headless);
+    void
+    destroyExportWindowOnMainThread(size_t window);
     static bool
     exportWindowCloseHandler(size_t window);
     // Answers the requests of the export page; false for any other request.
@@ -480,6 +483,7 @@ private:
     // payloadJson) for figure.frame and the figure lifecycle channels.
     std::function<void(const std::string&, const std::string&)> m_pushSink;
     WebUiLaunchOptions m_launchOptions;
+    bool m_headlessOnly { false };
     WebUiLaunchResult m_launchResult;
     std::string m_launchError;
     mutable std::mutex m_launchMutex;
@@ -586,10 +590,13 @@ private:
     std::mutex m_captureMutex;
     std::condition_variable m_captureCv;
     size_t m_exportWindow = 0;
+    bool m_exportWindowHeadless = false;
+    std::unique_ptr<HeadlessFigureBrowser> m_exportBrowser;
     // Thread that serves the windows of a host without event loop.
     std::thread::id m_pumpThread;
     bool m_exportWindowRequested = false;
     bool m_exportPageReady = false;
+    bool m_exportPageFailed = false;
     // The export page asked for its role: it loaded and reached the engine.
     bool m_exportRoleAsked = false;
     // Served from a browser, the desktop page draws the pictures itself.
