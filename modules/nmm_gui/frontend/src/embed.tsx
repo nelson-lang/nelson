@@ -12,7 +12,7 @@
 // backend events (`tool.event` pushes) and the deep link nmm_gui() was called
 // with. The window page (main.tsx) keeps its WebUI transport.
 //=============================================================================
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { App } from './components/App';
 import { setEmbedded, setRpcTransport, type Json, type RpcTransport } from './rpc';
 import { loadTranslations } from './i18n';

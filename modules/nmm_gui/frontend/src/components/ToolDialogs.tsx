@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 // Offline cache and environment (export / restore of the installed packages).
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import { rpc, type Json } from '../rpc';
 import { t, isSingular } from '../i18n';
 import { restoreManifest } from '../actions';

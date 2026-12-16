@@ -13,7 +13,7 @@ import { state, update, packages, hasUpdate } from '../store';
 import { installFromSource, load, openDialog } from '../actions';
 import { IconArchive, IconDatabase, IconPackage, IconPlus, IconRefresh, IconSearch } from './Icons';
 //=============================================================================
-export function Toolbar({ searchRef }: { searchRef: RefObject<HTMLInputElement> }) {
+export function Toolbar({ searchRef }: { searchRef: RefObject<HTMLInputElement | null> }) {
   const all = packages();
   const updates = all.filter(hasUpdate).length;
   const installed = all.filter(p => p.installed).length;

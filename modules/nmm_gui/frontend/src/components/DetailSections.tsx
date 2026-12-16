@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import type { JSX } from 'react';
 import type { Json } from '../rpc';
 import { t } from '../i18n';
 import { state, update } from '../store';

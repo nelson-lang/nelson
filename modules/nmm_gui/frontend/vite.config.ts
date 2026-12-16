@@ -22,9 +22,9 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2021',
     cssCodeSplit: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        inlineDynamicImports: true,
+        codeSplitting: false,
         entryFileNames: 'app.js',
         assetFileNames: 'app.[ext]',
       },

@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type JSX } from 'react';
 import type { Json } from '../rpc';
 import { t } from '../i18n';
 import { state, hasUpdate, isBinaryArchive, keywords, registryProblem, srcKind, visible } from '../store';
