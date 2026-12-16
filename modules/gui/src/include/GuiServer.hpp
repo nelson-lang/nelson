@@ -597,6 +597,7 @@ private:
     bool m_exportWindowRequested = false;
     bool m_exportPageReady = false;
     bool m_exportPageFailed = false;
+    bool m_exportFallbackHeadless = false;
     // The export page asked for its role: it loaded and reached the engine.
     bool m_exportRoleAsked = false;
     // Served from a browser, the desktop page draws the pictures itself.

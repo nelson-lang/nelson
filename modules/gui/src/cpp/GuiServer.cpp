@@ -138,24 +138,35 @@ headlessFigureSessionAtStartup()
     using QuerySessionInformation = BOOL(WINAPI*)(HANDLE, DWORD, int, LPWSTR*, DWORD*);
     using FreeMemory = void(WINAPI*)(PVOID);
     HMODULE library = LoadLibraryW(L"wtsapi32.dll");
-    if (library == nullptr) {
-        return false;
-    }
-    auto query = reinterpret_cast<QuerySessionInformation>(
-        GetProcAddress(library, "WTSQuerySessionInformationW"));
-    auto release = reinterpret_cast<FreeMemory>(GetProcAddress(library, "WTSFreeMemory"));
     bool headless = false;
-    if (query != nullptr && release != nullptr) {
-        LPWSTR data = nullptr;
+    if (library != nullptr) {
+        auto query = reinterpret_cast<QuerySessionInformation>(
+            GetProcAddress(library, "WTSQuerySessionInformationW"));
+        auto release = reinterpret_cast<FreeMemory>(GetProcAddress(library, "WTSFreeMemory"));
+        if (query != nullptr && release != nullptr) {
+            LPWSTR data = nullptr;
+            DWORD bytes = 0;
+            if (query(nullptr, static_cast<DWORD>(-1), 8, &data, &bytes) && data != nullptr) {
+                // WTSConnectState: WTSActive is 0; every other known state lacks an
+                // active user desktop for the process.
+                headless = bytes >= sizeof(int) && *reinterpret_cast<const int*>(data) != 0;
+                release(data);
+            }
+        }
+        FreeLibrary(library);
+    }
+    if (!headless) {
+        // A service may report WTSActive while attached to a noninteractive
+        // window station, where a native WebView cannot display its page.
+        const HWINSTA station = GetProcessWindowStation();
+        USEROBJECTFLAGS flags {};
         DWORD bytes = 0;
-        if (query(nullptr, static_cast<DWORD>(-1), 8, &data, &bytes) && data != nullptr) {
-            // WTSConnectState: WTSActive is 0; every other known state lacks an
-            // active user desktop for the process.
-            headless = bytes >= sizeof(int) && *reinterpret_cast<const int*>(data) != 0;
-            release(data);
+        if (station != nullptr
+            && GetUserObjectInformationW(station, UOI_FLAGS, &flags, sizeof(flags), &bytes)
+            && bytes >= sizeof(flags)) {
+            headless = (flags.dwFlags & WSF_VISIBLE) == 0;
         }
     }
-    FreeLibrary(library);
     return headless;
 #else
 #ifdef __linux__
@@ -449,6 +460,7 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
         return false;
     }
     m_headlessOnly = headlessFigureSessionAtStartup();
+    m_exportFallbackHeadless = false;
     if (m_headlessOnly && !m_launchOptions.figuresOnly && !m_launchOptions.notebookHost
         && !m_launchOptions.headlessRpc) {
         // A GUI process started without an interactive desktop still needs an
@@ -2426,9 +2438,9 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         return false;
     }
     std::unique_lock<std::mutex> lock(m_captureMutex);
-    const bool headless = request.headless || m_headlessOnly;
+    bool headless = request.headless || m_headlessOnly || m_exportFallbackHeadless;
     // A connected browser desktop can draw only while a page is attached.
-    const bool desktopDraws = m_launchOptions.serverMode && !headless;
+    bool desktopDraws = m_launchOptions.serverMode && !headless;
     if (m_exportWindowRequested && m_exportWindowHeadless != headless) {
         const size_t stale = m_exportWindow;
         m_exportWindow = 0;
@@ -2444,13 +2456,37 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         m_exportPageFailed = false;
         postWindowLifetimeTask([this, headless]() { openExportWindowOnMainThread(headless); });
     }
-    auto pageReady = [this, desktopDraws]() {
+    auto pageReady = [this, &desktopDraws]() {
         return desktopDraws ? m_desktopExportReady : (m_exportPageReady || m_exportPageFailed);
     };
-    bool ready
-        = waitForExportPage(lock,
-              headless ? std::chrono::milliseconds(10000) : EXPORT_PAGE_READY_TIMEOUT, pageReady)
+    auto pageReadyTimeout = headless ? std::chrono::milliseconds(10000) : EXPORT_PAGE_READY_TIMEOUT;
+    bool ready = waitForExportPage(lock, pageReadyTimeout, pageReady)
         && (desktopDraws ? m_desktopExportReady : m_exportPageReady);
+    if (!ready && !headless && !m_shuttingDown.load()) {
+        // A native page that cannot start should not block all raster exports.
+        // Keep the normal path unchanged until it has actually failed.
+        const size_t stale = m_exportWindow;
+        std::fprintf(stderr,
+            "Nelson figure export: interactive page not ready; trying headless Chromium.\n");
+        std::fflush(stderr);
+        m_exportWindow = 0;
+        m_exportPageReady = false;
+        m_exportPageFailed = false;
+        m_exportRoleAsked = false;
+        m_exportWindowRequested = true;
+        m_exportWindowHeadless = true;
+        headless = true;
+        desktopDraws = false;
+        postWindowLifetimeTask([this, stale]() {
+            destroyExportWindowOnMainThread(stale);
+            openExportWindowOnMainThread(true);
+        });
+        pageReadyTimeout = std::chrono::milliseconds(15000);
+        ready = waitForExportPage(lock, pageReadyTimeout, pageReady) && m_exportPageReady;
+        if (ready) {
+            m_exportFallbackHeadless = true;
+        }
+    }
     if (!ready && headless && m_exportPageFailed) {
         return false;
     }
@@ -2460,7 +2496,7 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
         std::fprintf(stderr,
             "Nelson figure export: page not ready after %lld ms (window %zu, role asked: %s), "
             "opening a new window.\n",
-            static_cast<long long>(EXPORT_PAGE_READY_TIMEOUT.count()), stale,
+            static_cast<long long>(pageReadyTimeout.count()), stale,
             m_exportRoleAsked ? "yes" : "no");
         std::fflush(stderr);
         m_exportWindow = 0;
@@ -2514,9 +2550,9 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
                 { "outputHeight", request.outputHeight }, { "pixelRatio", request.pixelRatio },
                 { "sceneOnly", request.sceneOnly } });
         lock.lock();
-        waitForExportPage(lock,
-            headless ? std::chrono::milliseconds(15000) : EXPORT_CAPTURE_TIMEOUT,
-            [this, id]() { return m_captures[id].done; });
+        const auto captureTimeout
+            = headless ? std::chrono::milliseconds(15000) : EXPORT_CAPTURE_TIMEOUT;
+        waitForExportPage(lock, captureTimeout, [this, id]() { return m_captures[id].done; });
         const bool answered = m_captures[id].done;
         const bool ok = answered && m_captures[id].ok;
         if (ok) {
@@ -2528,9 +2564,9 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
             return ok;
         }
         std::fprintf(stderr, "Nelson figure export: picture %u not answered after %lld ms.\n", id,
-            static_cast<long long>(EXPORT_CAPTURE_TIMEOUT.count()));
+            static_cast<long long>(captureTimeout.count()));
         std::fflush(stderr);
-        if (!desktopDraws && attempt + 1 < EXPORT_CAPTURE_ATTEMPTS && !m_shuttingDown.load()) {
+        if (attempt + 1 < EXPORT_CAPTURE_ATTEMPTS && !m_shuttingDown.load()) {
             const size_t stale = m_exportWindow;
             std::fprintf(stderr,
                 "Nelson figure export: replacing unresponsive window %zu before retrying.\n",
@@ -2541,6 +2577,11 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
             m_exportPageFailed = false;
             m_exportRoleAsked = false;
             m_exportWindowRequested = true;
+            if (!headless) {
+                headless = true;
+                desktopDraws = false;
+            }
+            m_exportWindowHeadless = headless;
             postWindowLifetimeTask([this, stale, headless]() {
                 destroyExportWindowOnMainThread(stale);
                 openExportWindowOnMainThread(headless);
@@ -2553,6 +2594,9 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
                     m_exportWindowRequested = false;
                 }
                 return false;
+            }
+            if (headless) {
+                m_exportFallbackHeadless = true;
             }
         }
     }
