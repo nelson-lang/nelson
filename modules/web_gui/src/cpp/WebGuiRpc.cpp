@@ -96,15 +96,13 @@ isHttpUrl(const std::string& url)
         return false;
     }
     std::string scheme = url.substr(0, schemeEnd);
-    std::transform(scheme.begin(), scheme.end(), scheme.begin(), [](unsigned char c) {
-        return static_cast<char>(std::tolower(c));
-    });
+    std::transform(scheme.begin(), scheme.end(), scheme.begin(),
+        [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     if (scheme != "http" && scheme != "https") {
         return false;
     }
-    return std::none_of(url.begin(), url.end(), [](unsigned char c) {
-        return std::isspace(c) || std::iscntrl(c);
-    });
+    return std::none_of(
+        url.begin(), url.end(), [](unsigned char c) { return std::isspace(c) || std::iscntrl(c); });
 }
 //=============================================================================
 static nlohmann::json
