@@ -17,7 +17,7 @@
 #endif
 
 #if defined(_MSC_VER)
-#pragma warning(disable : 4244 4554 4723)
+#pragma warning(disable : 4244 4554 4700 4723)
 #endif
 
 #ifdef _MSC_VER

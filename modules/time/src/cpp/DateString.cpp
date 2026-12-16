@@ -231,8 +231,9 @@ epochToDateTimeString(
 {
     double Y, M, D, H, MN, S, MS;
     DateVector(dateSerial, Y, M, D, H, MN, S, MS, true);
-    return epochToDateTimeString(
-        Y, M, D, H, MN, S, MS, forceFullFormat, isLocalized, predefinedFormatOutValue);
+    return epochToDateTimeString(static_cast<int>(Y), static_cast<int>(M), static_cast<int>(D),
+        static_cast<int>(H), static_cast<int>(MN), static_cast<int>(S), static_cast<int>(MS),
+        forceFullFormat, isLocalized, predefinedFormatOutValue);
 }
 //=============================================================================
 static bool

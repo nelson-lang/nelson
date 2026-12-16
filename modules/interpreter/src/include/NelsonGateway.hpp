@@ -80,6 +80,7 @@ using nlsGatewayDescriptor = struct nlsGatewayDescriptorStructType
 } // namespace Nelson
 //=============================================================================
 #ifdef _MSC_VER
+#pragma warning(disable : 4190)
 #define EXPORTSYMBOL __declspec(dllexport)
 #define EXTERN_AS_C extern "C"
 #else

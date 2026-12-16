@@ -94,7 +94,6 @@
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSNETCDF_BUILTIN_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SolutionDir)modules/netcdf/builtin/include;$(SolutionDir)modules/netcdf/src/include;$(SolutionDir)modules/error_manager/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/types/src/include</AdditionalIncludeDirectories>
-      <DisableSpecificWarnings>4251;4190</DisableSpecificWarnings>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
@@ -112,7 +111,6 @@
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSNETCDF_BUILTIN_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SolutionDir)modules/netcdf/builtin/include;$(SolutionDir)modules/netcdf/src/include;$(SolutionDir)modules/error_manager/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/types/src/include</AdditionalIncludeDirectories>
-      <DisableSpecificWarnings>4251;4190</DisableSpecificWarnings>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
@@ -133,7 +131,6 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSNETCDF_BUILTIN_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SolutionDir)modules/netcdf/builtin/include;$(SolutionDir)modules/netcdf/src/include;$(SolutionDir)modules/error_manager/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/types/src/include</AdditionalIncludeDirectories>
-      <DisableSpecificWarnings>4251;4190</DisableSpecificWarnings>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>
@@ -156,7 +153,6 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSNETCDF_BUILTIN_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <AdditionalIncludeDirectories>$(SolutionDir)modules/netcdf/builtin/include;$(SolutionDir)modules/netcdf/src/include;$(SolutionDir)modules/error_manager/src/include;$(SolutionDir)modules/interpreter/src/include;$(SolutionDir)modules/stream_manager/src/include;$(SolutionDir)modules/types/src/include</AdditionalIncludeDirectories>
-      <DisableSpecificWarnings>4251;4190</DisableSpecificWarnings>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>

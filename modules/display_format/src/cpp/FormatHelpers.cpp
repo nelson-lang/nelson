@@ -25,9 +25,10 @@ namespace Nelson {
 //=============================================================================
 namespace {
     inline double
-    getScaleDivisor(int scaleFactor)
+    getScaleDivisor(double scaleFactor)
     {
-        if (scaleFactor == 1) {
+        int commonLogarithm = static_cast<int>(scaleFactor);
+        if (commonLogarithm == 1) {
             return 1.0;
         }
         static double pow10_cache[37];
@@ -38,10 +39,10 @@ namespace {
             }
             pow10_init = true;
         }
-        if (scaleFactor >= -18 && scaleFactor <= 18) {
-            return pow10_cache[scaleFactor + 18];
+        if (commonLogarithm >= -18 && commonLogarithm <= 18) {
+            return pow10_cache[commonLogarithm + 18];
         }
-        return std::pow(10.0, scaleFactor);
+        return std::pow(10.0, commonLogarithm);
     }
     //=============================================================================
 } // namespace
@@ -70,7 +71,7 @@ formatScaleFactor(const FormatDisplayInformation& formatInfo)
 {
     std::wstring scaleFactorAsString;
     if (formatInfo.scaleFactor != 1) {
-        int absCommonLogarithm = std::abs(formatInfo.scaleFactor);
+        int absCommonLogarithm = static_cast<int>(std::abs(formatInfo.scaleFactor));
         wchar_t sign = (formatInfo.scaleFactor > 0) ? L'+' : L'-';
 
         std::wstring fmt;
@@ -225,8 +226,8 @@ formatComplex(T realPart, T imagPart, const FormatDisplayInformation& formatInfo
     }
     if (formatInfo.scaleFactor != 1) {
         double divisor = getScaleDivisor(formatInfo.scaleFactor);
-        T scaledRealPart = realPart / divisor;
-        T scaledImagPart = imagPart / divisor;
+        T scaledRealPart = static_cast<T>(realPart / divisor);
+        T scaledImagPart = static_cast<T>(imagPart / divisor);
 
         resultRealPart = fmt::format(formatInfo.formatReal, scaledRealPart);
         if (scaledImagPart < 0) {

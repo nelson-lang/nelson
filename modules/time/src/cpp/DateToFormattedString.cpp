@@ -251,7 +251,9 @@ epochToUserFormatDateTimeString(double dateSerial, const std::wstring& userForma
 {
     double Y, M, D, H, MN, S, MS;
     DateVector(dateSerial, Y, M, D, H, MN, S, MS, false);
-    return epochToUserFormatDateTimeString(Y, M, D, H, MN, S, MS, userFormat, isLocalized);
+    return epochToUserFormatDateTimeString(static_cast<int>(Y), static_cast<int>(M),
+        static_cast<int>(D), static_cast<int>(H), static_cast<int>(MN), static_cast<int>(S),
+        static_cast<int>(MS), userFormat, isLocalized);
 }
 //=============================================================================
 static bool
