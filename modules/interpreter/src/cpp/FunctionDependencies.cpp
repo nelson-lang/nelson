@@ -789,7 +789,7 @@ namespace {
 } // namespace
 //=============================================================================
 ArrayOfVector
-Nelson::functionDependencies(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
+functionDependencies(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
     ArrayOfVector result;
     nargoutcheck(nLhs, 0, 3);

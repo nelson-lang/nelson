@@ -257,7 +257,7 @@ namespace {
 } // namespace
 //=============================================================================
 bool
-Nelson::resolveOverloadMethod(const stringVector& argumentTypes, const std::string& name,
+resolveOverloadMethod(const stringVector& argumentTypes, const std::string& name,
     std::string& resolvedName, std::string& resolvedClass, const std::string& callerClassName)
 {
     return resolveOverloadMethodImpl(
@@ -265,7 +265,7 @@ Nelson::resolveOverloadMethod(const stringVector& argumentTypes, const std::stri
 }
 //=============================================================================
 bool
-Nelson::resolveOverloadMethod(const ArrayOfVector& arguments, const std::string& name,
+resolveOverloadMethod(const ArrayOfVector& arguments, const std::string& name,
     std::string& resolvedName, std::string& resolvedClass, const std::string& callerClassName)
 {
     if (arguments.empty()) {
@@ -281,7 +281,7 @@ Nelson::resolveOverloadMethod(const ArrayOfVector& arguments, const std::string&
 }
 //=============================================================================
 FunctionResolutionRecord
-Nelson::resolveFunctionName(Context* context, const std::string& name,
+resolveFunctionName(Context* context, const std::string& name,
     const stringVector& argumentTypes, bool includeTrace, const std::string& callerClassName,
     bool includeStructuredTrace)
 {
@@ -524,7 +524,7 @@ resolveFunctionNameForContext(Context* context, const std::string& name,
 }
 //=============================================================================
 FunctionResolutionRecord
-Nelson::resolveFunctionName(Context* context, const std::string& name,
+resolveFunctionName(Context* context, const std::string& name,
     const stringVector& argumentTypes, const ArrayOfVector& arguments, bool includeTrace,
     const std::string& callerClassName, bool includeStructuredTrace)
 {
@@ -842,7 +842,7 @@ resolveFromFile(Context* context, const std::string& name, const std::string& ca
 }
 //=============================================================================
 ArrayOfVector
-Nelson::resolveFunction(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
+resolveFunction(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
     nargoutcheck(nLhs, 0, 1);
     nargincheck(argIn, 1, 9);
