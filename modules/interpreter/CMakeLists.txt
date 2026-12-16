@@ -152,6 +152,7 @@ nelson_install_module_data(
   EXTRA_TEST_PATTERNS
   "*.txt"
   "*.ref"
+  "*.json"
   EXTRA_DIR_PATTERNS
   "etc:*.json"
 )
