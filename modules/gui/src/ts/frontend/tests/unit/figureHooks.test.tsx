@@ -14,7 +14,7 @@ import type { FigureDisplayListResult } from '../../src/rpc/types';
 //=============================================================================
 const mocks = vi.hoisted(() => ({ createPinch: vi.fn(), rpc: vi.fn() }));
 //=============================================================================
-vi.mock('../../src/rpc/client', () => ({ rpc: mocks.rpc }));
+vi.mock('../../src/rpc/client', () => ({ rpc: mocks.rpc, onPush: () => () => undefined }));
 vi.mock('../../src/panels/figurePinch', () => ({ createFigurePinch: mocks.createPinch }));
 vi.mock('../../src/i18n', () => ({ t: (text: string) => text }));
 import { useFigureExport } from '../../src/panels/useFigureExport';

@@ -55,9 +55,9 @@ describe('low coverage infrastructure', () => {
     const stopBeat = detached.startDetachedHeartbeat(3);
     vi.setSystemTime(new Date('2026-12-16T12:00:01Z'));
     vi.advanceTimersByTime(1000);
-    expect(
-      JSON.parse(localStorage.getItem('nelson-webview.detachedFigures') ?? '{}')['3'].beat
-    ).toBe(Date.now());
+    expect(JSON.parse(localStorage.getItem('nelson-gui.detachedFigures') ?? '{}')['3'].beat).toBe(
+      Date.now()
+    );
     stopBeat();
 
     detached.markDetached(4, 'Stale');

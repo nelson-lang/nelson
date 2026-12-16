@@ -39,28 +39,27 @@ vi.mock('../../src/desktop/capabilities', () => ({
   getDesktopCapabilities: () => mocks.capabilities,
   subscribeDesktopCapabilities: () => () => undefined,
 }));
-vi.mock('../../src/desktop/nativeMenu', () => ({
+vi.mock('../../src/desktop/nativeMenu', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../src/desktop/nativeMenu')>()),
+  desktopUsesNativeMenu: () => false,
+  nelsonPageMenus: () => [
+    { label: 'File', items: [{ label: 'File action', action: 'recent:C:/work/demo.m' }] },
+    { label: 'Edit', items: [{ label: 'Edit action', action: 'edit.selectAll' }] },
+    { label: 'View', items: [{ label: 'View action', action: 'view.toolbar' }] },
+  ],
   installNelsonNativeMenu: vi.fn(() => () => undefined),
   isNativeMenuAvailable: () => false,
   refreshNelsonNativeMenu: mocks.refreshNative,
 }));
 vi.mock('../../src/i18n', () => ({ t: (text: string) => text }));
 vi.mock('../../src/components/MenuContents', () => ({
-  FileMenu: ({ run, recent }: { run: (id: string) => void; recent: string[] }) => (
-    <button onClick={() => run(`recent:${recent[0]}`)}>File action</button>
-  ),
-  EditMenu: ({ run }: { run: (id: string) => void }) => (
-    <button onClick={() => run('edit.selectAll')}>Edit action</button>
-  ),
-  ViewMenu: ({ run }: { run: (id: string) => void }) => (
-    <button onClick={() => run('view.toolbar')}>View action</button>
-  ),
-  WindowMenu: ({ run }: { run: (id: string) => void }) => (
-    <button onClick={() => run('window.terminal')}>Window action</button>
-  ),
-  HelpMenu: ({ run }: { run: (id: string) => void }) => (
-    <button onClick={() => run('help.about')}>Help action</button>
-  ),
+  MenuContents: ({
+    items,
+    run,
+  }: {
+    items: Array<{ label: string; action: string }>;
+    run: (id: string) => void;
+  }) => <button onClick={() => run(items[0].action)}>{items[0].label}</button>,
 }));
 import { MenuBar } from '../../src/components/MenuBar';
 //=============================================================================
@@ -96,7 +95,7 @@ describe('MenuBar', () => {
     await act(async () => root.render(<MenuBar />));
     await flush();
 
-    act(() => topMenu('file').click());
+    act(() => topMenu('menu0').click());
     expect(host.textContent).toContain('File action');
     act(() =>
       Array.from(host.querySelectorAll('button'))
@@ -106,16 +105,16 @@ describe('MenuBar', () => {
     expect(mocks.execute).toHaveBeenCalledWith('recent:C:/work/demo.m');
     expect(host.textContent).not.toContain('File action');
 
-    act(() => topMenu('edit').click());
+    act(() => topMenu('menu1').click());
     const menubar = host.querySelector('.menubar')!;
     act(() =>
       menubar.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     );
-    expect(topMenu('view').getAttribute('aria-expanded')).toBe('true');
+    expect(topMenu('menu2').getAttribute('aria-expanded')).toBe('true');
     act(() =>
       menubar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     );
-    expect(topMenu('view').getAttribute('aria-expanded')).toBe('false');
+    expect(topMenu('menu2').getAttribute('aria-expanded')).toBe('false');
   });
 });
 //=============================================================================

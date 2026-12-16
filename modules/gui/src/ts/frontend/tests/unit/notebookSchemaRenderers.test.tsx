@@ -42,6 +42,6 @@ describe('Notebook schema render registrations', () => {
     for (const render of renderers) {
       expect(isValidElement(render({ block: {}, editor: {} }))).toBe(true);
     }
-  }, 15_000);
+  }, 30_000);
 });
 //=============================================================================

@@ -714,7 +714,7 @@ describe('FigureControls table theme', () => {
       onAction
     );
     const button = host.querySelector<HTMLElement>('button')!;
-    expect(button.style.clipPath).toBe('inset(4px 0px 0px 0px)');
+    expect(button.style.clipPath).toBe('inset(4px 0px 0px)');
     const thumb = host.querySelector<HTMLElement>('[role="scrollbar"]')!;
     expect(thumb.getAttribute('aria-orientation')).toBe('vertical');
     expect(thumb.style.top).toBe('17px');
@@ -947,10 +947,8 @@ describe('FigureControls standard interactive widgets', () => {
       );
       date.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    const switchButton = Array.from(host.querySelectorAll('button')).find((button) =>
-      button.parentElement?.textContent?.includes('OffOn')
-    )!;
-    act(() => switchButton.click());
+    const switchButton = host.querySelector<SVGElement>('svg[role="button"][aria-label="Off/On"]')!;
+    act(() => switchButton.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 
     expect(onAction).toHaveBeenCalledWith(controls[0], 0.25, 'beta');
     expect(onAction).toHaveBeenCalledWith(controls[1], 0, '3');

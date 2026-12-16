@@ -55,12 +55,18 @@ export function ShellTerminalPanel({
       screenReaderMode: true,
       theme: themeOverride ? themeForName(themeOverride) : xtermTheme(getActiveScheme()),
     });
-    const offScheme = subscribeScheme((s) => {
-      term.options.theme = themeOverride ? themeForName(themeOverride) : xtermTheme(s);
-    });
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host);
+    const applyTheme = (scheme: 'light' | 'dark') => {
+      const palette = themeOverride ? themeForName(themeOverride) : xtermTheme(scheme);
+      term.options.theme = palette;
+      term.element
+        ?.querySelector<HTMLElement>('.xterm-viewport')
+        ?.style.setProperty('background-color', palette.background);
+    };
+    applyTheme(getActiveScheme());
+    const offScheme = subscribeScheme(applyTheme);
     fit.fit();
 
     let buffer = '';
@@ -208,7 +214,7 @@ export function ShellTerminalPanel({
             setProps: (props) => {
               if (typeof props.theme === 'string') {
                 themeOverride = props.theme;
-                term.options.theme = themeForName(themeOverride);
+                applyTheme(getActiveScheme());
               }
             },
             getTranscript: () => transcript,

@@ -23,7 +23,10 @@ type ActionHandler = (control: UIControl, value: number, text: string) => void;
 //=============================================================================
 // The native change event of a range input comes when the user lets the thumb go (or
 // presses a key): the value is settled then; the input events before are the live value.
-function useSettledValue(ref: RefObject<HTMLInputElement>, settle: (value: number) => void): void {
+function useSettledValue(
+  ref: RefObject<HTMLInputElement | null>,
+  settle: (value: number) => void
+): void {
   const latest = useRef(settle);
   latest.current = settle;
   useEffect(() => {

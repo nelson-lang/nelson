@@ -149,7 +149,7 @@ describe('remaining small red components', () => {
 
   it('routes notebook menu commands, help and keyboard menu switching', async () => {
     const about = vi.fn();
-    window.addEventListener('nelson-webview.open-about', about);
+    window.addEventListener('nelson-gui.open-about', about);
     await act(async () => root.render(<NotebookMenuBar />));
     const file = host.querySelector<HTMLButtonElement>('[data-menu="file"] > button')!;
     const help = host.querySelector<HTMLButtonElement>('[data-menu="help"] > button')!;
@@ -194,7 +194,7 @@ describe('remaining small red components', () => {
         .click()
     );
     expect(about).toHaveBeenCalledOnce();
-    window.removeEventListener('nelson-webview.open-about', about);
+    window.removeEventListener('nelson-gui.open-about', about);
   });
 });
 //=============================================================================

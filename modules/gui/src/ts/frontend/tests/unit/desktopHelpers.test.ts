@@ -115,7 +115,7 @@ describe('desktop helper modules', () => {
       }
     );
     const insertEvent = vi.fn();
-    window.addEventListener('nelson-webview.editor-insert', insertEvent);
+    window.addEventListener('nelson-gui.editor-insert', insertEvent);
     installShowPanelRouter();
     installEditorInsertRouter();
     expect(handlers).toHaveLength(2);
@@ -132,7 +132,7 @@ describe('desktop helper modules', () => {
     expect(takePendingFileInsertFor('/other.m')).toBeNull();
     expect(takePendingFileInsertFor('/work/a.m')).toEqual({ text: 'x = 1', replace: true });
     expect(takePendingFileInsertFor('/work/a.m')).toBeNull();
-    window.removeEventListener('nelson-webview.editor-insert', insertEvent);
+    window.removeEventListener('nelson-gui.editor-insert', insertEvent);
   });
 });
 //=============================================================================

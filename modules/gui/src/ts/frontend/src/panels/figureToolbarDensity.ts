@@ -37,8 +37,8 @@ export function toolbarDenseSteps(density: number): string {
 // Measures the row on every change of its width or of `content`: the header takes
 // each density in turn (data-dense) until the row fits, before the frame is painted.
 export function useToolbarDensity(
-  header: RefObject<HTMLElement>,
-  row: RefObject<HTMLElement>,
+  header: RefObject<HTMLElement | null>,
+  row: RefObject<HTMLElement | null>,
   content: string
 ): number {
   const [density, setDensity] = useState(0);

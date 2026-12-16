@@ -52,18 +52,9 @@ vi.mock('../../src/rpc/client', () => ({
 }));
 vi.mock('../../src/components/PromptHost', () => ({ webPrompt: mocks.webPrompt }));
 vi.mock('../../src/panels/FigureCanvas', () => ({
-  FigureCanvas: ({
-    width,
-    height,
-    onWebGlBackendChange,
-  }: {
-    width: number;
-    height: number;
-    onWebGlBackendChange: (backend: 'software') => void;
-  }) => (
+  FigureCanvas: ({ width, height }: { width: number; height: number }) => (
     <>
       <canvas data-testid="figure-canvas" width={width} height={height} />
-      <button onClick={() => onWebGlBackendChange('software')}>Software fallback</button>
     </>
   ),
 }));
@@ -146,7 +137,13 @@ vi.mock('../../src/panels/figurePreferences', () => ({
   }),
 }));
 vi.mock('../../src/panels/useFigureExport', () => ({
+  FIGURE_EXPORT_FORMATS: ['png', 'svg', 'pdf'],
+  figureSavePath: (path: string) => path,
+  figureSaveAsLabel: () => 'Save as',
   useFigureExport: () => ({ exporting: false, exportError: '', exportFigure: vi.fn() }),
+}));
+vi.mock('../../src/components/DesktopFilePickerHost', () => ({
+  chooseSavePath: () => Promise.resolve('/tmp/figure.png'),
 }));
 vi.mock('../../src/panels/FigureControls', () => ({
   FigureControls: ({
@@ -202,6 +199,7 @@ vi.mock('../../src/panels/figureAnimationFrameQueue', () => ({
   createLatestAnimationFrameQueue: () => ({ push: vi.fn(), cancel: vi.fn() }),
 }));
 vi.mock('../../src/panels/figureDisplayListReuse', () => ({
+  hasFigureLayout: (value: { controls?: unknown } | null) => value?.controls !== undefined,
   reuseStableDisplayListParts: (_previous: unknown, next: unknown) => next,
 }));
 vi.mock('../../src/panels/figureInitialSnapshot', () => ({
@@ -274,7 +272,8 @@ describe('FigurePanel', () => {
     expect(host.querySelector('[data-testid="legend"]')).toBeTruthy();
 
     act(() => mocks.handlers.get('figure.title')?.({ handle: 7, title: 'Updated Figure' }));
-    expect(host.querySelector('[data-testid="toolbar"]')?.textContent).toContain('Updated Figure');
+    click('Detach');
+    expect(mocks.undockFigure).toHaveBeenCalledWith(7, 'Updated Figure');
 
     click('Fit');
     await flush();
@@ -308,7 +307,7 @@ describe('FigurePanel', () => {
     expect(mocks.undockFigure).toHaveBeenCalledWith(7, 'Figure 8');
   });
 
-  it('saves, prints, maximizes and fetches the software fallback when requested', async () => {
+  it('saves, prints and maximizes the figure', async () => {
     (mocks.displayList as { webglMeshes?: unknown[] }).webglMeshes = [{}];
     mocks.rpc.mockImplementation((method: string) => {
       if (method === 'figure.action')
@@ -339,14 +338,12 @@ describe('FigurePanel', () => {
     await flush();
     click('Maximize');
     click('Maximize');
-    click('Software fallback');
     await flush();
 
     expect(mocks.rpc).toHaveBeenCalledWith('figure.saveAs', { handle: 7, path: '/tmp/figure.png' });
     expect(mocks.openPrintPreview).toHaveBeenCalledOnce();
     expect(panelApi.maximize).toHaveBeenCalledOnce();
     expect(panelApi.exitMaximized).toHaveBeenCalledOnce();
-    expect(mocks.fetchDisplayList).toHaveBeenCalledWith({ handle: 7, softwareFallback: true });
   });
 
   it('refreshes after updates and a missing payload while ignoring a different figure', async () => {

@@ -27,7 +27,11 @@ vi.mock('../../src/desktop/startupUrlActions', () => ({
   scheduleStartupUrlActions: mocks.schedule,
 }));
 vi.mock('../../src/i18n', () => ({ loadTranslations: mocks.loadTranslations }));
-vi.mock('../../src/rpc/client', () => ({ whenBridgeReady: mocks.whenReady }));
+vi.mock('../../src/rpc/client', () => ({
+  onPush: () => () => undefined,
+  rpc: () => Promise.resolve(undefined),
+  whenBridgeReady: mocks.whenReady,
+}));
 vi.mock('react-dom/client', () => ({ default: { createRoot: () => ({ render: mocks.render }) } }));
 //=============================================================================
 beforeEach(() => {

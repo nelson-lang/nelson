@@ -101,6 +101,7 @@ vi.mock('../../src/notebook/reactive', () => ({
 vi.mock('../../src/notebook/liveFigures', () => ({
   closeLiveFigures: mocks.closeLiveFigures,
   markFiguresLive: vi.fn(),
+  onLiveFigureClosed: () => () => undefined,
   parseFigureHandles: () => [],
 }));
 vi.mock('../../src/notebook/cellOutputs', () => ({ errorCellIds: () => [] }));

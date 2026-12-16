@@ -1213,7 +1213,6 @@ function FigureControlsImpl({
           clipPath: controlClipPath(c.clipInset),
         };
         const common = {
-          key: c.handle,
           'data-control-handle': c.handle,
           title: c.tooltip || undefined,
           disabled: !c.enabled,
@@ -1238,8 +1237,8 @@ function FigureControlsImpl({
                     c.vAlign === 'center'
                       ? 'center'
                       : c.vAlign === 'bottom'
-                      ? 'flex-end'
-                      : 'flex-start',
+                        ? 'flex-end'
+                        : 'flex-start',
                   whiteSpace: c.data?.wordWrap === false ? 'pre' : 'pre-wrap',
                   justifyContent: flexAlign(c.hAlign),
                   textAlign: textAlign(c.hAlign),
@@ -1252,6 +1251,7 @@ function FigureControlsImpl({
           case 'edit':
             return (
               <input
+                key={c.handle}
                 {...common}
                 style={{ ...box, textAlign: textAlign(c.hAlign) }}
                 type="text"
@@ -1301,6 +1301,7 @@ function FigureControlsImpl({
             }
             return (
               <FigureRangeInput
+                key={c.handle}
                 {...common}
                 control={c}
                 onAction={onAction}
@@ -1321,7 +1322,7 @@ function FigureControlsImpl({
             if (c.data?.placeholder && (c.items?.length ?? 0) === 0) {
               // a drop-down without items shows its placeholder
               return (
-                <select {...common} value="0" onChange={() => undefined}>
+                <select key={c.handle} {...common} value="0" onChange={() => undefined}>
                   <option value="0" disabled>
                     {c.data.placeholder}
                   </option>
@@ -1330,6 +1331,7 @@ function FigureControlsImpl({
             }
             return (
               <select
+                key={c.handle}
                 {...common}
                 value={String(Math.max(1, Math.round(c.value)))}
                 onChange={(e) => onAction(c, Number(e.target.value), c.text)}
@@ -1354,6 +1356,7 @@ function FigureControlsImpl({
               );
             return (
               <select
+                key={c.handle}
                 {...common}
                 ref={(el) => scrollListboxTop(el, c.data?.listboxTop ?? 1, c.items?.length ?? 0)}
                 multiple={multi}
@@ -1373,6 +1376,7 @@ function FigureControlsImpl({
             // an empty date shows its placeholder until the field is focused
             return (
               <input
+                key={c.handle}
                 {...common}
                 type={c.text || !c.data?.placeholder ? 'date' : 'text'}
                 defaultValue={c.text}
@@ -1456,10 +1460,10 @@ function FigureControlsImpl({
                     ...(tabLocation === 'bottom'
                       ? { bottom: 0, left: 0 }
                       : tabLocation === 'left'
-                      ? { left: 0, top: 0 }
-                      : tabLocation === 'right'
-                      ? { right: 0, top: 0 }
-                      : { left: 0, top: 0 }),
+                        ? { left: 0, top: 0 }
+                        : tabLocation === 'right'
+                          ? { right: 0, top: 0 }
+                          : { left: 0, top: 0 }),
                     display: 'flex',
                     flexDirection: vertical ? 'column' : 'row',
                     background: barColor,
@@ -1478,8 +1482,8 @@ function FigureControlsImpl({
                         ...(vertical
                           ? { borderRight: 'none', marginBottom: 2 }
                           : tabLocation === 'bottom'
-                          ? { borderTop: 'none', marginRight: 2 }
-                          : { borderBottom: 'none', marginRight: 2 }),
+                            ? { borderTop: 'none', marginRight: 2 }
+                            : { borderBottom: 'none', marginRight: 2 }),
                         // Only the background marks the selected tab: its label keeps the
                         // same weight, so no tab changes width and the bar never moves.
                         background: i + 1 === sel ? tabBackgrounds[i] || '#fff' : barColor,
@@ -1521,6 +1525,7 @@ function FigureControlsImpl({
             const togglePending = pendingActionHandle === c.handle;
             return (
               <button
+                key={c.handle}
                 {...common}
                 style={{
                   ...box,
@@ -1554,6 +1559,7 @@ function FigureControlsImpl({
             const pushPending = pendingActionHandle === c.handle;
             return (
               <button
+                key={c.handle}
                 {...common}
                 style={{
                   ...box,
@@ -1587,7 +1593,7 @@ function FigureControlsImpl({
             return null;
           default:
             return (
-              <button {...common} onClick={() => onAction(c, c.value, c.text)}>
+              <button key={c.handle} {...common} onClick={() => onAction(c, c.value, c.text)}>
                 {c.text}
               </button>
             );

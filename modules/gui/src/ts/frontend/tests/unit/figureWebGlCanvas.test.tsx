@@ -100,7 +100,7 @@ describe('FigureWebGlCanvas', () => {
     expect(renderer.destroy).toHaveBeenCalledOnce();
   });
 
-  it('falls back to the software image when no renderer can be created', async () => {
+  it('reports an unavailable WebGL renderer when no renderer can be created', async () => {
     const backend = vi.fn();
     mocks.createRenderer.mockResolvedValue(null);
     await act(async () =>
@@ -110,14 +110,13 @@ describe('FigureWebGlCanvas', () => {
           meshes={[]}
           width={10}
           height={10}
-          softwareFallbackImage="data:image/png;base64,AA=="
           onBackendChange={backend}
         />
       )
     );
     await flush();
-    expect(host.querySelector('img[data-figure-renderer="software"]')).not.toBeNull();
-    expect(backend).toHaveBeenCalledWith('software');
+    expect(host.querySelector('[data-figure-message="webgl-unavailable"]')).not.toBeNull();
+    expect(backend).toHaveBeenCalledWith('unavailable');
   });
 });
 //=============================================================================

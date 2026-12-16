@@ -175,7 +175,7 @@ describe('FilesPanel', () => {
     await act(async () => root.render(<FilesPanel />));
     await flush();
     const imported = vi.fn();
-    window.addEventListener('nelson-webview.open-import', imported);
+    window.addEventListener('nelson-gui.open-import', imported);
     const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:script');
     const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     const anchorClick = vi
@@ -211,7 +211,7 @@ describe('FilesPanel', () => {
       to: '/workspace/renamed.m',
     });
     expect(mocks.rpc).toHaveBeenCalledWith('fs.delete', { path: '/workspace/script.m' });
-    window.removeEventListener('nelson-webview.open-import', imported);
+    window.removeEventListener('nelson-gui.open-import', imported);
   });
 });
 //=============================================================================

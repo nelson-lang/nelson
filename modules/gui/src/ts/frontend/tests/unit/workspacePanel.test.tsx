@@ -112,7 +112,7 @@ describe('WorkspacePanel', () => {
     mouse(bytes!, 'mousedown');
     await flush();
     expect(host.querySelector('thead')?.textContent).toContain('Bytes');
-    expect(localStorage.getItem('nelson-webview.ws.cols')).toContain('bytes');
+    expect(localStorage.getItem('nelson-gui.ws.cols')).toContain('bytes');
   });
 });
 //=============================================================================

@@ -72,6 +72,7 @@ vi.mock('../../src/desktop/layout', () => ({
   buildDefaultLayout: mocks.buildDefaultLayout,
   buildThreeColumnsLayout: mocks.buildThreeColumnsLayout,
   listNamedLayouts: mocks.listNamedLayouts,
+  removeNamedLayout: vi.fn(),
   saveNamedLayout: mocks.saveNamedLayout,
 }));
 vi.mock('../../src/desktop/platform', () => ({
