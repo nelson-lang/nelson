@@ -87,9 +87,8 @@ describe('renderFmi', () => {
   });
 
   it.each(['fmu', 'fmuMe'])('explains why %s cannot browse FMUs in Wasm', async (type) => {
-    const rpc = await vi.importActual<typeof import('../../app/native-rpc.js')>(
-      '../../app/native-rpc.js'
-    );
+    const rpc =
+      await vi.importActual<typeof import('../../app/native-rpc.js')>('../../app/native-rpc.js');
     const restore = rpc.installWasmWorkerHost({ simulateNFlow: vi.fn(), interrupt: vi.fn() });
     canUseNFlowRpc.mockImplementation(rpc.canUseNFlowRpc);
     try {

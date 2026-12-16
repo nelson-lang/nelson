@@ -111,7 +111,9 @@ export function renderScopes(block: Block, deps: BlockPanelDeps): boolean {
           qs<HTMLInputElement>(`[data-edit="${FieldNames.kHeight}"]`)?.value
         );
         callResize(block, widthValue, heightValue);
-        input.value = String(key === FieldNames.kWidth ? block.width ?? '' : block.height ?? '');
+        input.value = String(
+          key === FieldNames.kWidth ? (block.width ?? '') : (block.height ?? '')
+        );
       });
     });
 
@@ -220,9 +222,7 @@ export function renderScopes(block: Block, deps: BlockPanelDeps): boolean {
         else bgInputXY.value = initialColor || '';
         try {
           const plotEl = (block as Record<string, unknown>)['scopePlot'] as
-            | Element
-            | undefined
-            | null;
+            Element | undefined | null;
           const applyCol = (hex || initialColor) as string | undefined | null;
           if (plotEl && applyCol) {
             try {
@@ -241,9 +241,7 @@ export function renderScopes(block: Block, deps: BlockPanelDeps): boolean {
         block.params.backgroundColor = bgInputXY.value;
         try {
           const plotEl = (block as Record<string, unknown>)['scopePlot'] as
-            | Element
-            | undefined
-            | null;
+            Element | undefined | null;
           if (plotEl) {
             try {
               if (plotEl && (plotEl as HTMLElement).style)
@@ -327,7 +325,9 @@ export function renderScopes(block: Block, deps: BlockPanelDeps): boolean {
           qs<HTMLInputElement>(`[data-edit=\"${FieldNames.kHeight}\"]`)?.value
         );
         callResize(block, widthValue, heightValue);
-        input.value = String(key === FieldNames.kWidth ? block.width ?? '' : block.height ?? '');
+        input.value = String(
+          key === FieldNames.kWidth ? (block.width ?? '') : (block.height ?? '')
+        );
       });
     });
 

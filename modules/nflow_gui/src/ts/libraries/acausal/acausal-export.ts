@@ -139,7 +139,7 @@ export function pinInfoLookupFor(
 // untouched. When there are no physical wires the field is omitted so a purely
 // causal diagram serialises exactly as before.
 export function exportAcausalDocument<
-  T extends { blocks: unknown; connections?: EditorConnection[] }
+  T extends { blocks: unknown; connections?: EditorConnection[] },
 >(doc: T, lookup: PinInfoLookup): T & { physicalWires?: PhysicalWire[] } {
   const { connections, physicalWires } = rewriteConnectionsToPhysicalWires(
     doc.connections ?? [],

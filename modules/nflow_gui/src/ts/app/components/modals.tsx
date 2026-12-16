@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
 import { localizeDOM } from '../../utils/i18n.js';
@@ -260,7 +260,7 @@ function GridSettingsModal(): JSX.Element {
     [hide]
   );
 
-  const syncInputValues = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+  const syncInputValues = useCallback((event: FormEvent<HTMLInputElement>) => {
     const value = event.currentTarget.value;
     const input = document.getElementById('gridSizeInput') as HTMLInputElement | null;
     const slider = document.getElementById('gridSizeSlider') as HTMLInputElement | null;

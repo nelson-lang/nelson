@@ -503,10 +503,10 @@ export function computeWireRoutes({
     a.hops !== b.hops
       ? a.hops < b.hops
       : a.near !== b.near
-      ? a.near < b.near
-      : a.turns !== b.turns
-      ? a.turns < b.turns
-      : a.length < b.length;
+        ? a.near < b.near
+        : a.turns !== b.turns
+          ? a.turns < b.turns
+          : a.length < b.length;
 
   for (let iter = 0; iter < refineIterations; iter += 1) {
     if (!opts.deterministic && Date.now() - startTime > 0.7 * (opts.maxTimeMs ?? 200)) break;

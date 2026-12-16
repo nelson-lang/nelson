@@ -106,7 +106,7 @@ test('call all exported renderer methods to exercise internal functions', async 
       },
     } as any;
   };
-  svg.getScreenCTM = () => ({ inverse: () => ({}) } as any);
+  svg.getScreenCTM = () => ({ inverse: () => ({}) }) as any;
   expect(() => renderer.clientToSvg(10, 20)).not.toThrow();
 
   renderer.selectBlock(bA.id);

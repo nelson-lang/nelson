@@ -48,8 +48,7 @@ export function startLibraries(): Promise<void> {
         // even when pasting from another window (renderBlockLibrary only sets window.blockTemplates).
         try {
           const renderMod = await import('../render/render.js');
-          if (typeof renderMod.refreshBlockTemplates === 'function')
-            renderMod.refreshBlockTemplates();
+          renderMod.refreshBlockTemplates();
         } catch (_e) {}
         renderBlockLibrary();
         const libManagerContainer = document.getElementById('libraryManager');
@@ -91,8 +90,7 @@ export function startLibraries(): Promise<void> {
       setBlockLibrary(lib as unknown as import('./block-library-handlers.js').BlockGroup[]);
       try {
         const renderMod = await import('../render/render.js');
-        if (typeof renderMod.refreshBlockTemplates === 'function')
-          renderMod.refreshBlockTemplates();
+        renderMod.refreshBlockTemplates();
       } catch (_e) {}
       renderBlockLibrary();
       try {

@@ -9,7 +9,6 @@
 //=============================================================================
 import { createInspector } from './inspector';
 import { state } from '../app/state';
-import { Simulate } from 'react-dom/test-utils';
 
 test('the wire inspector edits the selected signal name', () => {
   const body = document.createElement('div');
@@ -29,8 +28,9 @@ test('the wire inspector edits the selected signal name', () => {
     } as any);
     const input = body.querySelector<HTMLInputElement>("input[data-edit='signalName']")!;
     expect(input.value).toBe('old');
-    input.value = 'new speed';
-    Simulate.change(input);
+    const setInputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setInputValue?.call(input, 'new speed');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
     expect(connection.label).toBe('new speed');
     const second = { from: 'c', to: 'd', label: 'temperature' };
     (state as any).selectedConnection = second;

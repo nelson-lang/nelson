@@ -46,13 +46,6 @@ export default defineConfig({
       { find: /^\/dist\/(.*)\.js$/, replacement: `${srcTs}/$1` },
     ],
   },
-  // Match the tsconfig ("jsx": "react-jsx"): use the automatic JSX runtime so source
-  // components need no React import. The classic runtime throws "React is not
-  // defined" at render time.
-  esbuild: {
-    jsx: 'automatic',
-    jsxImportSource: 'react',
-  },
   test: {
     environment: 'jsdom',
     globals: true,

@@ -27,13 +27,9 @@ function createMemoryStorage() {
   };
 }
 //=============================================================================
-if (typeof g.alert === 'undefined') {
-  g.alert = () => {};
-}
+g.alert = () => {};
 //=============================================================================
-if (typeof g.confirm === 'undefined') {
-  g.confirm = () => true;
-}
+g.confirm = () => true;
 //=============================================================================
 // Some specs resolve paths as path.resolve(process.cwd(), 'modules/nflow_gui/...')
 // and expect the repository root as cwd: shim it when run from modules/nflow_gui.
@@ -116,7 +112,7 @@ if (typeof g.window !== 'undefined') {
   if (!g.window.navigator.clipboard) {
     g.window.navigator.clipboard = { writeText: async () => {} };
   }
-  if (typeof g.window.alert !== 'function') g.window.alert = () => {};
+  g.window.alert = g.alert;
   for (const key of ['localStorage', 'sessionStorage']) {
     try {
       const storage = g.window[key]?.getItem ? g.window[key] : createMemoryStorage();
@@ -206,11 +202,24 @@ if (typeof g.PointerEvent === 'undefined') {
   g.PointerEvent = PointerEventPolyfill;
 }
 //=============================================================================
+// jsdom 31 implements these APIs but rejects calls on detached test elements.
+// The interaction behavior is covered by the event handlers themselves; pointer
+// capture is a browser delivery detail outside jsdom's model.
+if (typeof Element !== 'undefined') {
+  for (const method of ['setPointerCapture', 'releasePointerCapture'] as const) {
+    Object.defineProperty(Element.prototype, method, {
+      configurable: true,
+      value: () => {},
+    });
+  }
+}
+//=============================================================================
 {
   const origError = console.error;
   const FILTER_PATTERNS = [
     'Not implemented: window.alert',
     'Not implemented: window.focus',
+    'Not implemented: navigation to another Document',
     '[initSidebarUI] giving up after retries',
     'Error adding block: Error: oops',
     '[library-loader] Failed to load library',

@@ -271,8 +271,8 @@ export function makeDragHandlers(ctx: RendererCtx) {
       const targetEl = event.target as Element | null;
       const fromPort = Boolean(
         targetEl?.closest?.('.port-group') ||
-          targetEl?.closest?.('.physical-pin') ||
-          targetEl?.classList?.contains('physical-pin')
+        targetEl?.closest?.('.physical-pin') ||
+        targetEl?.classList?.contains('physical-pin')
       );
       if (fromPort) {
         // Let port / physical-pin handlers manage interactions; don't drag here.

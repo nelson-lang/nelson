@@ -59,6 +59,7 @@ import {
   setUpdateStatusBar,
 } from './workspace-handlers.js';
 import { initSignalBadges } from './signal-badges.js';
+import { initWireLabels, refreshWireLabels } from './wire-labels.js';
 import { createInspector } from '../blocks/inspector.js';
 import { applyDataEditNames } from '../blocks/inspector-block.js';
 import { renderScope } from '../sim/render-scope.js';
@@ -433,31 +434,29 @@ export async function init(): Promise<void> {
   if (svg) {
     try {
       const renderMod = await import('../render/render.js');
-      if (renderMod && typeof renderMod.createRenderer === 'function') {
-        renderer = renderMod.createRenderer({
-          svg,
-          blockLayer,
-          wireLayer,
-          overlayLayer,
-          state,
-          onSelectBlock: (blockId: any) => {
-            renderInspector(blockId);
-            focusPropertiesPanel();
-            updateStabilityPanel();
-          },
-          onSelectConnection: (connectionId: any) => {
-            renderInspector(connectionId);
-            focusPropertiesPanel();
-            updateStabilityPanel();
-          },
-          onOpenSubsystem: onOpenSubsystemHandler,
-          onSaveSubsystem: onSaveSubsystemHandler,
-          onConnectionError: (message: string) => {
-            writeStatus(statusEl, message, 'error');
-          },
-        });
-        rendererRef.current = renderer;
-      }
+      renderer = renderMod.createRenderer({
+        svg,
+        blockLayer,
+        wireLayer,
+        overlayLayer,
+        state,
+        onSelectBlock: (blockId: any) => {
+          renderInspector(blockId);
+          focusPropertiesPanel();
+          updateStabilityPanel();
+        },
+        onSelectConnection: (connectionId: any) => {
+          renderInspector(connectionId);
+          focusPropertiesPanel();
+          updateStabilityPanel();
+        },
+        onOpenSubsystem: onOpenSubsystemHandler,
+        onSaveSubsystem: onSaveSubsystemHandler,
+        onConnectionError: (message: string) => {
+          writeStatus(statusEl, message, 'error');
+        },
+      });
+      rendererRef.current = renderer;
     } catch (e) {}
     try {
       const qi = await import('./quick-insert.js');
@@ -467,9 +466,8 @@ export async function init(): Promise<void> {
       /* optional feature - never block startup */
     }
     try {
-      const wl = await import('./wire-labels.js');
-      wl.initWireLabels(svg);
-      wl.refreshWireLabels();
+      initWireLabels(svg);
+      refreshWireLabels();
     } catch (_e) {
       /* optional feature - never block startup */
     }

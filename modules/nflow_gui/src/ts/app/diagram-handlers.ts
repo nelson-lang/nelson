@@ -114,8 +114,7 @@ export function getRuntimeInput(): HTMLInputElement | null {
 //=============================================================================
 export const connectionKey = (
   conn:
-    | Record<string, unknown>
-    | { from: unknown; fromIndex?: unknown; to: unknown; toIndex?: unknown }
+    Record<string, unknown> | { from: unknown; fromIndex?: unknown; to: unknown; toIndex?: unknown }
 ) => {
   const c = conn as unknown as Record<string, unknown>;
   return `${String(c.from)}:${Number(c.fromIndex ?? 0)}->${String(c.to)}:${Number(c.toIndex ?? 0)}`;
@@ -347,8 +346,8 @@ export async function loadDiagram(
     metadata && typeof metadata.author === 'string'
       ? (metadata.author as string)
       : typeof D.author === 'string'
-      ? (D.author as string)
-      : '';
+        ? (D.author as string)
+        : '';
   const authorEl =
     typeof document !== 'undefined'
       ? (document.getElementById('authorInput') as HTMLInputElement | null)
@@ -363,8 +362,8 @@ export async function loadDiagram(
     metadata && typeof metadata.created === 'string'
       ? (metadata.created as string)
       : typeof D.created === 'string'
-      ? (D.created as string)
-      : '';
+        ? (D.created as string)
+        : '';
   const createdEl =
     typeof document !== 'undefined'
       ? (document.getElementById('createdInput') as HTMLInputElement | null)
@@ -379,8 +378,8 @@ export async function loadDiagram(
     typeof D.license === 'string'
       ? (D.license as string)
       : metadata && typeof metadata.license === 'string'
-      ? (metadata.license as string)
-      : '';
+        ? (metadata.license as string)
+        : '';
   const licenseEl =
     typeof document !== 'undefined'
       ? (document.getElementById('licenseInput') as HTMLInputElement | null)
@@ -661,8 +660,7 @@ export async function loadDiagram(
     };
     const physIndexOf = (blockId: number | string, pinName: string): number | null => {
       const blk = state.blocks.get(blockId as unknown as number) as
-        | { ports?: Array<{ type?: string; name?: string; index?: number }> }
-        | undefined;
+        { ports?: Array<{ type?: string; name?: string; index?: number }> } | undefined;
       const ports = blk?.ports ?? [];
       const port = ports.find((p) => p.type === 'phys' && p.name === pinName);
       return port && typeof port.index === 'number' ? port.index : null;

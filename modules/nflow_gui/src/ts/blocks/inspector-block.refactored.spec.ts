@@ -71,7 +71,7 @@ test('clock: React generic fields preserve defaults and update params', () => {
   expect(body.textContent).toContain('Outputs simulation time in seconds.');
 
   const displayTime = body.querySelector(
-    "input[data-edit='displayTime']"
+    `input[data-edit='${FieldNames.kDisplayTime}']`
   ) as HTMLInputElement | null;
   expect(displayTime).not.toBeNull();
   expect(displayTime!.checked).toBe(false);

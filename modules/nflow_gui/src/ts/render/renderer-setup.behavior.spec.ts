@@ -32,10 +32,10 @@ test('setupRendererDom creates defs and layers and attaches selection/marquee', 
   copyBtn.id = 'copyDebug';
   document.body.appendChild(copyBtn);
 
-  // @ts-ignore
-  global.navigator = global.navigator || {};
-  // @ts-ignore
-  global.navigator.clipboard = { writeText: vi.fn().mockResolvedValue(undefined) };
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: vi.fn().mockResolvedValue(undefined) },
+  });
 
   const ctx: any = { svg, overlayLayer: overlay };
   setupRendererDom(ctx);

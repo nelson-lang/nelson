@@ -24,7 +24,7 @@ import { addDiagnostic } from './diagnostics-service.js';
 import { pushStatus } from './status-service.js';
 import { state } from './state.js';
 import { setBlockLibrary, renderBlockLibrary, type BlockGroup } from './block-library-handlers.js';
-import { refreshBlockTemplates } from '../render/render.js';
+import { refreshBlockTemplates } from '../render/block/templates.js';
 import { buildBlockLibrary } from './library-loader.js';
 import { t } from '../utils/i18n.js';
 import { emitAppEvent } from './app-events.js';
@@ -233,8 +233,7 @@ export async function enableLibrariesForBlockTypes(libraryIds: string[]): Promis
   for (const id of Array.from(new Set(libraryIds))) {
     if (!id || getLoadedLibraries().has(id)) continue;
     const manifest = getDiscoveredManifests().get(id) as
-      | (LibraryManifest & { native?: boolean; _dir?: string })
-      | undefined;
+      (LibraryManifest & { native?: boolean; _dir?: string }) | undefined;
     if (!manifest) continue;
     try {
       if (manifest.native && manifest._dir && canUseNFlowRpc('nflow.library.load')) {

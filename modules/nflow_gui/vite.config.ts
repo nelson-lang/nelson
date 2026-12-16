@@ -337,7 +337,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
     minify: true,
     sourcemap: true,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         app: path.join(srcTs, 'app/app.ts'),
         'library-loader': path.join(srcTs, 'app/library-loader.ts'),
@@ -354,11 +354,16 @@ export default defineConfig({
           chunk.name === 'app' ? 'app/[name]-[hash].js' : 'app/[name].js',
         chunkFileNames: 'app/chunks/[name]-[hash].js',
         assetFileNames: 'app/assets/[name]-[hash][extname]',
-        // One shared chunk for the icon cache: it holds process-wide state, and a copy in
-        // each of the `app` and `library-loader` bundles would warm one cache while the
-        // palette/canvas read the other.
-        manualChunks(id) {
-          if (id.includes('libraries/icon-cache')) return 'icon-cache';
+        codeSplitting: {
+          groups: [
+            // One shared chunk for the icon cache: it holds process-wide state, and a copy in
+            // each of the `app` and `library-loader` bundles would warm one cache while the
+            // palette/canvas read the other.
+            {
+              name: 'icon-cache',
+              test: /libraries[\\/]icon-cache/,
+            },
+          ],
         },
       },
     },

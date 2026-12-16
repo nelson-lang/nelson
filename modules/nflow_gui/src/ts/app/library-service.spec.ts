@@ -40,7 +40,7 @@ vi.mock('./block-library-handlers.js', () => ({
   renderBlockLibrary: vi.fn(),
 }));
 //=============================================================================
-vi.mock('../render/render.js', () => ({ refreshBlockTemplates: vi.fn() }));
+vi.mock('../render/block/templates.js', () => ({ refreshBlockTemplates: vi.fn() }));
 vi.mock('./diagnostics-service.js', () => ({ addDiagnostic: mocks.diagnostic }));
 vi.mock('./status-service.js', () => ({ pushStatus: mocks.status }));
 import {

@@ -43,6 +43,7 @@ import { resetUiPrefs } from './ui-prefs.js';
 import { readNewDiagramDefaults } from './new-diagram-defaults.js';
 import { openBlockHelp, openDocumentation } from './block-help.js';
 import { emitAppEvent } from './app-events.js';
+import { runAutoArrange } from './context-menu-manager.js';
 import {
   hideMenubarDropdowns,
   openNFlowWithBrowserPicker,
@@ -847,9 +848,7 @@ export function handleMenuAction(action: string): void {
       break;
     case 'autoArrange':
       try {
-        import('./context-menu-manager.js')
-          .then((m) => m.runAutoArrange && m.runAutoArrange())
-          .catch(() => {});
+        runAutoArrange();
       } catch (_e) {}
       break;
     case 'resetView':
@@ -953,8 +952,7 @@ export function populateOpenRecentMenu(): void {
     try {
       const _guardKey = '__nf_recent_files_load_attempted__';
       const attempted = (window as unknown as Record<string, unknown>)[_guardKey] as
-        | boolean
-        | undefined;
+        boolean | undefined;
       if ((!recents || recents.length === 0) && !attempted) {
         try {
           (window as unknown as Record<string, unknown>)[_guardKey] = true;
