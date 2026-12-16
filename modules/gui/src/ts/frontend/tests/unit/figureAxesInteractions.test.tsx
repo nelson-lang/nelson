@@ -79,7 +79,7 @@ function dragAcross(
     host.remove();
   };
   const overlay = document.createElement('div');
-  overlay.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300 } as DOMRect);
+  overlay.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 300 }) as DOMRect;
   host.append(overlay);
   const pick = vi.fn();
   act(() =>

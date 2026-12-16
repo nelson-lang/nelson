@@ -215,7 +215,7 @@ function tableToSvg(c: UIControl, columnCount: number, font: string): string {
   if (w <= 2 || h <= 2) return '';
   const columns = data?.columns ?? [];
   const rows = data?.rows ?? [];
-  const headerHeight = columns.length ? data?.headerHeight ?? 22 : 0;
+  const headerHeight = columns.length ? (data?.headerHeight ?? 22) : 0;
   const rowHeight = data?.rowHeight ?? 22;
   const gutterWidth = data?.rowHeaderWidth ?? 34;
   const rowColors = data?.rowColors?.length ? data.rowColors : ['#fff'];
@@ -272,7 +272,7 @@ function tableToSvg(c: UIControl, columnCount: number, font: string): string {
   const drawRow = (top: number, height: number, row: number) => {
     const header = row < 0;
     const numbered = !header && (data?.numberedRows ?? true);
-    const rowLabel = header ? '' : data?.rowLabels?.[row] ?? (numbered ? String(row + 1) : '');
+    const rowLabel = header ? '' : (data?.rowLabels?.[row] ?? (numbered ? String(row + 1) : ''));
     cell(0, top, gutterWidth, height, true, rowLabel, {
       background: headerColor,
       font: numbered ? headerFont : `${headerFont} font-weight="600"`,
@@ -449,8 +449,8 @@ export function controlToSvg(control: UIControl): string {
           c.vAlign === 'center'
             ? cy + (math.ascent - math.descent) / 2
             : c.vAlign === 'bottom'
-            ? y + h - math.descent
-            : y + math.ascent;
+              ? y + h - math.descent
+              : y + math.ascent;
         return background + mathLayoutSvg(math, left, baseline, fg);
       }
       const tx = c.hAlign === 'left' ? x + 2 : c.hAlign === 'right' ? x + w - 2 : cx;

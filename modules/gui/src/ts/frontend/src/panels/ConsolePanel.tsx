@@ -502,7 +502,7 @@ export function ConsolePanel({ panelApi }: { panelApi?: PanelApi }): JSX.Element
   };
   const openFind = () => {
     const sel = window.getSelection()?.toString().trim();
-    setFind({ term: sel && !sel.includes('\n') ? sel : find?.term ?? '', index: 0 });
+    setFind({ term: sel && !sel.includes('\n') ? sel : (find?.term ?? ''), index: 0 });
     setTimeout(() => findRef.current?.select(), 0);
   };
 

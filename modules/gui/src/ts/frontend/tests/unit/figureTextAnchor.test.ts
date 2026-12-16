@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { devicePixelTextAnchor } from '../../src/panels/figureCanvasPainter';
 //=============================================================================
 function context(a: number, d: number, e = 0, f = 0, b = 0, c = 0) {
-  return { getTransform: () => ({ a, b, c, d, e, f } as DOMMatrix) };
+  return { getTransform: () => ({ a, b, c, d, e, f }) as DOMMatrix };
 }
 //=============================================================================
 describe('devicePixelTextAnchor', () => {

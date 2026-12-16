@@ -36,11 +36,11 @@ const pointer = (pointerId: number, clientX: number, clientY: number) =>
     clientX,
     clientY,
     preventDefault: () => undefined,
-  } as unknown as PointerEvent);
+  }) as unknown as PointerEvent;
 //=============================================================================
 function setup(axesState: Partial<RotatableAxes> = {}, zoomMode = false) {
   const stage = document.createElement('div');
-  stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 } as DOMRect);
+  stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 }) as DOMRect;
   const action = vi.fn((_request: Record<string, unknown>) => Promise.resolve());
   const selectAxes = vi.fn();
   const pinch = createFigurePinch({

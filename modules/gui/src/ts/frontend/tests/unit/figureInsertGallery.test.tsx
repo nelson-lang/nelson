@@ -164,7 +164,7 @@ it('draws an annotation with a preview and gives it up on Escape', () => {
   act(() => root.render(<FigureAnnotationPlacer item="rectangle" place={place} cancel={cancel} />));
   const placer = host.querySelector('.figure-annotation-placer') as HTMLDivElement;
   placer.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 400, height: 200, right: 400, bottom: 200 } as DOMRect);
+    ({ left: 0, top: 0, width: 400, height: 200, right: 400, bottom: 200 }) as DOMRect;
   const mouse = (type: string, x: number, y: number) =>
     placer.dispatchEvent(
       new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 })

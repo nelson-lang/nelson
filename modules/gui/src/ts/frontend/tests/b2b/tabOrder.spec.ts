@@ -17,7 +17,7 @@ async function focusedText(page: Page): Promise<string> {
   return page.evaluate(() => {
     const el = document.activeElement as HTMLInputElement | HTMLButtonElement | null;
     if (!el) return '';
-    return el instanceof HTMLInputElement ? el.value : el.textContent ?? '';
+    return el instanceof HTMLInputElement ? el.value : (el.textContent ?? '');
   });
 }
 async function tabOrder(page: Page, first: string, count: number): Promise<string[]> {

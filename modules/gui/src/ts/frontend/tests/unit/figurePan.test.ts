@@ -38,7 +38,7 @@ afterEach(() => {
 //=============================================================================
 function start(settled = false, modeAllowed?: boolean) {
   const target = document.createElement('div');
-  target.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 } as DOMRect);
+  target.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 }) as DOMRect;
   const completions: (() => void)[] = [];
   const action = vi.fn((_request: Record<string, unknown>) =>
     settled ? Promise.resolve() : new Promise<void>((resolve) => completions.push(resolve))

@@ -42,7 +42,7 @@ const grid = (model: number[]): FigureSurfaceGrid =>
     model,
     projection: painted.gridProjection,
     viewport: painted.gridViewport,
-  } as unknown as FigureSurfaceGrid);
+  }) as unknown as FigureSurfaceGrid;
 const mesh = (model: number[]): FigureWebGlMesh =>
   ({
     id: 0,
@@ -50,7 +50,7 @@ const mesh = (model: number[]): FigureWebGlMesh =>
     model,
     projection: painted.gridProjection,
     viewport: painted.gridViewport,
-  } as unknown as FigureWebGlMesh);
+  }) as unknown as FigureWebGlMesh;
 const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const frame = (): FigureDisplayListResult =>
   ({
@@ -67,7 +67,7 @@ const frame = (): FigureDisplayListResult =>
       { handle: 1, rect: [0, 0, 1, 1], view: painted.view },
       { handle: 2, rect: [0, 0, 1, 1], view: painted.view },
     ],
-  } as unknown as FigureDisplayListResult);
+  }) as unknown as FigureDisplayListResult;
 //=============================================================================
 // Decoration primitives of the engine for two views of one scene with steady limits.
 interface DecorationCase {

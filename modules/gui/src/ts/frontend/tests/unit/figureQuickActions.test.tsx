@@ -92,7 +92,7 @@ function workspace(
   act(() => root.render(<Workspace />));
   const panel = host.querySelector<HTMLElement>('[data-root]')!;
   const stage = host.querySelector<HTMLElement>('[data-stage]')!;
-  stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 } as DOMRect);
+  stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 }) as DOMRect;
   panel.focus();
   dispose = () => {
     act(() => root.unmount());

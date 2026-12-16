@@ -247,7 +247,7 @@ function relayDecorations(
   let firstOfAxes = -1;
   let afterDecorations = -1;
   for (const primitive of primitives) {
-    const part = primitive.axes === axesHandle ? primitive.part ?? 0 : 0;
+    const part = primitive.axes === axesHandle ? (primitive.part ?? 0) : 0;
     if (part !== 0 && firstOfAxes < 0) firstOfAxes = out.length;
     if (part === AXES_PART.children && carry) {
       out.push(carryChild(primitive, carry));
@@ -278,7 +278,7 @@ function relayDecorations(
   const under: DrawPrimitive[] = [];
   const over: DrawPrimitive[] = [];
   for (let part = AXES_PART.background; layout && part <= AXES_PART.ticksZ; part++) {
-    const items = placed.has(part) ? [] : layout.parts.get(part) ?? [];
+    const items = placed.has(part) ? [] : (layout.parts.get(part) ?? []);
     if (!items.length) continue;
     const target = part <= AXES_PART.grid ? under : over;
     for (const item of items) target.push(tagged(item, part));
@@ -584,7 +584,7 @@ function moveFlatPrimitives(
   const out: DrawPrimitive[] = [];
   let inBox = false;
   for (const primitive of primitives) {
-    const part = primitive.axes === camera.handle ? primitive.part ?? 0 : 0;
+    const part = primitive.axes === camera.handle ? (primitive.part ?? 0) : 0;
     const grid = part === AXES_PART.grid;
     const data = part === AXES_PART.children;
     const boxed = grid || (data && camera.clipping);

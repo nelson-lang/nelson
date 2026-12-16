@@ -50,8 +50,8 @@ function installRpc(
             nativeUnavailableReason
               ? { available: false, reason: nativeUnavailableReason }
               : nativePath === null
-              ? { available: true, canceled: true }
-              : { available: true, path: nativePath }
+                ? { available: true, canceled: true }
+                : { available: true, path: nativePath }
           ),
         });
       }

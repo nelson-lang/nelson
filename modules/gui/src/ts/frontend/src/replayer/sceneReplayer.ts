@@ -99,10 +99,10 @@ export function drawMathLayout(
     baseline === 'middle'
       ? (m.ascent - m.descent) / 2
       : baseline === 'top' || baseline === 'hanging'
-      ? m.ascent
-      : baseline === 'bottom' || baseline === 'ideographic'
-      ? -m.descent
-      : 0;
+        ? m.ascent
+        : baseline === 'bottom' || baseline === 'ideographic'
+          ? -m.descent
+          : 0;
   c2d.textBaseline = 'alphabetic';
   const textColor = c2d.fillStyle;
   for (const r of m.runs) {

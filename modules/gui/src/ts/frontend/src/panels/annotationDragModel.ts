@@ -23,17 +23,7 @@ export interface FigureAnnotationShape {
 // move: the whole shape; start and end: the ends of a line; sw, se, nw, ne: the
 // corners of a box; s, n, w, e: the middles of its sides
 export type AnnotationGrip =
-  | 'move'
-  | 'start'
-  | 'end'
-  | 'sw'
-  | 'se'
-  | 'nw'
-  | 'ne'
-  | 's'
-  | 'n'
-  | 'w'
-  | 'e';
+  'move' | 'start' | 'end' | 'sw' | 'se' | 'nw' | 'ne' | 's' | 'n' | 'w' | 'e';
 export interface AnnotationHit {
   shape: FigureAnnotationShape;
   grip: AnnotationGrip;

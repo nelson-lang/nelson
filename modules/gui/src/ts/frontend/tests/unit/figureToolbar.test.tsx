@@ -219,7 +219,7 @@ it('keeps an open menu above the bottom of a small figure panel', () => {
       height: bottom - top,
       x: 0,
       y: top,
-    } as DOMRect);
+    }) as DOMRect;
   const rects = vi
     .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
     .mockImplementation(function (this: HTMLElement) {

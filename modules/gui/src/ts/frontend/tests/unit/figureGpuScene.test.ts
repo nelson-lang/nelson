@@ -42,7 +42,7 @@ const enginePrimitives = (): DrawPrimitive[] =>
         ...(primitive.points
           ? { pointsB64: new Uint8Array(new Float32Array(primitive.points).buffer) }
           : {}),
-      } as unknown as DrawPrimitive)
+      }) as unknown as DrawPrimitive
   );
 const background: DrawPrimitive = { kind: 'rect', x: 0, y: 0, w: 560, h: 420, fill: 'white' };
 const legend: DrawPrimitive = { kind: 'rect', x: 400, y: 20, w: 100, h: 40, fill: 'white' };
@@ -149,7 +149,7 @@ describe('composeFigureGpuLayers', () => {
     const flat = { ...camera, flat: true };
     const lines = enginePrimitives()
       .filter((primitive) => primitive.part === 3)
-      .map((primitive) => ({ ...primitive, after: 1 } as DrawPrimitive));
+      .map((primitive) => ({ ...primitive, after: 1 }) as DrawPrimitive);
     const layers = composeFigureGpuLayers(lines, [flat], new Set([handle]), 1);
     expect(lines.length).toBeGreaterThan(0);
     expect(layers.over).toEqual(lines);
@@ -176,7 +176,7 @@ describe('splitDepthLines', () => {
         depths: [0.2, 0.1],
         stroke: 'rgba(0,114,189,1)',
         width: 1,
-      } as DrawPrimitive);
+      }) as DrawPrimitive;
     const outline = {
       kind: 'polyline',
       count: 3,
@@ -297,7 +297,7 @@ describe('flat axes', () => {
       axes: handle,
       part: 11,
       ...(after === undefined ? {} : { after }),
-    } as unknown as DrawPrimitive);
+    }) as unknown as DrawPrimitive;
   it('paints the data drawn after a mesh over the scene', () => {
     const first = curve();
     const last = curve(2);

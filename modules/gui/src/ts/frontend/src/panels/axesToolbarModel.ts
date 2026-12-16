@@ -15,14 +15,7 @@ import type { AxesToolbarEntry, RotatableAxes } from '../rpc/types';
 // pointer is on the axes or on the toolbar, and only then.
 //=============================================================================
 export type AxesToolbarButton =
-  | 'export'
-  | 'brush'
-  | 'datacursor'
-  | 'rotate'
-  | 'pan'
-  | 'zoomin'
-  | 'zoomout'
-  | 'restoreview';
+  'export' | 'brush' | 'datacursor' | 'rotate' | 'pan' | 'zoomin' | 'zoomout' | 'restoreview';
 //=============================================================================
 export const DEFAULT_AXES_TOOLBAR: AxesToolbarButton[] = [
   'export',

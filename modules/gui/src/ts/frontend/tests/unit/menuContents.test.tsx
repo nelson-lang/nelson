@@ -36,7 +36,7 @@ afterEach(() => {
 // the rows of a menu as short texts: '-' a rule, '[label]' a section, else the label
 function texts(items: NativeMenuItem[]): string[] {
   return pageMenuRows(items).map((row) =>
-    row.kind === 'rule' ? '-' : row.kind === 'section' ? `[${row.label}]` : row.item.label ?? ''
+    row.kind === 'rule' ? '-' : row.kind === 'section' ? `[${row.label}]` : (row.item.label ?? '')
   );
 }
 //=============================================================================

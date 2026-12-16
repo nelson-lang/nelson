@@ -609,8 +609,8 @@ export function layoutAxesDecorations(
   const tickDirection = edgeOn
     ? 1
     : decorations.tickDirection === 0
-    ? -1
-    : decorations.tickDirection;
+      ? -1
+      : decorations.tickDirection;
   const rulerEdges: [Triple, Triple, Triple][] = [
     [
       [0, edges.x1[1], edges.x1[2]],

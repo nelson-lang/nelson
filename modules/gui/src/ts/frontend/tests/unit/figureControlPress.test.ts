@@ -24,7 +24,7 @@ const control = (handle: number, extra: Partial<UIControl> = {}): UIControl =>
     h: 30,
     enabled: true,
     ...extra,
-  } as UIControl);
+  }) as UIControl;
 //=============================================================================
 describe('controlForButtonDown', () => {
   it('runs ButtonDownFcn on a right press', () => {

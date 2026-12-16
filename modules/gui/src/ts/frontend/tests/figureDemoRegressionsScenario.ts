@@ -66,7 +66,9 @@ export async function figureMeshRotationScenario(page: Page, portable = false) {
       .poll(
         async () => {
           try {
-            return await (await hoverAxesToolbar(page))
+            return await (
+              await hoverAxesToolbar(page)
+            )
               .getByRole('button', { name: 'Rotate (R)', exact: true })
               .count();
           } catch {

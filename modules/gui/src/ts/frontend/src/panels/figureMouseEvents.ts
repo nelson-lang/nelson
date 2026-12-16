@@ -8,13 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 export type FigureMouseAction =
-  | 'press'
-  | 'motion'
-  | 'release'
-  | 'scroll'
-  | 'enter'
-  | 'leave'
-  | 'cancel';
+  'press' | 'motion' | 'release' | 'scroll' | 'enter' | 'leave' | 'cancel';
 export type FigureMouseEventPayload = {
   handle: number;
   action: FigureMouseAction;

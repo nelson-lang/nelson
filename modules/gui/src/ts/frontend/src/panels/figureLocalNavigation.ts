@@ -47,8 +47,8 @@ export function gestureNavigation(
     gesture === 'pan'
       ? navigation.panDimensions
       : gesture === 'zoom'
-      ? navigation.zoomDimensions
-      : navigation.regionDimensions;
+        ? navigation.zoomDimensions
+        : navigation.regionDimensions;
   return own === undefined ? navigation : { ...navigation, dimensions: own };
 }
 //=============================================================================

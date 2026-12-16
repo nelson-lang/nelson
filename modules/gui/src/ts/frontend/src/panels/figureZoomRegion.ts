@@ -77,7 +77,7 @@ export function startFigureZoomRegion(event: ZoomPress, options: ZoomOptions) {
   // across the whole axes in that direction.
   const navigation = picked?.navigation;
   const dimensions = modeless
-    ? navigation?.regionDimensions ?? navigation?.dimensions
+    ? (navigation?.regionDimensions ?? navigation?.dimensions)
     : navigation?.dimensions;
   const fullX = region && dimensions !== undefined && !dimensions.includes('x');
   const fullY = region && dimensions !== undefined && !dimensions.includes('y');

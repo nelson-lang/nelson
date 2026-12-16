@@ -58,9 +58,7 @@ export interface FigureExportSaveDeps {
   browserOnly: () => boolean;
 }
 export type FigureExportSaveResult =
-  | { kind: 'saved'; path: string }
-  | { kind: 'downloaded'; filename: string }
-  | { kind: 'canceled' };
+  { kind: 'saved'; path: string } | { kind: 'downloaded'; filename: string } | { kind: 'canceled' };
 //=============================================================================
 export function withExtension(path: string, format: string): string {
   return new RegExp(`\\.${format}$`, 'i').test(path) ? path : `${path}.${format}`;

@@ -22,7 +22,7 @@ const markers = (count: number, depths?: number[]): DrawPrimitive =>
     count,
     data: new Uint8Array(count * 20),
     ...(depths ? { depthsB64: new Uint8Array(new Float32Array(depths).buffer) } : {}),
-  } as DrawPrimitive);
+  }) as DrawPrimitive;
 //=============================================================================
 describe('splitMarkerSprites', () => {
   it('takes the markers that carry their depth and leaves the rest in order', () => {

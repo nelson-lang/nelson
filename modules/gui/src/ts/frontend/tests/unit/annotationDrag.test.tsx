@@ -120,7 +120,7 @@ it('drags an annotation and leaves a click alone', () => {
   act(() => root.render(<Stage />));
   const stage = host.querySelector('[data-stage]') as HTMLElement;
   stage.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500 } as DOMRect);
+    ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500 }) as DOMRect;
   const fire = (target: EventTarget, type: string, x: number, y: number, buttons = 0) =>
     act(() => {
       target.dispatchEvent(
@@ -182,7 +182,7 @@ it('shows the handles of the selected annotation and deletes it with the Delete 
   act(() => root.render(<Stage />));
   const stage = host.querySelector('[data-stage]') as HTMLElement;
   stage.getBoundingClientRect = () =>
-    ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500 } as DOMRect);
+    ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500 }) as DOMRect;
   const handles = host.querySelectorAll<HTMLElement>('.figure-annotation-handles span');
   expect(handles.length).toBe(8);
   // the south west corner of the box sits at 20 % from the left, 30 % from the top

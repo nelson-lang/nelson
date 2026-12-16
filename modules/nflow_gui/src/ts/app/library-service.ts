@@ -233,8 +233,7 @@ export async function enableLibrariesForBlockTypes(libraryIds: string[]): Promis
   for (const id of Array.from(new Set(libraryIds))) {
     if (!id || getLoadedLibraries().has(id)) continue;
     const manifest = getDiscoveredManifests().get(id) as
-      | (LibraryManifest & { native?: boolean; _dir?: string })
-      | undefined;
+      (LibraryManifest & { native?: boolean; _dir?: string }) | undefined;
     if (!manifest) continue;
     try {
       if (manifest.native && manifest._dir && canUseNFlowRpc('nflow.library.load')) {

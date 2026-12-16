@@ -12,14 +12,7 @@
 // order the handlers happen to be attached to the page.
 //=============================================================================
 export type InteractionState =
-  | 'idle'
-  | 'hover'
-  | 'pressed'
-  | 'dragging'
-  | 'mode'
-  | 'textEdit'
-  | 'blockingInput'
-  | 'cancelled';
+  'idle' | 'hover' | 'pressed' | 'dragging' | 'mode' | 'textEdit' | 'blockingInput' | 'cancelled';
 //=============================================================================
 export type GestureOwner =
   | 'blockingInput'
@@ -116,12 +109,12 @@ export function createInteractionController(
     blockingInput
       ? 'blockingInput'
       : textEdit
-      ? 'textEdit'
-      : mode
-      ? 'mode'
-      : over
-      ? 'hover'
-      : 'idle';
+        ? 'textEdit'
+        : mode
+          ? 'mode'
+          : over
+            ? 'hover'
+            : 'idle';
   const inGesture = () => state === 'pressed' || state === 'dragging';
   const set = (next: InteractionState, nextOwner: GestureOwner | null) => {
     if (next === state && nextOwner === owner) return;

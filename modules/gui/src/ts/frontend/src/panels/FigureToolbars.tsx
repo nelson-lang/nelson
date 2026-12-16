@@ -25,8 +25,8 @@ function ToolButton({
   const named = isAxesToolbarButton(tool.iconName)
     ? AXES_TOOLBAR_ICONS[tool.iconName]
     : tool.iconName?.startsWith('camera-') && isDesktopIconName(tool.iconName)
-    ? tool.iconName
-    : null;
+      ? tool.iconName
+      : null;
   const url = named ? null : tool.iconUrl || buttonIconUrl(tool.icon);
   return (
     <button

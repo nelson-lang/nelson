@@ -163,8 +163,8 @@ function normalizedGeometry(
     (mesh.vertexColors instanceof Uint8Array
       ? mesh.vertexColors
       : mesh.vertexColorsU8 !== undefined
-      ? decodeColorsUint8(mesh.vertexColorsU8)
-      : toFloat32Array(mesh.vertexColors, mesh.vertexColorsBase64)) ??
+        ? decodeColorsUint8(mesh.vertexColorsU8)
+        : toFloat32Array(mesh.vertexColors, mesh.vertexColorsBase64)) ??
     (kept && keeps(kept.colorsRevision, mesh.colorsRevision) ? kept.vertexColors : null);
   const keepsIndices = kept !== undefined && keeps(kept.indicesRevision, mesh.indicesRevision);
   const triangleIndices =

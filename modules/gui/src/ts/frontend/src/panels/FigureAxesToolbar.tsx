@@ -159,13 +159,17 @@ export function FigureAxesToolbar(props: Props): JSX.Element {
               // a button of axtoolbar keeps the words of the page unless its tooltip was set
               const own =
                 item.entry && !(button && item.entry.tooltip === AXES_TOOLBAR_TOOLTIPS[button]);
-              const label = own ? item.entry?.tooltip ?? '' : button ? BUTTONS[button].label() : '';
+              const label = own
+                ? (item.entry?.tooltip ?? '')
+                : button
+                  ? BUTTONS[button].label()
+                  : '';
               const hint = (!own && button && BUTTONS[button].hint?.()) || label;
               const pressed = button
                 ? axesToolbarPressed(button, props.tool, props.zoomOut)
                 : item.entry?.kind === 'state'
-                ? !!item.entry.value
-                : undefined;
+                  ? !!item.entry.value
+                  : undefined;
               // the mode on is not allowed in this axes (setAllowAxesZoom and the like):
               // its button shows it, a click still ends the mode
               const blocked = !!pressed && !!button && axis.modeAllowed === false;

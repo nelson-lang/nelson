@@ -12,9 +12,7 @@ import { DesktopIcon } from './DesktopIcon';
 import { shortcutText } from '../desktop/nativeMenu';
 //=============================================================================
 export type PageMenuRow =
-  | { kind: 'rule' }
-  | { kind: 'section'; label: string }
-  | { kind: 'item'; item: NativeMenuItem };
+  { kind: 'rule' } | { kind: 'section'; label: string } | { kind: 'item'; item: NativeMenuItem };
 //=============================================================================
 // A menu the page draws is one list: a submenu is a section under its label, between two
 // rules, and a section with nothing to run is left out.

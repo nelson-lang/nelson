@@ -189,7 +189,7 @@ export function installFigureLifecycle(api: DockviewApi): () => void {
   const offTerminalRead = onPush('terminal.read', (p) => {
     const d = p as { id?: number; handle?: number };
     const transcript =
-      typeof d?.handle === 'number' ? getTerminal(d.handle)?.getTranscript() ?? '' : '';
+      typeof d?.handle === 'number' ? (getTerminal(d.handle)?.getTranscript() ?? '') : '';
     void rpc('dialog.reply', { id: Number(d?.id), ok: true, values: [transcript] });
   });
   // `doc` opens the shared documentation panel, not an operating-system browser.

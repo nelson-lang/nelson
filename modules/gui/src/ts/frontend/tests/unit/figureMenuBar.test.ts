@@ -125,7 +125,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 const rect = (left: number, top: number, width: number, height: number): DOMRect =>
-  ({ left, top, width, height, right: left + width, bottom: top + height } as DOMRect);
+  ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect;
 const menu: MenuNode[] = [
   {
     handle: 1,
@@ -153,7 +153,7 @@ function layout(sizes: Layout): void {
   const { itemTop, itemLeft = 100, height = 120, rootTop = 0, rootHeight = 60 } = sizes;
   const origin = sizes.origin ?? { left: 0, top: 0 };
   const width = (box: HTMLElement): number =>
-    160 + (box.style.overflowY === 'auto' ? sizes.scrollBar ?? 0 : 0);
+    160 + (box.style.overflowY === 'auto' ? (sizes.scrollBar ?? 0) : 0);
   // the entries of a submenu are on the side of their opening entry where it opened
   const leftOf = (entry: HTMLElement): number => {
     const box = entry.parentElement?.closest<HTMLElement>('.figure-submenu');

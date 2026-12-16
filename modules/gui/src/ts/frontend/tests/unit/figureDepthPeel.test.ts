@@ -35,7 +35,7 @@ describe('see-through groups', () => {
   });
 
   it('cannot peel without a stencil buffer or when the context throws', () => {
-    const link = () => ({} as WebGLProgram);
+    const link = () => ({}) as WebGLProgram;
     const noStencil = {
       getContextAttributes: () => ({ stencil: false }),
     } as unknown as WebGL2RenderingContext;
@@ -118,7 +118,7 @@ function recordingContext(complete = true): {
 }
 //=============================================================================
 describe('opaque depth of the peeled layers', () => {
-  const link = () => ({} as WebGLProgram);
+  const link = () => ({}) as WebGLProgram;
 
   it('is a depth target of its own at the samples of the layers, never a copy', () => {
     const { gl, calls } = recordingContext();
