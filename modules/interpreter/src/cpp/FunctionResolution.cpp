@@ -281,9 +281,8 @@ resolveOverloadMethod(const ArrayOfVector& arguments, const std::string& name,
 }
 //=============================================================================
 FunctionResolutionRecord
-resolveFunctionName(Context* context, const std::string& name,
-    const stringVector& argumentTypes, bool includeTrace, const std::string& callerClassName,
-    bool includeStructuredTrace)
+resolveFunctionName(Context* context, const std::string& name, const stringVector& argumentTypes,
+    bool includeTrace, const std::string& callerClassName, bool includeStructuredTrace)
 {
     return resolveFunctionName(context, name, argumentTypes, ArrayOfVector(), includeTrace,
         callerClassName, includeStructuredTrace);
@@ -524,9 +523,9 @@ resolveFunctionNameForContext(Context* context, const std::string& name,
 }
 //=============================================================================
 FunctionResolutionRecord
-resolveFunctionName(Context* context, const std::string& name,
-    const stringVector& argumentTypes, const ArrayOfVector& arguments, bool includeTrace,
-    const std::string& callerClassName, bool includeStructuredTrace)
+resolveFunctionName(Context* context, const std::string& name, const stringVector& argumentTypes,
+    const ArrayOfVector& arguments, bool includeTrace, const std::string& callerClassName,
+    bool includeStructuredTrace)
 {
     return resolveFunctionNameForContext(context, name, argumentTypes, arguments, includeTrace,
         callerClassName, includeStructuredTrace, true);
