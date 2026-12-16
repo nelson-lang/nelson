@@ -35,6 +35,7 @@ describe('useMenuDismiss', () => {
 
   beforeEach(() => {
     close.mockClear();
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
@@ -42,6 +43,7 @@ describe('useMenuDismiss', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    vi.unstubAllGlobals();
   });
 
   it('closes on a pointer down outside, not inside', () => {

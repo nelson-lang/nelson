@@ -66,13 +66,17 @@ describe('HelpPanel', () => {
 
     topic({ topic: 'plot' });
     await flush();
-    expect(host.querySelector('iframe')?.getAttribute('src')).toContain('open=graphics%2Fplot.html');
+    expect(host.querySelector('iframe')?.getAttribute('src')).toContain(
+      'open=graphics%2Fplot.html'
+    );
   });
 
   it('falls back to the engine documentation when the viewer is unavailable', async () => {
-    globalThis.fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
-      new Response('<html />', { status: 200, headers: { 'content-type': 'text/html' } })
-    );
+    globalThis.fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(
+        new Response('<html />', { status: 200, headers: { 'content-type': 'text/html' } })
+      );
     mocks.rpc.mockImplementation((method: string) => {
       if (method === 'help.lang') return Promise.resolve({ lang: 'en_US' });
       if (method === 'help.document') {

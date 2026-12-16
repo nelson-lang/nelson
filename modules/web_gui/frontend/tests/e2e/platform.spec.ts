@@ -52,7 +52,7 @@ for (const platform of platforms) {
       });
     }, platform);
     await page.goto('/');
-    await expect(page.getByRole('status')).toHaveText('Ready');
+    await expect(page.locator('[data-focus-zone="status"]')).toHaveText('Ready');
 
     await expect(page.getByRole('button', { name: platform.panelLabel })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Stop the current execution' })).toHaveAttribute(

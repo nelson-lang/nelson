@@ -12,7 +12,11 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 async function waitForDesktop(page: Page): Promise<void> {
   await page.goto('/');
   await expect(page.locator('.console-panel')).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Ready');
+  await expect(statusBar(page)).toHaveText('Ready');
+}
+//=============================================================================
+function statusBar(page: Page): Locator {
+  return page.locator('[data-focus-zone="status"]');
 }
 //=============================================================================
 function panelGroup(page: Page, child: string): Locator {
@@ -248,7 +252,7 @@ test('toolbar validates and reuses shared recent directories', async ({ page }) 
   await field.fill('relative/path');
   await field.press('Enter');
   await expect(field).toHaveValue('/workspace/second');
-  await expect(page.getByRole('status')).toContainText('Directory does not exist');
+  await expect(statusBar(page)).toContainText('Directory does not exist');
 
   const consoleInput = page.locator('.console-input').first();
   await consoleInput.fill("cd('/workspace/from-command')");
@@ -307,11 +311,11 @@ test('View controls shell visibility and persists it across reloads', async ({ p
   await expect(page.getByRole('navigation', { name: 'Panels sidebar' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'View' }).click();
   await page.getByRole('menuitemcheckbox', { name: /Status bar/ }).click();
-  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(statusBar(page)).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('toolbar', { name: 'Main toolbar' })).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Panels sidebar' })).toHaveCount(0);
-  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(statusBar(page)).toHaveCount(0);
 
   await page.getByRole('menuitem', { name: 'View' }).click();
   await page.getByRole('menuitemcheckbox', { name: /Main toolbar/ }).click();
@@ -321,7 +325,7 @@ test('View controls shell visibility and persists it across reloads', async ({ p
   await page.getByRole('menuitemcheckbox', { name: /Status bar/ }).click();
   await expect(page.getByRole('toolbar', { name: 'Main toolbar' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Panels sidebar' })).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('Ready');
+  await expect(statusBar(page)).toHaveText('Ready');
 });
 //=============================================================================
 test('System theme follows live operating-system color-scheme changes', async ({ page }) => {

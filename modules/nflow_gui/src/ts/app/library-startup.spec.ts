@@ -74,7 +74,9 @@ describe('startLibraries', () => {
     expect(mocks.setBlockLibrary).toHaveBeenCalledWith([{ label: 'Core', blocks: [] }]);
     expect(mocks.refreshBlockTemplates).toHaveBeenCalledOnce();
     expect(mocks.renderBlockLibrary).toHaveBeenCalledOnce();
-    expect(mocks.mountLibraryManager).toHaveBeenCalledWith(document.getElementById('libraryManager'));
+    expect(mocks.mountLibraryManager).toHaveBeenCalledWith(
+      document.getElementById('libraryManager')
+    );
     expect(nflowWindow.__nf_lib_ready_promise).toBeInstanceOf(Promise);
 
     await nflowWindow.__nf_loadLibraryManifests?.([

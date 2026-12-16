@@ -88,5 +88,71 @@ describe('WebAssembly newsfeed service', () => {
       'server must allow cross-origin browser access'
     );
   });
+
+  it('normalizes Atom links, fallback text and images embedded in summaries', async () => {
+    const source = `<?xml version="1.0"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <title>Atom feed</title><link rel="self" href="https://example.test/self"/>
+        <link href="https://example.test/home"/>
+        <entry><link rel="self" href="https://example.test/entry.xml"/>
+          <link href="https://example.test/entry"/><updated>2026-12-16</updated>
+          <content><![CDATA[<img src="https://example.test/cover.png">Summary]]></content>
+        </entry>
+      </feed>`;
+    const service = new WasmNewsfeedService(
+      vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(source, { status: 200 }))
+    );
+
+    await expect(service.list('https://example.test/atom.xml')).resolves.toEqual({
+      feed: {
+        title: 'Atom feed',
+        link: 'https://example.test/home',
+        url: 'https://example.test/atom.xml',
+        items: [
+          {
+            title: '(no title)',
+            link: 'https://example.test/entry',
+            date: '2026-12-16',
+            summary: '<img src="https://example.test/cover.png">Summary',
+            image: 'https://example.test/cover.png',
+          },
+        ],
+      },
+    });
+  });
+
+  it('rejects invalid URLs, failed responses, invalid documents and oversized feeds', async () => {
+    await expect(new WasmNewsfeedService(vi.fn()).list('file:///tmp/feed.xml')).rejects.toThrow(
+      'Feed URL must use HTTP or HTTPS'
+    );
+    await expect(
+      new WasmNewsfeedService(
+        vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response('', { status: 503 }))
+      ).list('https://example.test/feed.xml')
+    ).rejects.toThrow('HTTP 503');
+    await expect(
+      new WasmNewsfeedService(
+        vi
+          .fn<typeof globalThis.fetch>()
+          .mockResolvedValue(
+            new Response('', { status: 200, headers: { 'content-length': '4194305' } })
+          )
+      ).list('https://example.test/feed.xml')
+    ).rejects.toThrow('browser size limit');
+    await expect(
+      new WasmNewsfeedService(
+        vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response('<root/>', { status: 200 }))
+      ).list('https://example.test/feed.xml')
+    ).rejects.toThrow('Unrecognized feed format');
+  });
+
+  it('reports malformed releases API responses', async () => {
+    const response = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ releases: [] }), { status: 200 }));
+    await expect(
+      new WasmNewsfeedService(response).list('https://github.com/nelson-lang/nelson/releases.atom')
+    ).rejects.toThrow('Invalid Nelson releases response');
+  });
 });
 //=============================================================================

@@ -190,9 +190,9 @@ formatReal(T val, const FormatDisplayInformation& formatInfo)
             result = fmt::format(formatInfo.formatReal, val);
         }
     }
-#ifdef __APPLE__
+    // fmt may render non-finite values in lower case depending on its version.
+    // Nelson's display contract uses NaN and Inf on every supported platform.
     fixFormatNonFinite(result);
-#endif
     return result;
 }
 //=============================================================================
@@ -411,9 +411,7 @@ formatElementT(T val, const FormatDisplayInformation& formatInfo)
         }
     } break;
     }
-#ifdef __APPLE__
     fixFormatNonFinite(result);
-#endif
     return result;
 }
 //=============================================================================

@@ -55,7 +55,13 @@ beforeEach(() => {
         editable: true,
       });
     }
-    if (method === 'var.getBlock') return Promise.resolve({ cells: [[1, 2], [3, 4]] });
+    if (method === 'var.getBlock')
+      return Promise.resolve({
+        cells: [
+          [1, 2],
+          [3, 4],
+        ],
+      });
     return Promise.resolve({});
   });
   mocks.webPrompt.mockResolvedValue('copy_of_a');
@@ -118,7 +124,9 @@ describe('VariableEditorPanel', () => {
       ],
     });
 
-    const create = host.querySelector<HTMLButtonElement>('[title="Create variable from selection"]');
+    const create = host.querySelector<HTMLButtonElement>(
+      '[title="Create variable from selection"]'
+    );
     expect(create).toBeTruthy();
     mouse(create!, 'click');
     await flush();

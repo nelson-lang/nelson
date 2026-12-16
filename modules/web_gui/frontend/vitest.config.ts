@@ -36,6 +36,11 @@ const packageManagerAlias = new URL('../../nmm_gui/frontend/src', import.meta.ur
   '$1'
 );
 //=============================================================================
+const wasmClientAlias = new URL('./tests/mocks/wasm-client.ts', import.meta.url).pathname.replace(
+  /^\/([A-Za-z]:)/,
+  '$1'
+);
+//=============================================================================
 const reactAlias = new URL('./node_modules/react', import.meta.url).pathname.replace(
   /^\/([A-Za-z]:)/,
   '$1'
@@ -59,6 +64,7 @@ export default defineConfig({
       '@nelson/native-menu': nativeMenuAlias,
       '@nelson/example-gallery': exampleGalleryAlias,
       '@nelson/package-manager': packageManagerAlias,
+      '@nelson/wasm-client': wasmClientAlias,
       react: reactAlias,
     },
   },
@@ -70,8 +76,17 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
-      reporter: ['html', 'lcov', 'text'],
+      // Declaration-only modules are checked by TypeScript, but contain no
+      // executable JavaScript for V8 to instrument.
+      exclude: [
+        'src/**/*.test.ts',
+        'src/**/*.test.tsx',
+        'src/**/*.d.ts',
+        'src/console/consolePanelTypes.ts',
+        'src/panels/uihtmlProtocol.ts',
+        'src/rpc/types.ts',
+      ],
+      reporter: ['html', 'lcov', 'text', 'json-summary'],
     },
   },
 });

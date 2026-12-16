@@ -85,9 +85,9 @@ describe('HistoryPanel', () => {
     mouse(command!, 'contextmenu');
     await flush();
 
-    const create = Array.from(document.querySelectorAll<HTMLButtonElement>('.ctx-menu button')).find(
-      (button) => button.textContent === 'Create Script'
-    );
+    const create = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('.ctx-menu button')
+    ).find((button) => button.textContent === 'Create Script');
     expect(create).toBeTruthy();
     mouse(create!, 'mousedown');
     await flush();

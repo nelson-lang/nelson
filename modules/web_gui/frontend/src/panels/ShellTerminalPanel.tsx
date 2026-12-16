@@ -39,12 +39,19 @@ export function ShellTerminalPanel(): JSX.Element {
       // Follow the desktop theme, not a fixed dark palette.
       theme: xtermTheme(getActiveScheme()),
     });
-    const offScheme = subscribeScheme((s) => {
-      term.options.theme = xtermTheme(s);
-    });
+    const applyTheme = (scheme: 'light' | 'dark') => {
+      const theme = xtermTheme(scheme);
+      term.options.theme = theme;
+      // xterm's stylesheet hardcodes a black viewport behind its canvas.
+      term.element
+        ?.querySelector<HTMLElement>('.xterm-viewport')
+        ?.style.setProperty('background-color', theme.background);
+    };
     const fit = new FitAddon();
     term.loadAddon(fit);
     term.open(host);
+    applyTheme(getActiveScheme());
+    const offScheme = subscribeScheme(applyTheme);
     fit.fit();
 
     let buffer = '';

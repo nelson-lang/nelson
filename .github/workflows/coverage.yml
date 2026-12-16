@@ -1,0 +1,80 @@
+name: "Frontend coverage"
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend_coverage:
+    name: "Coverage - ${{ matrix.name }}"
+    # Keep this check informational: do not make it required in branch protection.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "Web GUI"
+            frontend: modules/web_gui/frontend
+          - name: "NFlow"
+            frontend: modules/nflow_gui
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+          cache-dependency-path: ${{ matrix.frontend }}/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ${{ matrix.frontend }}
+        run: npm ci --no-audit --no-fund
+
+      - name: Measure coverage
+        working-directory: ${{ matrix.frontend }}
+        run: npm run coverage
+
+      - name: Write coverage summary
+        if: always()
+        working-directory: ${{ matrix.frontend }}
+        env:
+          COVERAGE_NAME: ${{ matrix.name }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'coverage/coverage-summary.json';
+          const heading = `## Coverage - ${process.env.COVERAGE_NAME}\n\n`;
+          if (!fs.existsSync(path)) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${heading}Coverage report was not produced.\n`);
+            process.exit(0);
+          }
+
+          const total = JSON.parse(fs.readFileSync(path, 'utf8')).total;
+          const metrics = [
+            ['Statements', total.statements],
+            ['Branches', total.branches],
+            ['Functions', total.functions],
+            ['Lines', total.lines],
+          ];
+          const headers = metrics.map(([label]) => label);
+          const values = metrics.map(([, metric]) => `${metric.pct}%`);
+          fs.appendFileSync(
+            process.env.GITHUB_STEP_SUMMARY,
+            `${heading}| ${headers.join(' | ')} |\n|${headers.map(() => '---:').join('|')}|\n| ${values.join(' | ')} |\n`
+          );
+          NODE
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage-${{ strategy.job-index }}-${{ github.run_number }}
+          path: |
+            ${{ matrix.frontend }}/coverage/
+          if-no-files-found: warn
+          retention-days: 14

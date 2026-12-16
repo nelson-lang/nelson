@@ -16,8 +16,13 @@ import { desktopActions } from '../../src/desktop/actions';
 import {
   clearCollapsedGroups,
   collapseGroup,
+  expandGroup,
+  forgetGroup,
+  isGroupCollapsed,
+  onCollapseChange,
   restoreCollapsedGroups,
   snapshotCollapsedGroups,
+  toggleGroupCollapsed,
 } from '../../src/desktop/collapse';
 import {
   layoutStorageKeys,
@@ -428,6 +433,68 @@ describe('collapsed panel serialization', () => {
     restoreCollapsedGroups(api, { 'left-files': 420 });
     expect(setConstraints).toHaveBeenLastCalledWith({ maximumHeight: 35, minimumHeight: 35 });
     expect(snapshotCollapsedGroups(api)).toEqual({ 'left-files': 420 });
+  });
+
+  it('notifies only on state changes and restores both explicit and fallback heights', () => {
+    const setConstraints = vi.fn();
+    const setSize = vi.fn();
+    const group = {
+      id: 'bottom-history',
+      api: {
+        height: 30,
+        location: { type: 'grid' },
+        setConstraints,
+        setSize,
+      },
+    } as unknown as DockviewGroupPanel;
+    const notifications = vi.fn();
+    const unsubscribe = onCollapseChange(notifications);
+
+    collapseGroup(group);
+    collapseGroup(group);
+    expect(isGroupCollapsed(group)).toBe(true);
+    expect(notifications).toHaveBeenCalledTimes(1);
+    expect(snapshotCollapsedGroups({ groups: [group] } as unknown as DockviewApi)).toEqual({
+      'bottom-history': 260,
+    });
+
+    expandGroup(group);
+    expect(isGroupCollapsed(group)).toBe(false);
+    expect(setConstraints).toHaveBeenLastCalledWith({
+      maximumHeight: Number.MAX_SAFE_INTEGER,
+      minimumHeight: 0,
+    });
+    expect(setSize).toHaveBeenLastCalledWith({ height: 260 });
+
+    toggleGroupCollapsed(group);
+    toggleGroupCollapsed(group);
+    expect(isGroupCollapsed(group)).toBe(false);
+    forgetGroup(group.id);
+    expect(snapshotCollapsedGroups({ groups: [group] } as unknown as DockviewApi)).toEqual({});
+    unsubscribe();
+  });
+
+  it('ignores invalid and floating persisted groups', () => {
+    const setConstraints = vi.fn();
+    const setSize = vi.fn();
+    const gridGroup = {
+      id: 'grid',
+      api: { location: { type: 'grid' }, setConstraints, setSize },
+    } as unknown as DockviewGroupPanel;
+    const floatingGroup = {
+      id: 'floating',
+      api: { location: { type: 'floating' }, setConstraints: vi.fn(), setSize: vi.fn() },
+    } as unknown as DockviewGroupPanel;
+    const api = { groups: [gridGroup, floatingGroup] } as unknown as DockviewApi;
+
+    restoreCollapsedGroups(api, undefined);
+    restoreCollapsedGroups(api, { grid: 35, floating: 400, unknown: 400 });
+    expect(snapshotCollapsedGroups(api)).toEqual({});
+    expect(setConstraints).not.toHaveBeenCalled();
+
+    restoreCollapsedGroups(api, { grid: 400 });
+    expect(snapshotCollapsedGroups(api)).toEqual({ grid: 400 });
+    clearCollapsedGroups();
   });
 });
 //=============================================================================

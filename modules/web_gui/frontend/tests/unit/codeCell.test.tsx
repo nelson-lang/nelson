@@ -143,3 +143,24 @@ it('hides the Clear output button when the cell has no result', () => {
   expect(host.querySelector('.nls-clear-output')).toBeNull();
 });
 //=============================================================================
+it('persists and routes stale, cell, section, and run-to-here commands', () => {
+  const runBlock = vi.fn(async () => undefined);
+  const runToHere = vi.fn(async () => undefined);
+  const runSection = vi.fn(async () => undefined);
+  const editor = { updateBlock: vi.fn() };
+  const block = {
+    id: 'c7',
+    props: { code: 'x = 1', output: '', figures: 'not-json', errorMsg: '', stale: true },
+  };
+  render(baseCtx({ runBlock, runSection, runToHere }), block, editor);
+
+  for (const button of host.querySelectorAll<HTMLButtonElement>('.nls-stale-badge, .nls-run')) {
+    act(() => button.click());
+  }
+  expect(runBlock).toHaveBeenCalledTimes(2);
+  expect(runToHere).toHaveBeenCalledWith('c7');
+  expect(runSection).toHaveBeenCalledWith('c7');
+  expect(editor.updateBlock).toHaveBeenCalledWith(block, { props: { code: 'x = 1' } });
+  expect(host.querySelector('.nls-result')).toBeNull();
+});
+//=============================================================================

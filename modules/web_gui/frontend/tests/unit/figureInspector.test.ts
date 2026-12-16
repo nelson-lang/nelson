@@ -45,5 +45,77 @@ describe('figure property editing', () => {
     expect(figure.title).toBe('Control demo');
     expect(result).toMatchObject({ state: { name: 'Control demo', numberTitle: 'off' } });
   });
+
+  it('round-trips figure, axes and object actions and exports every mock format', () => {
+    const figure = { handle: 2, title: 'Figure 3: Initial', kind: 'surf' };
+    const displayList = {
+      handle: 2,
+      width: 120,
+      height: 80,
+      primitives: [{ kind: 'rect' as const, x: 0, y: 0, w: 120, h: 80, fill: '#fff' }],
+      view: [10, 20] as [number, number],
+      rotatableAxes: [{ handle: 2001, rect: [0, 0, 1, 1], view: [10, 20] as [number, number] }],
+    };
+    const action = (request: Record<string, unknown>) =>
+      mockFigureAction(figure, request, displayList) as {
+        state: FigureInspectorState;
+        displayList?: { view?: number[] };
+        bytes?: number[];
+        point?: { found: boolean; pixel: number[] };
+      };
+
+    expect(
+      action({
+        action: 'properties',
+        target: 'figure',
+        properties: { Name: 'Export', NumberTitle: 'on', Color: [0, 0, 0] },
+      }).state
+    ).toMatchObject({ name: 'Export', numberTitle: 'on', color: [0, 0, 0] });
+    expect(figure.title).toBe('Figure 3: Export');
+    expect(
+      action({ action: 'properties', target: 'title', properties: { String: 'Axes title' } }).state
+    ).toMatchObject({ axes: [expect.objectContaining({ title: 'Axes title' })] });
+    expect(
+      action({
+        action: 'properties',
+        objectHandle: 20002,
+        properties: { Visible: 'off', LineWidth: 3 },
+      }).state.axes[0].objects[0]
+    ).toMatchObject({ visible: 'off', LineWidth: 3 });
+
+    expect(action({ action: 'view', azimuth: 40, elevation: 30 }).displayList?.view).toEqual([
+      40, 30,
+    ]);
+    expect(action({ action: 'zoom', factor: 2 }).state.axes[0].CameraViewAngle).toBe(5);
+    action({ action: 'pan', dxFrac: 0.1, dyFrac: -0.1 });
+    expect((window as unknown as { __mockLastPan?: unknown }).__mockLastPan).toMatchObject({
+      dxFrac: 0.1,
+    });
+    expect(action({ action: 'floor', enabled: true }).state.axes[0].projectionFloor).toBe(true);
+    expect(action({ action: 'fit' }).state.axes[0]).toMatchObject({
+      XLim: [0, 10],
+      YLim: [0, 10],
+      CameraViewAngle: 10,
+    });
+    expect(action({ action: 'pick', x: 12, y: 34 }).point).toEqual({
+      found: true,
+      axesHandle: 2001,
+      objectHandle: 20002,
+      index: 1,
+      position: [0, 0, 0],
+      pixel: [12, 34],
+    });
+
+    const svg = new TextDecoder().decode(
+      Uint8Array.from(action({ action: 'export', format: 'svg' }).bytes ?? [])
+    );
+    const pdf = new TextDecoder().decode(
+      Uint8Array.from(action({ action: 'export', format: 'pdf' }).bytes ?? [])
+    );
+    const png = action({ action: 'export', format: 'png' }).bytes;
+    expect(svg).toContain('<svg');
+    expect(pdf).toContain('%PDF-1.4');
+    expect(png!.length).toBeGreaterThan(8);
+  });
 });
 //=============================================================================

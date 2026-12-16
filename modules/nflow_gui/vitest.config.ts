@@ -56,7 +56,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/ts/**/*.{ts,tsx}'],
       exclude: ['src/ts/**/*.spec.ts'],
-      reporter: ['html', 'lcov', 'text'],
+      reporter: ['html', 'lcov', 'text', 'json-summary'],
     },
   },
 });

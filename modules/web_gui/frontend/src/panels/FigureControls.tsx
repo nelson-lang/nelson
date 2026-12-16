@@ -548,7 +548,6 @@ function FigureControlsImpl({
           pointerEvents: c.inactive ? 'none' : 'auto',
         };
         const common = {
-          key: c.handle,
           title: c.tooltip || undefined,
           disabled: !c.enabled,
           style: box,
@@ -577,6 +576,7 @@ function FigureControlsImpl({
           case 'edit':
             return (
               <input
+                key={c.handle}
                 {...common}
                 style={{ ...box, textAlign: textAlign(c.hAlign) }}
                 type="text"
@@ -590,6 +590,7 @@ function FigureControlsImpl({
           case 'spinner':
             return (
               <input
+                key={c.handle}
                 {...common}
                 type="number"
                 defaultValue={c.text}
@@ -627,6 +628,7 @@ function FigureControlsImpl({
             }
             return (
               <input
+                key={c.handle}
                 {...common}
                 type="range"
                 min={c.min}
@@ -639,6 +641,7 @@ function FigureControlsImpl({
           case 'popupmenu':
             return (
               <select
+                key={c.handle}
                 {...common}
                 value={String(Math.max(1, Math.round(c.value)))}
                 onChange={(e) => onAction(c, Number(e.target.value), c.text)}
@@ -663,6 +666,7 @@ function FigureControlsImpl({
               );
             return (
               <select
+                key={c.handle}
                 {...common}
                 multiple={multi}
                 size={Math.max(2, Math.floor(c.h / 18))}
@@ -680,6 +684,7 @@ function FigureControlsImpl({
           case 'date':
             return (
               <input
+                key={c.handle}
                 {...common}
                 type="date"
                 defaultValue={c.text}
@@ -814,6 +819,7 @@ function FigureControlsImpl({
             const togglePending = pendingActionHandle === c.handle;
             return (
               <button
+                key={c.handle}
                 {...common}
                 style={{
                   ...box,
@@ -842,6 +848,7 @@ function FigureControlsImpl({
             const pushPending = pendingActionHandle === c.handle;
             return (
               <button
+                key={c.handle}
                 {...common}
                 style={{
                   ...box,
@@ -870,7 +877,7 @@ function FigureControlsImpl({
             return null;
           default:
             return (
-              <button {...common} onClick={() => onAction(c, c.value, c.text)}>
+              <button key={c.handle} {...common} onClick={() => onAction(c, c.value, c.text)}>
                 {c.text}
               </button>
             );

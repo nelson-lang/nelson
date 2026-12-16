@@ -62,7 +62,9 @@ vi.mock('../../src/desktop/figureDetach', () => ({
   isDetached: mocks.isDetached,
   startDetachedWatcher: mocks.startDetachedWatcher,
 }));
-vi.mock('../../src/desktop/clipboardImage', () => ({ handleClipboardImage: mocks.handleClipboardImage }));
+vi.mock('../../src/desktop/clipboardImage', () => ({
+  handleClipboardImage: mocks.handleClipboardImage,
+}));
 vi.mock('../../src/desktop/capabilities', () => ({
   getDesktopCapabilities: mocks.getDesktopCapabilities,
 }));

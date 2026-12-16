@@ -9,7 +9,13 @@
 //=============================================================================
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+//=============================================================================
+const canvas = vi.hoisted(() => {
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = () => null;
+  return { getContext };
+});
 //=============================================================================
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -24,7 +30,9 @@ vi.mock('../../src/panels/FigurePanel', () => ({
     </div>
   ),
 }));
-vi.mock('../../src/components/PromptHost', () => ({ PromptHost: () => <div data-testid="prompt" /> }));
+vi.mock('../../src/components/PromptHost', () => ({
+  PromptHost: () => <div data-testid="prompt" />,
+}));
 vi.mock('../../src/components/AudioUnlockHost', () => ({
   AudioUnlockHost: () => <div data-testid="audio" />,
 }));
@@ -89,10 +97,16 @@ async function flush(): Promise<void> {
 //=============================================================================
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   mocks.rpc.mockImplementation((method: string) => {
-    if (method === 'figure.list') return Promise.resolve({ figures: [{ handle: 7, title: 'Surface' }] });
+    if (method === 'figure.list')
+      return Promise.resolve({ figures: [{ handle: 7, title: 'Surface' }] });
     if (method === 'figure.getDisplayList') {
-      return Promise.resolve({ width: 640, height: 480, primitives: [{ kind: 'line' }, { kind: 'line' }] });
+      return Promise.resolve({
+        width: 640,
+        height: 480,
+        primitives: [{ kind: 'line' }, { kind: 'line' }],
+      });
     }
     if (method === 'app.heartbeat') return new Promise(() => undefined);
     return Promise.resolve({});
@@ -107,7 +121,12 @@ afterEach(() => {
   host.remove();
   history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
+});
+//=============================================================================
+afterAll(() => {
+  HTMLCanvasElement.prototype.getContext = canvas.getContext;
 });
 //=============================================================================
 describe('App entry routes', () => {
@@ -127,7 +146,7 @@ describe('App entry routes', () => {
     await flush();
 
     expect(host.textContent).toContain('OK 7 640x480 line=2');
-    expect(host.textContent).toContain('Render check complete');
+    expect(host.querySelector('#renderall')?.getAttribute('data-done')).toBe('1');
     expect(mocks.rpc).toHaveBeenCalledWith('figure.getDisplayList', { handle: 7 });
   });
 });

@@ -21,6 +21,32 @@ function encPts(points: [number, number][]): string {
   });
   return buffer.toString('base64');
 }
+function encRects(rects: [number, number, number, number][]): string {
+  const buffer = Buffer.alloc(rects.length * 16);
+  rects.forEach(([x, y, w, h], i) => {
+    const offset = i * 16;
+    buffer.writeFloatLE(x, offset);
+    buffer.writeFloatLE(y, offset + 4);
+    buffer.writeFloatLE(w, offset + 8);
+    buffer.writeFloatLE(h, offset + 12);
+  });
+  return buffer.toString('base64');
+}
+function encMarker(
+  x: number,
+  y: number,
+  radius: number,
+  fill: [number, number, number, number] = [0, 0, 0, 0],
+  edge: [number, number, number, number] = [0, 0, 0, 0]
+): string {
+  const buffer = Buffer.alloc(20);
+  buffer.writeFloatLE(x, 0);
+  buffer.writeFloatLE(y, 4);
+  buffer.writeFloatLE(radius, 8);
+  fill.forEach((value, i) => buffer.writeUInt8(value, 12 + i));
+  edge.forEach((value, i) => buffer.writeUInt8(value, 16 + i));
+  return buffer.toString('base64');
+}
 //=============================================================================
 // The SVG exporter must mirror what FigureCanvas draws: same primitives, same
 // anchoring, fonts carried through, uicontrols rendered as static widgets.
@@ -125,6 +151,95 @@ describe('displayListToSvg: primitives', () => {
     const svg = displayListToSvg([p], 40, 40);
     expect(svg).toContain('preserveAspectRatio="none"');
     expect(svg).toContain('href="data:image/png;base64,AAAA"');
+  });
+
+  it('exports batched segments, markers and rectangles while skipping clip markers', () => {
+    const svg = displayListToSvg(
+      [
+        {
+          kind: 'segments',
+          count: 4,
+          pointsB64: encPts([
+            [0, 0],
+            [1, 1],
+            [2, 2],
+            [3, 3],
+          ]),
+          stroke: 'red',
+          width: 2,
+          dash: [1, 2],
+        },
+        {
+          kind: 'points',
+          shape: 1,
+          count: 1,
+          data: encMarker(4, 5, 3, [1, 2, 3, 255], [4, 5, 6, 255]),
+          hasFace: true,
+          hasEdge: true,
+          edgeWidth: 2,
+        },
+        {
+          kind: 'points',
+          shape: 5,
+          count: 1,
+          data: encMarker(8, 9, 2),
+          hasFace: false,
+          hasEdge: false,
+          edgeWidth: 0,
+        },
+        {
+          kind: 'points',
+          shape: 0,
+          count: 1,
+          data: encMarker(12, 13, 2, [10, 11, 12, 255]),
+          hasFace: true,
+          hasEdge: false,
+          edgeWidth: 1,
+        },
+        {
+          kind: 'rects',
+          count: 2,
+          data: encRects([
+            [1, 2, 3, 4],
+            [5, 6, 7, 8],
+          ]),
+          fill: 'blue',
+          stroke: 'black',
+          width: 2,
+        },
+        { kind: 'clip', x: 0, y: 0, w: 1, h: 1 },
+        { kind: 'clipSave' },
+        { kind: 'clipRestore' },
+      ],
+      100,
+      100
+    );
+    expect(svg).toContain('stroke-dasharray="1,2"');
+    expect(svg).toContain('<circle cx="4" cy="5" r="3" fill="rgba(1,2,3,1)"');
+    expect(svg).toContain('<polygon points="');
+    expect(svg).toContain('stroke="rgba(10,11,12,1)"');
+    expect(svg).toContain('<rect x="5" y="6" width="7" height="8" fill="blue"');
+  });
+
+  it('drops malformed marker and rectangle batches without emitting broken SVG', () => {
+    const svg = displayListToSvg(
+      [
+        {
+          kind: 'points',
+          shape: 1,
+          count: 1,
+          data: 'bad',
+          hasFace: true,
+          hasEdge: true,
+          edgeWidth: 1,
+        },
+        { kind: 'rects', count: 1, data: 'bad' },
+      ],
+      10,
+      10
+    );
+    expect(svg).not.toContain('<circle');
+    expect(svg).not.toContain('stroke="#b0b0b0"');
   });
 });
 //=============================================================================
@@ -358,6 +473,53 @@ describe('displayListToSvg: uicontrols', () => {
     const svg = displayListToSvg([], 200, 200, [control({ style: 'table', text: '' })]);
     expect(svg).toContain('stroke="#b0b0b0"');
     expect(svg).toContain('</svg>');
+  });
+
+  it('renders remaining basic controls and a vertical ranged slider', () => {
+    const svg = displayListToSvg([], 200, 200, [
+      control({ style: 'text', text: 'caption' }),
+      control({ style: 'spinner', text: '12.5' }),
+      control({ style: 'date', text: '2026-12-16' }),
+      control({ style: 'radiobutton', text: 'choice', value: 1 }),
+      control({ style: 'togglebutton', text: 'pressed', value: 1 }),
+      control({ style: 'listbox', text: '', items: [] }),
+      control({
+        style: 'slider',
+        w: 30,
+        h: 100,
+        value: 50,
+        min: 0,
+        max: 100,
+        data: { vertical: true, range: [20, 80], major: [0, 50, 200], minor: [0, 25] },
+      }),
+    ]);
+    expect(svg).toContain('>caption<');
+    expect(svg).toContain('>12.5<');
+    expect(svg).toContain('>2026-12-16<');
+    expect(svg).toContain('fill="#333333"');
+    expect(svg).toContain('fill="#cfcfcf"');
+    expect(svg.match(/width="10" height="8"/g)).toHaveLength(2);
+  });
+
+  it('renders linear, semicircular and ninety-degree gauges', () => {
+    const linear = displayListToSvg([], 200, 200, [
+      control({
+        style: 'gauge',
+        value: 25,
+        min: 0,
+        max: 100,
+        data: { shape: 'linear', vertical: true, major: [0, 100], minor: [0, 50, 100] },
+      }),
+    ]);
+    const semicircular = displayListToSvg([], 200, 200, [
+      control({ style: 'gauge', w: 120, h: 80, data: { shape: 'semicircular' } }),
+    ]);
+    const ninety = displayListToSvg([], 200, 200, [
+      control({ style: 'gauge', w: 120, h: 120, data: { shape: 'ninetydegree' } }),
+    ]);
+    expect(linear).toContain('rgb(200,30,30)');
+    expect(semicircular).toContain('<polyline');
+    expect(ninety).toContain('<polygon');
   });
 });
 //=============================================================================

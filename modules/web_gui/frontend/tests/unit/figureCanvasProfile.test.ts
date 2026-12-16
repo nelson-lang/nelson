@@ -10,10 +10,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   addFigureCanvasValue,
+  figureCanvasProfileEnabled,
   getFigureCanvasProfile,
   incrementFigureCanvasCounter,
+  installFigureCanvasProfileHooks,
   measureFigureCanvas,
+  measureFigureCanvasAsync,
+  recordFigureCanvasMaximum,
   recordFigureCanvasMeasurement,
+  recordFigurePrimitiveProfile,
   resetFigureCanvasProfile,
 } from '../../src/panels/figureCanvasProfile';
 //=============================================================================
@@ -64,6 +69,74 @@ describe('figure canvas profile', () => {
     expect(profile.workerPaintMs).toBeCloseTo(4.25);
     expect(profile.effectRuns).toBe(1);
     expect(profile.effectMs).toBeCloseTo(12.5);
+  });
+
+  it('profiles all display-list primitive families, maximums and async measurements', async () => {
+    window.__nelsonFigureCanvasProfileEnabled = true;
+    resetFigureCanvasProfile();
+    recordFigurePrimitiveProfile(
+      [
+        { kind: 'image', rgbaBytes: new ArrayBuffer(8) },
+        { kind: 'image', rgba: 'YWJjZA==' },
+        { kind: 'rect' },
+        { kind: 'line' },
+        { kind: 'segments' },
+        { kind: 'polyline' },
+        { kind: 'polygon' },
+        { kind: 'text' },
+        { kind: 'points' },
+        { kind: 'rects' },
+        { kind: 'clip' },
+        { kind: 'clipSave' },
+        { kind: 'clipRestore' },
+        { kind: 'other' },
+      ] as never,
+      true,
+      2
+    );
+    recordFigureCanvasMaximum('rasterWebGlMaxLiveBytes', 10);
+    recordFigureCanvasMaximum('rasterWebGlMaxLiveBytes', 4);
+    await expect(
+      measureFigureCanvasAsync('webGlRenderCalls', 'webGlRenderMs', async () => 'done')
+    ).resolves.toBe('done');
+    await expect(
+      measureFigureCanvasAsync('webGlRenderCalls', 'webGlRenderMs', async () => {
+        throw new Error('paint failed');
+      })
+    ).rejects.toThrow('paint failed');
+
+    const profile = getFigureCanvasProfile();
+    expect(profile).toMatchObject({
+      primitiveFrames: 1,
+      webGlMeshFrames: 1,
+      webGlMeshes: 2,
+      rasterCandidateFrames: 1,
+      primitiveImages: 2,
+      primitiveImageBytes: 14,
+      primitiveRects: 1,
+      primitiveLines: 1,
+      primitiveSegments: 1,
+      primitivePolylines: 1,
+      primitivePolygons: 1,
+      primitiveTexts: 1,
+      primitivePoints: 1,
+      primitiveRectBatches: 1,
+      primitiveClips: 3,
+      primitiveOthers: 1,
+      rasterWebGlMaxLiveBytes: 10,
+      webGlRenderCalls: 2,
+    });
+  });
+
+  it('enables profiling from the URL and exposes browser hooks', () => {
+    const href = window.location.href;
+    window.__nelsonFigureCanvasProfileEnabled = undefined;
+    window.history.replaceState({}, '', '/?figureProfile=1');
+    expect(figureCanvasProfileEnabled()).toBe(true);
+    installFigureCanvasProfileHooks();
+    expect(window.__nelsonResetFigureCanvasProfile).toBe(resetFigureCanvasProfile);
+    expect(window.__nelsonGetFigureCanvasProfile?.()).toEqual(expect.any(Object));
+    window.history.replaceState({}, '', href);
   });
 });
 //=============================================================================

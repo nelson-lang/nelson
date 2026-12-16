@@ -502,3 +502,73 @@ describe('FigureControls table theme', () => {
   });
 });
 //=============================================================================
+describe('FigureControls standard interactive widgets', () => {
+  it('routes edits, selections, dates and switches with their authored values', () => {
+    const controls = [
+      control({ handle: 1, style: 'edit', text: 'alpha' }),
+      control({ handle: 2, style: 'spinner', text: '2', min: 1, max: 4 }),
+      control({ handle: 3, style: 'checkbox', text: 'Enabled', value: 0 }),
+      control({ handle: 4, style: 'radiobutton', text: 'Choice', value: 0 }),
+      control({ handle: 5, style: 'slider', text: 'Level', value: 0.5 }),
+      control({ handle: 6, style: 'popupmenu', items: ['One', 'Two'], value: 1 }),
+      control({
+        handle: 7,
+        style: 'listbox',
+        items: ['One', 'Two', 'Three'],
+        data: { multiselect: true, selected: [1, 3] },
+      }),
+      control({ handle: 8, style: 'date', text: '2026-12-16' }),
+      control({ handle: 9, style: 'switch', items: ['Off', 'On'], value: 0 }),
+    ];
+    const { host, onAction } = renderControls(controls);
+    const text = host.querySelector<HTMLInputElement>('input[type="text"]')!;
+    const spinner = host.querySelector<HTMLInputElement>('input[type="number"]')!;
+    const checkbox = host.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    const radio = host.querySelector<HTMLInputElement>('input[type="radio"]')!;
+    const slider = host.querySelector<HTMLInputElement>('input[type="range"]')!;
+    const date = host.querySelector<HTMLInputElement>('input[type="date"]')!;
+    const selects = host.querySelectorAll<HTMLSelectElement>('select');
+
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(text, 'beta');
+      text.dispatchEvent(new Event('focusout', { bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(spinner, '3');
+      spinner.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+      checkbox.click();
+      radio.click();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        slider,
+        '0.8'
+      );
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(
+        selects[0],
+        '2'
+      );
+      selects[0].dispatchEvent(new Event('change', { bubbles: true }));
+      selects[1].options[0].selected = true;
+      selects[1].options[2].selected = true;
+      selects[1].dispatchEvent(new Event('change', { bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        date,
+        '2026-12-17'
+      );
+      date.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    const switchButton = Array.from(host.querySelectorAll('button')).find((button) =>
+      button.parentElement?.textContent?.includes('OffOn')
+    )!;
+    act(() => switchButton.click());
+
+    expect(onAction).toHaveBeenCalledWith(controls[0], 0.25, 'beta');
+    expect(onAction).toHaveBeenCalledWith(controls[1], 0, '3');
+    expect(onAction).toHaveBeenCalledWith(controls[2], 1, 'Enabled');
+    expect(onAction).toHaveBeenCalledWith(controls[3], 1, 'Choice');
+    expect(onAction).toHaveBeenCalledWith(controls[4], 0.8, 'Level');
+    expect(onAction).toHaveBeenCalledWith(controls[5], 2, 'Run calculation');
+    expect(onAction).toHaveBeenCalledWith(controls[6], 0, '[1,3]');
+    expect(onAction).toHaveBeenCalledWith(controls[7], 0, '2026-12-17');
+    expect(onAction).toHaveBeenCalledWith(controls[8], 1, 'Run calculation');
+  });
+});
+//=============================================================================

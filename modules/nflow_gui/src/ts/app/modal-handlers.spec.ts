@@ -28,6 +28,7 @@ let stateMod;
 beforeAll(async () => {
   window.alert = vi.fn();
   window.focus = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
   URL.createObjectURL = vi.fn(() => 'blob:fake');
   URL.revokeObjectURL = vi.fn();
   mod = await import('./modal-handlers.js');
