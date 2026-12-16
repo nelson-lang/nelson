@@ -11,6 +11,6 @@ tempfile = "3"
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-walkdir = "2"
+walkdir = "3"
 anyhow = "1"
 
