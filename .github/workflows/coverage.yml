@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: "Web GUI"
-            frontend: modules/web_gui/frontend
+          - name: "GUI"
+            frontend: modules/gui/src/ts/frontend
           - name: "NFlow"
             frontend: modules/nflow_gui
 
