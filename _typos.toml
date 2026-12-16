@@ -33,7 +33,7 @@ extend-exclude = [
     "modules/stream_manager/tests/bench_fileread.json",
     "modules/parallel/src/include/BS_thread_pool.hpp",
     "modules/terminal/src/cpp/replxx/",
-    "modules/time/src/cpp/date-3.0.4/",
+    "modules/time/src/cpp/date/",
     "modules/time/resources/tzdata/",
     "modules/f2c/src/include/nelson_f2c.h",
     "modules/f2c/src/c/libf2c/",

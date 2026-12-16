@@ -1,10 +1,10 @@
-name: "Prettier"
+name: "Quality"
 
 on: [push]
 
 jobs:
-  prettier_check:
-    name: "Prettier - Ubuntu"
+  format_check:
+    name: "Formatting - Ubuntu"
     runs-on: ubuntu-26.04
     timeout-minutes: 15
 
@@ -40,18 +40,6 @@ jobs:
         if: steps.cmake-fmt-cache.outputs.cache-hit != 'true'
         run: cargo install cmake-fmt --version "^0.11" --locked
 
-      # `cargo typos` runs the typos binary and would cargo install it on every run
-      - name: Cache typos
-        id: typos-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cargo/bin/typos
-          key: typos-1.48.0-${{ runner.os }}
-
-      - name: Install typos
-        if: steps.typos-cache.outputs.cache-hit != 'true'
-        run: cargo install typos-cli --locked --version 1.48.0
-
       - name: Install just
         uses: extractions/setup-just@v4
 
@@ -72,6 +60,33 @@ jobs:
       - name: Check formatting
         run: |
           just format-check
+
+  typos_check:
+    name: "Typos - Ubuntu"
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # `cargo typos` runs the typos binary and would cargo install it on every run.
+      - name: Cache typos
+        id: typos-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/typos
+          key: typos-1.48.0-${{ runner.os }}
+
+      - name: Install typos
+        if: steps.typos-cache.outputs.cache-hit != 'true'
+        run: cargo install typos-cli --locked --version 1.48.0
+
+      - name: Install just
+        uses: extractions/setup-just@v4
 
       - name: Check typos
         run: |
