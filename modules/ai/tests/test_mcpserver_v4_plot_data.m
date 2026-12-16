@@ -21,6 +21,8 @@ requests = {
 response = ai_mcp_request(requests, 60);
 asserts.isequal(response.status, 0);
 asserts.isequal(response.command_output, '');
+skip_testsuite(contains(response.output, 'Cannot draw the figure: the Windows session is disconnected.'), ...
+  'Windows session is disconnected.');
 
 plot_response = ai_mcp_response_by_id(response.output, 1);
 plot_data = plot_response.result.structuredContent.data;

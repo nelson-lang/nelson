@@ -22,6 +22,8 @@ requests = {
 response = ai_mcp_request(requests, 60);
 asserts.isequal(response.status, 0);
 asserts.isequal(response.command_output, '');
+skip_testsuite(contains(response.output, 'Cannot draw the figure: the Windows session is disconnected.'), ...
+  'Windows session is disconnected.');
 asserts.istrue(contains(response.output, '"id":2'));
 asserts.istrue(contains(response.output, '.png'));
 asserts.istrue(contains(response.output, '"mimeType":"image/png"'));
