@@ -23,6 +23,11 @@
 namespace Nelson::GraphAlgorithms {
 //=============================================================================
 /** Error raised by the algorithms; kind tells the caller which message to show. */
+#ifdef _MSC_VER
+#pragma warning(push)
+// Exceptions cross only between modules built with the same MSVC runtime.
+#pragma warning(disable : 4275)
+#endif
 class NLSGRAPH_ALGORITHMS_IMPEXP GraphAlgorithmError : public std::runtime_error
 {
 public:
@@ -46,8 +51,16 @@ public:
 private:
     Kind errorKind;
 };
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 //=============================================================================
 /** Union-find with path halving and union by size. */
+#ifdef _MSC_VER
+#pragma warning(push)
+// DisjointSets is exchanged only between modules built with the same MSVC runtime.
+#pragma warning(disable : 4251)
+#endif
 class NLSGRAPH_ALGORITHMS_IMPEXP DisjointSets
 {
 public:
@@ -67,6 +80,9 @@ private:
     std::vector<index_t> parents;
     std::vector<index_t> sizes;
 };
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 //=============================================================================
 // Graph search
 //=============================================================================

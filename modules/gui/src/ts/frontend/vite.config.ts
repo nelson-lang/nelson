@@ -9,7 +9,7 @@
 //=============================================================================
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { uihtmlBootstrapPlugin } from './vite.uihtml-bootstrap';
+import { uihtmlBootstrapPlugin } from './vite.uihtml-bootstrap.ts';
 //=============================================================================
 // Shared, Qt-free dialog components live in the neutral webview module so that
 // neither web front end depends on the other. See modules/web_engine/frontend.
@@ -61,7 +61,7 @@ const repositoryRoot = new URL('../../../../..', import.meta.url).pathname.repla
 // Relative base so the built index.html works when served from any mount point.
 //
 // Packaging goal: a minimal number of files in modules/gui/frontend/dist. We
-// force a single JS chunk (inlineDynamicImports), a single CSS file (cssCodeSplit
+// force a single JS chunk (codeSplitting off), a single CSS file (cssCodeSplit
 // off), and inline every asset (fonts) as base64. A postbuild step then folds the
 // CSS into index.html so the shipped bundle is a single self-contained file. The
 // server resolves this dist from the module tree at runtime; no extra copy step.
@@ -103,10 +103,11 @@ export default defineConfig({
     target: 'es2021',
     cssCodeSplit: false,
     assetsInlineLimit: 100_000_000,
-    chunkSizeWarningLimit: 8000,
-    rollupOptions: {
+    // The desktop bundle is deliberately one self-contained file.
+    chunkSizeWarningLimit: 20000,
+    rolldownOptions: {
       output: {
-        inlineDynamicImports: true,
+        codeSplitting: false,
         entryFileNames: 'app.js',
         assetFileNames: 'app.[ext]',
       },

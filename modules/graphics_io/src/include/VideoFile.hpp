@@ -32,6 +32,11 @@ struct VideoStreamInfo
 };
 //=============================================================================
 // A video file written frame by frame: rows from the top, RGB triplets or one byte per pixel.
+#ifdef _MSC_VER
+#pragma warning(push)
+// Video classes are passed only between modules built with the same MSVC runtime.
+#pragma warning(disable : 4251)
+#endif
 class NLSGRAPHICS_IO_IMPEXP VideoFileWriter
 {
 public:
@@ -80,4 +85,7 @@ private:
 };
 //=============================================================================
 } // namespace Nelson
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 //=============================================================================

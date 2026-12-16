@@ -791,8 +791,7 @@ warnSparseBandCondition(R rcond, bool zeroPivot)
         std::string format = resolveMessageTemplate("Nelson:operators:matrixNearlySingular",
             "Matrix is nearly singular or badly scaled, results may be inaccurate. RCOND = %e.");
         std::wstring id = WARNING_NEARLY_SINGULAR_MATRIX;
-        RaiseWarning(
-            std::string(id.begin(), id.end()), fmt::sprintf(format, static_cast<double>(rcond)));
+        RaiseWarning(wstring_to_utf8(id), fmt::sprintf(format, static_cast<double>(rcond)));
     }
 }
 //=============================================================================

@@ -2049,7 +2049,9 @@ sgLayoutComponent(int localN, const std::vector<double>& nodeW, const std::vecto
         verts[b].up.push_back(a);
     };
     for (int u = 0; u < localN; ++u) {
-        for (int v : forward[u]) {
+        for (Nelson::GraphAlgorithms::index_t target : forward[u]) {
+            const int v
+                = static_cast<int>(target); // Forward edges originate from int local indices.
             const int lu = layer[u], lv = layer[v];
             if (lv - lu <= 1) {
                 link(u, v);

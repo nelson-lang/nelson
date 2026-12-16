@@ -42,6 +42,11 @@ struct Mp4VideoTrack
 //=============================================================================
 // An MP4 file of one H.264 video track: samples go to the media data as they come, the movie
 // box with the sample tables is written at the end.
+#ifdef _MSC_VER
+#pragma warning(push)
+// The muxer and its callers use the same MSVC runtime.
+#pragma warning(disable : 4251)
+#endif
 class NLSGRAPHICS_IO_IMPEXP Mp4VideoMuxer
 {
 public:
@@ -84,4 +89,7 @@ NLSGRAPHICS_IO_IMPEXP bool
 readMp4VideoTrack(const std::wstring& filename, Mp4VideoTrack& track, std::string& error);
 //=============================================================================
 } // namespace Nelson
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 //=============================================================================

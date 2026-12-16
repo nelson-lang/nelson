@@ -120,9 +120,9 @@ export default defineConfig({
       formats: ['es'],
       fileName: () => 'nelson-figure-replayer.js',
     },
-    rollupOptions: {
+    rolldownOptions: {
       // One file: a notebook renderer asset is loaded as a single module.
-      output: { inlineDynamicImports: true },
+      output: { codeSplitting: false },
     },
   },
 });

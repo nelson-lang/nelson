@@ -16,7 +16,7 @@
 //=============================================================================
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { uihtmlBootstrapPlugin } from './vite.uihtml-bootstrap';
+import { uihtmlBootstrapPlugin } from './vite.uihtml-bootstrap.ts';
 //=============================================================================
 // Shared, Qt-free dialog/assistant components live in the neutral webview module;
 // mirror the desktop config's aliases so the same sources resolve identically.
@@ -76,10 +76,10 @@ export default defineConfig({
     cssCodeSplit: false,
     assetsInlineLimit: 100_000_000,
     chunkSizeWarningLimit: 8000,
-    rollupOptions: {
+    rolldownOptions: {
       input: figureEntry,
       output: {
-        inlineDynamicImports: true,
+        codeSplitting: false,
         entryFileNames: 'figure.js',
         assetFileNames: 'figure.[ext]',
       },

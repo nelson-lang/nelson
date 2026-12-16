@@ -9,7 +9,7 @@
 //=============================================================================
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { uihtmlBootstrapPlugin } from './vite.uihtml-bootstrap';
+import { uihtmlBootstrapPlugin } from './vite.uihtml-bootstrap.ts';
 //=============================================================================
 const reactAlias = new URL('./node_modules/react', import.meta.url).pathname.replace(
   /^\/([A-Za-z]:)/,

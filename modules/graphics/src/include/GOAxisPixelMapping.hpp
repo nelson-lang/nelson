@@ -22,6 +22,11 @@ class GOAxis;
 // Mapped data -> (pixel x, pixel y, eye depth) is sampled once on the projection set on
 // the renderer and inverted to turn window pixels back into data coordinates: affine for
 // an orthographic projection, refined by Newton steps for a perspective one.
+#ifdef _MSC_VER
+#pragma warning(push)
+// The renderer and its callers use the same MSVC runtime.
+#pragma warning(disable : 4251)
+#endif
 class NLSGRAPHICS_IMPEXP GOAxisPixelMapping
 {
 public:
@@ -87,4 +92,7 @@ private:
 };
 //=============================================================================
 } // namespace Nelson
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 //=============================================================================

@@ -25,7 +25,7 @@ namespace Nelson::GraphAlgorithms {
 //=============================================================================
 using Point3 = std::array<double, 3>;
 //=============================================================================
-struct NLSGRAPH_ALGORITHMS_IMPEXP LayoutResult
+struct LayoutResult
 {
     std::vector<double> x;
     std::vector<double> y;
@@ -52,7 +52,7 @@ enum class WeightEffect
     Inverse
 };
 //=============================================================================
-struct NLSGRAPH_ALGORITHMS_IMPEXP ForceOptions
+struct ForceOptions
 {
     int dims = 2;
     index_t iterations = 100;
@@ -83,7 +83,7 @@ enum class LayerAssignment
     Alap
 };
 //=============================================================================
-struct NLSGRAPH_ALGORITHMS_IMPEXP LayeredOptions
+struct LayeredOptions
 {
     LayerDirection direction = LayerDirection::Down;
     LayerAssignment assignment = LayerAssignment::Auto;

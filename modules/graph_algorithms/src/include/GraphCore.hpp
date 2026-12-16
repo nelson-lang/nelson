@@ -37,7 +37,7 @@ constexpr index_t invalidIndex = static_cast<index_t>(-1);
  * positions in the graph edge list). Inside a node, entries are sorted by
  * neighbour then by edge position.
  */
-struct NLSGRAPH_ALGORITHMS_IMPEXP Adjacency
+struct Adjacency
 {
     std::vector<index_t> offsets;
     std::vector<index_t> targets;
@@ -49,6 +49,11 @@ struct NLSGRAPH_ALGORITHMS_IMPEXP Adjacency
     }
 };
 //=============================================================================
+#ifdef _MSC_VER
+#pragma warning(push)
+// These public C++ classes are built and consumed with the same MSVC runtime.
+#pragma warning(disable : 4251)
+#endif
 class NLSGRAPH_ALGORITHMS_IMPEXP Graph
 {
 public:
@@ -188,4 +193,7 @@ private:
 };
 //=============================================================================
 } // namespace Nelson::GraphAlgorithms
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 //=============================================================================

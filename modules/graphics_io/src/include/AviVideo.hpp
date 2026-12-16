@@ -29,6 +29,11 @@ enum class AviVideoFormat
 // An AVI file with one video stream, written frame by frame. Frames are rows from the
 // top, RGB triplets for Motion JPEG and RGB24, one byte (gray level or 0-based index)
 // for the 8-bit formats. Past segmentBytes, the frames go to OpenDML AVIX segments.
+#ifdef _MSC_VER
+#pragma warning(push)
+// The AVI implementation and its callers use the same MSVC runtime.
+#pragma warning(disable : 4251)
+#endif
 class NLSGRAPHICS_IO_IMPEXP AviVideoWriter : public VideoFileWriter
 {
 public:
@@ -125,4 +130,7 @@ private:
 };
 //=============================================================================
 } // namespace Nelson
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 //=============================================================================
