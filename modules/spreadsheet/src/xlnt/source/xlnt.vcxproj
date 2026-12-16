@@ -88,7 +88,7 @@
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>XLNT_STATIC=1;XLNT_CMAKE_STATIC_DEFINE;_CRT_SECURE_NO_WARNINGS=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\include;$(ProjectDir);$(ProjectDir)..\third-party\libstudxml;$(ProjectDir)..\third-party\miniz;$(ProjectDir)..\third-party\utfcpp\source;$(ProjectDir)..\third-party\fmt\include;$(ProjectDir)..\third-party\fast_float\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..\include;$(ProjectDir);$(ProjectDir)..\third-party\libstudxml;$(ProjectDir)..\third-party\miniz;$(ProjectDir)..\third-party\utfcpp\source;$(SolutionDir)modules\commons\src\fmt\include;$(SolutionDir)modules\commons\src\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <LanguageStandard>stdcpp14</LanguageStandard>
       <ConformanceMode>true</ConformanceMode>

@@ -20,6 +20,11 @@ set(DOCUMENTATION OFF CACHE BOOL "Build xlnt documentation" FORCE)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/src/xlnt
   ${CMAKE_CURRENT_BINARY_DIR}/xlnt
 )
+target_include_directories(xlnt
+  PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/fmt/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/include
+)
 if(NELSON_PORTABLE_BUILD AND TARGET libstudxml)
   set_target_properties(libstudxml
     PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/xlnt/third-party/libstudxml>"
