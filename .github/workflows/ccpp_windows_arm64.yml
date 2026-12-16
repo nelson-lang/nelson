@@ -1,6 +1,6 @@
 name: "Windows ARM64 Build"
 
-# builds and tests Nelson for Windows ARM64
+# builds, tests and benchmarks Nelson for Windows ARM64
 on:
   workflow_call:
 
@@ -102,6 +102,42 @@ jobs:
           name: nelson-installer-windows-arm64-${{ steps.json_version.outputs.version }}.${{ github.run_number }}
           path: artifacts/
 
+  Windows_arm64_benchs:
+    name: Windows ARM64 - Benchmarks
+    needs: Windows_arm64
+    runs-on: windows-11-arm
+    defaults:
+      run:
+        shell: cmd
+    timeout-minutes: 60
+
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: nelson-installer-windows-arm64-${{ needs.Windows_arm64.outputs.version }}.${{ github.run_number }}
+
+      - name: Install Nelson with installer
+        run: |
+          Nelson-${{ needs.Windows_arm64.outputs.version }}.%GITHUB_RUN_NUMBER%-ARM64.exe /SP- /VERYSILENT /ALLUSERS /DIR="C:\Program Files\Nelson ${{ needs.Windows_arm64.outputs.version }}.%GITHUB_RUN_NUMBER%"
+
+      - name: Create artifacts directory
+        run: |
+          if not exist "%GITHUB_WORKSPACE%\artifacts" mkdir "%GITHUB_WORKSPACE%\artifacts"
+
+      - name: Benchs
+        env:
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+          TESTS_RESULT_DIR: ${{ github.workspace }}/artifacts
+        run: |
+          "C:\Program Files\Nelson ${{ needs.Windows_arm64.outputs.version }}.%GITHUB_RUN_NUMBER%\bin\ARM64\nelson-adv-cli" --noipc --quiet -f "C:\Program Files\Nelson ${{ needs.Windows_arm64.outputs.version }}.%GITHUB_RUN_NUMBER%\tools\benchmark_all\runbenchmark_all.m"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nelson-benchmarks-windows-arm64-${{ needs.Windows_arm64.outputs.version }}.${{ github.run_number }}
+          path: artifacts/
+
   Windows_arm64_tests:
     name: Windows ARM64 - Tests (Shard ${{ matrix.shard }}/5)
     needs: Windows_arm64
@@ -156,7 +192,7 @@ jobs:
   Windows_arm64_merge_results:
     name: Windows ARM64 - Merge Results
     if: always()
-    needs: [Windows_arm64, Windows_arm64_tests]
+    needs: [Windows_arm64, Windows_arm64_tests, Windows_arm64_benchs]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
 
@@ -172,6 +208,13 @@ jobs:
         with:
           pattern: nelson-test-results-windows-arm64-shard-*
           merge-multiple: true
+          path: results/
+
+      - name: Download benchmark results
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: nelson-benchmarks-windows-arm64-${{ needs.Windows_arm64.outputs.version }}.${{ github.run_number }}
           path: results/
 
       # one result file per platform in the final artifact: the shard files stay only when the merge failed
