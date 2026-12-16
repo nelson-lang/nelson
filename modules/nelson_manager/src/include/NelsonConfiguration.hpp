@@ -293,6 +293,9 @@ public:
     getWebsiteUrl();
     //=============================================================================
     std::wstring
+    getModulesRegistryUrl();
+    //=============================================================================
+    std::wstring
     getBugTrackerUrl();
     //=============================================================================
     std::wstring
@@ -450,6 +453,7 @@ private:
     bool isVsCode = false;
     //=============================================================================
     std::wstring websiteUrl;
+    std::wstring modulesRegistryUrl;
     std::wstring updateUrl;
     std::wstring bugTrackerUrl;
     std::wstring newsfeedUrl;

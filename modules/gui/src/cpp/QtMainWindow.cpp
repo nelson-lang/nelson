@@ -422,6 +422,13 @@ QtMainWindow::website()
 }
 //=============================================================================
 void
+QtMainWindow::modulesRegistry()
+{
+    QString link = wstringToQString(NelsonConfiguration::getInstance()->getModulesRegistryUrl());
+    QDesktopServices::openUrl(QUrl(link));
+}
+//=============================================================================
+void
 QtMainWindow::bugAndRequest()
 {
     QString link = wstringToQString(NelsonConfiguration::getInstance()->getBugTrackerUrl());
@@ -1343,8 +1350,8 @@ QtMainWindow::registerCommandPaletteActions()
         commandPalette->addAction(packageManagerAction, TR("Window"));
     }
 #endif
-    QList<QAction*> helpActions
-        = { helpAction, webAction, bugAction, checkUpdateAction, aboutAction };
+    QList<QAction*> helpActions = { helpAction, webAction, modulesRegistryAction, bugAction,
+        checkUpdateAction, aboutAction };
 #if WITH_WEBVIEW_MODULE
     helpActions.prepend(examplesAction);
 #endif
@@ -1715,6 +1722,11 @@ QtMainWindow::createMenus()
     setActionTips(webAction, TR("Nelson website"));
     connect(webAction, SIGNAL(triggered()), this, SLOT(website()));
     helpMenu->addAction(webAction);
+    fileNameIcon = nelsonPath + QString("/resources/action-package.svg");
+    modulesRegistryAction = new QAction(QIcon(fileNameIcon), TR("Modules &Registry"), this);
+    setActionTips(modulesRegistryAction, TR("Browse Nelson modules registry"));
+    connect(modulesRegistryAction, SIGNAL(triggered()), this, SLOT(modulesRegistry()));
+    helpMenu->addAction(modulesRegistryAction);
     fileNameIcon = nelsonPath + QString("/resources/bug-icon.svg");
     bugAction = new QAction(QIcon(fileNameIcon), TR("B&ugs and Requests"), this);
     setActionTips(bugAction, TR("Bugs and Requests"));

@@ -268,6 +268,9 @@ export function HelpMenu({ run }: Pick<CommonMenuProps, 'run'>): JSX.Element {
       <button role="menuitem" onClick={() => run('help.website')}>
         {t('Nelson website')}
       </button>
+      <button role="menuitem" onClick={() => run('help.modulesRegistry')}>
+        {t('Modules Registry')}
+      </button>
       <button role="menuitem" onClick={() => run('help.issues')}>
         {t('Bugs and Requests')}
       </button>

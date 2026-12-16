@@ -17,6 +17,7 @@ describe('config URLs', () => {
   it('derives the bundled defaults from etc/defaults.conf', () => {
     expect(DEFAULT_CONFIG_URLS).toEqual({
       website: 'https://nelson-lang.github.io/nelson-website/',
+      modulesRegistry: 'https://nelson-lang.github.io/nelson-modules-registry/',
       issues: 'https://github.com/nelson-lang/nelson/issues',
       docbook: 'https://nelson-lang.github.io/nelson-gitbook/releases',
       update: 'https://api.github.com/repos/nelson-lang/nelson/releases/latest',

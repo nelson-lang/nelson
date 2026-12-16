@@ -195,6 +195,7 @@ const NON_IDEMPOTENT_METHODS = new Set<string>([
   'profile.control',
   'profile.export',
   'assistant.prompt',
+  'external.open',
 ]);
 //=============================================================================
 export function rpc<T = unknown>(

@@ -98,6 +98,9 @@ describe('Nelson native menu', () => {
     expect(help?.items).toContainEqual(
       expect.objectContaining({ label: 'Examples', action: 'help.examples' })
     );
+    expect(help?.items).toContainEqual(
+      expect.objectContaining({ label: 'Modules Registry', action: 'help.modulesRegistry' })
+    );
   });
 
   test('adds the package manager to Window when nmm_gui is available', () => {

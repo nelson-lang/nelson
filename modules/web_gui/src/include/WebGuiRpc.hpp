@@ -84,6 +84,8 @@ private:
     nlohmann::json
     ping();
     nlohmann::json
+    externalOpen(const nlohmann::json& params);
+    nlohmann::json
     appCapabilities();
     nlohmann::json
     diagnosticsInfo();

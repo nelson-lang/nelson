@@ -20,7 +20,6 @@ import {
   listOpenPanels,
   openEditor,
   openNotebook,
-  openHelp,
   openShell,
   tilePanels,
   toggleCorePanel,
@@ -62,6 +61,14 @@ function createAndOpen(name: string, content: string): void {
   void rpc('fs.create', { path: name, kind: 'file', content })
     .then(() => openEditor(name))
     .catch(() => undefined);
+}
+//=============================================================================
+function openExternalUrl(url: string): void {
+  void rpc<{ opened?: boolean }>('external.open', { url })
+    .then(({ opened }) => {
+      if (!opened) window.open(url, '_blank', 'noopener');
+    })
+    .catch(() => window.open(url, '_blank', 'noopener'));
 }
 //=============================================================================
 function fileAndEditActions(): DesktopAction[] {
@@ -373,7 +380,7 @@ function shellAndLayoutActions(): DesktopAction[] {
       title: t('Documentation'),
       category: 'Help',
       icon: 'help',
-      run: () => openHelp(),
+      run: () => void runCommand('doc'),
     },
     {
       id: 'help.examples',
@@ -399,13 +406,19 @@ function shellAndLayoutActions(): DesktopAction[] {
       id: 'help.website',
       title: t('Nelson website'),
       category: 'Help',
-      run: () => window.open(getConfigUrls().website, '_blank', 'noopener'),
+      run: () => openExternalUrl(getConfigUrls().website),
+    },
+    {
+      id: 'help.modulesRegistry',
+      title: t('Modules Registry'),
+      category: 'Help',
+      run: () => openExternalUrl(getConfigUrls().modulesRegistry),
     },
     {
       id: 'help.issues',
       title: t('Bugs and Requests'),
       category: 'Help',
-      run: () => window.open(getConfigUrls().issues, '_blank', 'noopener'),
+      run: () => openExternalUrl(getConfigUrls().issues),
     },
     {
       id: 'help.about',

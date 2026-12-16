@@ -476,6 +476,16 @@ NelsonConfiguration::getWebsiteUrl()
 }
 //=============================================================================
 std::wstring
+NelsonConfiguration::getModulesRegistryUrl()
+{
+    std::lock_guard<std::recursive_mutex> lock(stringMutex);
+    if (modulesRegistryUrl.empty()) {
+        modulesRegistryUrl = getDefaultFromConfFile(L"modules_registry_url");
+    }
+    return modulesRegistryUrl;
+}
+//=============================================================================
+std::wstring
 NelsonConfiguration::getBugTrackerUrl()
 {
     std::lock_guard<std::recursive_mutex> lock(stringMutex);

@@ -27,11 +27,10 @@ const mocks = vi.hoisted(() => ({
   listOpenPanels: vi.fn(() => [{ id: 'custom', title: 'Custom panel' }]),
   openDesktopPicker: vi.fn(),
   openEditor: vi.fn(),
-  openHelp: vi.fn(),
   openNotebook: vi.fn(),
   openShell: vi.fn(),
   requestTheme: vi.fn(),
-  rpc: vi.fn(() => Promise.resolve({ ok: true })),
+  rpc: vi.fn(() => Promise.resolve({ opened: true })),
   runCommand: vi.fn(() => Promise.resolve(undefined)),
   saveNamedLayout: vi.fn(),
   setShellVisibility: vi.fn(),
@@ -58,7 +57,6 @@ vi.mock('../../src/desktop/desktop', () => ({
   getDockApi: () => mocks.dock,
   listOpenPanels: mocks.listOpenPanels,
   openEditor: mocks.openEditor,
-  openHelp: mocks.openHelp,
   openNotebook: mocks.openNotebook,
   openShell: mocks.openShell,
   tilePanels: mocks.tilePanels,
@@ -93,7 +91,11 @@ vi.mock('../../src/desktop/theme', () => ({
   requestTheme: mocks.requestTheme,
 }));
 vi.mock('../../src/desktop/capabilities', () => ({
-  getConfigUrls: () => ({ issues: 'https://example.test/issues', website: 'https://example.test' }),
+  getConfigUrls: () => ({
+    issues: 'https://example.test/issues',
+    modulesRegistry: 'https://example.test/modules',
+    website: 'https://example.test',
+  }),
   getDesktopCapabilities: () => mocks.capabilities,
   packageManagerTitle: (updates: number) => `Package Manager (${updates})`,
 }));
@@ -149,10 +151,10 @@ describe('desktop action execution', () => {
     expect(mocks.openDesktopPicker).toHaveBeenCalledWith('directory');
     expect(mocks.runCommand).toHaveBeenCalledWith("load('saved''name')");
     expect(mocks.runCommand).toHaveBeenCalledWith("save('saved''name')");
+    expect(mocks.runCommand).toHaveBeenCalledWith('doc');
     expect(mocks.runCommand).toHaveBeenCalledWith('exit');
     expect(mocks.openEditor).toHaveBeenCalledWith('C:/work/demo.m');
     expect(mocks.ensureCorePanel).toHaveBeenCalledWith('packages');
-    expect(mocks.openHelp).toHaveBeenCalledOnce();
     expect(mocks.openNotebook).toHaveBeenCalledOnce();
     expect(mocks.openShell).toHaveBeenCalledOnce();
     expect(mocks.tilePanels).toHaveBeenCalledOnce();
@@ -164,8 +166,14 @@ describe('desktop action execution', () => {
     expect(mocks.focusPanelById).toHaveBeenCalledWith('custom');
     expect(mocks.clearRecentFiles).toHaveBeenCalledOnce();
     expect(mocks.requestTheme).toHaveBeenCalledWith('dark');
-    expect(window.open).toHaveBeenCalledWith('https://example.test', '_blank', 'noopener');
-    expect(window.open).toHaveBeenCalledWith('https://example.test/issues', '_blank', 'noopener');
+    expect(mocks.rpc).toHaveBeenCalledWith('external.open', { url: 'https://example.test' });
+    expect(mocks.rpc).toHaveBeenCalledWith('external.open', {
+      url: 'https://example.test/modules',
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith('external.open', {
+      url: 'https://example.test/issues',
+    });
+    expect(window.open).not.toHaveBeenCalled();
   });
 
   it('includes the wasm-only diagnostics action and does not execute disabled actions', () => {
@@ -179,6 +187,15 @@ describe('desktop action execution', () => {
     executeDesktopAction('missing');
     expect(mocks.toggleCorePanel).toHaveBeenCalledWith('diagnostics');
     expect(mocks.rpc).not.toHaveBeenCalledWith('term.interrupt', { busy: true });
+  });
+
+  it('falls back to the browser when an external URL cannot use the native bridge', async () => {
+    mocks.rpc.mockRejectedValueOnce(new Error('native bridge unavailable'));
+    const website = desktopActions().find((action) => action.id === 'help.website');
+    website?.run();
+    await flush();
+
+    expect(window.open).toHaveBeenCalledWith('https://example.test', '_blank', 'noopener');
   });
 });
 //=============================================================================

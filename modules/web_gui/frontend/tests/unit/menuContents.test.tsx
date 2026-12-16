@@ -154,12 +154,14 @@ describe('desktop menu contents', () => {
       '&Examples',
       'Check for updates',
       'Nelson website',
+      'Modules Registry',
       'Bugs and Requests',
     ]) {
       click(label);
     }
     expect(run).toHaveBeenCalledWith('edit.preferences');
     expect(run).toHaveBeenCalledWith('file.saveWorkspace');
+    expect(run).toHaveBeenCalledWith('help.modulesRegistry');
     expect(run).toHaveBeenCalledWith('help.issues');
   });
 });

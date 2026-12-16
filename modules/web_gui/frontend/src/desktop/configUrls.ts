@@ -18,6 +18,7 @@ const defaults = JSON.parse(defaultsConf) as Record<string, string>;
 //=============================================================================
 export const DEFAULT_CONFIG_URLS: ConfigUrls = {
   website: defaults.website_url,
+  modulesRegistry: defaults.modules_registry_url,
   issues: defaults.issues_url,
   docbook: defaults.docbook_url,
   update: defaults.update_url,

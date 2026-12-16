@@ -135,6 +135,7 @@ export function nelsonNativeMenuDescriptor(): NativeMenuDescriptor {
           item('help.checkUpdates'),
           separator(),
           item('help.website'),
+          item('help.modulesRegistry'),
           item('help.issues'),
         ],
       },

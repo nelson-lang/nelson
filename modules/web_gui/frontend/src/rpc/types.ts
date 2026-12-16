@@ -20,6 +20,7 @@ export interface PingResult {
 // the frontend keeps a single source rather than hardcoding them per component.
 export interface ConfigUrls {
   website: string;
+  modulesRegistry: string;
   issues: string;
   docbook: string;
   update: string;

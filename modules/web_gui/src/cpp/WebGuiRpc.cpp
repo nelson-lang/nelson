@@ -46,12 +46,18 @@
 #include "PackageUpdatesCount.hpp"
 #include "GetVariableEnvironment.hpp"
 #include "Nelson_VERSION.h"
+#include <cctype>
 #include <string>
 #include <vector>
 #include <filesystem>
 #include <algorithm>
 #include <fstream>
 #include <sstream>
+//=============================================================================
+extern "C"
+{
+#include "webui.h"
+}
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -80,6 +86,25 @@ pathSeparatorUtf8()
 {
     // Must match the generic form returned by pathToUtf8.
     return std::string("/");
+}
+//=============================================================================
+static bool
+isHttpUrl(const std::string& url)
+{
+    const size_t schemeEnd = url.find("://");
+    if (schemeEnd == std::string::npos || schemeEnd == 0 || schemeEnd + 3 >= url.size()) {
+        return false;
+    }
+    std::string scheme = url.substr(0, schemeEnd);
+    std::transform(scheme.begin(), scheme.end(), scheme.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    if (scheme != "http" && scheme != "https") {
+        return false;
+    }
+    return std::none_of(url.begin(), url.end(), [](unsigned char c) {
+        return std::isspace(c) || std::iscntrl(c);
+    });
 }
 //=============================================================================
 static nlohmann::json
@@ -249,6 +274,9 @@ WebGuiRpc::handle(const std::string& method, const nlohmann::json& params)
     }
     if (method == "app.capabilities") {
         return appCapabilities();
+    }
+    if (method == "external.open") {
+        return externalOpen(params);
     }
     if (method == "diagnostics.info") {
         return diagnosticsInfo();
@@ -492,6 +520,17 @@ WebGuiRpc::ping()
         { "version", std::string(NELSON_VERSION_STRING) + " (" + NELSON_RELEASE_NAME + ")" } };
 }
 //=============================================================================
+nlohmann::json
+WebGuiRpc::externalOpen(const nlohmann::json& params)
+{
+    const std::string url = params.value("url", std::string());
+    if (!isHttpUrl(url)) {
+        return { { "opened", false }, { "error", "invalid external URL" } };
+    }
+    webui_open_url(url.c_str());
+    return { { "opened", true } };
+}
+//=============================================================================
 // AI assistant UI is opt-in: on only when NELSON_ASSISTANT_AI=1 (off by
 // default). The nelson.ai.* functions stay available regardless.
 static bool
@@ -512,6 +551,7 @@ WebGuiRpc::appCapabilities()
         // External URLs from etc/defaults.conf, so the frontend keeps a single source.
         { "urls",
             { { "website", wstring_to_utf8(config->getWebsiteUrl()) },
+                { "modulesRegistry", wstring_to_utf8(config->getModulesRegistryUrl()) },
                 { "issues", wstring_to_utf8(config->getBugTrackerUrl()) },
                 { "docbook", wstring_to_utf8(config->getDocBookUrl()) },
                 { "update", wstring_to_utf8(config->getUpdateUrl()) },

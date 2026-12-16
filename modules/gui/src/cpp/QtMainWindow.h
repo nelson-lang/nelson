@@ -66,6 +66,8 @@ private slots:
     void
     website();
     void
+    modulesRegistry();
+    void
     bugAndRequest();
     void
     checkUpdate();
@@ -285,6 +287,7 @@ private:
     QAction* helpAction;
     QAction* examplesAction = nullptr;
     QAction* webAction;
+    QAction* modulesRegistryAction = nullptr;
     QAction* bugAction;
     QAction* checkUpdateAction = nullptr;
 
