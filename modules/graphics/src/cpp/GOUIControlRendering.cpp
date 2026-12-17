@@ -263,6 +263,25 @@ webFontFamily(const std::wstring& fontName)
     const bool serif = StringHelpers::icontains(family, L"times")
         || (StringHelpers::icontains(family, L"serif")
             && !StringHelpers::icontains(family, L"sans"));
+    // Keep FontName as the user requested it, but draw the standard MATLAB
+    // families with the same bundled faces used by FontMetrics and PDF export.
+    if (monospace && (StringHelpers::iequals(family, L"Courier New")
+                         || StringHelpers::iequals(family, L"Consolas")
+                         || StringHelpers::iequals(family, L"monospace")
+                         || StringHelpers::iequals(family, L"Liberation Mono"))) {
+        return "\"Liberation Mono\", monospace";
+    }
+    if (serif && (StringHelpers::iequals(family, L"Times New Roman")
+                    || StringHelpers::iequals(family, L"serif")
+                    || StringHelpers::iequals(family, L"Liberation Serif"))) {
+        return "\"Liberation Serif\", serif";
+    }
+    if (StringHelpers::iequals(family, L"Arial")
+        || StringHelpers::iequals(family, L"Helvetica")
+        || StringHelpers::iequals(family, L"sans-serif")
+        || StringHelpers::iequals(family, L"Liberation Sans")) {
+        return "\"Liberation Sans\", sans-serif";
+    }
     const char* generic = monospace ? "monospace" : (serif ? "serif" : "sans-serif");
     return "\"" + wstring_to_utf8(family) + "\", " + generic;
 }

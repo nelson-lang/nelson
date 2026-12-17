@@ -358,6 +358,14 @@ A typeface designed for source code
 
 > <https://github.com/ryanoasis/nerd-fonts/releases/download/v2.2.2/Hack.zip>
 
+- Liberation Fonts 2.1.5
+
+Bundled Sans, Serif and Mono TrueType faces for figure metrics, rendering and export.
+
+> <https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5>
+
+> SIL Open Font License 1.1; see `resources/fonts/liberation/LICENSE`.
+
 - Combinear Theme
 
 A typeface designed for source code

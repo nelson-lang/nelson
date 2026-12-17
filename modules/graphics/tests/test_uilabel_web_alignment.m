@@ -27,12 +27,12 @@ for k = 1:numel(controls)
   if strcmp(c.text, 'default')
     assert_isequal(c.hAlign, 'left');
     assert_isequal(c.vAlign, 'center');
-    % The resolved face depends on the fonts installed by the host.
-    assert_istrue(~isempty(c.fontFamily));
+    % Helvetica uses the bundled metric twin.
+    assert_istrue(contains(c.fontFamily, 'Liberation Sans'));
   else
     assert_isequal(c.hAlign, 'right');
     assert_isequal(c.vAlign, 'bottom');
-    assert_istrue(~isempty(c.fontFamily));
+    assert_istrue(contains(c.fontFamily, 'Liberation Serif'));
     assert_istrue(c.bold);
     assert_istrue(c.italic);
   end

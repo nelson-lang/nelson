@@ -32,6 +32,7 @@ import {
 } from './runtimeManifest';
 import { resolveVersionedAssetUrl, resolveWasmRuntimeUrls } from './runtimeUrls';
 import { scheduleStartupUrlActions } from '../desktop/startupUrlActions';
+import { ensureFigureFonts } from '../figureFonts';
 import '../styles.css';
 import '../console.css';
 import '../panels.css';
@@ -41,6 +42,7 @@ import '@xterm/xterm/css/xterm.css';
 import 'dockview-react/dist/styles/dockview.css';
 //=============================================================================
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
+const figureFontsReady = ensureFigureFonts();
 let downloadPlan: StartupDownloadPlan = {};
 const bundleUrl = import.meta.url;
 function browserAssetUrl(path: string): string {
@@ -109,6 +111,7 @@ async function start(): Promise<void> {
     const removeProxy = installOpenerRpcProxyClient();
     window.addEventListener('pagehide', removeProxy, { once: true });
     await initializePersistentStorage();
+    await figureFontsReady.catch((error) => console.warn('Figure fonts could not load:', error));
     root.render(
       <React.StrictMode>
         <App />
@@ -182,6 +185,7 @@ async function start(): Promise<void> {
   // the right page synchronously from a later gesture (toolbar button, doc, …).
   primeHelpIndex();
   await initializePersistentStorage();
+  await figureFontsReady.catch((error) => console.warn('Figure fonts could not load:', error));
   root.render(
     <React.StrictMode>
       <App />

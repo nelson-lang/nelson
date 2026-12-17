@@ -293,10 +293,12 @@ describe('displayListToSvg: text', () => {
     expect(svg).toContain('<text x="0" y="0"');
   });
 
-  it('defaults to sans-serif and honors font family / bold / italic', () => {
-    expect(displayListToSvg([text({})], 100, 100)).toContain('font-family="sans-serif"');
+  it('uses the bundled faces for standard families', () => {
+    expect(displayListToSvg([text({})], 100, 100)).toContain(
+      'font-family="Liberation Sans, sans-serif"'
+    );
     const styled = displayListToSvg([text({ font: 'serif', bold: true, italic: true })], 100, 100);
-    expect(styled).toContain('font-family="serif"');
+    expect(styled).toContain('font-family="Liberation Serif, serif"');
     expect(styled).toContain('font-weight="bold"');
     expect(styled).toContain('font-style="italic"');
   });
@@ -618,7 +620,7 @@ describe('displayListToSvg: uicontrols', () => {
     ]);
     // the block of 40 centered on x 60 starts at 40; its baseline is centered on y 35
     expect(label).toContain(
-      '<text x="50" y="34" xml:space="preserve" font-size="15" font-family="serif" font-style="italic" ' +
+      '<text x="50" y="34" xml:space="preserve" font-size="15" font-family="Liberation Serif, serif" font-style="italic" ' +
         'text-anchor="middle" fill="#000000">p</text>'
     );
     expect(label).toContain('<polygon points="42,39 58,39 58,38 42,38" fill="#000000"/>');
@@ -669,8 +671,8 @@ describe('displayListToSvg: uicontrols', () => {
     const svg = displayListToSvg([], 200, 200, [
       control({ style: 'text', text: 'Hi', fontFamily: '"Courier New", monospace', bold: true }),
     ]);
-    expect(svg).toContain('font-family="&quot;Courier New&quot;, monospace" font-weight="bold"');
-    expect(svg).not.toContain('font-style');
+    expect(svg).toContain('font-family="Liberation Mono, monospace" font-weight="bold"');
+    expect(svg).not.toMatch(/<text[^>]+font-style=/);
   });
 
   it('listbox: every visible entry, the selected one on a gray band', () => {

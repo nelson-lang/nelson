@@ -31,6 +31,8 @@ namespace FontMetrics {
     splitTextLines(const std::wstring& text);
     static std::vector<std::filesystem::path>
     fontFolders();
+    static std::string
+    environmentValue(const char* name);
     static void
     readFontFamilies(const std::filesystem::path& file, std::vector<std::wstring>& families);
     static std::wstring
@@ -44,7 +46,7 @@ namespace FontMetrics {
     static void
     readFaceNames(const std::filesystem::path& file, std::vector<FaceName>& faces);
     //=============================================================================
-    // Widths come from real platform TTF files when found, else from the core-font
+    // Widths come from bundled or installed TTF files when found, else from the core-font
     // advance tables (AFM units per 1000 em, ASCII 32..126): sans (Helvetica),
     // serif (Times) and monospace (Courier). The axes use them to place labels and
     // to decide how many ticks fit, so they must track Qt's default rendering. A Courier
@@ -92,12 +94,12 @@ namespace FontMetrics {
         double descent = 0.25;
 
         static const TtfFont*
-        load(const std::string& path, int faceIndex = 0)
+        load(const std::filesystem::path& path, int faceIndex = 0)
         {
             static std::mutex mutex;
-            static std::map<std::string, TtfFont> cache;
+            static std::map<std::pair<std::filesystem::path, int>, TtfFont> cache;
             std::lock_guard<std::mutex> lock(mutex);
-            const std::string key = path + "#" + std::to_string(faceIndex);
+            const auto key = std::make_pair(path, faceIndex);
             auto found = cache.find(key);
             if (found != cache.end()) {
                 return found->second.loaded ? &found->second : nullptr;
@@ -160,7 +162,7 @@ namespace FontMetrics {
         mutable std::unordered_map<uint32_t, double> m_advances; // em fractions
 
         void
-        parse(const std::string& path, int faceIndex)
+        parse(const std::filesystem::path& path, int faceIndex)
         {
             std::ifstream in(path, std::ios::binary);
             if (!in.is_open()) {
@@ -229,6 +231,20 @@ namespace FontMetrics {
     static const TtfFont*
     loadPlatformFont(GenericFamily family, bool bold, bool italic)
     {
+        // The Nelson root is set before graphics starts. Prefer the exact release
+        // shipped with Nelson on native platforms and in the WASM virtual file system.
+        const std::string root = environmentValue("NELSON_ROOT_PATH");
+        if (!root.empty() && family != GenericFamily::Symbol) {
+            const char* kind = family == GenericFamily::Serif ? "Serif"
+                : family == GenericFamily::Sans ? "Sans" : "Mono";
+            const char* style = bold ? (italic ? "BoldItalic" : "Bold")
+                                     : (italic ? "Italic" : "Regular");
+            const std::filesystem::path bundled = std::filesystem::path(root) / "resources"
+                / "fonts" / "liberation" / (std::string("Liberation") + kind + "-" + style + ".ttf");
+            if (const TtfFont* font = TtfFont::load(bundled)) {
+                return font;
+            }
+        }
         auto candidatesFor = [](GenericFamily f, bool b, bool i) -> std::vector<std::string> {
             std::string win = windowsFontsDir();
             // Variant name pieces: Windows suffix, DejaVu suffix, Liberation suffix.
@@ -350,7 +366,8 @@ namespace FontMetrics {
         static const std::vector<std::wstring> names
             = { L"helvetica", L"arial", L"times", L"times new roman", L"courier", L"courier new",
                   L"consolas", L"serif", L"sans-serif", L"sansserif", L"monospace", L"monospaced",
-                  L"fixedwidth", L"segoe ui symbol", L"cambria math" };
+                  L"fixedwidth", L"segoe ui symbol", L"cambria math", L"liberation sans",
+                  L"liberation serif", L"liberation mono" };
         return std::find(names.begin(), names.end(), lower) != names.end();
     }
     //=============================================================================
@@ -383,7 +400,7 @@ namespace FontMetrics {
     static const TtfFont*
     installedFace(const std::wstring& lower, bool bold, bool italic)
     {
-        using FaceFiles = std::map<std::wstring, std::pair<std::string, int>>;
+        using FaceFiles = std::map<std::wstring, std::pair<std::filesystem::path, int>>;
         static FaceFiles faces;
         static std::once_flag once;
         std::call_once(once, [] {
@@ -414,7 +431,7 @@ namespace FontMetrics {
                         if (kind >= 0) {
                             const std::wstring key
                                 = lowerName(face.family) + L"|" + std::to_wstring(kind);
-                            faces.emplace(key, std::make_pair(it->path().string(), face.index));
+                            faces.emplace(key, std::make_pair(it->path(), face.index));
                         }
                     }
                 }
@@ -731,16 +748,16 @@ namespace FontMetrics {
         }
         switch (resolveFamily(family)) {
         case GenericFamily::Serif:
-            return "serif";
+            return "Liberation Serif, serif";
         case GenericFamily::Mono:
-            return "monospace";
+            return "Liberation Mono, monospace";
         case GenericFamily::Courier:
-            return "Courier New, monospace";
+            return "Liberation Mono, monospace";
         case GenericFamily::Symbol:
             return "Segoe UI Symbol, Cambria Math, sans-serif";
         case GenericFamily::Sans:
         default:
-            return "sans-serif";
+            return "Liberation Sans, sans-serif";
         }
     }
     //=============================================================================
@@ -1097,6 +1114,10 @@ namespace FontMetrics {
     fontFolders()
     {
         std::vector<std::filesystem::path> folders;
+        const std::string root = environmentValue("NELSON_ROOT_PATH");
+        if (!root.empty()) {
+            folders.push_back(std::filesystem::path(root) / "resources" / "fonts" / "liberation");
+        }
 #ifdef _WIN32
         folders.emplace_back(windowsFontsDir());
         const std::string local = environmentValue("LOCALAPPDATA");
@@ -1106,12 +1127,14 @@ namespace FontMetrics {
 #else
         const std::string home = environmentValue("HOME");
 #if defined(__APPLE__)
-        folders = { "/System/Library/Fonts", "/Library/Fonts" };
+        folders.emplace_back("/System/Library/Fonts");
+        folders.emplace_back("/Library/Fonts");
         if (!home.empty()) {
             folders.push_back(std::filesystem::path(home) / "Library" / "Fonts");
         }
 #else
-        folders = { "/usr/share/fonts", "/usr/local/share/fonts" };
+        folders.emplace_back("/usr/share/fonts");
+        folders.emplace_back("/usr/local/share/fonts");
         if (!home.empty()) {
             folders.push_back(std::filesystem::path(home) / ".fonts");
             folders.push_back(std::filesystem::path(home) / ".local" / "share" / "fonts");

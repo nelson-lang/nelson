@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { DrawPrimitive, TreeNode, UIControl, UIMathLayout } from '../rpc/types';
+import { canonicalFigureFontFamily, figureFontKey, svgFigureFontStyle } from '../figureFonts';
 import { controlHtmlPlainText } from './controlHtml';
 import { buttonIconUrl } from './buttonIcon';
 import { tableCheckBoxOffset, tableCheckBoxSvg } from './tableCheckBox';
@@ -90,7 +91,7 @@ function primitiveToSvg(p: DrawPrimitive): string {
       );
     case 'text': {
       const attrs =
-        `fill="${p.color}" font-size="${p.size}" font-family="${p.font ?? 'sans-serif'}"` +
+        `fill="${p.color}" font-size="${p.size}" font-family="${canonicalFigureFontFamily(p.font)}"` +
         `${p.bold ? ' font-weight="bold"' : ''}${p.italic ? ' font-style="italic"' : ''} ` +
         `text-anchor="${textAnchor(p.align)}"`;
       if (p.rotation) {
@@ -162,7 +163,7 @@ function primitiveToSvg(p: DrawPrimitive): string {
 // Font of a control label: FontSize, FontName, FontWeight and FontAngle.
 function controlFont(c: UIControl, size: number): string {
   return (
-    `font-size="${size}" font-family="${c.fontFamily ? escapeXml(c.fontFamily) : 'sans-serif'}"` +
+    `font-size="${size}" font-family="${escapeXml(canonicalFigureFontFamily(c.fontFamily))}"` +
     `${c.bold ? ' font-weight="bold"' : ''}${c.italic ? ' font-style="italic"' : ''}`
   );
 }
@@ -226,7 +227,7 @@ function tableToSvg(c: UIControl, columnCount: number, font: string): string {
   const widths = tableColumnWidths(data?.columnWidths ?? [], columnCount, w - 1 - gutterWidth);
   const fillsWidth = gutterWidth + widths.reduce((sum, width) => sum + width, 0) >= w - 1;
   const grid = 'rgb(125,125,125)';
-  const headerFont = 'font-size="12" font-family="Segoe UI, Helvetica, Arial, sans-serif"';
+  const headerFont = 'font-size="12" font-family="Liberation Sans, sans-serif"';
   const rect = (left: number, top: number, width: number, height: number, fill: string) =>
     `<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="${fill}"/>`;
   const out = [rect(x, y, w, h, grid)];
@@ -348,7 +349,7 @@ function mathLayoutSvg(m: UIMathLayout, left: number, baseline: number, color: s
         `<text x="${left + r.x}" y="${baseline - r.y}" xml:space="preserve" font-size="${
           r.size
         }" ` +
-        `font-family="${r.family}"${r.bold ? ' font-weight="bold"' : ''}` +
+        `font-family="${escapeXml(canonicalFigureFontFamily(r.family))}"${r.bold ? ' font-weight="bold"' : ''}` +
         `${r.italic ? ' font-style="italic"' : ''} ` +
         `text-anchor="${r.centered ? 'middle' : 'start'}" fill="${escapeXml(r.color ?? color)}">` +
         `${escapeXml(r.t)}</text>`
@@ -572,7 +573,7 @@ export function controlToSvg(control: UIControl): string {
           if (k < labels.length) {
             out.push(
               `<text x="${vx + 12 + fs}" y="${yy + fs * 0.35}" font-size="${fs}" ` +
-                `font-family="sans-serif" fill="${fg}">${escapeXml(labels[k])}</text>`
+                `font-family="Liberation Sans, sans-serif" fill="${fg}">${escapeXml(labels[k])}</text>`
             );
           }
         });
@@ -611,7 +612,7 @@ export function controlToSvg(control: UIControl): string {
         if (k < labels.length) {
           out.push(
             `<text x="${xx}" y="${trackY + 11 + fs * 0.9}" font-size="${fs}" ` +
-              `font-family="sans-serif" text-anchor="middle" fill="${fg}">${escapeXml(
+              `font-family="Liberation Sans, sans-serif" text-anchor="middle" fill="${fg}">${escapeXml(
                 labels[k]
               )}</text>`
           );
@@ -713,7 +714,7 @@ export function controlToSvg(control: UIControl): string {
       ): string =>
         `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${s}" stroke-width="${wd}"/>`;
       const centered = (lx: number, ly: number, txt: string): string =>
-        `<text x="${lx}" y="${ly + fs * 0.35}" font-size="${fs}" font-family="sans-serif" ` +
+        `<text x="${lx}" y="${ly + fs * 0.35}" font-size="${fs}" font-family="Liberation Sans, sans-serif" ` +
         `text-anchor="middle" fill="${fg}">${escapeXml(txt)}</text>`;
       if (c.data?.discrete) {
         // Qt expands the paint area around the authored knob face by 60 pixels.
@@ -830,7 +831,7 @@ export function controlToSvg(control: UIControl): string {
             if (k < labels.length) {
               out.push(
                 `<text x="${vx + 2 + fs}" y="${yy + fs * 0.35}" font-size="${fs}" ` +
-                  `font-family="sans-serif" fill="${FRAME_COLOR}">${escapeXml(labels[k])}</text>`
+                  `font-family="Liberation Sans, sans-serif" fill="${FRAME_COLOR}">${escapeXml(labels[k])}</text>`
               );
             }
           });
@@ -852,7 +853,7 @@ export function controlToSvg(control: UIControl): string {
             if (k < labels.length) {
               out.push(
                 `<text x="${xx}" y="${baseline + 8 + fs * 0.9}" font-size="${fs}" ` +
-                  `font-family="sans-serif" text-anchor="middle" fill="${FRAME_COLOR}">${escapeXml(
+                  `font-family="Liberation Sans, sans-serif" text-anchor="middle" fill="${FRAME_COLOR}">${escapeXml(
                     labels[k]
                   )}</text>`
               );
@@ -923,7 +924,7 @@ export function controlToSvg(control: UIControl): string {
         if (k < labels.length) {
           const [lx, ly] = dialPoint(cxg, cyg, radius - 25, ang);
           out.push(
-            `<text x="${lx}" y="${ly + fs * 0.35}" font-size="${fs}" font-family="sans-serif" ` +
+            `<text x="${lx}" y="${ly + fs * 0.35}" font-size="${fs}" font-family="Liberation Sans, sans-serif" ` +
               `text-anchor="middle" fill="${TICK_COLOR}">${escapeXml(labels[k])}</text>`
           );
         }
@@ -1000,7 +1001,7 @@ export function controlToSvg(control: UIControl): string {
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" ` +
         `stroke="${c.foreground || '#7d7d7d'}"/>` +
         (c.text
-          ? `<text x="${x + 8}" y="${y}" font-size="${fs}" font-family="sans-serif" ` +
+          ? `<text x="${x + 8}" y="${y}" font-size="${fs}" font-family="Liberation Sans, sans-serif" ` +
             `dominant-baseline="central" fill="${fg}">${escapeXml(c.text)}</text>`
           : '')
       );
@@ -1091,6 +1092,18 @@ export function displayListToSvg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" ` +
       `viewBox="0 0 ${width} ${height}">`
   );
+  const usedFonts = new Set<string>([figureFontKey(), figureFontKey(undefined, true)]);
+  for (const p of primitives) {
+    if (p.kind !== 'text') continue;
+    usedFonts.add(figureFontKey(p.font, p.bold, p.italic));
+  }
+  for (const c of controls) {
+    usedFonts.add(figureFontKey(c.fontFamily, c.bold, c.italic));
+    for (const run of c.data?.math?.runs ?? []) {
+      usedFonts.add(figureFontKey(run.family, run.bold, run.italic));
+    }
+  }
+  out.push(svgFigureFontStyle(usedFonts));
   // Figures are opaque white; guarantee a non-transparent background.
   out.push(`<rect x="0" y="0" width="${width}" height="${height}" fill="#ffffff"/>`);
   for (const p of primitives) {

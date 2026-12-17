@@ -13,6 +13,9 @@ Source: {#RootPath}resources\*.svg; DestDir: {app}\resources\;Components: {#COMP
 ;==============================================================================
 Source: {#RootPath}resources\fonts\Hack-Regular.ttf; DestDir: {app}\resources\fonts\;Components: {#COMPONENT_GUI};
 Source: {#RootPath}resources\fonts\LICENSE; DestDir: {app}\resources\fonts\;Components: {#COMPONENT_GUI};
+Source: {#RootPath}resources\fonts\liberation\*.ttf; DestDir: {app}\resources\fonts\liberation\;Components: {#COMPONENT_GRAPHICS};
+Source: {#RootPath}resources\fonts\liberation\LICENSE; DestDir: {app}\resources\fonts\liberation\;Components: {#COMPONENT_GRAPHICS};
+Source: {#RootPath}resources\fonts\liberation\README.md; DestDir: {app}\resources\fonts\liberation\;Components: {#COMPONENT_GRAPHICS};
 ;==============================================================================
 Source: {#RootPath}resources\qss\Combinear.qss; DestDir: {app}\resources\qss\;Components: {#COMPONENT_GUI};
 Source: {#RootPath}resources\qss\License.txt; DestDir: {app}\resources\qss\;Components: {#COMPONENT_GUI};

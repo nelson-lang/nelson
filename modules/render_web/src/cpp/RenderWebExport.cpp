@@ -29,6 +29,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <tuple>
 #include <vector>
 #define FMT_HEADER_ONLY
 #include <fmt/format.h>
@@ -97,6 +98,25 @@ namespace {
                 out.push_back(static_cast<unsigned char>((value >> bits) & 0xFF));
                 bits -= 8;
             }
+        }
+        return out;
+    }
+    //=============================================================================
+    std::string
+    base64Encode(const std::vector<unsigned char>& bytes)
+    {
+        static constexpr char alphabet[]
+            = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        std::string out;
+        out.reserve((bytes.size() + 2) / 3 * 4);
+        for (size_t i = 0; i < bytes.size(); i += 3) {
+            const unsigned int value = (static_cast<unsigned int>(bytes[i]) << 16)
+                | (i + 1 < bytes.size() ? static_cast<unsigned int>(bytes[i + 1]) << 8 : 0)
+                | (i + 2 < bytes.size() ? static_cast<unsigned int>(bytes[i + 2]) : 0);
+            out.push_back(alphabet[(value >> 18) & 63]);
+            out.push_back(alphabet[(value >> 12) & 63]);
+            out.push_back(i + 1 < bytes.size() ? alphabet[(value >> 6) & 63] : '=');
+            out.push_back(i + 2 < bytes.size() ? alphabet[value & 63] : '=');
         }
         return out;
     }
@@ -217,6 +237,37 @@ webPrimitivesToSvgFile(const std::vector<WebDrawPrimitive>& primitives, int widt
     svg << "<svg width=\"" << declaredWidth << "\" height=\"" << declaredHeight
         << "\" viewBox=\"0 0 " << width << " " << height
         << "\" xmlns=\"http://www.w3.org/2000/svg\">\n";
+    // A standalone SVG must carry the faces it names. Only embed bundled
+    // Liberation families and styles actually used by this figure.
+    std::set<std::tuple<std::string, bool, bool>> usedFaces;
+    for (const WebDrawPrimitive& p : primitives) {
+        if (p.kind != "text") {
+            continue;
+        }
+        for (const char* family : { "Liberation Sans", "Liberation Serif", "Liberation Mono" }) {
+            if (p.fontFamily.rfind(family, 0) == 0) {
+                usedFaces.emplace(family, p.fontBold, p.fontItalic);
+                break;
+            }
+        }
+    }
+    if (!usedFaces.empty()) {
+        svg << "<defs><style type=\"text/css\">\n";
+        for (const auto& [family, bold, italic] : usedFaces) {
+            const std::vector<unsigned char>* bytes = nullptr;
+            int faceOffset = 0;
+            if (!FontMetrics::fontFaceFile(utf8_to_wstring(family), bold, italic, bytes, faceOffset)
+                || bytes == nullptr || faceOffset != 0) {
+                continue;
+            }
+            svg << "@font-face{font-family:'" << family << "';font-weight:"
+                << (bold ? "bold" : "normal") << ";font-style:"
+                << (italic ? "italic" : "normal")
+                << ";src:url(data:font/ttf;base64," << base64Encode(*bytes)
+                << ") format('truetype')}\n";
+        }
+        svg << "</style></defs>\n";
+    }
     svg << "<rect x=\"0\" y=\"0\" width=\"" << width << "\" height=\"" << height
         << "\" fill=\"#ffffff\"/>\n";
     auto dashAttr = [](const std::vector<double>& dash) {
@@ -511,10 +562,12 @@ namespace {
         const bool bold = primitive.fontBold;
         const bool italic = primitive.fontItalic;
         std::string name;
-        if (primitive.fontFamily == "serif") {
+        if (primitive.fontFamily == "serif"
+            || primitive.fontFamily.rfind("Liberation Serif", 0) == 0) {
             name = bold ? (italic ? "Times-BoldItalic" : "Times-Bold")
                         : (italic ? "Times-Italic" : "Times-Roman");
         } else if (primitive.fontFamily == "monospace"
+            || primitive.fontFamily.rfind("Liberation Mono", 0) == 0
             || primitive.fontFamily.find("Courier") != std::string::npos) {
             name = bold ? (italic ? "Courier-BoldOblique" : "Courier-Bold")
                         : (italic ? "Courier-Oblique" : "Courier");

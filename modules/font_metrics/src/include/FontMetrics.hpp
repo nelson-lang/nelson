@@ -13,8 +13,8 @@
 #include <vector>
 #include "nlsFontMetrics_exports.h"
 //=============================================================================
-// Self-contained font engine (stb_truetype over the platform TTF files, AFM
-// core-font advance tables as fallback).
+// Self-contained font engine (stb_truetype over bundled Liberation faces and
+// installed TTF files, AFM core-font advance tables as fallback).
 // The graphics model measures text with it (text Extent, tick label widths) and
 // RenderWeb rasterizes glyphs from it. It sits below graphics and render_web.
 //
@@ -42,7 +42,7 @@ namespace FontMetrics {
         return first;
     }
     //=============================================================================
-    // "sans-serif" | "serif" | "monospace"
+    // CSS family list using the bundled face for a standard family.
     NLSFONTMETRICS_IMPEXP std::string
     genericFamily(const std::wstring& family);
     //=============================================================================

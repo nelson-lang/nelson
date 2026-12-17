@@ -17,6 +17,7 @@ import {
   type HTMLAttributes,
 } from 'react';
 import type { MenuNode, TreeNode, UIControl } from '../rpc/types';
+import { canonicalFigureFontFamily } from '../figureFonts';
 import { ContextMenuPopup } from './FigureMenuBar';
 import { buttonIconUrl } from './buttonIcon';
 import { buttonLabelPlacement } from './buttonLabelPlacement';
@@ -660,7 +661,7 @@ function TableControl({
   });
   // Both headers keep the same font whatever the table font.
   const headerFont: CSSProperties = {
-    fontFamily: '"Segoe UI", Helvetica, Arial, sans-serif',
+    fontFamily: 'Liberation Sans, sans-serif',
     fontSize: 12,
     fontWeight: 600,
     fontStyle: 'normal',
@@ -801,7 +802,9 @@ function TableControl({
                 color: look.color || undefined,
                 fontWeight: look.bold ? 'bold' : 'normal',
                 fontStyle: look.italic ? 'italic' : 'normal',
-                fontFamily: look.fontFamily || undefined,
+                fontFamily: look.fontFamily
+                  ? canonicalFigureFontFamily(look.fontFamily)
+                  : undefined,
                 justifyContent: justify[look.align] ?? 'flex-start',
                 textAlign: look.align === 'center' || look.align === 'right' ? look.align : 'left',
               }),
@@ -1200,7 +1203,7 @@ function FigureControlsImpl({
           width: c.w,
           height: c.h,
           fontSize: c.fontSize ? `${c.fontSize}px` : undefined,
-          fontFamily: c.fontFamily || undefined,
+          fontFamily: c.fontFamily ? canonicalFigureFontFamily(c.fontFamily) : undefined,
           fontWeight: c.bold ? 'bold' : undefined,
           fontStyle: c.italic ? 'italic' : undefined,
           background: c.background || undefined,

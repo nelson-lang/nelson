@@ -25,21 +25,20 @@ f = figure('Visible', 'off');
 u = uicontrol(f, 'Style', 'text', 'String', 'mono', 'FontName', 'Courier New');
 drawnow();
 c = find_control(jsondecode(nelson.graphics.internal.webDisplayList(f)), 'mono');
-assert_isequal(c.fontFamily, '"Courier New", monospace');
+assert_isequal(c.fontFamily, '"Liberation Mono", monospace');
 u.FontName = 'Times New Roman';
 drawnow();
 c = find_control(jsondecode(nelson.graphics.internal.webDisplayList(f)), 'mono');
-assert_isequal(c.fontFamily, '"Times New Roman", serif');
+assert_isequal(c.fontFamily, '"Liberation Serif", serif');
 % bitmap-only names are sent as the scalable family the native window draws
 u.FontName = 'Courier';
 drawnow();
 c = find_control(jsondecode(nelson.graphics.internal.webDisplayList(f)), 'mono');
-fixed = get(groot, 'FixedWidthFontName');
-assert_isequal(c.fontFamily, ['"', fixed, '", monospace']);
+assert_isequal(c.fontFamily, '"Liberation Mono", monospace');
 u.FontName = 'MS Sans Serif';
 drawnow();
 c = find_control(jsondecode(nelson.graphics.internal.webDisplayList(f)), 'mono');
-assert_istrue(endsWith(c.fontFamily, '", sans-serif'));
+assert_isequal(c.fontFamily, '"Liberation Sans", sans-serif');
 assert_isfalse(contains(c.fontFamily, 'MS Sans Serif'));
 close(f);
 %=============================================================================

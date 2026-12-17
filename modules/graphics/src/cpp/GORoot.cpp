@@ -878,18 +878,11 @@ findRootUserDefaultProperty(const std::wstring& name, ArrayOf& value)
         && _graphicsRootObject->getUserDefaultProperty(name, value);
 }
 //=============================================================================
-// Helvetica is rarely installed: on Windows it resolves to Arial, elsewhere the
-// system substitution (Nimbus Sans, DejaVu Sans, ...) has taller metrics, which
-// shifts every text-driven layout (title area, ticks, legends). Prefer a family
-// metrically compatible with Arial so that figures match across platforms.
+// Use the bundled Arial-compatible face for Helvetica on every platform.
 static std::wstring
 helveticaSubstituteFontName()
 {
-#if defined(_WIN32)
-    return L"Arial";
-#else
-    return GraphicsEnvironment::defaultSansSubstituteFontFamily();
-#endif
+    return L"Liberation Sans";
 }
 //=============================================================================
 std::wstring

@@ -32,8 +32,9 @@ saveas(f, pdfFile);
 close(f);
 %=============================================================================
 svg = fileread(svgFile);
-asserts.istrue(contains(svg, 'font-family="serif" font-style="italic" text-anchor="start">p</text>'));
-asserts.istrue(contains(svg, 'font-family="serif" font-style="italic" text-anchor="start">q</text>'));
+asserts.istrue(contains(svg, 'font-family="Liberation Serif, serif" font-style="italic" text-anchor="start">p</text>'));
+asserts.istrue(contains(svg, 'font-family="Liberation Serif, serif" font-style="italic" text-anchor="start">q</text>'));
+asserts.istrue(contains(svg, 'data:font/ttf;base64,'));
 asserts.istrue(numel(strfind(svg, '<polygon')) > 2);
 %=============================================================================
 pdf = fileread(pdfFile);

@@ -50,7 +50,7 @@ asserts.istrue(any(withMath & contains(texts, 'x')));
 % a plain word is set as math too, in the serif font
 k = find(contains(texts, 'eight'), 1);
 asserts.istrue(withMath(k));
-asserts.isequal(labels{k}.math.runs(1).family, 'serif');
+asserts.isequal(labels{k}.math.runs(1).family, 'Liberation Serif, serif');
 close(f);
 %=============================================================================
 % 'tex' labels stay text

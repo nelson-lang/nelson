@@ -766,6 +766,10 @@ if(NELSON_PORTABLE_BUILD)
       "${NELSON_GENERATED_MODULES_FILE}"
       "/modules/modules.m"
     )
+    _nelson_wasm_preload(
+      "${CMAKE_SOURCE_DIR}/resources/fonts/liberation"
+      "/resources/fonts/liberation"
+    )
     foreach(_nelson_root_file
       IN
       ITEMS

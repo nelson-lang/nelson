@@ -26,6 +26,7 @@ import {
 import { planFigureScene } from '../panels/figureGpuScene';
 import { buttonIconUrl } from '../panels/buttonIcon';
 import { controlToSvg } from '../panels/figureSvg';
+import { ensureFigureFonts } from '../figureFonts';
 import { clippedControlSvg, scrollBarsSvg } from '../panels/figureScroll';
 import { retainFigureSurfaceGrids } from '../panels/figureSurfaceGrids';
 import { retainFigureWebGlGeometry } from '../panels/figureWebGlGeometry';
@@ -170,6 +171,7 @@ export class FigureImageRenderer {
     height: number,
     size: FigureImageSize
   ): Promise<HTMLCanvasElement> {
+    await ensureFigureFonts();
     const pixelRatio = size.pixelRatio;
     const deviceWidth = Math.max(1, size.outputWidth ?? Math.round(width * pixelRatio));
     const deviceHeight = Math.max(1, size.outputHeight ?? Math.round(height * pixelRatio));

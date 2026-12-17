@@ -16,6 +16,7 @@ import { scheduleStartupUrlActions } from './desktop/startupUrlActions';
 import { loadTranslations } from './i18n';
 import { whenBridgeReady } from './rpc/client';
 import { startFigureExportService } from './figure-renderer/exportService';
+import { ensureFigureFonts } from './figureFonts';
 import './styles.css';
 import './console.css';
 import './panels.css';
@@ -36,6 +37,7 @@ function BootReveal({ children }: { children: React.ReactNode }): JSX.Element {
 }
 //=============================================================================
 installBrowserZoomLock();
+const figureFontsReady = ensureFigureFonts();
 window.__nelsonBoot?.set(55);
 // The desktop paints as soon as the bundle is ready instead of waiting on RPC:
 // the layout and theme restore synchronously from localStorage, and the
@@ -48,7 +50,8 @@ void whenBridgeReady()
     // Served to a browser, this page draws the pictures getframe and saveas ask for.
     startFigureExportService();
   })
-  .finally(() => {
+  .finally(async () => {
+    await figureFontsReady.catch((error) => console.warn('Figure fonts could not load:', error));
     void initializePersistentStorage();
     void loadTranslations();
     window.__nelsonBoot?.set(88);

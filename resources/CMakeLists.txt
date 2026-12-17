@@ -9,6 +9,13 @@
 # ==============================================================================
 include(GNUInstallDirs)
 # ==============================================================================
+# Graphics metrics and vector export also run without the GUI module.
+install(
+  DIRECTORY ${CMAKE_SOURCE_DIR}/resources/fonts/liberation
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/${PROJECT_NAME}/resources/fonts
+  FILES_MATCHING PATTERN "*.ttf" PATTERN "LICENSE" PATTERN "README.md"
+)
+# ==============================================================================
 if(NOT WITHOUT_GUI_MODULE)
   install(
     DIRECTORY ${CMAKE_SOURCE_DIR}/resources

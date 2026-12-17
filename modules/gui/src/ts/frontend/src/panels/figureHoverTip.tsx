@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { JSX } from 'react';
+import { canonicalFigureFontFamily } from '../figureFonts';
 //=============================================================================
 // What a data tip on the point under the pointer would read: shown while the pointer
 // rests there, never pinned. point is a top-origin fraction of the figure.
@@ -135,7 +136,7 @@ export function layoutHoverTip(
   measure: (text: string, font: string, fontPixels: number) => number = textWidth
 ): HoverTipLayout {
   const fontPixels = (tip.fontSize * 96) / 72;
-  const family = `${fontPixels}px ${tip.fontName}, Helvetica, Arial, sans-serif`;
+  const family = `${fontPixels}px ${canonicalFigureFontFamily(tip.fontName)}`;
   const gap = LABEL_GAP_FONT * fontPixels;
   const labelWidths = tip.rows.map((row) =>
     row.label ? measure(row.label, family, fontPixels) + gap : 0
@@ -187,7 +188,7 @@ export function HoverTipOverlay({
   axesRect?: [number, number, number, number];
 }): JSX.Element {
   const layout = layoutHoverTip(tip, figure, axesRect);
-  const fontFamily = `${tip.fontName}, Helvetica, Arial, sans-serif`;
+  const fontFamily = canonicalFigureFontFamily(tip.fontName);
   return (
     <div
       className="figure-hover-tip"

@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import type { DrawPrimitive } from '../rpc/types';
+import { canonicalFigureFontFamily } from '../figureFonts';
 import { base64Bytes } from './figureRasterBytes';
 import {
   decodeMarkerBatch,
@@ -322,11 +323,12 @@ export function paintFigure2D(
         ctx.stroke();
         break;
       }
-      case 'text':
+      case 'text': {
         ctx.fillStyle = p.color;
-        ctx.font = `${p.italic ? 'italic ' : ''}${p.bold ? 'bold ' : ''}${p.size}px ${
-          p.font ?? 'sans-serif'
-        }`;
+        // A legacy or mock display list can still contain only a CSS generic.
+        // Keep it on the same bundled face as a current RenderWeb list.
+        const family = canonicalFigureFontFamily(p.font);
+        ctx.font = `${p.italic ? 'italic ' : ''}${p.bold ? 'bold ' : ''}${p.size}px ${family}`;
         ctx.textAlign = p.align;
         // The backend anchors text the way Qt does (alignment and descent are
         // already applied), so draw on the alphabetic baseline from (x, y).
@@ -344,6 +346,7 @@ export function paintFigure2D(
           }
         }
         break;
+      }
       case 'points': {
         const points = decodeMarkerBatch(p.data, p.count, p.hasFace, p.hasEdge);
         if (!points) break;
