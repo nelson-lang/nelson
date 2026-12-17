@@ -615,7 +615,8 @@
 /* --- generic context menu (shared by browser panels) -------------------- */
 .nelson-shell .ctx-menu {
   position: fixed;
-  z-index: 200;
+  /* Dockview floating groups use z-index 997. Keep menus above them. */
+  z-index: 1000;
   min-width: 180px;
   background: var(--bg-alt);
   color: var(--fg);

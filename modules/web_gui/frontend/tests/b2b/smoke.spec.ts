@@ -27,6 +27,20 @@ async function terminalText(page: Page) {
     });
 }
 //=============================================================================
+async function expectContextMenuOnTop(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const item = document.querySelector('.ctx-menu__item');
+        if (!item) return 'no-menu';
+        const r = item.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return hit && hit.closest('.ctx-menu') ? 'on-top' : 'covered';
+      })
+    )
+    .toBe('on-top');
+}
+//=============================================================================
 test('real engine: REPL, history, uicontrol callback, PNG export', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('tab', { name: 'Command Window', exact: true }).click();
@@ -346,17 +360,7 @@ test('real engine: REPL, history, uicontrol callback, PNG export', async ({ page
   // toBeVisible() only checks the box is non-empty: a popup clipped by an
   // overflow:hidden host (the tab strip) still passes it while being invisible
   // to the user. Assert the menu really is the element under its own centre.
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const item = document.querySelector('.ctx-menu__item');
-        if (!item) return 'no-menu';
-        const r = item.getBoundingClientRect();
-        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return hit && hit.closest('.ctx-menu') ? 'on-top' : 'covered';
-      })
-    )
-    .toBe('on-top');
+  await expectContextMenuOnTop(page);
   // The menu inherits the dark theme instead of falling back to the light defaults
   // outside the shell.
   expect(
@@ -377,6 +381,7 @@ test('real engine: REPL, history, uicontrol callback, PNG export', async ({ page
   await page.locator('.dv-resize-container .dv-default-tab').click({ button: 'right' });
   const redockItem = page.locator('.ctx-menu__item', { hasText: 'Re-dock into the desktop' });
   await expect(redockItem).toBeVisible();
+  await expectContextMenuOnTop(page);
   await redockItem.click();
   await expect(page.locator('.dv-resize-container .figure-panel')).toHaveCount(0);
   await expect(page.locator('.figure-panel')).toBeVisible();
