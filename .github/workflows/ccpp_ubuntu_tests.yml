@@ -134,6 +134,8 @@ jobs:
           # blocks trying to reach org.a11y.Bus, which stalls WebView windows.
           NO_AT_BRIDGE: "1"
           GTK_A11Y: "none"
+          # xvfb-run provides X11; do not let Qt auto-select another QPA backend.
+          QT_QPA_PLATFORM: xcb
         run: |
           ulimit -c unlimited
           xvfb-run -a nelson-adv-cli --noipc --quiet -f /usr/share/Nelson/tools/tests_all/runtests_all.m
