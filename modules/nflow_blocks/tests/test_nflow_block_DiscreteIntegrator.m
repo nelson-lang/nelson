@@ -8,6 +8,8 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--WEIGHT 64-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % DiscreteIntegrator: every integration and accumulation method against its
 % analytic output, the limits and the saturation port, the state port, each
