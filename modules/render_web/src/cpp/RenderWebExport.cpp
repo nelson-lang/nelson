@@ -260,9 +260,9 @@ webPrimitivesToSvgFile(const std::vector<WebDrawPrimitive>& primitives, int widt
                 || bytes == nullptr || faceOffset != 0) {
                 continue;
             }
-            svg << "@font-face{font-family:'" << family << "';font-weight:"
-                << (bold ? "bold" : "normal") << ";font-style:"
-                << (italic ? "italic" : "normal")
+            svg << "@font-face{font-family:'" << family
+                << "';font-weight:" << (bold ? "bold" : "normal")
+                << ";font-style:" << (italic ? "italic" : "normal")
                 << ";src:url(data:font/ttf;base64," << base64Encode(*bytes)
                 << ") format('truetype')}\n";
         }

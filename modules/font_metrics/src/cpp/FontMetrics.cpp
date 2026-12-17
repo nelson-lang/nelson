@@ -236,11 +236,13 @@ namespace FontMetrics {
         const std::string root = environmentValue("NELSON_ROOT_PATH");
         if (!root.empty() && family != GenericFamily::Symbol) {
             const char* kind = family == GenericFamily::Serif ? "Serif"
-                : family == GenericFamily::Sans ? "Sans" : "Mono";
-            const char* style = bold ? (italic ? "BoldItalic" : "Bold")
-                                     : (italic ? "Italic" : "Regular");
+                : family == GenericFamily::Sans               ? "Sans"
+                                                              : "Mono";
+            const char* style
+                = bold ? (italic ? "BoldItalic" : "Bold") : (italic ? "Italic" : "Regular");
             const std::filesystem::path bundled = std::filesystem::path(root) / "resources"
-                / "fonts" / "liberation" / (std::string("Liberation") + kind + "-" + style + ".ttf");
+                / "fonts" / "liberation"
+                / (std::string("Liberation") + kind + "-" + style + ".ttf");
             if (const TtfFont* font = TtfFont::load(bundled)) {
                 return font;
             }
@@ -363,11 +365,10 @@ namespace FontMetrics {
     static bool
     isStandardFamilyName(const std::wstring& lower)
     {
-        static const std::vector<std::wstring> names
-            = { L"helvetica", L"arial", L"times", L"times new roman", L"courier", L"courier new",
-                  L"consolas", L"serif", L"sans-serif", L"sansserif", L"monospace", L"monospaced",
-                  L"fixedwidth", L"segoe ui symbol", L"cambria math", L"liberation sans",
-                  L"liberation serif", L"liberation mono" };
+        static const std::vector<std::wstring> names = { L"helvetica", L"arial", L"times",
+            L"times new roman", L"courier", L"courier new", L"consolas", L"serif", L"sans-serif",
+            L"sansserif", L"monospace", L"monospaced", L"fixedwidth", L"segoe ui symbol",
+            L"cambria math", L"liberation sans", L"liberation serif", L"liberation mono" };
         return std::find(names.begin(), names.end(), lower) != names.end();
     }
     //=============================================================================
