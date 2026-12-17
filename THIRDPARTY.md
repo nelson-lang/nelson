@@ -200,14 +200,6 @@ Multi-format archive and compression library: reads and writes ZIP and tar archi
 
 > <https://github.com/commonmark/cmark//blob/master/COPYING> (BSD)
 
-- replxx
-
-A readline and libedit replacement that supports UTF-8, syntax highlighting, hints and Windows and is BSD licensed.
-
-> <https://github.com/AmokHuginnsson/replxx>
-
-> <https://github.com/wx257osn2/linse/blob/master/LICENShttps://github.com/AmokHuginnsson/replxx/blob/master/LICENSE.md> (BSD)
-
 - ICU
 
 International Components for Unicode

@@ -32,7 +32,6 @@ extend-exclude = [
     "modules/json/tests/bench_jsonencode.json",
     "modules/stream_manager/tests/bench_fileread.json",
     "modules/parallel/src/include/BS_thread_pool.hpp",
-    "modules/terminal/src/cpp/replxx/",
     "modules/time/src/cpp/date/",
     "modules/time/resources/tzdata/",
     "modules/f2c/src/include/nelson_f2c.h",

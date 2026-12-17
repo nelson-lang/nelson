@@ -14,8 +14,17 @@ nelson_module_sources_from_glob(
   TERMINAL_SRC
   DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/replxx/src
 )
+list(FILTER TERMINAL_SRC EXCLUDE REGEX "TerminalDevice(Windows|Posix)\\.cpp$")
+if(WIN32)
+  list(APPEND TERMINAL_SRC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/TerminalDeviceWindows.cpp
+  )
+else()
+  list(APPEND TERMINAL_SRC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/TerminalDevicePosix.cpp
+  )
+endif()
 # ==============================================================================
 add_library(${module_library_name} ${TERMINAL_SRC})
 
@@ -25,8 +34,7 @@ target_include_directories(${module_library_name}
     $<INSTALL_INTERFACE:include/${PROJECT_NAME}/${module_name}>
   PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/c
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/replxx/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/replxx/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../types/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../interpreter/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../stream_manager/src/include
@@ -58,3 +66,15 @@ if(NOT WITHOUT_TEXT_COMPLETION_MODULE)
 endif()
 # ==============================================================================
 nelson_install_library(${module_library_name})
+
+if(NELSON_PORTABLE_BUILD AND NELSON_PORTABLE_ENABLE_TESTS)
+  add_executable(terminal_line_editor_tests
+    tests/cpp/line_editor_tests.cpp
+    src/cpp/LineEditor.cpp
+  )
+  target_include_directories(terminal_line_editor_tests PRIVATE src/cpp)
+  target_link_libraries(terminal_line_editor_tests
+    PRIVATE nlsCharacters_encoding
+  )
+  add_test(NAME terminal_line_editor_tests COMMAND terminal_line_editor_tests)
+endif()

@@ -28,7 +28,7 @@ class ArrayOf;
 class Context;
 class Evaluator;
 //=============================================================================
-// Completion contract shared by every frontend (replxx, Qt terminal, text
+// Completion contract shared by every frontend (Nelson line editor, Qt terminal, text
 // editor, web console/editor):
 // - computeCompletion returns completionPrefix, the exact suffix of the input
 //   line that must be replaced (possibly empty, e.g. after a trailing dot),

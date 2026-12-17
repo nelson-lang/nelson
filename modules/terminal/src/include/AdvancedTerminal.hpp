@@ -10,23 +10,25 @@
 #pragma once
 //=============================================================================
 #include <memory>
+#include <atomic>
 #include <string>
 #include "Interface.hpp"
 #include "nlsTerminal_exports.h"
 //=============================================================================
-// Forward declaration to avoid pulling replxx headers for all consumers.
-namespace replxx {
-class Replxx;
-//=============================================================================
-} // namespace replxx
+namespace Nelson {
+namespace cli {
+    class TerminalDevice;
+    class LineEditor;
+} // namespace cli
+} // namespace Nelson
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
 class NLSTERMINAL_IMPEXP AdvancedTerminal : public Interface
 {
 private:
-    std::unique_ptr<replxx::Replxx> repl;
-    size_t syncedHistorySize;
+    std::shared_ptr<Nelson::cli::TerminalDevice> device;
+    std::unique_ptr<Nelson::cli::LineEditor> editor;
 
 public:
     AdvancedTerminal();
@@ -75,6 +77,7 @@ private:
     getTextLine(const std::wstring& prompt, bool bIsInput);
     void
     syncHistory();
-    bool atPrompt;
+    std::atomic_bool atPrompt;
+    std::atomic_bool outputEndsWithNewline { true };
 };
 //=============================================================================
