@@ -19,14 +19,27 @@ surf(ax, Z);
 view(3);
 ax.Projection = 'orthographic';
 drawnow();
-orthographicFrame = getframe(f).cdata;
+orthographicFrame = capturePixels(f);
 ax.Projection = 'perspective';
 ax.CameraViewAngle = 20;
 drawnow();
-perspectiveFrame = getframe(f).cdata;
+perspectiveFrame = capturePixels(f);
 asserts.isequal(ax.CameraViewAngleMode, 'manual');
 asserts.istrue(frame_delta(orthographicFrame, perspectiveFrame) > 0);
 close(f);
+%=============================================================================
+function pixels = capturePixels(f)
+  for attempt = 1:2
+    try
+      pixels = getframe(f).cdata;
+      return;
+    catch ex
+      if attempt == 2 || ~strcmp(ex.identifier, 'Nelson:graphics:figurePageUnavailable')
+        rethrow(ex);
+      end
+    end
+  end
+end
 %=============================================================================
 function assert_mode_switch(h, propertyName, modeName, value)
   set(h, modeName, 'auto');

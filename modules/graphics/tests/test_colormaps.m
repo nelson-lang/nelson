@@ -14,14 +14,13 @@ f = figure();
 f.DrawLater = 'on';
 colormaps = {'autumn'; 'bone'; 'colorcube'; 'cool'; 'copper'; 'gray'};
 
-k = 1;
-for map = colormaps'
+for k = 1:numel(colormaps)
+  mapName = colormaps{k};
   subplot(2, 3, k);
   surf(peaks);
   ax = gca();
-  colormap(ax, map{1});
-  title(map{1});
-  k = k + 1;
+  colormap(ax, mapName);
+  title(mapName);
   grid off
   view(-30, 10)
 end
