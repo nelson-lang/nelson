@@ -479,7 +479,7 @@ GuiRpc::ping()
 }
 //=============================================================================
 nlohmann::json
-WebGuiRpc::externalOpen(const nlohmann::json& params)
+GuiRpc::externalOpen(const nlohmann::json& params)
 {
     const std::string url = params.value("url", std::string());
     if (!isHttpUrl(url)) {
