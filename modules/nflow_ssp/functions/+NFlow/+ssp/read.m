@@ -26,7 +26,7 @@ function pkg = read(filename, varargin)
   variant = '';
   if nargin > 1
     if nargin ~= 3 || ~strcmpi(convertStringsToChars(varargin{1}), 'Variant')
-      error('Nelson:nflow_ssp:invalidOption', 'Usage: NFlow.ssp.read(filename, ''Variant'', name).');
+      error('Nelson:nflow_ssp:invalidOption:readUsage', 'Usage: NFlow.ssp.read(filename, ''Variant'', name).');
     end
     variant = convertStringsToChars(varargin{2});
   end
@@ -63,7 +63,7 @@ function pkg = read(filename, varargin)
       ssdPath = fullfile(directory, variant);
     case '.ssd'
       if ~isempty(variant)
-        error('Nelson:nflow_ssp:invalidOption', 'The ''Variant'' option applies to .ssp packages only.');
+        error('Nelson:nflow_ssp:invalidOption:readVariant', 'The ''Variant'' option applies to .ssp packages only.');
       end
       directory = fileparts(filename);
       [~, n, e] = fileparts(filename);

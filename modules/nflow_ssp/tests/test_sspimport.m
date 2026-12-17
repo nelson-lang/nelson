@@ -260,13 +260,13 @@ try
   NFlow.ssp.import(xfFile, work, 'Colour', 'red');
   error('NFlow.ssp.import:test', 'an unknown option was accepted');
 catch e
-  assert_isequal(e.identifier, 'Nelson:nflow_ssp:invalidOption');
+  assert_isequal(e.identifier, 'Nelson:nflow_ssp:invalidOption:unknown');
 end
 try
   NFlow.ssp.import(xfFile, work, 'Implementation', 'Any');
   error('NFlow.ssp.import:test', 'an invalid implementation was accepted');
 catch e
-  assert_isequal(e.identifier, 'Nelson:nflow_ssp:invalidOption');
+  assert_isequal(e.identifier, 'Nelson:nflow_ssp:invalidOption:implementation');
 end
 %=============================================================================
 rmdir(work, 's');

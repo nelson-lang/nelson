@@ -164,7 +164,7 @@ function opts = parseOptions(args, m, modelFile)
       case 'name'
         opts.name = convertStringsToChars(value);
       otherwise
-        error('Nelson:nflow_ssp:invalidOption', 'Unknown option ''%s''.', args{k});
+        error('Nelson:nflow_ssp:invalidOption:unknown', 'Unknown option ''%s''.', args{k});
     end
   end
   origin = metadataField(m, 'version', '');
@@ -650,7 +650,7 @@ function [xml, info, ctx] = referenceComponent(b, ename, where, ctx)
   end
   file = resolvePath(name, ctx.modelDir);
   if isempty(file) || ~isfile(file)
-    error('Nelson:nflow_ssp:modelNotFound', 'Model referenced by block ''%s'' not found: %s', b.id, name);
+    error('Nelson:nflow_ssp:modelNotFound:reference', 'Model referenced by block ''%s'' not found: %s', b.id, name);
   end
   [~, stem] = fileparts(file);
   nested = [tempname(), '_', stem, '.ssp'];
@@ -745,7 +745,8 @@ function idx = activeChoice(b, vars, where)
   end
   idx = fallback;
   if idx == 0
-    error('Nelson:nflow_ssp:noActiveVariant', '%s: no variant condition holds and there is no (default) choice.', where);
+    error('Nelson:nflow_ssp:noActiveVariant:noDefault', ...
+      '%s: no variant condition holds and there is no (default) choice.', where);
   end
 end
 %=============================================================================

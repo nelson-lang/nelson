@@ -889,7 +889,8 @@ Nelson::GpuEngineGateway::gpuArraySparseBlockBuiltin(
     // reached for dense arguments only: a sparse one is answered by gpuSparseCall (the message
     // differs from the other entries so that the linker keeps this function apart: the gateway
     // finds an entry by its address)
-    Error(L"Nelson:gpuArray:notSparse", L"gpuArray: block extraction needs a sparse gpuArray.");
+    Error(L"Nelson:gpuArray:notSparse:blockExtraction",
+        L"gpuArray: block extraction needs a sparse gpuArray.");
     return {};
 }
 //=============================================================================

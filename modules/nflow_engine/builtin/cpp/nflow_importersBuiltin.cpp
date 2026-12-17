@@ -95,7 +95,7 @@ namespace {
                 ext.c_str());
         }
         if (ext == L".nflow") {
-            Error(L"Nelson:nflow_engine:importerExtension",
+            Error(L"Nelson:nflow_engine:importerExtension:reserved",
                 L"'.nflow' files are NFlow models: they need no importer.");
         }
         return ext;
@@ -129,7 +129,8 @@ nflow_registerImporterBuiltin(int nLhs, const ArrayOfVector& argIn)
     entry.extension = normalizeExtension(argIn[0]);
     entry.handler = textArgument(argIn[1], L"The importer function name");
     if (entry.handler.empty()) {
-        Error(L"Nelson:nflow_engine:importerArgument", L"The importer function name is empty.");
+        Error(L"Nelson:nflow_engine:importerArgument:handlerEmpty",
+            L"The importer function name is empty.");
     }
     if (argIn.size() > 2) {
         entry.description = textArgument(argIn[2], L"The importer description");

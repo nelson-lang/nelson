@@ -746,7 +746,7 @@ pageSolve(GpuArrayObject* a, GpuArrayObject* b, bool inverse)
         Error(L"Nelson:gpuArray:squareMatrixRequired", L"Pages must be square matrices.");
     }
     if (n < 1 || n > 16) {
-        Error(L"Nelson:gpuArray:pageSizeUnsupported",
+        Error(L"Nelson:gpuArray:pageSizeUnsupported:rowCount",
             L"Pages of 1 to 16 rows are supported on the device.");
     }
     Dimensions dimsB = inverse ? dimsA : b->dimensions();
@@ -756,7 +756,7 @@ pageSolve(GpuArrayObject* a, GpuArrayObject* b, bool inverse)
             L"Nelson:gpuArray:sizeMismatch", L"Arrays have incompatible sizes for this operation.");
     }
     if (n + k > 32) {
-        Error(L"Nelson:gpuArray:pageSizeUnsupported",
+        Error(L"Nelson:gpuArray:pageSizeUnsupported:columnCount",
             L"At most 32 columns in the pages of the system are supported on the device.");
     }
     indexType aPages = dimsA.elementCount() / (n * n);

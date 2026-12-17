@@ -2140,7 +2140,7 @@ GpuSparseBlock(GpuArrayObject* sparse, indexType r1, indexType r2, indexType c1,
 {
     std::shared_ptr<GpuSparseData> data = sparseData(sparse);
     if (r2 < r1 || c2 < c1 || r2 > data->rows || c2 > data->columns) {
-        Error(L"Nelson:badsubscript", L"Index exceeds matrix dimensions.");
+        Error(L"Nelson:gpuArray:badsubscript", L"Index exceeds matrix dimensions.");
     }
     uint32_t rows = (uint32_t)(r2 - r1);
     bool complex = sparse->isComplex();

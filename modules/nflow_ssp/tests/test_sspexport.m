@@ -192,7 +192,7 @@ try
   NFlow.ssp.export(p, [work, '/x.ssp'], 'Unknown', 1);
   error('NFlow.ssp.export:test', 'unknown option accepted');
 catch ex
-  assert_isequal(ex.identifier, 'Nelson:nflow_ssp:invalidOption');
+  assert_isequal(ex.identifier, 'Nelson:nflow_ssp:invalidOption:unknown');
 end
 try
   NFlow.ssp.export(p, [work, '/x.ssp'], 'SSPVersion', '3.0');

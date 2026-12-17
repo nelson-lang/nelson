@@ -140,7 +140,7 @@ function opts = parseOptions(args, doc)
         opts.version = value;
       case 'tolerant'
         if ~(islogical(value) || isnumeric(value)) || ~isscalar(value)
-          error('Nelson:nflow_ssp:invalidOption', 'Tolerant must be a logical scalar.');
+          error('Nelson:nflow_ssp:invalidOption:tolerant', 'Tolerant must be a logical scalar.');
         end
         if value
           opts.mode = 'tolerant';
@@ -151,16 +151,16 @@ function opts = parseOptions(args, doc)
         opts.validate = logical(value);
       case 'dryrun'
         if ~(islogical(value) || isnumeric(value)) || ~isscalar(value)
-          error('Nelson:nflow_ssp:invalidOption', 'DryRun must be a logical scalar.');
+          error('Nelson:nflow_ssp:invalidOption:dryRun', 'DryRun must be a logical scalar.');
         end
         opts.dryRun = logical(value);
       case 'resources'
         if ~iscell(value) || (~isempty(value) && size(value, 2) ~= 2)
-          error('Nelson:nflow_ssp:invalidOption', 'Resources must be an N-by-2 cell {file, pathInPackage}.');
+          error('Nelson:nflow_ssp:invalidOption:resources', 'Resources must be an N-by-2 cell {file, pathInPackage}.');
         end
         opts.resources = value;
       otherwise
-        error('Nelson:nflow_ssp:invalidOption', 'Unknown option ''%s''.', args{k});
+        error('Nelson:nflow_ssp:invalidOption:unknown', 'Unknown option ''%s''.', args{k});
     end
   end
   if isempty(opts.version)

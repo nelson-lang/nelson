@@ -73,7 +73,8 @@ UploadGpuArray(const ArrayOf& hostArray)
         Error(L"Nelson:GPU:noDeviceAvailable", L"No compatible GPU device found.");
     }
     if (hostArray.isSparse()) {
-        Error(L"Nelson:gpuArray:sparseUnsupported", L"gpuArray: sparse inputs are not supported.");
+        Error(L"Nelson:gpuArray:sparseUnsupported:upload",
+            L"gpuArray: sparse inputs are not supported.");
     }
     NelsonType inputClass = hostArray.dataClass();
     bool complex = hostArray.isComplex();

@@ -200,7 +200,7 @@ function opts = parseOptions(args)
       case 'implementation'
         value = convertStringsToChars(value);
         if ~any(strcmp(value, {'CoSimulation', 'ModelExchange'}))
-          error('Nelson:nflow_ssp:invalidOption', 'Implementation must be ''CoSimulation'' or ''ModelExchange''.');
+          error('Nelson:nflow_ssp:invalidOption:implementation', 'Implementation must be ''CoSimulation'' or ''ModelExchange''.');
         end
         opts.implementation = value;
       case 'name'
@@ -212,7 +212,7 @@ function opts = parseOptions(args)
       case 'modelreferences'
         opts.modelReferences = logical(value);
       otherwise
-        error('Nelson:nflow_ssp:invalidOption', 'Unknown option ''%s''.', args{k});
+        error('Nelson:nflow_ssp:invalidOption:unknown', 'Unknown option ''%s''.', args{k});
     end
   end
 end

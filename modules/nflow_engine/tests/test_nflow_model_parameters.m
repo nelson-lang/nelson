@@ -53,7 +53,7 @@ try
 catch e
   id = e.identifier;
 end
-assert_isequal(id, 'Nelson:nflow_engine:parameterOutOfRange');
+assert_isequal(id, 'Nelson:nflow_engine:parameterOutOfRange:maximum');
 bad = struct('name', 'k', 'value', 2.5, 'dataType', 'int32');
 id = '';
 try

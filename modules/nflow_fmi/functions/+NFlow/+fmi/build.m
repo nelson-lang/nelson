@@ -236,7 +236,7 @@ function built = compileConfiguration(cfg, root, headers, buildRoot, ext)
     end
   end
   if isempty(built)
-    error('Nelson:nflow_fmi:buildFailed', 'The compiled library %s%s is not found.', id, ext);
+    error('Nelson:nflow_fmi:buildFailed:libraryNotFound', 'The compiled library %s%s is not found.', id, ext);
   end
 end
 %=============================================================================

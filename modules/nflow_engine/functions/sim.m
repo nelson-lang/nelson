@@ -194,7 +194,7 @@ function options = sim_parse_options(args)
           value = char(value);
         end
         if ~(ischar(value) || isnumeric(value))
-          error('Nelson:nflow_engine:simArgs', '%s must be a number or a string.', name);
+          error('Nelson:nflow_engine:simArgs:solverConfig', '%s must be a number or a string.', name);
         end
         if isnumeric(value)
           value = double(value(:)');
@@ -368,7 +368,7 @@ function variables = sim_parameters(document)
       value = double(value);
     end
     if ~isnumeric(value)
-      error('Nelson:nflow_engine:invalidParameter', 'Model parameter ''%s'' has no numeric value.', name);
+      error('Nelson:nflow_engine:invalidParameter:numericValue', 'Model parameter ''%s'' has no numeric value.', name);
     end
     value = double(value);
     if isfield(p, 'min') && ~isempty(p.min) && any(value(:) < double(p.min))
@@ -376,7 +376,7 @@ function variables = sim_parameters(document)
         'Model parameter ''%s'' is below its minimum %g.', name, double(p.min));
     end
     if isfield(p, 'max') && ~isempty(p.max) && any(value(:) > double(p.max))
-      error('Nelson:nflow_engine:parameterOutOfRange', ...
+      error('Nelson:nflow_engine:parameterOutOfRange:maximum', ...
         'Model parameter ''%s'' is above its maximum %g.', name, double(p.max));
     end
     if isfield(p, 'dataType') && ~isempty(p.dataType)
@@ -402,7 +402,7 @@ function value = sim_cast(value, dataType, name)
     case {'boolean', 'logical'}
       value = double(value ~= 0);
     otherwise
-      error('Nelson:nflow_engine:parameterType', ...
+      error('Nelson:nflow_engine:parameterType:unsupported', ...
         'Model parameter ''%s'' has an unsupported data type ''%s''.', name, dataType);
   end
 end

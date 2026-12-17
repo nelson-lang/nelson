@@ -140,14 +140,14 @@ classdef WGSLKernel < handle
       % setConstantMemory(k, name, value, name2, value2, ...): the value of the uniform bindings
       % called name; it is used by every following feval
       if isempty(varargin) || mod(numel(varargin), 2) ~= 0
-        error('Nelson:WGSLKernel:invalidConstant', ...
+        error('Nelson:WGSLKernel:invalidConstant:nameValuePairs', ...
           'WGSLKernel: setConstantMemory expects name and value pairs.');
       end
       for p = 1:2:numel(varargin)
         name = varargin{p};
         value = varargin{p + 1};
         if ~(ischar(name) || isstring(name))
-          error('Nelson:WGSLKernel:invalidConstant', 'WGSLKernel: a constant name must be text.');
+          error('Nelson:WGSLKernel:invalidConstant:nameText', 'WGSLKernel: a constant name must be text.');
         end
         index = find(strcmp(obj.ConstantNames, char(name)), 1);
         if isempty(index)
@@ -159,7 +159,7 @@ classdef WGSLKernel < handle
         end
         if ~((isnumeric(value) || islogical(value)) && isreal(value) && ~issparse(value)) ...
             || ~any(strcmp(class(value), {'single', 'double', 'int32', 'uint32', 'logical'}))
-          error('Nelson:WGSLKernel:invalidConstant', ...
+          error('Nelson:WGSLKernel:invalidConstant:supportedValueClass', ...
             'WGSLKernel: a constant holds real single, double, int32, uint32 or logical values.');
         end
         obj.ConstantValues{index} = value;

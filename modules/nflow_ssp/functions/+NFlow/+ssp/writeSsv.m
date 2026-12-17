@@ -48,7 +48,7 @@ function writeSsv(ssvFile, pv, setName)
     '</ssv:ParameterSet>', newline];
   fid = fopen(char(ssvFile), 'wt');
   if fid < 0
-    error('Nelson:nflow_ssp:cannotWrite', 'Cannot write the file: %s', char(ssvFile));
+    error('Nelson:nflow_ssp:cannotWrite:ssv', 'Cannot write the file: %s', char(ssvFile));
   end
   fwrite(fid, ssv);
   fclose(fid);

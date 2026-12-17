@@ -75,13 +75,13 @@ classdef NFlow
       description = '';
       module = '';
       if mod(numel(varargin), 2) ~= 0
-        error('Nelson:nflow_engine:importerArgument', ...
+        error('Nelson:nflow_engine:importerArgument:nameValuePairs', ...
           'Options must be name-value pairs: ''Description'' and ''Module''.');
       end
       for k = 1:2:numel(varargin)
         key = varargin{k};
         if ~(ischar(key) || (isstring(key) && isscalar(key)))
-          error('Nelson:nflow_engine:importerArgument', 'Option names must be texts.');
+          error('Nelson:nflow_engine:importerArgument:optionNameText', 'Option names must be texts.');
         end
         switch lower(char(key))
           case 'description'
@@ -89,7 +89,7 @@ classdef NFlow
           case 'module'
             module = char(varargin{k + 1});
           otherwise
-            error('Nelson:nflow_engine:importerArgument', ...
+            error('Nelson:nflow_engine:importerArgument:unknownOption', ...
               'Unknown option ''%s''. Options are ''Description'' and ''Module''.', char(key));
         end
       end
@@ -130,7 +130,7 @@ classdef NFlow
         name = '';
       end
       if isempty(name) || ~isempty(regexp(name, '[^A-Za-z0-9_.]', 'once'))
-        error('Nelson:nflow_engine:importerArgument', ...
+        error('Nelson:nflow_engine:importerArgument:handler', ...
           'The importer must be a handle to a named function or its name.');
       end
     end
@@ -402,7 +402,7 @@ classdef NFlow
         label = name;
         return
       end
-      error('Nelson:nflow_engine:modelNotFound', ...
+      error('Nelson:nflow_engine:modelNotFound:unloadedFile', ...
         'Model ''%s'' is not an existing file nor a loaded system.', name);
     end
 

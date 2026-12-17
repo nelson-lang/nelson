@@ -378,13 +378,21 @@ NelsonMainStates(Evaluator* eval, bool haveNoStartup, bool haveNoUserStartup,
     }
     PathFunctionIndexerManager::getInstance()->startFileWatcher();
 #ifdef NELSON_WEB_GUI_ENABLED
-    if ((NELSON_ENGINE_MODE)NelsonConfiguration::getInstance()->getNelsonEngineMode()
-        == NELSON_ENGINE_MODE::WEB_GUI) {
-        std::string launchError;
-        if (!WaitWebGuiLaunchedDynamic(launchError)) {
-            eval->getInterface()->errorMessage(utf8_to_wstring(launchError));
-            eval->setExitCode(1);
-            goto FINISH;
+    {
+        const bool isWebDesktop
+            = (NELSON_ENGINE_MODE)NelsonConfiguration::getInstance()->getNelsonEngineMode()
+            == NELSON_ENGINE_MODE::WEB_GUI;
+        // A supplied command or script makes the windowed launcher a batch process.
+        // Do not start a native WebView in that case: the process must be usable on
+        // hosts without a desktop session and exits as soon as the batch work ends.
+        const bool isWebBatch = !commandToExecute.empty() || !fileToExecute.empty();
+        if (isWebDesktop && !isWebBatch) {
+            std::string launchError;
+            if (!WaitWebGuiLaunchedDynamic(launchError)) {
+                eval->getInterface()->errorMessage(utf8_to_wstring(launchError));
+                eval->setExitCode(1);
+                goto FINISH;
+            }
         }
     }
 #endif

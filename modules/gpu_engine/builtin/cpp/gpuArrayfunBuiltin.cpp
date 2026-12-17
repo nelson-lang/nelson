@@ -345,11 +345,11 @@ constantBytes(const ArrayOf& value, const std::string& name)
 {
     if (!value.isNumeric() && !value.isLogical()) {
         RaiseError("WGSLKernel: the value of the constant '" + name + "' must be numeric.",
-            "Nelson:WGSLKernel:invalidConstant");
+            "Nelson:WGSLKernel:invalidConstant:numericValue");
     }
     if (value.isComplex() || value.isSparse()) {
         RaiseError("WGSLKernel: the value of the constant '" + name + "' must be real and full.",
-            "Nelson:WGSLKernel:invalidConstant");
+            "Nelson:WGSLKernel:invalidConstant:realFullValue");
     }
     size_t count = (size_t)value.elementCount();
     std::vector<uint8_t> bytes(count * 4u);
@@ -378,7 +378,7 @@ constantBytes(const ArrayOf& value, const std::string& name)
     default:
         RaiseError("WGSLKernel: the value of the constant '" + name
                 + "' must be single, double, int32, uint32 or logical.",
-            "Nelson:WGSLKernel:invalidConstant");
+            "Nelson:WGSLKernel:invalidConstant:valueClass");
     }
     return bytes;
 }
@@ -460,7 +460,7 @@ Nelson::GpuEngineGateway::gpuKernelRunBuiltin(Evaluator* eval, int nLhs, const A
         const ArrayOf& given = argIn[5];
         if (!given.isCell()) {
             RaiseError("WGSLKernel: the constants must be given as a cell.",
-                "Nelson:WGSLKernel:invalidConstant");
+                "Nelson:WGSLKernel:invalidConstant:cellArray");
         }
         const ArrayOf* pairs = static_cast<const ArrayOf*>(given.dataPointer());
         size_t pairCount = (size_t)given.elementCount() / 2;
