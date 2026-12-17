@@ -768,6 +768,11 @@ applyFigureContainerDefaults(
 static void
 applyFigureFontDefaults(GOUIComponent* component, const ResolvedUIParent& parent, bool parentGiven)
 {
+#ifdef _MSC_VER
+    constexpr const wchar_t* figureControlFont = L"MS Sans Serif";
+#else
+    constexpr const wchar_t* figureControlFont = L"Helvetica";
+#endif
     auto* panel = dynamic_cast<GOUIPanel*>(component);
     const bool isTab = dynamic_cast<GOUITab*>(component) != nullptr;
     if (panel == nullptr && dynamic_cast<GOUITable*>(component) == nullptr && !isTab) {
@@ -781,7 +786,7 @@ applyFigureFontDefaults(GOUIComponent* component, const ResolvedUIParent& parent
     const bool inUiFigure = parentGiven && isUiFigure(window->hostFigure());
     if (isTab) {
         if (!inUiFigure) {
-            component->setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, L"MS Sans Serif");
+            component->setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, figureControlFont);
         }
         return;
     }
@@ -795,7 +800,7 @@ applyFigureFontDefaults(GOUIComponent* component, const ResolvedUIParent& parent
             GO_FONT_UNITS_PROPERTY_NAME_STR, GO_PROPERTY_VALUE_PIXELS_STR);
         component->setScalarDoubleDefault(GO_FONT_SIZE_PROPERTY_NAME_STR, 12);
     } else {
-        component->setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, L"MS Sans Serif");
+        component->setStringDefault(GO_FONT_NAME_PROPERTY_NAME_STR, figureControlFont);
     }
 }
 //=============================================================================

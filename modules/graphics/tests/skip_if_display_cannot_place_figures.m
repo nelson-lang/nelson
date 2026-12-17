@@ -29,7 +29,7 @@ function skip_if_display_cannot_place_figures(reason, waitSeconds)
   cleaner = onCleanup(@() close(probe)); %#ok<NLS0004>
   drawnow();
   hasWindow = native_window_reported(probe, waitSeconds);
-  placed = probe.Position;
+  placed = nelson.graphics.internal.figureNativeGeometry(probe);
   % No native figure window at all (offscreen rendering, e.g. a batch run of
   % the advanced terminal opens no figure window): the on-screen
   % placement and pixel-readback checks cannot run, so skip rather than fail.
@@ -39,7 +39,8 @@ function skip_if_display_cannot_place_figures(reason, waitSeconds)
   if isnumeric(placed) && numel(placed) == 4 && all(isfinite(placed))
     collapsed = placed(3) < 0.5 * requested(3) || placed(4) < 0.5 * requested(4);
     offScreen = placed(1) < -100 || placed(2) < -100;
-    degraded = collapsed || offScreen;
+    unplaced = any(abs(placed(1:2) - requested(1:2)) > 80);
+    degraded = collapsed || offScreen || unplaced;
   end
   skip_testsuite(degraded, ...
     ['Display cannot place figures (', reason, '): requested [', ...

@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ADV-CLI MODE-->
+% <--WINDOWS ONLY-->
 %=============================================================================
 % A Courier font name is drawn and measured with Courier New, 0.6 em a
 % character; Consolas and FixedWidth with Consolas, 0.55 em. The height of a

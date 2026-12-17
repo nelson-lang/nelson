@@ -23,7 +23,11 @@ assert_isequal(unique(names), {'Courier New'});
 fontname(f, 'default');
 assert_isequal(ax.FontName, 'Helvetica');
 assert_isequal(ax.YLabel.FontName, 'Helvetica');
-assert_isequal(u.FontName, 'MS Sans Serif');
+if ispc()
+  assert_isequal(u.FontName, 'MS Sans Serif');
+else
+  assert_isequal(u.FontName, 'Helvetica');
+end
 % only the objects given, and the current figure by default
 fontname(t, 'Arial');
 assert_isequal(t.FontName, 'Arial');

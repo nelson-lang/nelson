@@ -39,6 +39,6 @@ asserts.isequal(results.cases(2).outcome, 'error');
 asserts.isequal(results.cases(3).outcome, 'passed');
 asserts.isfalse(contains(results.cases(1).message, 'struct_res'));
 asserts.isfalse(contains(results.cases(2).message, 'struct_res'));
-asserts.istrue(contains(results.cases(1).message, 'exit code 1'));
-asserts.istrue(contains(results.cases(2).message, 'exit code 3'));
+asserts.isequal(results.cases(1).exit_code, 1);
+asserts.isequal(results.cases(2).exit_code, 3);
 %=============================================================================

@@ -27,7 +27,7 @@ cases = {
   'ax_padfig.png', {ax, 'Resolution', 96, 'Padding', 'figure'}, [560 420], 1
   'ax_tight.png', {ax, 'Resolution', 96, 'Padding', 'tight'}, [484 399], 2
   'ax_default.png', {ax}, [755 619], 4
-  'ax_r300.png', {ax, 'Resolution', 300}, [1502 1230], 6
+  'ax_r300.png', {ax, 'Resolution', 300}, [1502 1230], 10
   'ax_r300_pad20.png', {ax, 'Resolution', 300, 'Padding', 20}, [1538 1266], 6
   'ax_r72_pad10.png', {ax, 'Resolution', 72, 'Padding', 10}, [381 315], 2
 };

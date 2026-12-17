@@ -133,7 +133,7 @@ close(f);
 f = figure('Visible', 'off');
 ax = axes('Parent', f);
 h = fimplicit(ax, @(x, y) x .^ 2 + y .^ 2 - 4);
-asserts.isequal(ax.XLim, [-2 2]);
-asserts.isequal(ax.YLim, [-2 2]);
+asserts.isapprox(ax.XLim, [-2 2], 1e-12, 1e-12);
+asserts.isapprox(ax.YLim, [-2 2], 1e-12, 1e-12);
 close(f);
 %=============================================================================

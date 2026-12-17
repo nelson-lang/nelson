@@ -15,8 +15,13 @@
 %=============================================================================
 f = figure('Visible', 'off');
 objects = {uicontrol(f), uipanel(f), uibuttongroup(f), uitable(f)};
+if ispc()
+  expectedFont = 'MS Sans Serif';
+else
+  expectedFont = 'Helvetica';
+end
 for k = 1:numel(objects)
-  assert_isequal(objects{k}.FontName, 'MS Sans Serif');
+  assert_isequal(objects{k}.FontName, expectedFont);
   assert_isequal(objects{k}.FontSize, 8);
   assert_isequal(objects{k}.FontUnits, 'points');
 end

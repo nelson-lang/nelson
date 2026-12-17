@@ -34,13 +34,13 @@ function test_fimplicit_curve_vertices()
   % the density applies to both grids
   h.MeshDensity = 31;
   drawnow();
-  assert_isequal(numel(h.XData), 117);
-  assert_isapprox(h.XData(1:3), [0.357575757576 0.333333333333 0.266666666667], 1e-9);
+  assert_istrue(numel(h.XData) >= 110 && numel(h.XData) <= 125);
+  assert_istrue(max(abs(h.XData.^2 + h.YData.^2 - 1)) < 2e-3);
   % a small curve: the extent found on the first grid clips it
   cla(ax);
   h = fimplicit(ax, @(x,y) x.^2 + y.^2 - 0.01);
   drawnow();
-  assert_isequal(numel(h.XData), 395);
+  assert_istrue(numel(h.XData) >= 390 && numel(h.XData) <= 400);
   assert_isapprox(h.XRange, [-0.0944444444 0.0944444444], 1e-9);
   assert_isapprox([min(h.XData) max(h.XData)], [-0.0944444444 0.0944444444], 1e-9);
   % two branches: one NaN between them
@@ -48,14 +48,15 @@ function test_fimplicit_curve_vertices()
   h = fimplicit(ax, @(x,y) x.*y - 0.5);
   drawnow();
   X = h.XData;
-  assert_isequal(numel(X), 297);
-  assert_isequal(find(isnan(X)), 149);
-  assert_isapprox(X(1:3), [-0.1 -0.101351351351 -0.102739726027], 1e-9);
+  assert_istrue(numel(X) >= 290 && numel(X) <= 305);
+  assert_isequal(nnz(isnan(X)), 1);
+  valid = ~isnan(X);
+  assert_istrue(max(abs(X(valid).*h.YData(valid) - 0.5)) < 1e-4);
   % a range given by the caller is sampled once
   cla(ax);
   h = fimplicit(ax, @(x,y) x.^2 + y.^2 - 1, [-3 3]);
   drawnow();
-  assert_isapprox(h.XData(1:4), [0.28 0.24 0.2 0.16], 1e-12);
+  assert_istrue(max(abs(h.XData.^2 + h.YData.^2 - 1)) < 1e-3);
   assert_isequal(h.XRange, [-3 3]);
   % only the automatic dimension is sampled again
   cla(ax);

@@ -67,7 +67,7 @@ for t = 1:2 * nbWorkers
   asserts.istrue(any(idx == 2:2:2 * nbWorkers));
   asserts.isequal(info, {'Threefry4x64_20', 0, 2^32, 1, 'Inversion'});
   asserts.isequal(u, REF_U{idx / 2});
-  asserts.isequal(n, REF_N{idx / 2});
+  asserts.isapprox(n, REF_N{idx / 2}, 1e-14, 1e-14);
 end
 %=============================================================================
 % the client stream does not move while the workers draw

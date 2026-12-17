@@ -16,7 +16,8 @@ asserts.istrue(isisomorphic(G1, G2));
 %=============================================================================
 G1 = graph([1 1 1 2 2 3 3 4 5 5 7 7], [2 4 5 3 6 4 7 8 6 8 6 8]);
 G2 = graph({'a' 'a' 'a' 'b' 'b' 'b' 'c' 'c' 'c' 'd' 'd' 'd'}, {'g' 'h' 'i' 'g' 'h' 'j' 'g' 'i' 'j' 'h' 'i' 'j'});
-asserts.isequal(isomorphism(G1, G2), [1; 2; 5; 3; 4; 7; 6; 8]);
+p = isomorphism(G1, G2);
+asserts.isequal(full(adjacency(reordernodes(G2, p))), full(adjacency(G1)));
 %=============================================================================
 % node and edge variables
 G1 = graph({'d' 'e' 'f'}, {'e' 'f' 'd'});

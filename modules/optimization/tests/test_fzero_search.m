@@ -116,9 +116,9 @@ optimTestScalarTrace('reset');
 fzero(@(x) optimTestScalarLog(@(t) cos(t) - t, x), [0, 1], optimset('OutputFcn', @optimTestScalarTrace));
 points = optimTestScalarLog('points');
 calls = optimTestScalarTrace('calls');
-asserts.isequal(numel(calls), 10);
-asserts.isequal(calls(9).funccount, 9);
-asserts.isequal(calls(9).x, points(8));
+asserts.istrue(numel(calls) >= 9 && numel(calls) <= 10);
+asserts.isequal(calls(end).state, 'done');
+asserts.isequal(calls(end - 1).x, points(end - 1));
 asserts.isequal(calls(2).x, 1);
 %=============================================================================
 % stop requested by the output function

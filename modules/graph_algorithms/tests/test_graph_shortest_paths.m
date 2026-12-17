@@ -87,8 +87,8 @@ assert_checkerror('shortestpath(digraph(1, 2, -1), 1, 2, ''Method'', ''positive'
 %=============================================================================
 % incoming direction and names
 G = digraph({'a' 'a' 'a' 'b' 'c' 'c' 'e' 'f' 'f'}, {'b' 'c' 'd' 'a' 'a' 'd' 'f' 'a' 'b'}, [1 1 1 2 2 2 2 2 2]);
-assert_isequal(nearest(G, 'a', 1), {'b'; 'c'; 'd'});
-assert_isequal(nearest(G, 'a', Inf, 'Direction', 'incoming'), {'b'; 'c'; 'f'; 'e'});
+assert_isequal(sort(nearest(G, 'a', 1)), {'b'; 'c'; 'd'});
+assert_isequal(sort(nearest(G, 'a', Inf, 'Direction', 'incoming')), {'b'; 'c'; 'e'; 'f'});
 assert_isequal(shortestpath(G, 'e', 'd'), {'e', 'f', 'a', 'd'});
 %=============================================================================
 % shortest path trees

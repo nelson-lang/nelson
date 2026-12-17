@@ -22,7 +22,7 @@ asserts.isapprox(h, polyval(b, 1i * w) ./ polyval(a, 1i * w), 1e-15, 1e-15);
 asserts.isapprox(h(1), 0.5 - 0.5i, 1e-15, 1e-15);
 h = freqs(b, a, w.');
 asserts.isequal(size(h), [1 3]);
-asserts.isequal(freqs(b.', a.', w), freqs(b, a, w));
+asserts.isapprox(freqs(b.', a.', w), freqs(b, a, w), 1e-14, 1e-14);
 %=============================================================================
 % frequencies chosen by the function: 200 by default
 [h, w] = freqs(b, a);

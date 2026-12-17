@@ -32,7 +32,7 @@ s = [0.3, 1i, -0.7 + 2.5i, 4];
 for index = 1:numel(s)
   REF = k * prod(s(index) - z) / prod(s(index) - p);
   H = C * ((s(index) * eye(5) - A) \ B) + D;
-  asserts.isapprox(H, REF, 1e-12);
+  asserts.isapprox(H, REF, 1e-12, 1e-12);
 end
 asserts.isapprox(sort(real(eig(A))), sort(real(p)), 1e-12, 1e-12);
 %=============================================================================
@@ -52,7 +52,7 @@ s = [0.3, 1i, -0.7 + 2.5i, 4];
 for index = 1:numel(s)
   REF = k * prod(s(index) - z) / prod(s(index) - p);
   H = C * ((s(index) * eye(4) - A) \ B) + D;
-  asserts.isapprox(H, REF, 1e-12);
+  asserts.isapprox(H, REF, 1e-12, 1e-12);
 end
 %=============================================================================
 % odd number of zeros, even number of poles; row vectors; infinite zeros are ignored

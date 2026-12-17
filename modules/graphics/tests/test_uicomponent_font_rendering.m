@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ADV-CLI MODE-->
+% <--TIMEOUT 300-->
 %=============================================================================
 % FontSize and FontWeight of UI components must reach the rendered text:
 % a 28 px bold label is taller and inkier than the default one.

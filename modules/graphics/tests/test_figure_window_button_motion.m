@@ -10,6 +10,7 @@
 % <--ADV-CLI MODE-->
 %=============================================================================
 skip_if_portable_graphics_backend('native mouse motion events are not available.');
+skip_if_display_cannot_place_figures('native mouse motion events');
 % Pointer motion without any button pressed runs WindowButtonMotionFcn and
 % updates CurrentPoint, whatever the window content. nelson.graphics.internal.figureMouseEvent
 % delivers the event to the widget under the point, like the real pointer.

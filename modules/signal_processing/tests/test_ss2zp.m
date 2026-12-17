@@ -22,7 +22,7 @@ asserts.isapprox(k, 2, 1e-13, 1e-13);
 % direct term: as many zeros as poles
 [z, p, k] = ss2zp(A, B, C, 1);
 asserts.isequal(size(z), [2 1]);
-asserts.isapprox(sort(z), sort(roots([1 2.4 4])), 1e-12, 1e-12);
+asserts.isapprox(cplxpair(z, 1e-8), cplxpair(roots([1 2.4 4]), 1e-8), 1e-12, 1e-12);
 asserts.isapprox(k, 1, 1e-15, 1e-15);
 %=============================================================================
 % no finite zero
