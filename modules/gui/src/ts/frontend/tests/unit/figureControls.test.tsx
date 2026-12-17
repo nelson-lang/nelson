@@ -555,7 +555,7 @@ describe('FigureControls uitable cell styles', () => {
     expect(styled.style.color).toBe('rgb(255, 0, 0)');
     expect(styled.style.fontWeight).toBe('bold');
     expect(styled.style.fontStyle).toBe('italic');
-    expect(styled.style.fontFamily).toContain('Courier New');
+    expect(styled.style.fontFamily).toContain('Liberation Mono');
     expect(styled.style.justifyContent).toBe('center');
     expect(cells[0].style.fontWeight).toBe('normal');
   });
@@ -592,7 +592,7 @@ describe('FigureControls uicontrol text and tabs', () => {
     expect(mono.textContent).toBe('9.2  32.2');
     expect(mono.style.whiteSpace).toBe('pre-wrap');
     expect(mono.style.alignItems).toBe('flex-start');
-    expect(mono.style.fontFamily).toBe('Courier New, monospace');
+    expect(mono.style.fontFamily).toBe('Liberation Mono, monospace');
     expect(plain.style.fontFamily).toBe('');
   });
 
