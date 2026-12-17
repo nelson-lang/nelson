@@ -172,10 +172,14 @@ starts = [startCells{:}];
 rows = [rowCells{:}];
 left = starts < (min(starts) + max(starts)) / 2;
 if ispc()
-  % Font rasterization changes the ink rows on other platforms.
-  asserts.istrue(abs(mean(rows(left)) - mean(rows(~left))) <= 1.5);
-  asserts.istrue(nnz(~left) >= 3);
-  asserts.istrue(nnz(~left) > nnz(left));
+  % The horizontal feet of the fraction's digits can also pass the length
+  % threshold. Keep the runs around the fraction bar's median row.
+  nearBar = abs(rows - median(rows(~left))) <= 5;
+  rightBar = ~left & nearBar;
+  leftBar = left & nearBar;
+  asserts.istrue(abs(mean(rows(leftBar)) - mean(rows(rightBar))) <= 1.5);
+  asserts.istrue(nnz(rightBar) >= 3);
+  asserts.istrue(nnz(rightBar) > nnz(leftBar));
 end
 close(f2);
 %=============================================================================
