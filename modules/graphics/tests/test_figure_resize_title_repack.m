@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ADV-CLI MODE-->
+% <--SEQUENTIAL TEST REQUIRED-->
 %=============================================================================
 % An auto axes Position is derived from OuterPosition with pixel insets
 % (ticks, labels, title). Shrinking the figure after the title was set must

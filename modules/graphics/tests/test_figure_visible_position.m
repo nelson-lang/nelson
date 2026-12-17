@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ADV-CLI MODE-->
+% <--SEQUENTIAL TEST REQUIRED-->
 %=============================================================================
 referencePosition = [100 100 560 420];
 f = figure('Position', referencePosition);

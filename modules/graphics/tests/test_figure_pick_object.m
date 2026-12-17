@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ADV-CLI MODE-->
+% <--SEQUENTIAL TEST REQUIRED-->
 %=============================================================================
 skip_if_display_cannot_place_figures('figure pick object');
 % A mouse press resolves to the object drawn under the cursor: clicking a line

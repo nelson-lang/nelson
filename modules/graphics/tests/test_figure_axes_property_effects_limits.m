@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ADV-CLI MODE-->
+% <--SEQUENTIAL TEST REQUIRED-->
 %=============================================================================
 close all
 % Pin the calibration geometry for 573x460 on a 1024x768 CI runner.

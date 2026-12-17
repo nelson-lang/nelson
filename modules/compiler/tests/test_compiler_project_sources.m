@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--TIMEOUT 240-->
+% <--SEQUENTIAL TEST REQUIRED-->
 ncc('--help');
 check_sources();
 

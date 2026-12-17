@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ADV-CLI MODE-->
+% <--SEQUENTIAL TEST REQUIRED-->
 %=============================================================================
 % A figure that shows a UI component is captured at its logical pixel size, even
 % with axes. A hidden figure goes through the software path, which must place the

@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ADV-CLI MODE-->
+% <--SEQUENTIAL TEST REQUIRED-->
 %=============================================================================
 % A new figure has a light gray background, not white.
 f = figure('Visible', 'off', 'Position', [100 100 320 240]);
