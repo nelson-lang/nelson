@@ -42,6 +42,10 @@ struct Args {
     #[arg(short = 't', long)]
     tracked: bool,
 
+    /// Only format staged, unstaged, and non-ignored untracked files.
+    #[arg(long, conflicts_with = "tracked")]
+    changed: bool,
+
     /// Root directory of the Nelson project (default: current directory)
     #[arg(default_value = ".")]
     root: PathBuf,
@@ -594,36 +598,82 @@ fn is_cpp_excluded(path: &Path, root: &Path, ignore: &ClangFormatIgnore) -> bool
     })
 }
 
-/// Load the set of files tracked by git, as paths relative to `root` using
-/// `/` separators (matching the normalisation used by the exclusion helpers).
-///
-/// Uses `git ls-files -z` so that paths containing spaces or other unusual
-/// characters are handled correctly.  Returns an error when git is missing or
-/// the command fails (e.g. `root` is not inside a git working tree).
-fn load_tracked_files(root: &Path) -> Result<HashSet<String>> {
+/// Run a git command that emits NUL-delimited paths and normalise its output.
+fn load_git_paths(root: &Path, args: &[&str]) -> Result<HashSet<String>> {
     let output = Command::new("git")
         .arg("-C")
         .arg(root)
-        .args(["ls-files", "-z"])
+        .args(args)
         .output()
-        .context("Failed to run `git ls-files` (is git installed and on PATH?)")?;
+        .with_context(|| {
+            format!(
+                "Failed to run `git {}` (is git installed and on PATH?)",
+                args.join(" ")
+            )
+        })?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         anyhow::bail!(
-            "`git ls-files` failed in {}: {}",
+            "`git {}` failed in {}: {}",
+            args.join(" "),
             root.display(),
             stderr.trim()
         );
     }
 
-    let set = output
+    Ok(output
         .stdout
         .split(|&b| b == 0)
         .filter(|s| !s.is_empty())
         .map(|s| String::from_utf8_lossy(s).replace('\\', "/"))
-        .collect();
-    Ok(set)
+        .collect())
+}
+
+/// Load the files tracked by git, as paths relative to `root` using `/`
+/// separators (matching the normalisation used by the exclusion helpers).
+fn load_tracked_files(root: &Path) -> Result<HashSet<String>> {
+    load_git_paths(root, &["ls-files", "-z"])
+}
+
+/// Load all files that are eligible for formatting in a git worktree.
+///
+/// In addition to tracked files, this includes non-ignored untracked files so
+/// newly-created source files are formatted. Ignored directories are excluded
+/// by Git, preventing formatter runs from descending into build outputs and
+/// nested worktrees.
+fn load_repository_files(root: &Path) -> Result<HashSet<String>> {
+    load_git_paths(
+        root,
+        &[
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "-z",
+        ],
+    )
+}
+
+/// Load files changed in the index or working tree, plus non-ignored
+/// untracked files. Deleted files are intentionally omitted.
+fn load_changed_files(root: &Path) -> Result<HashSet<String>> {
+    let mut files = load_git_paths(root, &["diff", "--name-only", "-z", "--diff-filter=ACMR"])?;
+    files.extend(load_git_paths(
+        root,
+        &[
+            "diff",
+            "--cached",
+            "--name-only",
+            "-z",
+            "--diff-filter=ACMR",
+        ],
+    )?);
+    files.extend(load_git_paths(
+        root,
+        &["ls-files", "--others", "--exclude-standard", "-z"],
+    )?);
+    Ok(files)
 }
 
 /// Determine whether a path should be excluded from formatting for any extension.
@@ -1139,21 +1189,20 @@ fn process_cpp_files(
 
     Ok((total, 0))
 }
-/// Collect the set of candidate files to consider for formatting, as a single
-/// pass over the source of truth:
-///   * with `tracked`, iterate the git file list directly (no filesystem walk),
-///     which avoids descending into huge untracked trees such as `temp/`;
-///   * otherwise walk the tree once, pruning excluded directories up front via
-///     `is_skipped_dir` so their contents are never enumerated.
+/// Collect the set of candidate files to consider for formatting:
+///   * with a Git file set, iterate that source of truth directly;
+///   * outside a Git worktree, walk the tree once while pruning excluded
+///     directories up front via `is_skipped_dir`.
 ///
-/// Directory pruning and the git list replace the previous behaviour of walking
-/// the entire tree three times (once per file category).
+/// The Git source avoids descending into ignored build outputs or nested
+/// worktrees. The filesystem fallback keeps the formatter usable in source
+/// archives that do not contain Git metadata.
 fn collect_candidate_files(
     root: &Path,
     ignore: &ClangFormatIgnore,
-    tracked: Option<&HashSet<String>>,
+    git_files: Option<&HashSet<String>>,
 ) -> Vec<PathBuf> {
-    if let Some(set) = tracked {
+    if let Some(set) = git_files {
         set.iter()
             .map(|rel| root.join(rel))
             .filter(|p| p.is_file())
@@ -1169,6 +1218,11 @@ fn collect_candidate_files(
     }
 }
 
+/// Return whether a changed file belongs to a frontend directory.
+fn frontend_has_changed_file(files: &[PathBuf], dir: &Path) -> bool {
+    files.iter().any(|path| path.starts_with(dir))
+}
+
 /// Format (or check) frontend directories through their own `npm run format`
 /// (or `format:check`) scripts, so that a single `cargo format` also covers the
 /// TypeScript/TSX/JS sources those frontends own via prettier and their
@@ -1178,7 +1232,13 @@ fn collect_candidate_files(
 /// or has no installed `node_modules` (we never run `npm install` implicitly).
 /// Node/npm being absent is likewise a graceful skip.  In `--check` mode a
 /// non-zero npm exit terminates the process like the other check phases.
-fn process_frontends(root: &Path, dirs: &[String], check: bool, verbose: bool) {
+fn process_frontends(
+    root: &Path,
+    dirs: &[String],
+    changed_files: Option<&[PathBuf]>,
+    check: bool,
+    verbose: bool,
+) {
     if dirs.is_empty() {
         return;
     }
@@ -1187,6 +1247,14 @@ fn process_frontends(root: &Path, dirs: &[String], check: bool, verbose: bool) {
 
     for rel in dirs {
         let dir = root.join(rel);
+        if let Some(files) = changed_files {
+            if !frontend_has_changed_file(files, &dir) {
+                if verbose {
+                    eprintln!("Skipping {}: no changed files", rel);
+                }
+                continue;
+            }
+        }
         if !dir.join("package.json").is_file() {
             eprintln!("WARNING: no package.json in {} - skipping npm format", rel);
             continue;
@@ -1236,19 +1304,41 @@ fn main() -> Result<()> {
     // Load nelson-format ignore list from <root>/nelson-format-ignore.json
     let ignore = load_clang_format_ignore(&root)?;
 
-    // When --tracked is set, restrict formatting to files tracked by git.
-    let tracked: Option<HashSet<String>> = if args.tracked {
+    // Git is the source of truth whenever available. This skips ignored
+    // directories (such as build outputs and nested worktrees) while keeping
+    // non-ignored new source files in the default mode.
+    let git_files: Option<HashSet<String>> = if args.tracked {
         let set = load_tracked_files(&root)?;
         if args.verbose {
             eprintln!("Restricting to {} git-tracked files", set.len());
         }
         Some(set)
+    } else if args.changed {
+        let set = load_changed_files(&root)?;
+        if args.verbose {
+            eprintln!("Restricting to {} changed or untracked files", set.len());
+        }
+        Some(set)
     } else {
-        None
+        match load_repository_files(&root) {
+            Ok(set) => {
+                if args.verbose {
+                    eprintln!("Using {} Git-eligible files", set.len());
+                }
+                Some(set)
+            }
+            Err(err) => {
+                if args.verbose {
+                    eprintln!("Git file discovery failed ({err:#}); walking the filesystem");
+                }
+                None
+            }
+        }
     };
 
     // --- Single collection pass, then classify by file category -----------
-    let candidates = collect_candidate_files(&root, &ignore, tracked.as_ref());
+    let candidates = collect_candidate_files(&root, &ignore, git_files.as_ref());
+    let changed_files = args.changed.then(|| candidates.clone());
 
     let mut standard: Vec<(PathBuf, String)> = Vec::new();
     let mut cmake_files: Vec<PathBuf> = Vec::new();
@@ -1304,7 +1394,13 @@ fn main() -> Result<()> {
     total_files += cpp_total;
 
     // --- Frontend TypeScript/TSX via each frontend's own `npm run format` --
-    process_frontends(&root, &ignore.npm_format_dirs, args.check, args.verbose);
+    process_frontends(
+        &root,
+        &ignore.npm_format_dirs,
+        changed_files.as_deref(),
+        args.check,
+        args.verbose,
+    );
 
     // --- Summary ----------------------------------------------------------
     if args.check {
@@ -1328,6 +1424,25 @@ mod tests {
 
     // serialize tests that modify environment variables
     static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    fn initialise_git_repository(root: &Path) {
+        let status = Command::new("git")
+            .arg("init")
+            .arg("--quiet")
+            .current_dir(root)
+            .status()
+            .unwrap();
+        assert_that(&status.success()).is_true();
+    }
+
+    fn git_add(root: &Path, path: &str) {
+        let status = Command::new("git")
+            .args(["add", "--", path])
+            .current_dir(root)
+            .status()
+            .unwrap();
+        assert_that(&status.success()).is_true();
+    }
 
     // -----------------------------------------------------------------------
     // Parallel processing (integration/logic test)
@@ -1356,6 +1471,71 @@ mod tests {
         assert_that(&content1).is_equal_to("foo\nbar\n".to_string());
         assert_that(&content2).is_equal_to("baz\nqux\n".to_string());
         assert_that(&content3).is_equal_to("hello\nworld\n".to_string());
+    }
+
+    // -----------------------------------------------------------------------
+    // Git file discovery
+    // -----------------------------------------------------------------------
+    #[test]
+    fn load_repository_files_includes_untracked_and_excludes_ignored_files() {
+        let tmp = TempDir::new().unwrap();
+        let root = tmp.path();
+        initialise_git_repository(root);
+
+        fs::write(root.join(".gitignore"), "ignored/\n").unwrap();
+        fs::write(root.join("tracked.md"), "tracked\n").unwrap();
+        fs::write(root.join("untracked.md"), "untracked\n").unwrap();
+        fs::create_dir_all(root.join("ignored")).unwrap();
+        fs::write(root.join("ignored/hidden.md"), "ignored\n").unwrap();
+        git_add(root, "tracked.md");
+
+        let files = load_repository_files(root).unwrap();
+        assert_that(&files.contains("tracked.md")).is_true();
+        assert_that(&files.contains("untracked.md")).is_true();
+        assert_that(&files.contains("ignored/hidden.md")).is_false();
+    }
+
+    #[test]
+    fn load_changed_files_includes_staged_unstaged_and_untracked_files() {
+        let tmp = TempDir::new().unwrap();
+        let root = tmp.path();
+        initialise_git_repository(root);
+
+        fs::write(root.join(".gitignore"), "ignored/\n").unwrap();
+        fs::write(root.join("staged.md"), "staged\n").unwrap();
+        fs::write(root.join("modified.md"), "before\n").unwrap();
+        git_add(root, "staged.md");
+        git_add(root, "modified.md");
+        fs::write(root.join("modified.md"), "after\n").unwrap();
+        fs::write(root.join("untracked.md"), "untracked\n").unwrap();
+        fs::create_dir_all(root.join("ignored")).unwrap();
+        fs::write(root.join("ignored/hidden.md"), "ignored\n").unwrap();
+
+        let files = load_changed_files(root).unwrap();
+        assert_that(&files.contains("staged.md")).is_true();
+        assert_that(&files.contains("modified.md")).is_true();
+        assert_that(&files.contains("untracked.md")).is_true();
+        assert_that(&files.contains("ignored/hidden.md")).is_false();
+    }
+
+    #[test]
+    fn frontend_has_changed_file_matches_only_its_directory() {
+        let root = Path::new("/project");
+        let web_frontend = root.join("modules/web_gui/frontend");
+        let nflow_frontend = root.join("modules/nflow_gui");
+        let files = vec![
+            root.join("modules/core/src/cpp/main.cpp"),
+            web_frontend.join("src/app.tsx"),
+        ];
+
+        assert_that(&frontend_has_changed_file(&files, &web_frontend)).is_true();
+        assert_that(&frontend_has_changed_file(&files, &nflow_frontend)).is_false();
+    }
+
+    #[test]
+    fn args_rejects_changed_and_tracked_together() {
+        assert_that(&Args::try_parse_from(["nelson-fmt", "--changed", "--tracked"]).is_err())
+            .is_true();
     }
 
     // -----------------------------------------------------------------------
