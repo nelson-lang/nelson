@@ -1629,14 +1629,6 @@ Replxx::ReplxxImpl::do_complete_line(bool showCompletions_)
     return 0;
 }
 
-#ifdef _WIN32
-static bool
-canStartPendingPaste(char32_t c)
-{
-    return (c < static_cast<int>(Replxx::KEY::BASE)) && (!is_control_code(c));
-}
-#endif
-
 int
 Replxx::ReplxxImpl::get_input_line(bool& isAction)
 {
@@ -1697,21 +1689,6 @@ Replxx::ReplxxImpl::get_input_line(bool& isAction)
                 move_cursor();
             }
         } else {
-#ifdef _WIN32
-            UnicodeString pendingPaste;
-            if (canStartPendingPaste(c) && (_terminal.read_pending_characters(pendingPaste) > 0)) {
-                UnicodeString text;
-                text.push_back(c);
-                text.append(pendingPaste);
-                next = insert_characters(text);
-                call_modify_callback();
-                update_after_action(RESET_KILL_ACTION | HISTORY_RECALL_MOST_RECENT | WANT_REFRESH);
-                if (_modifiedState) {
-                    refresh_line();
-                }
-                continue;
-            }
-#endif
             next = action(RESET_KILL_ACTION | HISTORY_RECALL_MOST_RECENT,
                 &Replxx::ReplxxImpl::insert_character, c);
         }

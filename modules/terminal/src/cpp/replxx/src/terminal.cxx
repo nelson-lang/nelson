@@ -210,27 +210,6 @@ namespace {
         return (-1);
     }
 
-#ifdef _WIN32
-    // A physical keystroke produces both key-down and key-up records. Keep short
-    // bursts on the normal editing path; only a sizeable queue is paste-like.
-    constexpr DWORD PASTE_PENDING_EVENT_THRESHOLD = 16;
-    // A console input queue may keep growing while a key is held down. Limit a
-    // pending-text batch so input processing returns to the editor promptly.
-    constexpr DWORD MAX_PENDING_INPUT_RECORDS_PER_BATCH = 64;
-
-    bool
-    hasModifier(DWORD controlKeyState)
-    {
-        DWORD const AltGr(LEFT_CTRL_PRESSED | RIGHT_ALT_PRESSED);
-        if ((controlKeyState & AltGr) == AltGr) {
-            controlKeyState &= ~(LEFT_CTRL_PRESSED | RIGHT_ALT_PRESSED);
-        }
-        return (controlKeyState
-                   & (RIGHT_CTRL_PRESSED | LEFT_CTRL_PRESSED | RIGHT_ALT_PRESSED
-                       | LEFT_ALT_PRESSED))
-            != 0;
-    }
-#endif
 }
 
 void
@@ -362,76 +341,6 @@ Terminal::disable_raw_mode(void)
 }
 
 #ifdef _WIN32
-
-int
-Terminal::read_pending_characters(UnicodeString& text)
-{
-    DWORD available = 0;
-    if ((GetNumberOfConsoleInputEvents(_consoleIn, &available) == 0)
-        || (available < PASTE_PENDING_EVENT_THRESHOLD)) {
-        return 0;
-    }
-
-    int appended = 0;
-    int highSurrogate = 0;
-    DWORD recordsRemaining = (std::min)(available, MAX_PENDING_INPUT_RECORDS_PER_BATCH);
-    while (recordsRemaining > 0) {
-        INPUT_RECORD rec;
-        DWORD count = 0;
-        if ((PeekConsoleInputW(_consoleIn, &rec, 1, &count) == 0) || (count == 0)) {
-            break;
-        }
-
-        if (rec.EventType != KEY_EVENT) {
-            if ((ReadConsoleInputW(_consoleIn, &rec, 1, &count) == 0) || (count == 0)) {
-                break;
-            }
-            --recordsRemaining;
-            continue;
-        }
-
-        if (!rec.Event.KeyEvent.bKeyDown && (rec.Event.KeyEvent.wVirtualKeyCode != VK_MENU)) {
-            if ((ReadConsoleInputW(_consoleIn, &rec, 1, &count) == 0) || (count == 0)) {
-                break;
-            }
-            --recordsRemaining;
-            continue;
-        }
-
-        char32_t key = rec.Event.KeyEvent.uChar.UnicodeChar;
-        if ((key == 0) || hasModifier(rec.Event.KeyEvent.dwControlKeyState)) {
-            break;
-        }
-        if (is_control_code(key) && (key != '\r') && (key != '\t')) {
-            break;
-        }
-
-        // Keep a high surrogate for read_char(), which can block until its low
-        // surrogate arrives, instead of splitting the UTF-16 pair at the batch boundary.
-        if ((key >= 0xD800) && (key <= 0xDBFF) && (recordsRemaining == 1)) {
-            break;
-        }
-        if ((ReadConsoleInputW(_consoleIn, &rec, 1, &count) == 0) || (count == 0)) {
-            break;
-        }
-        --recordsRemaining;
-        if (key == '\r') {
-            key = '\n';
-        } else if ((key >= 0xD800) && (key <= 0xDBFF)) {
-            highSurrogate = key - 0xD800;
-            continue;
-        } else if ((key >= 0xDC00) && (key <= 0xDFFF) && (highSurrogate != 0)) {
-            key -= 0xDC00;
-            key |= (highSurrogate << 10);
-            key += 0x10000;
-            highSurrogate = 0;
-        }
-
-        text.push_back(key);
-        ++appended;
-    }
-    return appended;
-}
 
 char32_t
 read_unicode_character(int in_fd_)
