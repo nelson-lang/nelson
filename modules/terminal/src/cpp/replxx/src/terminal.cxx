@@ -211,7 +211,12 @@ namespace {
     }
 
 #ifdef _WIN32
-    constexpr DWORD PASTE_PENDING_EVENT_THRESHOLD = 4;
+    // A physical keystroke produces both key-down and key-up records. Keep short
+    // bursts on the normal editing path; only a sizeable queue is paste-like.
+    constexpr DWORD PASTE_PENDING_EVENT_THRESHOLD = 16;
+    // A console input queue may keep growing while a key is held down. Limit a
+    // pending-text batch so input processing returns to the editor promptly.
+    constexpr DWORD MAX_PENDING_INPUT_RECORDS_PER_BATCH = 64;
 
     bool
     hasModifier(DWORD controlKeyState)
@@ -369,7 +374,8 @@ Terminal::read_pending_characters(UnicodeString& text)
 
     int appended = 0;
     int highSurrogate = 0;
-    while (available > 0) {
+    DWORD recordsRemaining = (std::min)(available, MAX_PENDING_INPUT_RECORDS_PER_BATCH);
+    while (recordsRemaining > 0) {
         INPUT_RECORD rec;
         DWORD count = 0;
         if ((PeekConsoleInputW(_consoleIn, &rec, 1, &count) == 0) || (count == 0)) {
@@ -377,14 +383,18 @@ Terminal::read_pending_characters(UnicodeString& text)
         }
 
         if (rec.EventType != KEY_EVENT) {
-            ReadConsoleInputW(_consoleIn, &rec, 1, &count);
-            GetNumberOfConsoleInputEvents(_consoleIn, &available);
+            if ((ReadConsoleInputW(_consoleIn, &rec, 1, &count) == 0) || (count == 0)) {
+                break;
+            }
+            --recordsRemaining;
             continue;
         }
 
         if (!rec.Event.KeyEvent.bKeyDown && (rec.Event.KeyEvent.wVirtualKeyCode != VK_MENU)) {
-            ReadConsoleInputW(_consoleIn, &rec, 1, &count);
-            GetNumberOfConsoleInputEvents(_consoleIn, &available);
+            if ((ReadConsoleInputW(_consoleIn, &rec, 1, &count) == 0) || (count == 0)) {
+                break;
+            }
+            --recordsRemaining;
             continue;
         }
 
@@ -396,12 +406,19 @@ Terminal::read_pending_characters(UnicodeString& text)
             break;
         }
 
-        ReadConsoleInputW(_consoleIn, &rec, 1, &count);
+        // Keep a high surrogate for read_char(), which can block until its low
+        // surrogate arrives, instead of splitting the UTF-16 pair at the batch boundary.
+        if ((key >= 0xD800) && (key <= 0xDBFF) && (recordsRemaining == 1)) {
+            break;
+        }
+        if ((ReadConsoleInputW(_consoleIn, &rec, 1, &count) == 0) || (count == 0)) {
+            break;
+        }
+        --recordsRemaining;
         if (key == '\r') {
             key = '\n';
         } else if ((key >= 0xD800) && (key <= 0xDBFF)) {
             highSurrogate = key - 0xD800;
-            GetNumberOfConsoleInputEvents(_consoleIn, &available);
             continue;
         } else if ((key >= 0xDC00) && (key <= 0xDFFF) && (highSurrogate != 0)) {
             key -= 0xDC00;
@@ -412,7 +429,6 @@ Terminal::read_pending_characters(UnicodeString& text)
 
         text.push_back(key);
         ++appended;
-        GetNumberOfConsoleInputEvents(_consoleIn, &available);
     }
     return appended;
 }
