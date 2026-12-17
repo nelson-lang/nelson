@@ -34,6 +34,21 @@ fi
 print_status "Updating package lists"
 apt-get update --fix-missing -y
 
+# Some hosted runners have only third-party APT sources enabled. Restore the
+# signed Ubuntu archive for CI when even the base build tools have no candidate.
+if [ "$GITHUB_ACTIONS" = "true" ] && ! apt-cache show build-essential >/dev/null 2>&1; then
+    print_status "Restoring Ubuntu package sources"
+    test -r /usr/share/keyrings/ubuntu-archive-keyring.gpg
+    cat > /etc/apt/sources.list.d/nelson-ubuntu-recovery.sources <<'EOF'
+Types: deb
+URIs: http://archive.ubuntu.com/ubuntu
+Suites: noble noble-updates noble-security
+Components: main restricted universe multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+EOF
+    apt-get update -y
+fi
+
 # the GitHub runner image is already current, the upgrade costs minutes and can prompt
 if [ "$GITHUB_ACTIONS" != "true" ]; then
     print_status "Upgrading existing packages"

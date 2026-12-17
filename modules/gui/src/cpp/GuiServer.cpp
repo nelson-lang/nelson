@@ -2487,11 +2487,9 @@ GuiServer::captureFigure(const WebFigureCaptureRequest& request, std::string& im
             m_exportFallbackHeadless = true;
         }
     }
-    if (!ready && headless && m_exportPageFailed) {
-        return false;
-    }
     if (!ready && !desktopDraws && !m_shuttingDown.load()) {
-        // The window or its page did not come up: say how far it went and start a new one.
+        // The window or its page did not come up. Retry once even if the headless
+        // page reported a startup failure: a new browser process may recover.
         const size_t stale = m_exportWindow;
         std::fprintf(stderr,
             "Nelson figure export: page not ready after %lld ms (window %zu, role asked: %s), "
