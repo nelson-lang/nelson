@@ -31,7 +31,12 @@ p2.ShadowColor = [1 0 0];
 assert_isequal(p2.ShadowColor, [1 0 0]);
 % the tabs of a figure write in the font of the figure controls
 t = uitab(uitabgroup(f));
-assert_isequal(t.FontName, 'MS Sans Serif');
+if ispc()
+  expectedFont = 'MS Sans Serif';
+else
+  expectedFont = 'Helvetica';
+end
+assert_isequal(t.FontName, expectedFont);
 close(f);
 uf = uifigure('Visible', 'off');
 t2 = uitab(uitabgroup(uf));

@@ -46,6 +46,9 @@ cases = { ...
   'h = uipanel(uf)', 'FontSize', '12'; ...
   'h = uitable(uf)', 'FontSize', '12'; ...
   'h = uipanel(f)', 'FontName', '''MS Sans Serif'''};
+if ~ispc()
+  cases{end, 3} = '''Helvetica''';
+end
 failures = {};
 for k = 1:size(cases, 1)
   if ~hasDefault(cases{k, 1}, cases{k, 2}, cases{k, 3})

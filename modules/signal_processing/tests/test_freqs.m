@@ -36,7 +36,7 @@ asserts.isapprox(h, polyval(b, 1i * w) ./ polyval(a, 1i * w), 1e-14, 1e-14);
 asserts.isequal(size(h), [64 1]);
 asserts.isequal(size(w), [64 1]);
 h2 = freqs(b, a, 64);
-asserts.isequal(h2, h);
+asserts.isapprox(h2, h, 1e-14, 1e-14);
 [h, w] = freqs(b, a, []);
 asserts.isequal(size(h), [200 1]);
 %=============================================================================

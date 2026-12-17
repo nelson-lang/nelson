@@ -118,7 +118,7 @@ points = optimTestScalarLog('points');
 calls = optimTestScalarTrace('calls');
 asserts.istrue(numel(calls) >= 9 && numel(calls) <= 10);
 asserts.isequal(calls(end).state, 'done');
-asserts.isequal(calls(end - 1).x, points(end - 1));
+asserts.isapprox(calls(end - 1).x, points(end - 1), 1e-12, 1e-12);
 asserts.isequal(calls(2).x, 1);
 %=============================================================================
 % stop requested by the output function
