@@ -9,16 +9,30 @@
 //=============================================================================
 import { expect, type Page } from '@playwright/test';
 //=============================================================================
+async function waitForStableConsoleInput(page: Page, value?: string) {
+  await page.waitForFunction((expectedValue: string | null) => {
+    const input = document.querySelector<HTMLTextAreaElement>('.console-input');
+    if (!input || (expectedValue !== null && input.value !== expectedValue)) return false;
+    return new Promise((resolve) => {
+      window.setTimeout(() => {
+        const current = document.querySelector<HTMLTextAreaElement>('.console-input');
+        resolve(current === input && (expectedValue === null || current.value === expectedValue));
+      }, 100);
+    });
+  }, value ?? null);
+}
+//=============================================================================
 // steps shared by the real-engine specs; the console and the editor share one tab group
 export async function runLine(page: Page, line: string, waitForReady = true) {
   await expect(page.locator('.statusbar')).toHaveText(/Ready$/, { timeout: 60_000 });
   const input = page.locator('.console-input');
-  if (!(await input.isVisible())) {
-    await page.getByText('Command Window', { exact: true }).first().click();
-  }
-  await input.click();
+  await page.getByRole('tab', { name: 'Command Window', exact: true }).click();
+  await expect(input).toBeVisible();
+  await waitForStableConsoleInput(page);
   await input.fill(line);
-  await input.press('Enter');
+  await waitForStableConsoleInput(page, line);
+  await input.focus();
+  await page.keyboard.press('Enter');
   if (waitForReady) {
     await expect(page.locator('.statusbar')).toHaveText(/Ready$/, { timeout: 60_000 });
   }

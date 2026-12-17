@@ -9,26 +9,11 @@
 //=============================================================================
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, statSync } from 'node:fs';
+import { runLine } from './helpers';
 //=============================================================================
 // Full-stack smoke against the real nelson-webview.exe (see playwright.b2b.config):
 // real interpreter, real WebUI transport, real render path. One scenario, one
 // page; the engine's heartbeat watchdog would stop it between separate tests.
-async function runLine(page: Page, line: string, waitForReady = true) {
-  await expect(page.locator('.statusbar')).toHaveText(/Ready$/, { timeout: 60_000 });
-  // A figure (or another panel) may have taken the active tab of the console's
-  // dockview group: bring the Command Window back to front before typing.
-  const input = page.locator('.console-input');
-  if (!(await input.isVisible())) {
-    await page.getByText('Command Window', { exact: true }).first().click();
-  }
-  await input.click();
-  await input.fill(line);
-  await input.press('Enter');
-  if (waitForReady) {
-    await expect(page.locator('.statusbar')).toHaveText(/Ready$/, { timeout: 60_000 });
-  }
-}
-//=============================================================================
 // The console still pads matrix rows with non-breaking spaces; normalise them
 // so plain-text matching behaves as a reader would expect.
 async function terminalText(page: Page) {
@@ -89,7 +74,7 @@ test('real engine: REPL, history, uicontrol callback, PNG export', async ({ page
   await expect(pasteInput).toHaveAttribute('rows', '3');
   expect(await terminalText(page)).not.toContain('pa_smoke = 11');
   await pasteInput.press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Ready');
+  await expect(page.locator('.statusbar')).toHaveText(/Ready$/);
   await runLine(page, 'pa_smoke + pb_smoke + pc_smoke');
   await expect.poll(() => terminalText(page)).toContain('36');
 
