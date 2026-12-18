@@ -90,6 +90,11 @@ test('real engine: editor breakpoints, conditions, stepping and error stops', as
   await showTab(page, 'b2b_dbg.m');
   await expect(epanel.locator('.bp-glyph')).toHaveCount(0);
   await runLine(page, 'dbstop if error');
+  await runLine(
+    page,
+    "b2b_error_breakpoint = dbstatus(); disp(['error breakpoint ', b2b_error_breakpoint.cond])"
+  );
+  await expect.poll(() => terminalText(page)).toContain('error breakpoint error');
   await runLine(page, 'b2b_y3 = b2b_dbg(100)', false);
   await expect(bar).toContainText('Paused on error', { timeout: 30_000 });
   await expect(bar).toContainText('undefined_b2b');

@@ -299,10 +299,17 @@ WebGuiRpc::handle(const std::string& method, const nlohmann::json& params)
         // socket mutex while dispatching, and re-entering webui_run/webui_send_all
         // can deadlock the first browser connection. The prompt is returned as
         // RPC data instead.
-        return { { "ok", true },
+        nlohmann::json response { { "ok", true },
             { "prompt",
                 m_terminal != nullptr ? wstring_to_utf8(m_terminal->currentPrompt())
                                       : std::string() } };
+        if (m_terminal != nullptr) {
+            const uint64_t token = m_terminal->currentPromptToken();
+            if (token != 0) {
+                response["token"] = token;
+            }
+        }
+        return response;
     }
     if (method == "completion.request") {
         return completionRequest(params);

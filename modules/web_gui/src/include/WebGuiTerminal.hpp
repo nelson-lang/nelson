@@ -60,6 +60,8 @@ public:
     resendPrompt();
     std::wstring
     currentPrompt();
+    uint64_t
+    currentPromptToken();
 
     size_t
     getTerminalWidth() override;
@@ -111,13 +113,21 @@ public:
     interruptGetLineByEvent() override;
 
 private:
+    struct PendingInput
+    {
+        std::wstring line;
+        uint64_t token;
+    };
+
     WebGuiServer* m_server;
     std::mutex m_mutex;
     std::condition_variable m_cv;
-    std::deque<std::wstring> m_pending;
+    std::deque<PendingInput> m_pending;
     std::atomic<bool> m_interrupt { false };
     std::atomic<bool> m_atPrompt { false };
     std::wstring m_currentPrompt;
+    uint64_t m_nextInputToken { 0 };
+    uint64_t m_activeInputToken { 0 };
     uint64_t m_lastBreakpointsRevision { 0 };
     void
     pushDebuggerState();

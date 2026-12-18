@@ -68,9 +68,11 @@ std::wstring
 WebGuiTerminal::waitForLine(const std::wstring& prompt, bool replPrompt)
 {
     bool pushPrompt = true;
+    uint64_t promptToken = 0;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         m_currentPrompt = prompt;
+        promptToken = m_activeInputToken;
         if (replPrompt) {
             // The blank line handed out to drain graphics callbacks is not a command
             // the user typed. When a typed line already waits behind those callbacks
@@ -85,7 +87,11 @@ WebGuiTerminal::waitForLine(const std::wstring& prompt, bool replPrompt)
     // gate so the frontend's queries can be served.
     m_server->setEngineReady();
     if (pushPrompt) {
-        m_server->pushJson("term.prompt", nlohmann::json { { "prompt", wstring_to_utf8(prompt) } });
+        nlohmann::json promptPayload { { "prompt", wstring_to_utf8(prompt) } };
+        if (promptToken != 0) {
+            promptPayload["token"] = promptToken;
+        }
+        m_server->pushJson("term.prompt", promptPayload);
         pushDebuggerState();
     }
     std::unique_lock<std::mutex> lock(m_mutex);
@@ -137,10 +143,11 @@ WebGuiTerminal::waitForLine(const std::wstring& prompt, bool replPrompt)
             return std::wstring(1, L'\n');
         }
         if (!m_pending.empty()) {
-            std::wstring line = m_pending.front();
+            PendingInput input = std::move(m_pending.front());
             m_pending.pop_front();
+            m_activeInputToken = input.token;
             m_atPrompt = false;
-            return line;
+            return input.line;
         }
     }
 }
@@ -183,7 +190,11 @@ WebGuiTerminal::pushInputLine(const std::wstring& line)
 {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        m_pending.push_back(line);
+        const uint64_t token = ++m_nextInputToken;
+        if (m_server != nullptr) {
+            m_server->pushJson("term.busy", nlohmann::json { { "token", token } });
+        }
+        m_pending.push_back({ line, token });
     }
     m_cv.notify_one();
 }
@@ -205,14 +216,20 @@ void
 WebGuiTerminal::resendPrompt()
 {
     std::wstring prompt;
+    uint64_t token = 0;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if (!m_atPrompt.load()) {
             return;
         }
         prompt = m_currentPrompt;
+        token = m_activeInputToken;
     }
-    m_server->pushJson("term.prompt", nlohmann::json { { "prompt", wstring_to_utf8(prompt) } });
+    nlohmann::json promptPayload { { "prompt", wstring_to_utf8(prompt) } };
+    if (token != 0) {
+        promptPayload["token"] = token;
+    }
+    m_server->pushJson("term.prompt", promptPayload);
 }
 //=============================================================================
 std::wstring
@@ -220,6 +237,13 @@ WebGuiTerminal::currentPrompt()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_atPrompt.load() ? m_currentPrompt : std::wstring();
+}
+//=============================================================================
+uint64_t
+WebGuiTerminal::currentPromptToken()
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_atPrompt.load() ? m_activeInputToken : 0;
 }
 //=============================================================================
 size_t

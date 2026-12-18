@@ -40,6 +40,7 @@ test('real engine: data tips at the prompt and while paused', async ({ page }) =
   await runLine(page, 'y = b2b_tip(5)', false);
   const bar = page.locator('.editor-debugbar');
   await expect(bar).toContainText('Paused', { timeout: 30_000 });
+  await expect(page.locator('.statusbar')).toHaveText(/Ready$/, { timeout: 30_000 });
   // the stop reuses the tab opened with another spelling of the path, it does not add one
   await expect(page.locator('.dv-tab', { hasText: 'b2b_tip.m' })).toHaveCount(1);
   const tipPaused = await hoverWord(page, 'b2b_tip.m', 'x');
