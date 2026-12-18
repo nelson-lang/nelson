@@ -133,6 +133,7 @@ parts:
       - libhdf5-dev
       - libmatio-dev
       - libnetcdf-dev
+      - libarchive-dev
       - libarrow-dev
       - libparquet-dev
       # audio
