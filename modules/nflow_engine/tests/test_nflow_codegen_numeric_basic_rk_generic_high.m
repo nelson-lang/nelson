@@ -9,6 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Generated code of the explicit fixed-step ode5 (Dormand-Prince) and ode8
 % (Dormand-Prince 8(7)): the stepper is emitted from the simulator's Butcher

@@ -9,6 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Generated code of the explicit fixed-step ode2 (Heun) and ode3
 % (Bogacki-Shampine): the stepper is emitted from the simulator's Butcher

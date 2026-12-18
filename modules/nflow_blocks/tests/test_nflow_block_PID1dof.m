@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % PID1dof against analytic references: the P term alone, the PI step response
 % (closed form, under a solver and in each discrete method), the filtered

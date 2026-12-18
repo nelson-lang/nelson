@@ -9,6 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--WEIGHT 64-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Generated code of the implicit fixed-step ode1be, which embeds the
 % simulator's Newton iteration (finite-difference Jacobian, LU with partial
