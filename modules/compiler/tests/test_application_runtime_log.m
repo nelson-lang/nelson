@@ -26,6 +26,7 @@ function check_runtime_log()
     'if strcmp(kind, ''fail''); error(''LOG_USER_FAILURE''); end', ...
     'if strcmp(kind, ''large''); fprintf(1, ''%s\n'', repmat(''x'', 1, 150000)); end', ...
     'if strcmp(kind, ''large''); fprintf(1, ''%s\n'', repmat(char([8364, 233]), 1, 18000)); end', ...
+    'if strcmp(kind, ''large''); fprintf(2, ''%s\n'', repmat(char([8364, 233]), 1, 18000)); end', ...
     'disp(''LOG_COMPLETED'');', 'end'};
   filewrite(entry, strjoin(lines, newline()));
   options = compiler.build.StandaloneApplicationOptions(entry, ...
@@ -55,12 +56,12 @@ function check_runtime_log()
       asserts.istrue(contains(text, marker{1}), ['Missing log marker: ', marker{1}]);
       asserts.istrue(contains(output, marker{1}), ['Missing output marker: ', marker{1}]);
     end
-    % stderr may appear between stdout chunks; all bytes must still be present.
+    % stdout and stderr may be forwarded concurrently; all UTF-8 characters must survive.
     asserts.isequal(sum(text == 'x'), 150000);
     asserts.isequal(sum(output == 'x'), 150000);
-    asserts.isequal(sum(text == char(8364)), 18000);
-    asserts.isequal(sum(text == char(233)), 18002);
-    asserts.isequal(sum(output == char(8364)), 18000);
+    asserts.isequal(sum(text == char(8364)), 36000);
+    asserts.isequal(sum(text == char(233)), 36002);
+    asserts.isequal(sum(output == char(8364)), 36000);
     asserts.istrue(contains(text, 'Initializing application runtime.'));
     execute(current.Files{1}, 'fail', 1);
     failedText = fileread(log, 'char', 'unix', 'UTF-8');

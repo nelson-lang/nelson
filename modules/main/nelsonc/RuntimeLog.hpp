@@ -75,6 +75,18 @@ private:
             failed = true;
         }
     }
+    bool
+    forward(OutputForwarder& destination, const char* bytes, size_t length)
+    {
+        std::lock_guard<std::mutex> guard(forwardMutex);
+        return destination.write(bytes, length);
+    }
+    void
+    finishForward(OutputForwarder& destination)
+    {
+        std::lock_guard<std::mutex> guard(forwardMutex);
+        destination.finish();
+    }
     class Stream
     {
     public:
@@ -200,12 +212,22 @@ private:
                 bool forward = valid(saved.get());
                 OutputForwarder destination(saved.get());
                 int remaining = -1;
+                bool finalCheck = false;
                 for (;;) {
                     // Drain the final snapshot, not an indefinitely writing descendant.
                     if (stop && remaining < 0) {
                         remaining = availableBytes(reader.get());
                     }
                     if (remaining == 0) {
+                        // A write can arrive while the final snapshot is being drained.
+                        // Check once more without waiting for an inherited descendant.
+                        if (stop && !finalCheck) {
+                            finalCheck = true;
+                            remaining = availableBytes(reader.get());
+                            if (remaining > 0) {
+                                continue;
+                            }
+                        }
                         break;
                     }
                     const auto room = bytes.size() - retained;
@@ -227,8 +249,7 @@ private:
                             log.append(bytes.data(), complete);
                         }
                         if (forward) {
-                            forward = destination.write(
-                                bytes.data() + retained, static_cast<size_t>(count));
+                            forward = log.forward(destination, bytes.data(), complete);
                         }
                         retained = total - complete;
                         std::memmove(bytes.data(), bytes.data() + complete, retained);
@@ -246,9 +267,12 @@ private:
                 // Preserve truncated or non-UTF-8 output verbatim at end of stream.
                 if (retained) {
                     log.append(bytes.data(), retained);
+                    if (forward) {
+                        forward = log.forward(destination, bytes.data(), retained);
+                    }
                 }
                 if (forward) {
-                    destination.finish();
+                    log.finishForward(destination);
                 }
             } catch (...) {
                 log.failed = true;
@@ -267,6 +291,7 @@ private:
     };
     Handle file;
     std::mutex mutex;
+    std::mutex forwardMutex;
     std::atomic<bool> failed { false };
     std::unique_ptr<Stream> output, error;
 };
