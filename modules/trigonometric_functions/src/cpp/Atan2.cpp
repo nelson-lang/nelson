@@ -98,77 +98,35 @@ matrix_scalar_atan2(NelsonType classDestination, const ArrayOf& a, const ArrayOf
 }
 //=============================================================================
 template <class T>
-static void
-vector_column_row_atan2(T* C, const T* A, indexType NA, const T* B, indexType NB)
-{
-    for (indexType i = 0; i < NA; i++) {
-        for (indexType j = 0; j < NB; j++) {
-            indexType m = i + j * NA;
-            C[m] = atan2(A[i], B[j]);
-        }
-    }
-}
-//=============================================================================
-template <class T>
-static void
-vector_row_column_atan2(T* C, const T* A, indexType NA, const T* B, indexType NB)
-{
-    indexType m = 0;
-    for (indexType i = 0; i < NA; i++) {
-        for (indexType j = 0; j < NB; j++) {
-            C[m] = atan2(A[i], B[j]);
-            m++;
-        }
-    }
-}
-//=============================================================================
-template <class T>
 static ArrayOf
-vector_matrix_atan2(NelsonType classDestination, const ArrayOf& a, const ArrayOf& b)
+singleton_expanded_atan2(NelsonType classDestination, const ArrayOf& a, const ArrayOf& b)
 {
+    Dimensions dimsA = a.dimensions();
+    Dimensions dimsB = b.dimensions();
+    Dimensions dimsC(std::max(dimsA.rows(), dimsB.rows()),
+        std::max(dimsA.columns(), dimsB.columns()));
     const T* ptrA = (const T*)a.dataPointer();
     const T* ptrB = (const T*)b.dataPointer();
-    indexType q = 0;
-    Dimensions dimsC = b.dimensions();
-    indexType Clen = dimsC.elementCount();
-    void* Cp = new_with_exception<T>(Clen, false);
-    T* C = (T*)Cp;
-    for (indexType i = 0; i < dimsC.rows(); i++) {
-        for (indexType j = 0; j < dimsC.columns(); j++) {
-            indexType m = i + j * a.rows();
-            C[m] = atan2(ptrB[m], ptrA[q]);
-        }
-        q++;
-    }
-    return ArrayOf(classDestination, dimsC, Cp, false);
-}
-//=============================================================================
-template <class T>
-static ArrayOf
-vector_column_atan2(NelsonType classDestination, const ArrayOf& a, const ArrayOf& b)
-{
-    const T* ptrA = (const T*)a.dataPointer();
-    const T* ptrB = (const T*)b.dataPointer();
-    Dimensions dimsC = b.dimensions();
-    indexType Clen = dimsC.elementCount();
-    void* Cp = new_with_exception<T>(Clen, false);
-    T* C = (T*)Cp;
-    for (indexType i = 0; i < dimsC.rows(); i++) {
-        for (indexType j = 0; j < dimsC.columns(); j++) {
-            indexType m = i + j * b.rows();
-            C[m] = atan2(ptrB[m], ptrA[j]);
+    T* ptrC = (T*)ArrayOf::allocateArrayOf(classDestination, dimsC.elementCount());
+    for (indexType column = 0; column < dimsC.columns(); column++) {
+        indexType columnA = dimsA.columns() == 1 ? 0 : column;
+        indexType columnB = dimsB.columns() == 1 ? 0 : column;
+        for (indexType row = 0; row < dimsC.rows(); row++) {
+            indexType rowA = dimsA.rows() == 1 ? 0 : row;
+            indexType rowB = dimsB.rows() == 1 ? 0 : row;
+            indexType indexA = rowA + columnA * dimsA.rows();
+            indexType indexB = rowB + columnB * dimsB.rows();
+            ptrC[row + column * dimsC.rows()] = atan2(ptrA[indexA], ptrB[indexB]);
         }
     }
-    return ArrayOf(classDestination, dimsC, Cp, false);
+    return ArrayOf(classDestination, dimsC, ptrC, false);
 }
 //=============================================================================
 static ArrayOf
 Atan2(NelsonType classDestination, const ArrayOf& A, const ArrayOf& B)
 {
-    void* Cp = nullptr;
     Dimensions dimsA = A.dimensions();
     Dimensions dimsB = B.dimensions();
-    Dimensions dimsC;
     if (A.isEmpty() || B.isEmpty()) {
         if (A.isScalar() || B.isScalar()) {
             if (A.isScalar()) {
@@ -203,74 +161,19 @@ Atan2(NelsonType classDestination, const ArrayOf& A, const ArrayOf& B)
         }
         return matrix_scalar_atan2<single>(classDestination, A, B);
     }
-    if (A.isVector() || B.isVector()) {
-        if (A.isRowVector() && B.isColumnVector()) {
-            dimsC = Dimensions(std::min(dimsA.maximum(), dimsB.maximum()),
-                std::max(dimsA.maximum(), dimsB.maximum()));
-            indexType Clen = dimsC.elementCount();
-            Cp = ArrayOf::allocateArrayOf(classDestination, Clen);
-            if (classDestination == NLS_DOUBLE) {
-                vector_row_column_atan2<double>((double*)Cp, (const double*)A.dataPointer(),
-                    dimsA.elementCount(), (const double*)B.dataPointer(), dimsB.elementCount());
-            } else {
-                vector_row_column_atan2<single>((single*)Cp, (const single*)A.dataPointer(),
-                    dimsA.elementCount(), (const single*)B.dataPointer(), dimsB.elementCount());
-            }
-        } else if (A.isColumnVector() && B.isRowVector()) {
-            dimsC = Dimensions(std::min(dimsA.maximum(), dimsB.maximum()),
-                std::max(dimsA.maximum(), dimsB.maximum()));
-            indexType Clen = dimsC.elementCount();
-            Cp = ArrayOf::allocateArrayOf(classDestination, Clen);
-            if (classDestination == NLS_DOUBLE) {
-                vector_column_row_atan2<double>((double*)Cp, (const double*)A.dataPointer(),
-                    dimsA.elementCount(), (const double*)B.dataPointer(), dimsB.elementCount());
-            } else {
-                vector_column_row_atan2<single>((single*)Cp, (const single*)A.dataPointer(),
-                    dimsA.elementCount(), (const single*)B.dataPointer(), dimsB.elementCount());
-            }
-        } else if ((A.isRowVector() && B.isRowVector())
-            || (A.isColumnVector() && B.isColumnVector())) {
-            RaiseError(resolveMessageTemplate(L"Nelson:graphics:sizeMismatchArgumentsArithmetic",
-                           L"Size mismatch on arguments to arithmetic operator")
-                    + L" " + L"atan2",
-                L"Nelson:dimagree");
-        } else {
-            if (dimsA[0] == dimsB[0]) {
-                if (A.isVector()) {
-                    if (classDestination == NLS_DOUBLE) {
-                        return vector_matrix_atan2<double>(classDestination, A, B);
-                    }
-                    return vector_matrix_atan2<single>(classDestination, A, B);
-                }
-                if (classDestination == NLS_DOUBLE) {
-                    return vector_matrix_atan2<double>(classDestination, B, A);
-                }
-                return vector_matrix_atan2<single>(classDestination, B, A);
-            }
-            if (dimsA[1] == dimsB[1]) {
-                if (A.isVector()) {
-                    if (classDestination == NLS_DOUBLE) {
-                        return vector_column_atan2<double>(classDestination, A, B);
-                    }
-                    return vector_column_atan2<single>(classDestination, A, B);
-                }
-                if (classDestination == NLS_DOUBLE) {
-                    return vector_column_atan2<double>(classDestination, B, A);
-                }
-                return vector_column_atan2<single>(classDestination, B, A);
-            }
-            RaiseError(resolveMessageTemplate(L"Nelson:graphics:sizeMismatchArgumentsArithmetic",
-                           L"Size mismatch on arguments to arithmetic operator")
-                    + L" " + L"atan2",
-                L"Nelson:dimagree");
+    if (dimsA.is2D() && dimsB.is2D()
+        && (dimsA.rows() == dimsB.rows() || dimsA.rows() == 1 || dimsB.rows() == 1)
+        && (dimsA.columns() == dimsB.columns() || dimsA.columns() == 1 || dimsB.columns() == 1)) {
+        if (classDestination == NLS_DOUBLE) {
+            return singleton_expanded_atan2<double>(classDestination, A, B);
         }
-    } else {
-        RaiseError(resolveMessageTemplate(L"Nelson:graphics:sizeMismatchArgumentsArithmetic",
-                       L"Size mismatch on arguments to arithmetic operator")
-                + L" " + L"atan2",
-            L"Nelson:dimagree");
+        return singleton_expanded_atan2<single>(classDestination, A, B);
     }
-    return ArrayOf(classDestination, dimsC, Cp, false);
+    RaiseError(resolveMessageTemplate(L"Nelson:graphics:sizeMismatchArgumentsArithmetic",
+                   L"Size mismatch on arguments to arithmetic operator")
+            + L" " + L"atan2",
+        L"Nelson:dimagree");
+    return {};
 }
 //=============================================================================
 ArrayOf

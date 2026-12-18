@@ -57,6 +57,31 @@ REF = [1.2490 1.3258 1.3734;
   0.9828 1.1071 1.1903];
 asserts.isapprox(C, REF, 1e-4);
 %=============================================================================
+A = [1 2 3];
+B = [4 5 6; 7 8 9];
+C = atan2(A, B);
+REF = [atan2(1, 4), atan2(2, 5), atan2(3, 6);
+  atan2(1, 7), atan2(2, 8), atan2(3, 9)];
+asserts.isequal(size(C), [2 3]);
+asserts.isequal(C, REF);
+%=============================================================================
+A = [1; 2];
+B = [4 5 6; 7 8 9];
+C = atan2(A, B);
+REF = [atan2(1, 4), atan2(1, 5), atan2(1, 6);
+  atan2(2, 7), atan2(2, 8), atan2(2, 9)];
+asserts.isequal(size(C), [2 3]);
+asserts.isequal(C, REF);
+%=============================================================================
+A = [1; 2; 3];
+B = [4 5];
+C = atan2(A, B);
+REF = [atan2(1, 4), atan2(1, 5);
+  atan2(2, 4), atan2(2, 5);
+  atan2(3, 4), atan2(3, 5)];
+asserts.isequal(size(C), [3 2]);
+asserts.isequal(C, REF);
+%=============================================================================
 A = [1 2; 3 4; 5 6; 7 8];
 B = [8 7 6 5 4];
 asserts.checkerror('atan2(A, B)', [_('Size mismatch on arguments to arithmetic operator'), ' ', 'atan2'])
