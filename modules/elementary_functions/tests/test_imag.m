@@ -13,6 +13,10 @@ asserts.isequal(nargout('imag'), 1);
 %=============================================================================
 asserts.isequal(imag([1 + 2i, 3 - 4i]), [2 -4]);
 asserts.isequal(imag([1 2 3]), [0 0 0]);
+asserts.isequal(imag(logical([0 1; 1 0])), zeros(2, 2));
+asserts.isequal(imag('Ab'), [0 0]);
+asserts.isequal(imag(single([1 2])), single([0 0]));
+asserts.isequal(imag(int8([-3 4])), int8([0 0]));
 %=============================================================================
 Z = complex([1 2], [3 4]);
 asserts.isequal(imag(Z), [3 4]);

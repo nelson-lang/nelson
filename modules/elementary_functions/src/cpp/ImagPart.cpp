@@ -29,7 +29,7 @@ ImagPart(const ArrayOf& arrayIn)
     switch (arrayIn.dataClass()) {
     case NLS_SCOMPLEX: {
         size_t len = arrayIn.elementCount();
-        void* ptr = ArrayOf::allocateArrayOf(arrayIn.dataClass(), len, stringVector(), true);
+        void* ptr = ArrayOf::allocateArrayOf(NLS_SINGLE, len, stringVector(), true);
         auto* rp = static_cast<single*>(ptr);
         auto* sp = (single*)arrayIn.dataPointer();
         OMP_PARALLEL_FOR_LOOP(len)
@@ -40,7 +40,7 @@ ImagPart(const ArrayOf& arrayIn)
     } break;
     case NLS_DCOMPLEX: {
         size_t len = arrayIn.elementCount();
-        void* ptr = ArrayOf::allocateArrayOf(arrayIn.dataClass(), len, stringVector(), true);
+        void* ptr = ArrayOf::allocateArrayOf(NLS_DOUBLE, len, stringVector(), true);
         auto* rp = static_cast<double*>(ptr);
         auto* dp = (double*)arrayIn.dataPointer();
         OMP_PARALLEL_FOR_LOOP(len)
@@ -65,7 +65,7 @@ ImagPart(const ArrayOf& arrayIn)
     case NLS_DOUBLE:
     case NLS_LOGICAL: {
         size_t len = arrayIn.elementCount();
-        void* ptr = ArrayOf::allocateArrayOf(arrayIn.dataClass(), len, stringVector(), true);
+        void* ptr = ArrayOf::allocateArrayOf(NLS_DOUBLE, len, stringVector(), true);
         res = ArrayOf(NLS_DOUBLE, arrayIn.dimensions(), ptr);
     } break;
     case NLS_UINT8:
