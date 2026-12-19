@@ -28,21 +28,25 @@
 ;==============================================================================
 ; Architecture-specific defines (single source of truth)
 ;==============================================================================
+#define ZLIB_DLL "libz.dll"
+#define ICU_VERSION "79"
 #if defined(NELSON_WOA64)
   #define ARCH_LABEL "ARM64 bits"
   #define ARCH_SUFFIX "ARM64"
   #define BinPath "ARM64"
   #define ThirdpartyPath "nelson-thirdparty-arm64"
   ; third-party runtime names differ between the x64 and ARM64 (vcpkg) bundles
-  #define ZLIB_DLL "libz.dll"
-  #define ICU_VERSION "79"
+  #define MPG123_DLL "mpg123.dll"
+  #define OUT123_DLL "out123.dll"
+  #define SYN123_DLL "syn123.dll"
 #elif defined(NELSON_X64)
   #define ARCH_LABEL "64 bits"
   #define ARCH_SUFFIX "x86-64"
   #define BinPath "x64"
   #define ThirdpartyPath "nelson-thirdparty-x64"
-  #define ZLIB_DLL "z.dll"
-  #define ICU_VERSION "78"
+  #define MPG123_DLL "mpg123-0.dll"
+  #define OUT123_DLL "out123-0.dll"
+  #define SYN123_DLL "syn123-0.dll"
 #else
   #error "Unsupported architecture: only x64 and ARM64 are supported (win32 is no longer supported)."
 #endif

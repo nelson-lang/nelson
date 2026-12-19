@@ -16,11 +16,11 @@ Source: {#RootPath}bin\{#BinPath}\gif.dll; DestDir: {app}\bin\{#BinPath}\;Compon
 Source: {#RootPath}bin\{#BinPath}\jpeg62.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 Source: {#RootPath}bin\{#BinPath}\libpng16.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 Source: {#RootPath}bin\{#BinPath}\tiff.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
-Source: {#RootPath}bin\{#BinPath}\turbojpeg.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 Source: {#RootPath}bin\{#BinPath}\libwebp.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 Source: {#RootPath}bin\{#BinPath}\libsharpyuv.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 #ifdef NELSON_WOA64
-; ARM64 (vcpkg) turbojpeg.dll links libspng.
+; ARM64 (vcpkg) ships turbojpeg.dll (which links libspng); the x64 bundle does not.
+Source: {#RootPath}bin\{#BinPath}\turbojpeg.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 Source: {#RootPath}bin\{#BinPath}\spng.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_GRAPHICS};
 #endif
 ; libtiff/libpng pull in zlib (z.dll) and LZMA (liblzma.dll); those ship
