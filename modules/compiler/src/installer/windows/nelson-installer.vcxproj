@@ -91,6 +91,7 @@
       <AdditionalManifestFiles>$(SolutionDir)modules/main/nelsonc/Packager.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
     <ClCompile>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level4</WarningLevel>
       <TreatWarningAsError>true</TreatWarningAsError>
@@ -112,6 +113,7 @@
       <AdditionalManifestFiles>$(SolutionDir)modules/main/nelsonc/Packager.manifest;%(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
     <ClCompile>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <WarningLevel>Level4</WarningLevel>
       <TreatWarningAsError>true</TreatWarningAsError>
