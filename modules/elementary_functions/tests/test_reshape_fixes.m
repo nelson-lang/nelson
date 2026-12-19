@@ -8,6 +8,20 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--REUSE PROCESS-->
+R = reshape([], []);
+asserts.isequal(size(R), [0, 0]);
+asserts.isequal(size(R, 1), 0);
+asserts.isequal(size(R, 2), 0);
+asserts.isequal(ndims(R), 2);
+asserts.isequal(numel(R), 0);
+R = reshape(single(zeros(3, 0)), []);
+asserts.isequal(size(R), [0, 0]);
+asserts.isequal(class(R), 'single');
+R = reshape(sparse(1, 0), []);
+asserts.isequal(size(R), [0, 0]);
+asserts.istrue(issparse(R));
+asserts.checkerror('reshape(1:3, [])', _('Reshape operation cannot change the number of elements in array.'));
+%=============================================================================
 asserts.isequal(reshape([],0,[]), zeros([0 0], 'double'));
 asserts.isequal(reshape([],[],0), zeros([0 0], 'double'));
 asserts.isequal(reshape(zeros(0,3),0,[]), zeros([0 0], 'double'));

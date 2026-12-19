@@ -32,6 +32,9 @@ Nelson::ElementaryFunctionsGateway::reshapeBuiltin(int nLhs, const ArrayOfVector
     if (argIn.size() == 2 && (!argIn[1].isScalar())) {
         ArrayOf v = argIn[1];
         v.promoteType(NLS_DOUBLE);
+        if (v.isEmpty()) {
+            dims = Dimensions(0, 0);
+        }
         auto* dp = (double*)v.dataPointer();
         for (indexType i = 0; i < v.elementCount(); i++) {
             if (!std::isfinite(dp[i])) {
