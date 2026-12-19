@@ -127,7 +127,8 @@ makeGrid(const ArrayOf& value, const Dimensions& dimensions, indexType axis)
     if (dimensions.elementCount() == 0) {
         return emptyGridLike(value, dimensions);
     }
-    if (dimensions.is2D()) {
+    // A trailing singleton can leave an axis beyond the two stored dimensions.
+    if (dimensions.is2D() && axis < 2) {
         return makeGrid2D(value, dimensions, axis);
     }
     if (TypeTraits::isInteger(value.dataClass())) {
