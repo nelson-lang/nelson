@@ -10,4 +10,9 @@
 asserts.isequal(prod([1 NaN 3],'omitmissing'), 3);
 asserts.isequal(prod([1 NaN 3],'includemissing'), NaN);
 asserts.isequal(prod(ones(2,3),'omitnan','double'), [1 1 1]);
+asserts.checkerror('prod(reshape(1:4,[2 2]),[1 Inf])', ...
+    _('Dimension argument must be a positive integer scalar or vector of positive integers.'));
+asserts.checkerror('prod(reshape(1:4,[2 2]),[1 2^64])', ...
+    _('Dimension argument must be a positive integer scalar or vector of positive integers.'));
+asserts.isequal(prod(reshape(1:4,[2 2]),[2 1]), 24);
 %=============================================================================

@@ -9,6 +9,7 @@
 //=============================================================================
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include "sumProdOptionsHelpers.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -95,10 +96,11 @@ tryGetDimensionVector(const ArrayOf& arg, std::vector<indexType>& dims)
     values.promoteType(NLS_DOUBLE);
     const double* ptr = (const double*)values.dataPointer();
     indexType n = values.elementCount();
+    const double upperBound = std::ldexp(1.0, std::numeric_limits<indexType>::digits);
     dims.clear();
     for (indexType k = 0; k < n; ++k) {
         double v = ptr[k];
-        if (v < 1 || v != std::floor(v)) {
+        if (!std::isfinite(v) || v < 1 || v >= upperBound || v != std::floor(v)) {
             Error(L"Nelson:data_analysis:invalidDimension",
                 L"Dimension argument must be a positive integer scalar or vector of positive "
                 L"integers.");

@@ -14,6 +14,11 @@ asserts.isequal(sum(ones(2,3),'omitnan','double'), [2 2 2]);
 asserts.isequal(sum(ones(2,3),'omitnan','native'), [2 2 2]);
 asserts.isequal(sum(ones(2,3),2,'omitnan','double'), reshape([3 3], [2 1]));
 asserts.checkerror('sum(ones(2,3,4),[2 2])', _('Elements of a dimension vector must be unique.'));
+asserts.checkerror('sum(reshape(1:4,[2 2]),[1 Inf])', ...
+    _('Dimension argument must be a positive integer scalar or vector of positive integers.'));
+asserts.checkerror('sum(reshape(1:4,[2 2]),[1 2^64])', ...
+    _('Dimension argument must be a positive integer scalar or vector of positive integers.'));
+asserts.isequal(sum(reshape(1:4,[2 2]),[2 1]), 10);
 asserts.isequal(sum(sparse([1 2]),'omitmissing'), sparse(3));
 %=============================================================================
 logicalMatrix = sparse(logical([1 1 0; 1 0 0; 0 0 0]));
