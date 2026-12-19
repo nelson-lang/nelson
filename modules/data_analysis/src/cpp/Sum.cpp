@@ -60,6 +60,17 @@ template <> struct SparseSumAccumulator<singlecomplex>
 };
 //=============================================================================
 template <class T>
+static void
+addSparseSum(typename SparseSumAccumulator<T>::type& accumulator, T value)
+{
+    if constexpr (std::is_same_v<T, logical>) {
+        accumulator = accumulator || value;
+    } else {
+        accumulator += value;
+    }
+}
+//=============================================================================
+template <class T>
 static ArrayOf
 SparseSumTemplate(const ArrayOf& A, indexType workDim, bool withnan, bool reduceAsVector)
 {
@@ -77,7 +88,7 @@ SparseSumTemplate(const ArrayOf& A, indexType workDim, bool withnan, bool reduce
                      *spmatSRC, k);
                 it; ++it) {
                 if (withnan || !sumValueIsNaN<T>(it.value())) {
-                    accum += it.value();
+                    addSparseSum(accum, it.value());
                 }
             }
         }
@@ -99,7 +110,7 @@ SparseSumTemplate(const ArrayOf& A, indexType workDim, bool withnan, bool reduce
                      *spmatSRC, col);
                 it; ++it) {
                 if (withnan || !sumValueIsNaN<T>(it.value())) {
-                    accum[col] += it.value();
+                    addSparseSum(accum[col], it.value());
                 }
             }
         }
@@ -109,7 +120,7 @@ SparseSumTemplate(const ArrayOf& A, indexType workDim, bool withnan, bool reduce
                      *spmatSRC, col);
                 it; ++it) {
                 if (withnan || !sumValueIsNaN<T>(it.value())) {
-                    accum[it.row()] += it.value();
+                    addSparseSum(accum[it.row()], it.value());
                 }
             }
         }

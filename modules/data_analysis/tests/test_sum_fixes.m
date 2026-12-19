@@ -16,3 +16,19 @@ asserts.isequal(sum(ones(2,3),2,'omitnan','double'), reshape([3 3], [2 1]));
 asserts.checkerror('sum(ones(2,3,4),[2 2])', _('Elements of a dimension vector must be unique.'));
 asserts.isequal(sum(sparse([1 2]),'omitmissing'), sparse(3));
 %=============================================================================
+logicalMatrix = sparse(logical([1 1 0; 1 0 0; 0 0 0]));
+columnSums = sum(logicalMatrix, 1, 'native');
+rowSums = sum(logicalMatrix, 2, 'native');
+allSum = sum(logicalMatrix, 'all', 'native');
+asserts.isequal(class(columnSums), 'logical');
+asserts.isequal(class(rowSums), 'logical');
+asserts.isequal(class(allSum), 'logical');
+asserts.istrue(issparse(columnSums));
+asserts.istrue(issparse(rowSums));
+asserts.istrue(issparse(allSum));
+asserts.isequal(double(full(columnSums)), [1 1 0]);
+asserts.isequal(double(full(rowSums)), [1; 1; 0]);
+asserts.isequal(double(full(allSum)), 1);
+asserts.isequal(double(full(sum(sparse(true(1, 256)), 2, 'native'))), 1);
+asserts.isequal(full(sum(logicalMatrix, 1)), [2 1 0]);
+%=============================================================================
