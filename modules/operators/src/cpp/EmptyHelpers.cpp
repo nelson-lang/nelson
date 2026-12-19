@@ -50,18 +50,19 @@ emptyDimensionsHelper(Dimensions& dims, indexType dim)
         }
         return dimsOut;
     }
-    int d = dim == 0 ? -1 : (int)dim;
-    if (d < 0) {
+    indexType axis = dim == 0 ? dims.length() : dim - 1;
+    if (dim == 0) {
         for (indexType i = 0; i < dims.length(); i++) {
             if (dims.dimensionLength(i) != 1) {
-                dim = i;
+                axis = i;
                 break;
             }
         }
     }
-    if (dim < dims.length()) {
-        dimsOut[dim] = 1;
+    if (axis < dims.length()) {
+        dimsOut[axis] = 1;
     }
+    dimsOut.simplify();
     return dimsOut;
 }
 //=============================================================================

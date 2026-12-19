@@ -167,14 +167,7 @@ All(ArrayOf& A, indexType dim, bool doOverAllElements, bool& needToOverload)
         needToOverload = true;
         return {};
     }
-    if (A.isEmpty()) {
-        Dimensions dimsA = A.dimensions();
-        Dimensions dimsRes = emptyDimensionsHelper(dimsA, dim);
-        logical* logicalarray = (logical*)ArrayOf::allocateArrayOf(
-            NLS_LOGICAL, dimsRes.elementCount(), stringVector(), false);
-        memset(logicalarray, 1, dimsRes.elementCount());
-        res = ArrayOf(NLS_LOGICAL, dimsRes, logicalarray);
-    } else if (doOverAllElements) {
+    if (doOverAllElements) {
         bool bres = true;
         indexType elementCount = A.elementCount();
         auto* pLogical = (logical*)A.dataPointer();
@@ -185,6 +178,13 @@ All(ArrayOf& A, indexType dim, bool doOverAllElements, bool& needToOverload)
             }
         }
         res = ArrayOf::logicalScalar(bres);
+    } else if (A.isEmpty()) {
+        Dimensions dimsA = A.dimensions();
+        Dimensions dimsRes = emptyDimensionsHelper(dimsA, dim);
+        logical* logicalarray = (logical*)ArrayOf::allocateArrayOf(
+            NLS_LOGICAL, dimsRes.elementCount(), stringVector(), false);
+        memset(logicalarray, 1, dimsRes.elementCount());
+        res = ArrayOf(NLS_LOGICAL, dimsRes, logicalarray);
     } else if (A.isVector()) {
         Dimensions dimsA = A.dimensions();
         bool isColumn = (dimsA.columns() == 1);
