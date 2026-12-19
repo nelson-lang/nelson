@@ -103,6 +103,10 @@ splineCoefs(const std::vector<double>& x, const std::vector<double>& y)
     Eigen::SparseLU<Eigen::SparseMatrix<double>> solver;
     solver.analyzePattern(A);
     solver.factorize(A);
+    if (solver.info() != Eigen::Success) {
+        Error(L"Nelson:spline:singularSystem",
+            L"Cannot solve the spline system for these sample sites.");
+    }
     Eigen::VectorXd m = solver.solve(rhs);
     for (indexType k = 0; k < n - 1; ++k) {
         double hk = h[static_cast<size_t>(k)];
@@ -196,6 +200,9 @@ prepareSites(std::vector<double>& x, std::vector<double>& y)
     if (x.size() < 2) {
         Error(L"Nelson:special_functions:notEnoughSamplePoints",
             L"At least two sample points expected.");
+    }
+    if (std::any_of(x.begin(), x.end(), [](double site) { return !std::isfinite(site); })) {
+        Error(L"Nelson:spline:nonFiniteSampleSites", L"Sample sites must be finite.");
     }
     if (!std::is_sorted(x.begin(), x.end())) {
         std::vector<size_t> order(x.size());
