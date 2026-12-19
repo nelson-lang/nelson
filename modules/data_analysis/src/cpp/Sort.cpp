@@ -84,8 +84,9 @@ Sort(const ArrayOf& arrayIn, size_t nargin, bool withIndex, indexType dim, bool 
         case NLS_DCOMPLEX:
         case NLS_CHAR: {
             // the sorted values of an empty array keep its class
-            ArrayOf sortedValues = ArrayOf::empty(arrayIn.dimensions());
-            if (arrayIn.dataClass() != NLS_STRING_ARRAY) {
+            const bool stringArray = arrayIn.dataClass() == NLS_STRING_ARRAY;
+            ArrayOf sortedValues = stringArray ? arrayIn : ArrayOf::empty(arrayIn.dimensions());
+            if (!stringArray) {
                 sortedValues.promoteType(arrayIn.dataClass());
             }
             res.push_back(sortedValues);

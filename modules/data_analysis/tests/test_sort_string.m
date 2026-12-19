@@ -192,3 +192,18 @@ REF = [1 2;
   3 1];
 asserts.isequal(I, REF);
 %=============================================================================
+emptyInputs = {strings(0, 0), strings(0, 3), strings(2, 0, 4)};
+for k = 1:numel(emptyInputs)
+  A = emptyInputs{k};
+
+  B = sort(A);
+  [C, I] = sort(A, 2, 'descend');
+
+  asserts.isequal(class(B), 'string');
+  asserts.isequal(class(C), 'string');
+  asserts.isequal(class(I), 'double');
+  asserts.isequal(size(B), size(A));
+  asserts.isequal(size(C), size(A));
+  asserts.isequal(size(I), size(A));
+end
+%=============================================================================
