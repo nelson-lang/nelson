@@ -562,6 +562,9 @@ InterpolationND(const ArrayOfVector& argIn)
         Error(L"Nelson:types:denseSampleValuesExpected",
             L"dense single or double sample values expected.");
     }
+    if (Vinput.isEmpty()) {
+        Error(L"Nelson:interpn:emptySampleValues", L"Sample values must not be empty.");
+    }
     InterpolationNDMethod method = parseNDMethod(argIn[1].asWideString());
     InterpolationNDExtrapolation extrapolation = parseNDExtrapolation(argIn[2].asWideString());
     indexType nd = ((indexType)argIn.size() - 4) / 2;

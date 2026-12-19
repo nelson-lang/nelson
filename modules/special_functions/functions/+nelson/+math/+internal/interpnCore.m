@@ -31,6 +31,9 @@ function Vq = interpnCore(grids, V, queries, method, extrapMode, extrapValue)
   if issparse(V)
     error('Nelson:special_functions:denseExpected', 'dense type for all input arguments expected.');
   end
+  if isempty(V)
+    error('Nelson:interpn:emptySampleValues', 'Sample values must not be empty.');
+  end
 
   nd = numel(grids);
   if numel(queries) ~= nd

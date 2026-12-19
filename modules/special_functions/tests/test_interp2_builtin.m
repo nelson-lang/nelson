@@ -64,6 +64,10 @@ asserts.isequal(R(1:2:end, 1:2:end), V);
 asserts.isequal(size(interp2(V, 2)), [13 17]);
 %=============================================================================
 % invalid calls
+asserts.checkerror('interp2(zeros(2, 2, 0), 1.5, 1.5)', _('Sample values must not be empty.'), ...
+  'Nelson:interpn:emptySampleValues');
+asserts.checkerror('interp2([1 2], [1 2], zeros(2, 2, 0), 1.5, 1.5)', ...
+  _('Sample values must not be empty.'), 'Nelson:interpn:emptySampleValues');
 asserts.checkerror('interp2(V, xq, yq, ''pchip'')', _('Unknown interpolation method.'), 'Nelson:interp:unknownMethod');
 asserts.checkerror('interp2([1 2 2 3 4], 1:4, V, xq, yq)', _('Grid vectors must be strictly monotonic.'), ...
   'Nelson:interpn:gridVectorsNotMonotonic');
