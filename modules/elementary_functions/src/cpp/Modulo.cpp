@@ -324,7 +324,7 @@ Modulo(ArrayOf A, ArrayOf B)
         CheckNumeric(A, B, "mod");
         prepareEntries(A, B, Astride, Bstride, Clen, Cdim, broadcast, binfo, "mod");
         void* Cp;
-        if (A.isSingleType() || B.isSingleType()) {
+        if (A.isSingleClass() || B.isSingleClass()) {
             Cp = new_with_exception<double>(Clen, false);
             A.promoteType(NLS_DOUBLE);
             B.promoteType(NLS_DOUBLE);
