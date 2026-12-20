@@ -28,6 +28,21 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+template <typename Derived>
+static bool
+isExactlyDiagonal(const Eigen::MatrixBase<Derived>& matrix)
+{
+    const typename Derived::Scalar zero {};
+    for (Eigen::Index column = 0; column < matrix.cols(); ++column) {
+        for (Eigen::Index row = 0; row < matrix.rows(); ++row) {
+            if (row != column && matrix.coeff(row, column) != zero) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+//=============================================================================
 static ArrayOf
 InverseDouble(const ArrayOf& A, double rcond)
 {
@@ -36,7 +51,7 @@ InverseDouble(const ArrayOf& A, double rcond)
     double* ptrD = (double*)res.dataPointer();
     Eigen::Map<Eigen::MatrixXd> matA(
         (double*)A.dataPointer(), (Eigen::Index)A.rows(), (Eigen::Index)A.columns());
-    if (matA.isDiagonal()) {
+    if (isExactlyDiagonal(matA)) {
         if (std::isnan(rcond)) {
             Eigen::Map<Eigen::MatrixXd> matR(
                 ptrD, (Eigen::Index)res.rows(), (Eigen::Index)res.columns());
@@ -83,7 +98,7 @@ InverseDoubleComplex(ArrayOf A, double rcond)
     auto* Rz = TypeTraits::asComplex<double>((double*)res.dataPointer());
     Eigen::Map<Eigen::MatrixXcd> matA(Az, (Eigen::Index)A.rows(), (Eigen::Index)A.columns());
     Eigen::Map<Eigen::MatrixXcd> matR(Rz, (Eigen::Index)res.rows(), (Eigen::Index)res.columns());
-    if (matA.isDiagonal()) {
+    if (isExactlyDiagonal(matA)) {
         if (std::isnan(rcond)) {
             doublecomplex cst(std::nan(""), std::nan(""));
             matR.setConstant(cst);
@@ -127,7 +142,7 @@ InverseSingle(const ArrayOf& A, single rcond)
     single* ptrD = (single*)res.dataPointer();
     Eigen::Map<Eigen::MatrixXf> matA(
         (single*)A.dataPointer(), (Eigen::Index)A.rows(), (Eigen::Index)A.columns());
-    if (matA.isDiagonal()) {
+    if (isExactlyDiagonal(matA)) {
         if (std::isnan(rcond)) {
             Eigen::Map<Eigen::MatrixXf> matR(
                 ptrD, (Eigen::Index)res.rows(), (Eigen::Index)res.columns());
@@ -174,7 +189,7 @@ InverseSingleComplex(ArrayOf A, single rcond)
     auto* Rz = TypeTraits::asComplex<single>((single*)res.dataPointer());
     Eigen::Map<Eigen::MatrixXcf> matA(Az, (Eigen::Index)A.rows(), (Eigen::Index)A.columns());
     Eigen::Map<Eigen::MatrixXcf> matR(Rz, (Eigen::Index)res.rows(), (Eigen::Index)res.columns());
-    if (matA.isDiagonal()) {
+    if (isExactlyDiagonal(matA)) {
         if (std::isnan(rcond)) {
             singlecomplex cst(std::nanf("NaN"), std::nanf("NaN"));
             matR.setConstant(cst);
