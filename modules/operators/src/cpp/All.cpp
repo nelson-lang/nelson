@@ -1,4 +1,4 @@
-﻿//=============================================================================
+//=============================================================================
 // Copyright (c) 2016-present Allan CORNET (Nelson)
 //=============================================================================
 // This file is part of Nelson.
@@ -168,6 +168,9 @@ All(ArrayOf& A, indexType dim, bool doOverAllElements, bool& needToOverload)
         return {};
     }
     if (A.isEmpty()) {
+        if (doOverAllElements) {
+            return ArrayOf::logicalScalar(true);
+        }
         Dimensions dimsA = A.dimensions();
         Dimensions dimsRes = emptyDimensionsHelper(dimsA, dim);
         logical* logicalarray = (logical*)ArrayOf::allocateArrayOf(

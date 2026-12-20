@@ -40,3 +40,11 @@ A = reshape(1:24, 2, 3, 4);
 assert_isequal(all(A > 0, [1 3]), true(1, 3));
 assert_isequal(all(A > 10, [1 2]), reshape([false false true true], 1, 1, 4));
 %=============================================================================
+A = zeros(0, 3, 'single');
+asserts.isequal(all(A, 'all'), true);
+asserts.isequal(all(A), true(1, 3));
+asserts.isequal(all(A, 1), true(1, 3));
+asserts.isequal(all(A, 2), true(0, 1));
+asserts.isequal(all(zeros(2, 0, 3), "all"), true);
+asserts.isequal(all(sparse(zeros(0, 3)), 'all'), true);
+%=============================================================================
