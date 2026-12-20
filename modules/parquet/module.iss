@@ -29,11 +29,9 @@ Source: {#RootPath}bin\{#BinPath}\snappy.dll; DestDir: {app}\bin\{#BinPath}\;Com
 Source: {#RootPath}bin\{#BinPath}\utf8proc.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_PARQUET};
 Source: {#RootPath}bin\{#BinPath}\{#ZLIB_DLL}; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_PARQUET};
 Source: {#RootPath}bin\{#BinPath}\zstd.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_PARQUET};
-#ifdef NELSON_WOA64
-; ARM64 (vcpkg) arrow/parquet link these as DLLs.
+; vcpkg arrow/parquet (x64 and ARM64) link these as DLLs.
 Source: {#RootPath}bin\{#BinPath}\simdjson.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_PARQUET};
 Source: {#RootPath}bin\{#BinPath}\uriparser.dll; DestDir: {app}\bin\{#BinPath}\;Components: {#COMPONENT_PARQUET};
-#endif
 ;==============================================================================
 Source: {#RootPath}modules\{#MODULE_NAME}\loader.m; DestDir: {app}\modules\{#MODULE_NAME}\;Components: {#COMPONENT_PARQUET};
 Source: {#RootPath}modules\{#MODULE_NAME}\etc\startup.m; DestDir: {app}\modules\{#MODULE_NAME}\etc\;Components: {#COMPONENT_PARQUET};
