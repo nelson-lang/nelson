@@ -38,3 +38,8 @@ asserts.isequal(jsonencode(char([1 8 12 31])), ref);
 ref = char([34 92 116 92 110 92 114 34]);
 asserts.isequal(jsonencode(char([9 10 13])), ref);
 %=============================================================================
+% Finite double values round trip without losing precision or the zero sign.
+values = [realmax, -realmax, realmin, hex2num('0000000000000001'), ...
+          hex2num('3ff0000000000001'), -0.0];
+assert_isequal(num2hex(jsondecode(jsonencode(values))), num2hex(values));
+%=============================================================================

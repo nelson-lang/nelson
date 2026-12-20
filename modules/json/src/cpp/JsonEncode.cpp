@@ -11,8 +11,7 @@
 #define FMT_HEADER_ONLY
 #include <fmt/format.h>
 #include <fmt/xchar.h>
-#include <iomanip>
-#include <sstream>
+#include <cmath>
 #include <cstring>
 #include <cwchar>
 #include <vector>
@@ -138,11 +137,10 @@ encode_double(std::wstring& jsonString, double val, bool convertNanInf)
         } else {
             json_append_string(jsonString, L"null,");
         }
+    } else if (val == 0 && std::signbit(val)) {
+        json_append_string(jsonString, L"-0.0,");
     } else {
-        std::wstringstream stream;
-        stream << std::setprecision(std::numeric_limits<double>::digits10 + 1) << val;
-        std::wstring s = stream.str();
-        json_append_string(jsonString, s + L",");
+        fmt::format_to(std::back_inserter(jsonString), L"{},", val);
     }
 }
 //=============================================================================
