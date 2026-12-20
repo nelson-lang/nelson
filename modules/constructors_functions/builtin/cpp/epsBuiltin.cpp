@@ -48,8 +48,8 @@ Nelson::ConstructorsGateway::epsBuiltin(int nLhs, const ArrayOfVector& argIn)
         if (X.isSparse()) {
             X.makeDense();
         }
-        retval << (X.isSingleType() ? epsOfArray<single>(X, NLS_SINGLE)
-                                    : epsOfArray<double>(X, NLS_DOUBLE));
+        retval << (X.isSingleClass() ? epsOfArray<single>(X, NLS_SINGLE)
+                                     : epsOfArray<double>(X, NLS_DOUBLE));
         return retval;
     }
     ConstantClassRequest request = parseConstantClassArguments(argIn, false);

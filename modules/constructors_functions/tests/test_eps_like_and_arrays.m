@@ -15,6 +15,17 @@ assert_isequal(class(R), 'single');
 assert_isequal(R, eps(single(1)) * single([1 2; 4 8]));
 assert_isequal(eps([-1 -0 realmin realmax]), [eps, 4.9406564584124654e-324, 4.9406564584124654e-324, 2 ^ 971]);
 assert_isequal(size(eps(zeros(0, 3))), [0 3]);
+X = reshape(single([0 1 -2 4 8 16 32 -64]), [2 2 2]);
+E = reshape(eps(X(:)), size(X));
+R = eps(X);
+assert_isequal(class(R), 'single');
+assert_isequal(R, E);
+R = eps(complex(zeros(size(X), 'single'), X));
+assert_isequal(class(R), 'single');
+assert_isequal(R, E);
+R = eps(zeros(0, 3, 2, 'single'));
+assert_isequal(class(R), 'single');
+assert_isequal(size(R), [0 3 2]);
 %=============================================================================
 % complex values use their modulus, sparse values give a full result
 assert_isequal(eps([1+2i 3]), [2 * eps, 2 * eps]);
