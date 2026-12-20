@@ -105,7 +105,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 add_compile_definitions(WIN32 _WINDOWS UNICODE _UNICODE)
 add_compile_options(/W3 /MP /permissive-)
 
-if(ENABLE_AVX2 AND NELSON_WINDOWS_PLATFORM_NAME STREQUAL "x64")
+if(NELSON_WINDOWS_PLATFORM_NAME STREQUAL "x64")
   add_compile_options(/arch:AVX2)
 endif()
 # ==============================================================================

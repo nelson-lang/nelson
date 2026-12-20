@@ -40,6 +40,15 @@ target_include_directories(${module_library_name}
     ${CMAKE_CURRENT_SOURCE_DIR}/../characters_encoding/src/include
 )
 
+# ==============================================================================
+# This module vendors its own simdjson amalgamation in src/cpp/simdjson.h
+# (SIMDJSON_VERSION 5.0.4) and the sources include it as <simdjson.h>. Apache Arrow,
+# whose include directory is on the global include path, ALSO vendors a different
+# simdjson (5.4.1) as <arrow-include>/simdjson.h.
+target_include_directories(${module_library_name} BEFORE
+  PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp
+)
+
 target_link_libraries(${module_library_name}
   PRIVATE
     nlsCharacters_encoding
