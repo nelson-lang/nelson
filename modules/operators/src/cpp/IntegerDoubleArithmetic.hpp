@@ -592,13 +592,13 @@ roundingDirection(double value, double d, double q)
     }
 }
 //=============================================================================
-// below 2^53 the double result q is used: a K + 0.5 tie is moved to the side of
+// up to 2^53 the double result q is used: a K + 0.5 tie is moved to the side of
 // the exact value, given by the exact rounding error of q
 template <class T, Integer64DoubleOperation operation>
 static void
 integer64DoubleLoop(const T* ptrA, T* ptrC, indexType Clen, double d)
 {
-    constexpr double limit53 = 9007199254740992.0;
+    constexpr uint64 limit53 = static_cast<uint64>(1) << 53;
     constexpr double limit52 = 4503599627370496.0;
     DoubleParts64 parts;
     if (std::isfinite(d) && d != 0) {
@@ -610,8 +610,9 @@ integer64DoubleLoop(const T* ptrA, T* ptrC, indexType Clen, double d)
     OMP_PARALLEL_FOR_LOOP(Clen)
     for (ompIndexType k = 0; k < (ompIndexType)Clen; ++k) {
         const T x = ptrA[k];
-        const double value = static_cast<double>(x);
-        if (std::fabs(value) <= limit53) {
+        // Check before converting, since 2^53 + 1 rounds to 2^53 as a double.
+        if (signedMagnitudeOf(x).magnitude <= limit53) {
+            const double value = static_cast<double>(x);
             double q;
             if constexpr (operation == Integer64DoubleOperation::Times) {
                 q = value * d;
