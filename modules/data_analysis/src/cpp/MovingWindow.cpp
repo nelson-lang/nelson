@@ -159,8 +159,8 @@ movingWindowOfClass(const ArrayOf& x, indexType n, indexType cols, indexType bef
     if (exactInteger) {
         T* y = static_cast<T*>(valuesOut);
         for (indexType c = 0; c < cols; ++c) {
-            slidingExtremumColumn(values + c * n, n, before, after, firstRow, lastRow,
-                omitNaN, minimum, y + c * rows);
+            slidingExtremumColumn(values + c * n, n, before, after, firstRow, lastRow, omitNaN,
+                minimum, y + c * rows);
         }
         return result;
     }
