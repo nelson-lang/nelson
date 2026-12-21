@@ -38,11 +38,11 @@ shiftOne(T value, int64 n)
         using U = typename std::make_unsigned<T>::type;
         return (T)((U)value << (int)n);
     }
-    int s = (int)(-n);
-    if (s >= width) {
-        // right shift past the width: sign fill for signed, 0 for unsigned
+    if (n <= -width) {
+        // Fill at or beyond the width without negating a potentially unrepresentable count.
         return (T)(value < 0 ? (T)(-1) : (T)0);
     }
+    const int s = static_cast<int>(-n);
     return (T)(value >> s); // arithmetic for signed, logical for unsigned
 }
 //=============================================================================
