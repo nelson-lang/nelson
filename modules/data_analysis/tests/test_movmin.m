@@ -19,3 +19,10 @@ asserts.isequal(movmin(B, 3, 1), [1 3; 1 3; 2 4]);
 W = [1 2 8 4 5];
 asserts.isequal(movmin(W, 3), [1 1 2 4 4]);
 %=============================================================================
+A = [intmax('uint64') - uint64(1), intmax('uint64') - uint64(3)];
+asserts.isequal(movmin(A, 1), A);
+asserts.isequal(movmin(A, [1 1]), [A(2) A(2)]);
+B = [intmin('int64') + int64(3), intmin('int64') + int64(1)];
+asserts.isequal(movmin(B, 1), B);
+asserts.isequal(movmin(B, [1 1]), [B(2) B(2)]);
+%=============================================================================

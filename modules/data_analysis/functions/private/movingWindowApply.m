@@ -62,7 +62,8 @@ function y = resultClass(y, x, operation)
   % min and max; everything else is double
   if isa(x, 'single')
     y = single(y);
-  elseif isinteger(x) && any(strcmp(operation, {'median', 'mad', 'min', 'max'}))
+  elseif isinteger(x) && any(strcmp(operation, {'median', 'mad', 'min', 'max'})) && ...
+      ~isa(y, class(x))
     y = cast(y, class(x));
   elseif islogical(x) && any(strcmp(operation, {'min', 'max'}))
     y = logical(y);

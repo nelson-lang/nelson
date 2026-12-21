@@ -32,7 +32,7 @@ MovingWindowOperationFromName(const std::wstring& name, MovingWindowOperation& o
 // Sliding statistic of every column of a real 2-D numeric array x (n rows).
 // Row r of the result, for firstRow <= r <= lastRow (1-based), holds for each
 // column the statistic of the rows max(1, r - before) .. min(n, r + after).
-// The result is double, as the mov* functions return it.
+// The result is double except for int64 and uint64 extrema, which keep their input class.
 // omitNaN drops the NaN values of a window; otherwise a NaN anywhere in the
 // window gives NaN (sum and mean propagate it, min and max report it).
 // The statistics follow the reductions of the language applied to a window:

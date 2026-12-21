@@ -37,10 +37,10 @@ meanWindow(const T* column, indexType low, indexType high, bool omitNaN);
 template <class T>
 static double
 extremumWindow(const T* column, indexType low, indexType high, bool omitNaN, bool minimum);
-template <class T>
+template <class T, class Output>
 static void
 slidingExtremumColumn(const T* column, indexType n, indexType before, indexType after,
-    indexType firstRow, indexType lastRow, bool omitNaN, bool minimum, double* out);
+    indexType firstRow, indexType lastRow, bool omitNaN, bool minimum, Output* out);
 template <class T, class Acc>
 static void
 slidingSumColumn(const T* column, indexType n, indexType before, indexType after,
@@ -145,19 +145,30 @@ movingWindowOfClass(const ArrayOf& x, indexType n, indexType cols, indexType bef
     MovingWindowOperation operation)
 {
     indexType rows = (lastRow >= firstRow) ? (lastRow - firstRow + 1) : 0;
-    double* y = (double*)ArrayOf::allocateArrayOf(NLS_DOUBLE, rows * cols);
-    ArrayOf result(NLS_DOUBLE, Dimensions(rows, cols), y);
+    bool isExtremum
+        = (operation == MovingWindowOperation::Min || operation == MovingWindowOperation::Max);
+    bool minimum = (operation == MovingWindowOperation::Min);
+    bool exactInteger = isExtremum && (std::is_same_v<T, int64> || std::is_same_v<T, uint64>);
+    auto resultClass = exactInteger ? x.dataClass() : NLS_DOUBLE;
+    void* valuesOut = ArrayOf::allocateArrayOf(resultClass, rows * cols);
+    ArrayOf result(resultClass, Dimensions(rows, cols), valuesOut);
     if (rows == 0 || cols == 0) {
         return result;
     }
     const T* values = (const T*)x.dataPointer();
+    if (exactInteger) {
+        T* y = static_cast<T*>(valuesOut);
+        for (indexType c = 0; c < cols; ++c) {
+            slidingExtremumColumn(values + c * n, n, before, after, firstRow, lastRow,
+                omitNaN, minimum, y + c * rows);
+        }
+        return result;
+    }
+    double* y = static_cast<double*>(valuesOut);
     std::vector<T> window;
     std::vector<T> deviations;
     window.reserve((size_t)(before + after + 1));
     deviations.reserve((size_t)(before + after + 1));
-    bool isExtremum
-        = (operation == MovingWindowOperation::Min || operation == MovingWindowOperation::Max);
-    bool minimum = (operation == MovingWindowOperation::Min);
     bool isRunningSum
         = (operation == MovingWindowOperation::Sum || operation == MovingWindowOperation::Mean);
     bool mean = (operation == MovingWindowOperation::Mean);
@@ -266,15 +277,15 @@ extremumWindow(const T* column, indexType low, indexType high, bool omitNaN, boo
     return found ? (double)best : nan;
 }
 //=============================================================================
-template <class T>
+template <class T, class Output>
 static void
 slidingExtremumColumn(const T* column, indexType n, indexType before, indexType after,
-    indexType firstRow, indexType lastRow, bool omitNaN, bool minimum, double* out)
+    indexType firstRow, indexType lastRow, bool omitNaN, bool minimum, Output* out)
 {
     // O(n): a deque of candidate indices with monotonic values, front is the
     // current extremum. Both window ends only advance, so each index enters and
     // leaves the deque once.
-    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const Output nan = std::numeric_limits<Output>::quiet_NaN();
     std::deque<indexType> dq;
     indexType added = (firstRow > before) ? (firstRow - before - 1) : 0;
     indexType lastNaN = 0; // largest NaN index seen so far (0 means none)
@@ -306,7 +317,7 @@ slidingExtremumColumn(const T* column, indexType n, indexType before, indexType 
         } else if (dq.empty()) {
             out[r - firstRow] = nan;
         } else {
-            out[r - firstRow] = (double)column[dq.front() - 1];
+            out[r - firstRow] = static_cast<Output>(column[dq.front() - 1]);
         }
     }
 }
