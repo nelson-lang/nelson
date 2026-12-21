@@ -16,6 +16,22 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+template <class Matrix>
+bool
+isExactlyDiagonal(const Matrix& matrix)
+{
+    using Index = typename Matrix::Index;
+    const typename Matrix::Scalar zero {};
+    for (Index column = 0; column < matrix.cols(); ++column) {
+        for (Index row = 0; row < matrix.rows(); ++row) {
+            if (row != column && matrix.coeff(row, column) != zero) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+//=============================================================================
 template <class T>
 inline bool
 isAllFinite(const ArrayOf& A)

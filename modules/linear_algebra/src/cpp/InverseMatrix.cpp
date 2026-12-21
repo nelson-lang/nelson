@@ -25,23 +25,9 @@
 #include "ReciprocalConditionNumber.hpp"
 #include "NewWithException.hpp"
 #include "ErrorID.hpp"
+#include "LinearAlgebraHelpers.hpp"
 //=============================================================================
 namespace Nelson {
-//=============================================================================
-template <typename Derived>
-static bool
-isExactlyDiagonal(const Eigen::MatrixBase<Derived>& matrix)
-{
-    const typename Derived::Scalar zero {};
-    for (Eigen::Index column = 0; column < matrix.cols(); ++column) {
-        for (Eigen::Index row = 0; row < matrix.rows(); ++row) {
-            if (row != column && matrix.coeff(row, column) != zero) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
 //=============================================================================
 static ArrayOf
 InverseDouble(const ArrayOf& A, double rcond)

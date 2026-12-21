@@ -107,3 +107,16 @@ asserts.isapprox(expm([2 1; 0 2]), exp(2) * [1 1; 0 1], 1e-10);
 asserts.isapprox(expm([i 1; 0 i]), exp(i) * [1 1; 0 1], 1e-12);
 asserts.isapprox(expm(zeros(2)), eye(2), 1e-12);
 %=============================================================================
+delta = 1e-12;
+R = expm([30, delta; 0, 30]);
+asserts.isapprox(R(1, 2), exp(30) * delta, 1e-12);
+
+delta = single(1e-4);
+R = expm(single([30, delta; 0, 30]));
+asserts.isapprox(R(1, 2), exp(single(30)) * delta, 1e-5);
+asserts.isequal(class(R), 'single');
+
+delta = 1e-12i;
+R = expm([30 + i, delta; 0, 30 + i]);
+asserts.isapprox(R(1, 2), exp(30 + i) * delta, 1e-12);
+%=============================================================================

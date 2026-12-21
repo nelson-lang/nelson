@@ -30,6 +30,7 @@
 #include "GeneralizedEigenDecomposition.hpp"
 #include "EigenDecomposition.hpp"
 #include "IsHermitian.hpp"
+#include "LinearAlgebraHelpers.hpp"
 #include <algorithm>
 #include <cmath>
 //=============================================================================
@@ -145,7 +146,7 @@ isMatrixDiagonal(const ArrayOf& A)
 {
     destinationCType* ptrA = reinterpret_cast<destinationCType*>((OriginCType*)A.dataPointer());
     Eigen::Map<EigenMatrixType> matA(ptrA, (Eigen::Index)A.rows(), (Eigen::Index)A.columns());
-    return matA.isDiagonal();
+    return isExactlyDiagonal(matA);
 }
 //=============================================================================
 bool
