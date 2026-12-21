@@ -55,7 +55,7 @@ export function namedColor(name: unknown, part: 'text' | 'background'): string {
 export function escHtml(s: string): string {
   return String(s).replace(
     /[<>&"]/g,
-    (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c] ?? c)
+    (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c] ?? c
   );
 }
 //=============================================================================
@@ -105,7 +105,7 @@ export function runsToMarkdown(runs: TextRun[]): string {
 export function escXml(s: string): string {
   return String(s)
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
-    .replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c] ?? c));
+    .replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c] ?? c);
 }
 //=============================================================================
 export interface DocxRunOptions {

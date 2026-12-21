@@ -130,8 +130,8 @@ function SubsystemActions({
     controlPort.kind === 'forIterator'
       ? 'for'
       : controlPort.kind === 'whileIterator'
-      ? 'while'
-      : 'none';
+        ? 'while'
+        : 'none';
   const iterSource = controlPort.IterationSource === 'external' ? 'external' : 'internal';
   const iterLimit = typeof controlPort.IterationLimit === 'number' ? controlPort.IterationLimit : 1;
   const iterMax = typeof controlPort.MaxIterations === 'number' ? controlPort.MaxIterations : 100;

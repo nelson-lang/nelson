@@ -106,8 +106,8 @@ export class WasmProfilerService {
     const values = Array.isArray(payload.rows)
       ? payload.rows
       : payload.rows && Object.keys(payload.rows).length > 0
-      ? [payload.rows]
-      : [];
+        ? [payload.rows]
+        : [];
     const number = (value: unknown) => {
       const parsed = Number(value);
       return Number.isFinite(parsed) ? parsed : 0;

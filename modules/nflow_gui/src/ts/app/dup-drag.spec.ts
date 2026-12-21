@@ -60,7 +60,7 @@ test('Ctrl+drag past the threshold duplicates the block at its source position',
     string,
     number,
     number,
-    { params: { gain: number } }
+    { params: { gain: number } },
   ];
   expect(type).toBe('Gain');
   expect(x).toBe(100);

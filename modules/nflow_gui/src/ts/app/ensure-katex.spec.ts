@@ -22,17 +22,18 @@ describe('ensureKatexLoaded', () => {
   test('injects link and script when katex not present', async () => {
     const appended: Element[] = [];
     const orig = document.head.appendChild;
-    const mock = vi
-      .spyOn(document.head, 'appendChild')
-      .mockImplementation(function (this: Node, node: Node) {
-        appended.push(node as Element);
-        setTimeout(() => {
-          try {
-            (node as any).onload && (node as any).onload();
-          } catch {}
-        }, 0);
-        return orig.call(this, node as Node);
-      } as unknown as (node: Node) => Node);
+    const mock = vi.spyOn(document.head, 'appendChild').mockImplementation(function (
+      this: Node,
+      node: Node
+    ) {
+      appended.push(node as Element);
+      setTimeout(() => {
+        try {
+          (node as any).onload && (node as any).onload();
+        } catch {}
+      }, 0);
+      return orig.call(this, node as Node);
+    } as unknown as (node: Node) => Node);
 
     await ensureKatexLoaded();
 

@@ -48,7 +48,7 @@ test('shared-source junction dots render for branches from same source', async (
   svg.createSVGPoint = function () {
     return { x: 0, y: 0, matrixTransform: (m: any) => ({ x: 0, y: 0 }) };
   } as any;
-  svg.getScreenCTM = () => ({ inverse: () => ({}) } as any);
+  svg.getScreenCTM = () => ({ inverse: () => ({}) }) as any;
 
   const blockLayer = document.createElementNS(ns, 'g');
   const wireLayer = document.createElementNS(ns, 'g');

@@ -120,10 +120,10 @@ function customFormat(pattern: string, value: number): string {
         kind.toLowerCase() === 'f'
           ? value.toFixed(digits)
           : kind.toLowerCase() === 'e'
-          ? value.toExponential(digits)
-          : kind.toLowerCase() === 'g'
-          ? value.toPrecision(digits)
-          : String(Math.round(value));
+            ? value.toExponential(digits)
+            : kind.toLowerCase() === 'g'
+              ? value.toPrecision(digits)
+              : String(Math.round(value));
       if (flags.includes('+') && value >= 0) text = `+${text}`;
       const targetWidth = Number(width || 0);
       if (text.length < targetWidth)

@@ -57,8 +57,8 @@ function setValue(
     input instanceof HTMLTextAreaElement
       ? HTMLTextAreaElement.prototype
       : input instanceof HTMLSelectElement
-      ? HTMLSelectElement.prototype
-      : HTMLInputElement.prototype;
+        ? HTMLSelectElement.prototype
+        : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(input, value);
   act(() => input.dispatchEvent(new Event('change', { bubbles: true })));
 }

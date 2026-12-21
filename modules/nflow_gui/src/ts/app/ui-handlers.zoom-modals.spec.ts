@@ -28,7 +28,7 @@ describe('ui-handlers zoom and modals', () => {
     localStorage.clear();
     const canvas = document.createElement('div');
     canvas.id = 'canvas';
-    canvas.getBoundingClientRect = () => ({ width: 800, height: 600 } as DOMRect);
+    canvas.getBoundingClientRect = () => ({ width: 800, height: 600 }) as DOMRect;
     document.body.appendChild(canvas);
     const about = document.createElement('div');
     about.id = 'aboutModal';

@@ -32,7 +32,7 @@ export function selectVariable(name: string): void {
 export function closeVariable(name: string): void {
   const index = state.names.indexOf(name);
   const names = state.names.filter((candidate) => candidate !== name);
-  const active = state.active === name ? names[Math.max(0, index - 1)] ?? '' : state.active;
+  const active = state.active === name ? (names[Math.max(0, index - 1)] ?? '') : state.active;
   publish({ names, active });
 }
 //=============================================================================

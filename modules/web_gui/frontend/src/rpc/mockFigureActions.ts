@@ -25,8 +25,8 @@ function mockFigureState(figure: MockFigure, displayList: FigureDisplayListResul
         figure.title === numbered
           ? ''
           : named
-          ? figure.title.slice(numbered.length + 2)
-          : figure.title,
+            ? figure.title.slice(numbered.length + 2)
+            : figure.title,
       numberTitle: figure.title === numbered || named ? 'on' : 'off',
       color: [245 / 255, 245 / 255, 245 / 255],
       axes: [

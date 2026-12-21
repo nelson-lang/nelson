@@ -356,8 +356,8 @@ export function makeRoutingHandlers(ctx: RendererCtx) {
         S.debugFallbackReason = dirtyTimedOut
           ? 'dirty route timeout'
           : dirtyFailed
-          ? 'dirty route failed'
-          : dirtyQualityIssue || 'wire overlap';
+            ? 'dirty route failed'
+            : dirtyQualityIssue || 'wire overlap';
         S.debugRouteMode = 'fallback-full';
         S.debugRouteTimeLimit = WORKER_FULL_LIMIT_MS;
 
