@@ -176,8 +176,8 @@ movingWindowOfClass(const ArrayOf& x, indexType n, indexType cols, indexType bef
                 indexType future = std::min(after, n - past - 1);
                 window.reserve(past + future + 1);
                 for (indexType c = 0; c < cols; ++c) {
-                    slidingExactMedianColumn(values + c * n, n, before, after, firstRow, lastRow,
-                        window, y + c * rows);
+                    slidingExactMedianColumn(
+                        values + c * n, n, before, after, firstRow, lastRow, window, y + c * rows);
                 }
             }
             return result;
@@ -464,7 +464,8 @@ selectMedian(std::vector<T>& values)
                 return sum / 2 + sum % 2;
             }
         }
-        // Halve before adding to stay within the class range. Round a remaining half away from zero.
+        // Halve before adding to stay within the class range. Round a remaining half away from
+        // zero.
         T whole = low / 2 + high / 2;
         T remainder = low % 2 + high % 2;
         return whole + remainder / 2 + remainder % 2;
