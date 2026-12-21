@@ -218,8 +218,8 @@ export function duplicateSelection(): boolean {
     state.selectedIds && state.selectedIds.size
       ? Array.from(state.selectedIds)
       : state.selectedId
-        ? [state.selectedId]
-        : [];
+      ? [state.selectedId]
+      : [];
   if (!selIds.length) return false;
   const mapping: Record<string, number | string> = {};
   const offset = { x: 20, y: 20 };
@@ -283,8 +283,8 @@ export async function copySelection(): Promise<boolean> {
     state.selectedIds && state.selectedIds.size
       ? Array.from(state.selectedIds)
       : state.selectedId
-        ? [state.selectedId]
-        : [];
+      ? [state.selectedId]
+      : [];
   if (!selIds.length) return false;
   const blocks: Array<Record<string, unknown>> = [];
   selIds.forEach((id) => {
@@ -350,8 +350,8 @@ export async function cutSelection(): Promise<boolean> {
     state.selectedIds && state.selectedIds.size
       ? Array.from(state.selectedIds)
       : state.selectedId
-        ? [state.selectedId]
-        : [];
+      ? [state.selectedId]
+      : [];
   if (!selIds.length) return false;
   selIds.forEach((id) => {
     try {

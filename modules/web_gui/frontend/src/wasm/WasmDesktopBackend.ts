@@ -118,14 +118,14 @@ function dataUrl(path: string, bytes: Uint8Array): string {
   const mime = /\.css$/i.test(path)
     ? 'text/css'
     : /\.js$/i.test(path)
-      ? 'text/javascript'
-      : /\.svg$/i.test(path)
-        ? 'image/svg+xml'
-        : /\.png$/i.test(path)
-          ? 'image/png'
-          : /\.jpe?g$/i.test(path)
-            ? 'image/jpeg'
-            : 'application/octet-stream';
+    ? 'text/javascript'
+    : /\.svg$/i.test(path)
+    ? 'image/svg+xml'
+    : /\.png$/i.test(path)
+    ? 'image/png'
+    : /\.jpe?g$/i.test(path)
+    ? 'image/jpeg'
+    : 'application/octet-stream';
   return `data:${mime};base64,${btoa(binary)}`;
 }
 //=============================================================================
@@ -2422,12 +2422,14 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     const directChild = (entry: string) =>
       entry.startsWith(`${directory}/`) && !entry.slice(directory.length + 1).includes('/');
     const fileEntries = await Promise.all(
-      files.filter(directChild).map(async (file): Promise<FsEntry> => ({
-        name: file.slice(directory.length + 1),
-        path: file,
-        isDir: false,
-        size: (await this.client.readFile(file)).byteLength,
-      }))
+      files.filter(directChild).map(
+        async (file): Promise<FsEntry> => ({
+          name: file.slice(directory.length + 1),
+          path: file,
+          isDir: false,
+          size: (await this.client.readFile(file)).byteLength,
+        })
+      )
     );
     const directoryEntries: FsEntry[] = directories.filter(directChild).map((entry) => ({
       name: entry.slice(directory.length + 1),
@@ -2779,8 +2781,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
         command === 'help'
           ? ['help']
           : command === 'deployhelp' || command === 'buildhelpweb'
-            ? ['archives']
-            : ['tests', 'examples'];
+          ? ['archives']
+          : ['tests', 'examples'];
       const modules = this.runtimeResourceModulesForLine(line);
       await this.ensureRuntimeResourcesMountedForModules({
         modules,

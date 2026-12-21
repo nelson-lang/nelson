@@ -83,8 +83,8 @@ export function EditorRibbon({ groups }: { groups: RibbonGroupDef[] }): JSX.Elem
       for (const g of groups) {
         if (overflow.has(g.id)) continue;
         w += collapsed.has(g.id)
-          ? (collapsedWidths.current[g.id] ?? estimateCollapsedW(g.label))
-          : (widths.current[g.id] ?? DEFAULT_EXPANDED_W);
+          ? collapsedWidths.current[g.id] ?? estimateCollapsedW(g.label)
+          : widths.current[g.id] ?? DEFAULT_EXPANDED_W;
       }
       if (overflow.size) w += OVERFLOW_W;
       return w;

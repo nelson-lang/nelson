@@ -25,12 +25,12 @@ export function handleMenuKeyDown(event: KeyboardEvent<HTMLElement>, close: () =
     event.key === 'ArrowDown'
       ? (index + 1 + buttons.length) % buttons.length
       : event.key === 'ArrowUp'
-        ? (index - 1 + buttons.length) % buttons.length
-        : event.key === 'Home'
-          ? 0
-          : event.key === 'End'
-            ? buttons.length - 1
-            : -1;
+      ? (index - 1 + buttons.length) % buttons.length
+      : event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+      ? buttons.length - 1
+      : -1;
   if (target < 0) return;
   event.preventDefault();
   buttons[target]?.focus();

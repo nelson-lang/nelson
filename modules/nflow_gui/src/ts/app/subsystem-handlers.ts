@@ -266,8 +266,8 @@ export function createSubsystemFromSelection(): void {
     state.selectedIds && state.selectedIds.size
       ? state.selectedIds
       : state.selectedId != null
-        ? [state.selectedId]
-        : []
+      ? [state.selectedId]
+      : []
   ) as number[];
 
   if (selIds.length < 2) {
@@ -412,7 +412,8 @@ export function createSubsystemFromSelection(): void {
   for (let j = 0; j < outgoingBoundary.length; j++) {
     const conn = outgoingBoundary[j];
     const sourceBlock = state.blocks.get(conn.from as number) as
-      Record<string, unknown> | undefined;
+      | Record<string, unknown>
+      | undefined;
     const tgtBlock = state.blocks.get(conn.to as number) as Record<string, unknown> | undefined;
     const rawPortName = getPortDisplayName(tgtBlock);
     const portName = uniquePortName(rawPortName || `out${j + 1}`);

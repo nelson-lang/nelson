@@ -148,14 +148,14 @@ test('clientToSvg returns client coords when getScreenCTM is falsy and transform
   });
 
   svg.createSVGPoint = () =>
-    ({ x: 100, y: 200, matrixTransform: () => ({ x: 100, y: 200 }) }) as any;
+    ({ x: 100, y: 200, matrixTransform: () => ({ x: 100, y: 200 }) } as any);
   svg.getScreenCTM = () => null as any;
   const p1 = r.clientToSvg(10, 20);
   expect(p1.x).toBe(10);
   expect(p1.y).toBe(20);
 
-  svg.getScreenCTM = () => ({ inverse: () => ({}) }) as any;
-  svg.createSVGPoint = () => ({ x: 10, y: 20, matrixTransform: () => ({ x: 10, y: 20 }) }) as any;
+  svg.getScreenCTM = () => ({ inverse: () => ({}) } as any);
+  svg.createSVGPoint = () => ({ x: 10, y: 20, matrixTransform: () => ({ x: 10, y: 20 }) } as any);
   const p2 = r.clientToSvg(10, 20);
   expect(p2.x).toBe(10);
   expect(p2.y).toBe(20);
@@ -298,14 +298,14 @@ test('clientToSvg returns client coords when getScreenCTM is falsy and transform
   });
 
   svg.createSVGPoint = () =>
-    ({ x: 100, y: 200, matrixTransform: () => ({ x: 100, y: 200 }) }) as any;
+    ({ x: 100, y: 200, matrixTransform: () => ({ x: 100, y: 200 }) } as any);
   (svg as any).getScreenCTM = () => null;
   const p1 = r.clientToSvg(10, 20);
   expect(p1.x).toBe(10);
   expect(p1.y).toBe(20);
 
   (svg as any).getScreenCTM = () => ({ inverse: () => ({}) });
-  svg.createSVGPoint = () => ({ x: 10, y: 20, matrixTransform: () => ({ x: 10, y: 20 }) }) as any;
+  svg.createSVGPoint = () => ({ x: 10, y: 20, matrixTransform: () => ({ x: 10, y: 20 }) } as any);
   const p2 = r.clientToSvg(10, 20);
   expect(p2.x).toBe(10);
   expect(p2.y).toBe(20);

@@ -23,7 +23,7 @@ afterEach(() => {
 //=============================================================================
 function start(options: { is3d?: boolean; shiftKey?: boolean } = {}) {
   const overlay = document.createElement('div');
-  overlay.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 }) as DOMRect;
+  overlay.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600 } as DOMRect);
   document.body.appendChild(overlay);
   const action = vi.fn((_request: Record<string, unknown>) => Promise.resolve());
   const selectAxes = vi.fn();

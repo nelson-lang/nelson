@@ -59,7 +59,7 @@ test('rewrite: a sensor keeps its signal output but joins its physical pins', ()
 });
 //=============================================================================
 test('rewrite: a purely causal diagram is unchanged', () => {
-  const lookup = () => ({ acausal: false }) as BlockPinInfo;
+  const lookup = () => ({ acausal: false } as BlockPinInfo);
   const conns: EditorConnection[] = [
     { from: 'a', to: 'b', fromIndex: 0, toIndex: 0 },
     { from: 'b', to: 'c', fromIndex: 0, toIndex: 0 },

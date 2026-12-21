@@ -110,12 +110,14 @@ export function makeWireCornerHandlers(ctx: RendererCtx) {
           : insetAlong(pts[pts.length - 1], pts[pts.length - 2], WIRE_ENDPOINT_HANDLE_INSET);
       }
       return end === 'from'
-        ? (Cx.getPortPosition?.(conn.from, 'out', Number(conn.fromIndex ?? 0)) ?? null)
-        : (Cx.getPortPosition?.(conn.to, 'in', Number(conn.toIndex ?? 0)) ?? null);
+        ? Cx.getPortPosition?.(conn.from, 'out', Number(conn.fromIndex ?? 0)) ?? null
+        : Cx.getPortPosition?.(conn.to, 'in', Number(conn.toIndex ?? 0)) ?? null;
     };
     const mid = midpointAlong(pts);
     const layer = ctx.wireEndpointLayer as
-      (SVGGElement & { __endpointConn?: Conn | null }) | null | undefined;
+      | (SVGGElement & { __endpointConn?: Conn | null })
+      | null
+      | undefined;
     // Reuse the handles when the same wire stays selected: a reroute re-runs this
     // and tearing the handles down first would briefly detach them, leaving them
     // momentarily unhittable (and flickering). Move them in place instead.

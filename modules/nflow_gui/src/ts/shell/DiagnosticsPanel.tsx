@@ -56,7 +56,8 @@ function diagnosticBlock(item: NFlowDiagnostic): { type?: unknown } | null {
   if (direct) return direct;
   return (
     (Array.from(state.blocks.entries()).find(([id]) => String(id) === String(item.blockId))?.[1] as
-      { type?: unknown } | undefined) ?? null
+      | { type?: unknown }
+      | undefined) ?? null
   );
 }
 //=============================================================================

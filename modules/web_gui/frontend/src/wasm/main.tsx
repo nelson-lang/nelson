@@ -265,8 +265,8 @@ void (async () => {
     lastError instanceof Error
       ? lastError.message
       : typeof lastError === 'object'
-        ? JSON.stringify(lastError)
-        : String(lastError);
+      ? JSON.stringify(lastError)
+      : String(lastError);
   showStartError(message);
 })();
 //=============================================================================

@@ -84,7 +84,7 @@ it('uses the native print bridge after rendering, without a popup', async () => 
   });
   try {
     const text = vi.fn(async () => '<svg>exported figure</svg>');
-    await openFigurePrintPreview(async () => ({ text }) as unknown as Blob, 'Native figure');
+    await openFigurePrintPreview(async () => ({ text } as unknown as Blob), 'Native figure');
     expect(open).not.toHaveBeenCalled();
     expect(text).toHaveBeenCalledOnce();
     expect(postMessage).toHaveBeenCalledWith({

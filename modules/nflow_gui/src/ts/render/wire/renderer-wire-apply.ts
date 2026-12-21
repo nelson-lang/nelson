@@ -319,8 +319,8 @@ export function makeWireApplyHandlers(ctx: RenderCtx) {
         finalPoints = preservePathShape
           ? ctx.applyWireOffsets(conn, workingPoints)
           : ctx.state.autoRoute !== false
-            ? ctx.simplifyOrthogonalPath(ctx.applyWireOffsets(conn, workingPoints))
-            : ctx.applyWireOffsets(conn, workingPoints);
+          ? ctx.simplifyOrthogonalPath(ctx.applyWireOffsets(conn, workingPoints))
+          : ctx.applyWireOffsets(conn, workingPoints);
         if (!preservePathShape && ctx.state.autoRoute !== false)
           finalPoints = ctx.tryShorterOrthogonalPath(conn, finalPoints);
       }

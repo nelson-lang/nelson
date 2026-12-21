@@ -39,7 +39,7 @@ const makeBlock = (params: Record<string, unknown> = {}) =>
       },
       ...params,
     },
-  }) as never;
+  } as never);
 //=============================================================================
 const bodyOf = (deps: unknown) => (deps as { inspectorBody: HTMLElement }).inspectorBody;
 const updatesOf = (deps: unknown) => (deps as { callUpdate: ReturnType<typeof vi.fn> }).callUpdate;

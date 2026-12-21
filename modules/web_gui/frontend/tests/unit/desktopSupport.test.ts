@@ -179,8 +179,9 @@ describe('panel actions', () => {
 //=============================================================================
 describe('assistant permission mode', () => {
   it('loads the engine mode, notifies subscribers, ignores repeats and persists changes', async () => {
-    const { getPermissionMode, setPermissionMode, subscribePermissionMode } =
-      await import('../../src/desktop/permissionMode');
+    const { getPermissionMode, setPermissionMode, subscribePermissionMode } = await import(
+      '../../src/desktop/permissionMode'
+    );
     const seen: string[] = [];
     const unsubscribe = subscribePermissionMode((mode) => seen.push(mode));
     await flush();

@@ -260,8 +260,8 @@ export function moveSelectedBlocksByDelta(dx: number, dy: number): boolean {
     selectedIds && state.selectedId != null && selectedIds.has(state.selectedId as any)
       ? Array.from(selectedIds)
       : state.selectedId
-        ? [state.selectedId]
-        : [];
+      ? [state.selectedId]
+      : [];
   if (!ids.length) return false;
   ids.forEach((id) => {
     const block: any = state.blocks.get(id as any);

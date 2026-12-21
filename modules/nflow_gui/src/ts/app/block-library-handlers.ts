@@ -623,7 +623,8 @@ export function renderBlockLibrary(): void {
         const options: Record<string, unknown> = {};
         if (type === FieldNames.kSubSystemType && subsystemKey) {
           const spec = state.loadedSubsystems.get(subsystemKey) as
-            { name?: string; [key: string]: unknown } | undefined;
+            | { name?: string; [key: string]: unknown }
+            | undefined;
           if (!spec) throw new Error('Subsystem spec not found');
           // The mask of a reusable block (the root mask of its block file) goes
           // to the placed instance's params, so it resolves its inner params

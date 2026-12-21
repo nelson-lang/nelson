@@ -199,7 +199,7 @@ export function makeDebugSnapshotHandlers(ctx: RendererCtx) {
         (cost?.turns ?? 0) * debugSettings.turnCost +
         obs1 * debugSettings.nearObstaclePenalty1 +
         obs2 * debugSettings.nearObstaclePenalty2;
-      const basePoints = points.length ? points : (ctx.buildFallbackPathFromPorts?.(conn) ?? []);
+      const basePoints = points.length ? points : ctx.buildFallbackPathFromPorts?.(conn) ?? [];
       const rendered = ctx.applyWireOffsets?.(conn, basePoints) ?? [];
       wireLines.push(
         `${conn.from} port:out${fromIndex} -> ${conn.to} port:in${toIndex} cost=${total} route=${gridPoints}`

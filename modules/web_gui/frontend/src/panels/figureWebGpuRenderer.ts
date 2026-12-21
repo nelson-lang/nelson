@@ -355,10 +355,10 @@ class WebGpuRenderer implements FigureWebGlRenderer {
       mesh.triangleIndices instanceof Uint16Array
         ? mesh.triangleIndices
         : mesh.triangleIndices instanceof Uint32Array
-          ? mesh.triangleIndices
-          : mesh.triangleIndexType === 'uint16'
-            ? new Uint16Array(mesh.triangleIndices)
-            : new Uint32Array(mesh.triangleIndices);
+        ? mesh.triangleIndices
+        : mesh.triangleIndexType === 'uint16'
+        ? new Uint16Array(mesh.triangleIndices)
+        : new Uint32Array(mesh.triangleIndices);
     const lineEndpoints = expandLineSegmentEndpoints(positions, mesh.lineIndices);
     const next: CachedWebGpuMesh = {
       revision: mesh.revision,

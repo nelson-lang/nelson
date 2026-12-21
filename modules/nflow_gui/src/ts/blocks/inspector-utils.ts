@@ -400,8 +400,8 @@ export const bindGenericInputs = (
         (el.tagName === 'SELECT'
           ? 'change'
           : el.getAttribute('type') === 'checkbox'
-            ? 'change'
-            : 'input');
+          ? 'change'
+          : 'input');
       const handler = () => {
         try {
           if (!block.params) block.params = {} as Record<string, unknown>;

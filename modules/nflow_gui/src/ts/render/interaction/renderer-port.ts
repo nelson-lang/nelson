@@ -219,9 +219,9 @@ export function makePortHandlers(ctx: RendererCtx) {
     const portIndex = Number(portEl.getAttribute('data-port-index'));
     const detachConn =
       portType === 'in'
-        ? (((S as any).connections as any[]).find(
+        ? ((S as any).connections as any[]).find(
             (c) => c.to === blockId && Number(c.toIndex ?? 0) === portIndex
-          ) ?? null)
+          ) ?? null
         : null;
 
     const cleanup = () => {

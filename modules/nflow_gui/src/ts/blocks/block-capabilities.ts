@@ -9,7 +9,11 @@
 //=============================================================================
 import { isDashboardType } from './dashboard-types.js';
 export type CodegenCapability =
-  'supported' | 'model-dependent' | 'tunable' | 'instrumentation' | 'unsupported';
+  | 'supported'
+  | 'model-dependent'
+  | 'tunable'
+  | 'instrumentation'
+  | 'unsupported';
 export type BlockCapabilities = {
   c: CodegenCapability;
   rust: CodegenCapability;
