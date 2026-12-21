@@ -23,7 +23,7 @@
   </param_output>
   <description>
     <p>
-      <b>expm(x)</b> computes the matrix square root of x.</p>
+      <b>sqrtm(x)</b> computes the matrix square root of x.</p>
   </description>
   <used_function />
   <bibliography />
