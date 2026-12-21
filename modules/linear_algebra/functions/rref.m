@@ -32,9 +32,13 @@ function varargout = rref(varargin)
   used = zeros(1, cols);
   r = 1;
   for c = 1:cols
-    [m, ~] = max(abs(A(r:rows, c)));
+    [m, offset] = max(abs(A(r:rows, c)));
     if (m > tol)
       used(1, c) = 1;
+      pivot = r + offset - 1;
+      if pivot ~= r
+        A([r, pivot], :) = A([pivot, r], :);
+      end
       ccols = c:cols;
       A(r, ccols) = A(r, ccols) / A(r, c);
       ridx = [1:r - 1, r + 1:rows];
