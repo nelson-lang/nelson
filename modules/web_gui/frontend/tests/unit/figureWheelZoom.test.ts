@@ -35,7 +35,7 @@ function setup() {
   const stage = document.createElement('div'),
     canvas = document.createElement('canvas');
   stage.append(canvas);
-  stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 } as DOMRect);
+  stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 }) as DOMRect;
   const completions: (() => void)[] = [];
   const action = vi.fn(
     (_request: Record<string, unknown>) => new Promise<void>((resolve) => completions.push(resolve))

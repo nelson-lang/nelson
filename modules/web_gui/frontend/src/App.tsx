@@ -270,8 +270,8 @@ export function App(): JSX.Element {
           r.role === 'figure' && r.handle != null
             ? r.handle
             : r.role === 'notebook'
-            ? 'notebook'
-            : 'desktop';
+              ? 'notebook'
+              : 'desktop';
         setStandaloneFigure((prev) => (prev === 'pending' || prev === 'desktop' ? resolved : prev));
       })
       .catch(() => {

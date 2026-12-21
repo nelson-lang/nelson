@@ -754,10 +754,10 @@ function FigureControlsImpl({
                     ...(tabLocation === 'bottom'
                       ? { bottom: 0, left: 0 }
                       : tabLocation === 'left'
-                      ? { left: 0, top: 0 }
-                      : tabLocation === 'right'
-                      ? { right: 0, top: 0 }
-                      : { left: 0, top: 0 }),
+                        ? { left: 0, top: 0 }
+                        : tabLocation === 'right'
+                          ? { right: 0, top: 0 }
+                          : { left: 0, top: 0 }),
                     display: 'flex',
                     flexDirection: vertical ? 'column' : 'row',
                     background: barColor,
@@ -776,8 +776,8 @@ function FigureControlsImpl({
                         ...(vertical
                           ? { borderRight: 'none', marginBottom: 2 }
                           : tabLocation === 'bottom'
-                          ? { borderTop: 'none', marginRight: 2 }
-                          : { borderBottom: 'none', marginRight: 2 }),
+                            ? { borderTop: 'none', marginRight: 2 }
+                            : { borderBottom: 'none', marginRight: 2 }),
                         // Only the background marks the selected tab: its label keeps the
                         // same weight, so no tab changes width and the bar never moves.
                         background: i + 1 === sel ? tabBackgrounds[i] || '#fff' : barColor,

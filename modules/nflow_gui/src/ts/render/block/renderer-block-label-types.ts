@@ -127,10 +127,10 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
         criteria === FieldNames.kCriteriaGt
           ? '>'
           : criteria === FieldNames.kCriteriaNe
-          ? '\\ne'
-          : '\\geq';
+            ? '\\ne'
+            : '\\geq';
       const rawThreshold =
-        criteria === FieldNames.kCriteriaNe ? 0 : block.params[FieldNames.kThreshold] ?? 0;
+        criteria === FieldNames.kCriteriaNe ? 0 : (block.params[FieldNames.kThreshold] ?? 0);
       const threshold = String(rawThreshold).trim() || '0';
       const digitCount = (threshold.match(/\d/g) || []).length;
       mathGroup.classList.remove(
@@ -142,8 +142,8 @@ export function applyBlockTypeLabels(block: any, ctx: any) {
         digitCount > 8
           ? 'nf-switch-formula--s'
           : digitCount >= 3
-          ? 'nf-switch-formula--m'
-          : 'nf-switch-formula--l'
+            ? 'nf-switch-formula--m'
+            : 'nf-switch-formula--l'
       );
       mathGroup.setAttribute('transform', 'translate(0 17)');
       renderTeXMath(mathGroup, `${op}\\!\\!${threshold}`, 48, 34);

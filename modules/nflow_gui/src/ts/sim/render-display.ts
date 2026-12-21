@@ -9,15 +9,7 @@
 //=============================================================================
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type DisplayFormat =
-  | 'short'
-  | 'long'
-  | 'short_e'
-  | 'long_e'
-  | 'bank'
-  | 'hex'
-  | 'binary'
-  | 'decimal'
-  | 'octal';
+  'short' | 'long' | 'short_e' | 'long_e' | 'bank' | 'hex' | 'binary' | 'decimal' | 'octal';
 export function formatDisplayValue(value: number, format: DisplayFormat = 'short'): string {
   if (!isFinite(value)) return String(value);
   switch (format) {

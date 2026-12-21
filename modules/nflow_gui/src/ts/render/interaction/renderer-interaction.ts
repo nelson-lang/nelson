@@ -297,19 +297,19 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
         const xMin0: number =
           (block as any).params?.XMin != null
             ? Number((block as any).params.XMin)
-            : computedLimits.xMin ?? -1.2;
+            : (computedLimits.xMin ?? -1.2);
         const xMax0: number =
           (block as any).params?.XMax != null
             ? Number((block as any).params.XMax)
-            : computedLimits.xMax ?? 1.2;
+            : (computedLimits.xMax ?? 1.2);
         const yMin0: number =
           (block as any).params?.YMin != null
             ? Number((block as any).params.YMin)
-            : computedLimits.yMin ?? -1.2;
+            : (computedLimits.yMin ?? -1.2);
         const yMax0: number =
           (block as any).params?.YMax != null
             ? Number((block as any).params.YMax)
-            : computedLimits.yMax ?? 1.2;
+            : (computedLimits.yMax ?? 1.2);
 
         const pt = C.clientToSvg(event.clientX, event.clientY);
         const bx = (block as any).x ?? 0;
@@ -351,19 +351,19 @@ export function makeInteractionHandlers(ctx: RendererCtx) {
         xMin:
           (block as any).params?.XMin != null
             ? Number((block as any).params.XMin)
-            : computedLimits.xMin ?? -1.2,
+            : (computedLimits.xMin ?? -1.2),
         xMax:
           (block as any).params?.XMax != null
             ? Number((block as any).params.XMax)
-            : computedLimits.xMax ?? 1.2,
+            : (computedLimits.xMax ?? 1.2),
         yMin:
           (block as any).params?.YMin != null
             ? Number((block as any).params.YMin)
-            : computedLimits.yMin ?? -1.2,
+            : (computedLimits.yMin ?? -1.2),
         yMax:
           (block as any).params?.YMax != null
             ? Number((block as any).params.YMax)
-            : computedLimits.yMax ?? 1.2,
+            : (computedLimits.yMax ?? 1.2),
       };
     });
 

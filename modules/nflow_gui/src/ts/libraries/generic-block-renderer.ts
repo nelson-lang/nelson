@@ -544,8 +544,8 @@ function renderLogicOperatorOverlay(
     blockType === 'CompareToZero'
       ? '!='
       : blockType === 'CompareToConstant' || blockType === 'RelationalOperator'
-      ? '>='
-      : '';
+        ? '>='
+        : '';
   if (!fallback) return;
 
   const params = (block.params || {}) as Record<string, unknown>;
@@ -554,8 +554,8 @@ function renderLogicOperatorOverlay(
     blockType === 'CompareToZero'
       ? `u ${op} 0`
       : blockType === 'RelationalOperator'
-      ? `u1 ${op} u2`
-      : `u ${op} c`;
+        ? `u1 ${op} u2`
+        : `u ${op} c`;
   const x = Math.round(width / 2);
   const y = Math.round(height * 0.48);
 
@@ -964,8 +964,8 @@ export function createBlockRenderer(desc: RenderDescriptor, blockType?: string, 
         buildTransferTeX?: (...args: unknown[]) => string;
       };
       const group = block.group;
-      const width = typeof block.width === 'number' ? block.width : md.width ?? 80;
-      const height = typeof block.height === 'number' ? block.height : md.height ?? 80;
+      const width = typeof block.width === 'number' ? block.width : (md.width ?? 80);
+      const height = typeof block.height === 'number' ? block.height : (md.height ?? 80);
 
       const createEl = (
         tag: string,
@@ -1488,8 +1488,8 @@ export function createBlockRenderer(desc: RenderDescriptor, blockType?: string, 
 
       const hasDescriptorColors = Boolean(
         (id as RenderColorOverrides).backgroundColor ||
-          (id as RenderColorOverrides).borderColor ||
-          (id as RenderColorOverrides).textColor
+        (id as RenderColorOverrides).borderColor ||
+        (id as RenderColorOverrides).textColor
       );
       const applyColors = (iconColors?: { fill?: string; stroke?: string } | null) => {
         if (hasDescriptorColors) {

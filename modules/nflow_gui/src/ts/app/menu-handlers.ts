@@ -952,8 +952,7 @@ export function populateOpenRecentMenu(): void {
     try {
       const _guardKey = '__nf_recent_files_load_attempted__';
       const attempted = (window as unknown as Record<string, unknown>)[_guardKey] as
-        | boolean
-        | undefined;
+        boolean | undefined;
       if ((!recents || recents.length === 0) && !attempted) {
         try {
           (window as unknown as Record<string, unknown>)[_guardKey] = true;

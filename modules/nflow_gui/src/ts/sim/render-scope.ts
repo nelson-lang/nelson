@@ -129,8 +129,7 @@ export function renderScope(scopeBlock: any) {
   }
 
   const triggerParam = scopeBlock.params?.trigger as
-    | { source?: number; level?: number; edge?: string }
-    | undefined;
+    { source?: number; level?: number; edge?: string } | undefined;
   if (triggerParam && triggerParam.level != null) {
     const srcIdx = triggerParam.source ?? 0;
     const level = Number(triggerParam.level);
@@ -189,8 +188,7 @@ export function renderScope(scopeBlock: any) {
   let observedMax = -Infinity;
   let observedCount = 0;
   const prevAgg = scopeBlock._minmaxAggCache as
-    | { key: string; scanned: number[]; min: number; max: number; count: number }
-    | undefined;
+    { key: string; scanned: number[]; min: number; max: number; count: number } | undefined;
   const canIncrement =
     !filtersActive &&
     prevAgg &&

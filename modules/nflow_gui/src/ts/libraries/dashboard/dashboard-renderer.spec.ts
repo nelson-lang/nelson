@@ -153,7 +153,7 @@ describe('dashboard renderer inventory', () => {
     render(block);
     const hitTrack = block.group.querySelector('.dashboard-control-hit') as SVGLineElement;
     const track = block.group.querySelector('.dashboard-control-track') as SVGLineElement;
-    track.getBoundingClientRect = () => ({ left: 100, top: 200, width: 164, height: 8 } as DOMRect);
+    track.getBoundingClientRect = () => ({ left: 100, top: 200, width: 164, height: 8 }) as DOMRect;
     hitTrack.dispatchEvent(
       new PointerEvent('pointerdown', {
         button: 0,
@@ -176,7 +176,7 @@ describe('dashboard renderer inventory', () => {
     const group = block.group as SVGGraphicsElement;
     group.getScreenCTM = () => null;
     group.getBoundingClientRect = () =>
-      ({ left: 100, top: 200, width: 55, height: 57.5 } as DOMRect);
+      ({ left: 100, top: 200, width: 55, height: 57.5 }) as DOMRect;
     group.dispatchEvent(
       new PointerEvent('pointerdown', {
         button: 0,

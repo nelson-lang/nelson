@@ -122,8 +122,8 @@ function htmlList(kind: string, items: any[], o: ExportOptions): string {
     kind === 'numberedListItem'
       ? `<ol${start > 1 ? ` start="${start}"` : ''}>`
       : kind === 'checkListItem'
-      ? '<ul class="x-checklist">'
-      : '<ul>';
+        ? '<ul class="x-checklist">'
+        : '<ul>';
   const close = kind === 'numberedListItem' ? '</ol>' : '</ul>';
   const lis = items.map((b) => {
     const done = kind === 'checkListItem' && b.props?.checked ? ' class="is-done"' : '';
@@ -218,8 +218,8 @@ function mdOf(blocks: any[], o: ExportOptions, indent = ''): string[] {
           g.list === 'numberedListItem'
             ? `${start + i}. `
             : g.list === 'checkListItem'
-            ? `- [${b.props?.checked ? 'x' : ' '}] `
-            : '- ';
+              ? `- [${b.props?.checked ? 'x' : ' '}] `
+              : '- ';
         const head = indent + prefix + runsToMarkdown(inlineRuns(b.content));
         const sub = mdOf(childrenOf(b), o, indent + ' '.repeat(prefix.length));
         return [head, ...sub].join('\n');
@@ -305,8 +305,8 @@ function controlToMarkdown(v: ControlView): string {
       part.role === 'label'
         ? `**${part.text}**`
         : part.role === 'badge'
-        ? `\`${part.text}\``
-        : part.text
+          ? `\`${part.text}\``
+          : part.text
     )
     .join('');
 }

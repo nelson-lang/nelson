@@ -49,7 +49,7 @@ function mount(dl: FigureDisplayListResult) {
     host.remove();
   };
   const stage = host.querySelector('[data-stage]') as HTMLDivElement;
-  stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 } as DOMRect);
+  stage.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 }) as DOMRect;
   const wheel = () => {
     const event = new WheelEvent('wheel', {
       deltaY: -100,

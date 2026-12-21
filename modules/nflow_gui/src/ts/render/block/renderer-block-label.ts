@@ -41,8 +41,8 @@ export function makeBlockLabelHandlers(ctx: RendererCtx) {
       block?.type === 'CompareToZero'
         ? '!='
         : block?.type === 'CompareToConstant' || block?.type === 'RelationalOperator'
-        ? '>='
-        : '';
+          ? '>='
+          : '';
     if (!fallback) return;
 
     const op = operatorLabel(block?.params?.Operator ?? block?.params?.relop, fallback);
@@ -50,17 +50,15 @@ export function makeBlockLabelHandlers(ctx: RendererCtx) {
       block?.type === 'CompareToZero'
         ? `u ${op} 0`
         : block?.type === 'RelationalOperator'
-        ? `u1 ${op} u2`
-        : `u ${op} c`;
+          ? `u1 ${op} u2`
+          : `u ${op} c`;
 
     const expressionEl = block?.group?.querySelector?.('text.logic-expression-display') as
-      | SVGTextElement
-      | undefined;
+      SVGTextElement | undefined;
     if (expressionEl) expressionEl.textContent = expression;
 
     const legacyOperatorEl = block?.group?.querySelector?.('text.logic-operator-display') as
-      | SVGTextElement
-      | undefined;
+      SVGTextElement | undefined;
     if (legacyOperatorEl) legacyOperatorEl.textContent = op;
   }
 

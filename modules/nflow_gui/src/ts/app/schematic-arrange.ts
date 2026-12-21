@@ -64,8 +64,8 @@ const sideOfPort = (p: Port, width: number, height: number): PinSide => {
       ? 'left'
       : 'right'
     : y < height / 2
-    ? 'top'
-    : 'bottom';
+      ? 'top'
+      : 'bottom';
 };
 /** True when the diagram carries acausal physical pins. */
 export function diagramHasPhysicalPins(state: AppState | null): boolean {
