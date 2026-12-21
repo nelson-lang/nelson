@@ -68,3 +68,19 @@ end
 asserts.isequal(movmedian(x8, 4), ref);
 asserts.isequal(movmad(x8, 4), mad);
 %=============================================================================
+% Wide integer medians preserve selected values and round exact halves away from zero.
+imax = intmax('int64');
+imin = intmin('int64');
+x64 = [imin, imax; imin + int64(2), imax; imin, imax - int64(2)];
+asserts.isequal(movmedian(x64, 1, 2), x64);
+asserts.isequal(movmedian(x64, 2, 2, 'Endpoints', 'discard'), int64([-1; 1; -2]));
+asserts.isequal(movmedian([imin, imin + int64(1)], 2, 'Endpoints', 'discard'), imin);
+asserts.isequal(movmedian([imax - int64(1), imax], 2, 'Endpoints', 'discard'), imax);
+%=============================================================================
+umax = intmax('uint64');
+u64 = umax - uint64([5 3 4]);
+asserts.isequal(movmedian(u64, 1), u64);
+asserts.isequal(movmedian(u64, 3, 'Endpoints', 'discard'), umax - uint64(4));
+asserts.isequal(movmedian(umax - uint64([4 1]), 2, 'Endpoints', 'discard'), umax - uint64(2));
+asserts.isequal(movmedian(umax - uint64([1 0]), 2, 'Endpoints', 'discard'), umax);
+%=============================================================================

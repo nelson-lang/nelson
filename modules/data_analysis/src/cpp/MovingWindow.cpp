@@ -50,6 +50,10 @@ static double
 medianWindow(const T* column, indexType low, indexType high, bool omitNaN, bool deviation,
     std::vector<T>& window, std::vector<T>& deviations);
 template <class T>
+static void
+slidingExactMedianColumn(const T* column, indexType n, indexType before, indexType after,
+    indexType firstRow, indexType lastRow, std::vector<T>& window, T* out);
+template <class T, bool exactInteger = false>
 static T
 selectMedian(std::vector<T>& values);
 template <class T>
@@ -147,8 +151,10 @@ movingWindowOfClass(const ArrayOf& x, indexType n, indexType cols, indexType bef
     indexType rows = (lastRow >= firstRow) ? (lastRow - firstRow + 1) : 0;
     bool isExtremum
         = (operation == MovingWindowOperation::Min || operation == MovingWindowOperation::Max);
+    bool isMedian = (operation == MovingWindowOperation::Median);
     bool minimum = (operation == MovingWindowOperation::Min);
-    bool exactInteger = isExtremum && (std::is_same_v<T, int64> || std::is_same_v<T, uint64>);
+    constexpr bool wideInteger = std::is_same_v<T, int64> || std::is_same_v<T, uint64>;
+    bool exactInteger = wideInteger && (isExtremum || isMedian);
     auto resultClass = exactInteger ? x.dataClass() : NLS_DOUBLE;
     void* valuesOut = ArrayOf::allocateArrayOf(resultClass, rows * cols);
     ArrayOf result(resultClass, Dimensions(rows, cols), valuesOut);
@@ -156,13 +162,26 @@ movingWindowOfClass(const ArrayOf& x, indexType n, indexType cols, indexType bef
         return result;
     }
     const T* values = (const T*)x.dataPointer();
-    if (exactInteger) {
-        T* y = static_cast<T*>(valuesOut);
-        for (indexType c = 0; c < cols; ++c) {
-            slidingExtremumColumn(values + c * n, n, before, after, firstRow, lastRow,
-                omitNaN, minimum, y + c * rows);
+    if constexpr (wideInteger) {
+        if (exactInteger) {
+            T* y = static_cast<T*>(valuesOut);
+            if (isExtremum) {
+                for (indexType c = 0; c < cols; ++c) {
+                    slidingExtremumColumn(values + c * n, n, before, after, firstRow, lastRow,
+                        omitNaN, minimum, y + c * rows);
+                }
+            } else {
+                std::vector<T> window;
+                indexType past = std::min(before, n - 1);
+                indexType future = std::min(after, n - past - 1);
+                window.reserve(past + future + 1);
+                for (indexType c = 0; c < cols; ++c) {
+                    slidingExactMedianColumn(values + c * n, n, before, after, firstRow, lastRow,
+                        window, y + c * rows);
+                }
+            }
+            return result;
         }
-        return result;
     }
     double* y = static_cast<double*>(valuesOut);
     std::vector<T> window;
@@ -413,6 +432,19 @@ medianWindow(const T* column, indexType low, indexType high, bool omitNaN, bool 
 }
 //=============================================================================
 template <class T>
+static void
+slidingExactMedianColumn(const T* column, indexType n, indexType before, indexType after,
+    indexType firstRow, indexType lastRow, std::vector<T>& window, T* out)
+{
+    for (indexType r = firstRow; r <= lastRow; ++r) {
+        indexType low = (r > before) ? (r - before) : 1;
+        indexType high = r + std::min(after, n - r);
+        window.assign(column + low - 1, column + high);
+        out[r - firstRow] = selectMedian<T, true>(window);
+    }
+}
+//=============================================================================
+template <class T, bool exactInteger>
 static T
 selectMedian(std::vector<T>& values)
 {
@@ -424,7 +456,21 @@ selectMedian(std::vector<T>& values)
         return high;
     }
     T low = *std::max_element(values.begin(), values.begin() + half);
-    return castMedianValue<T>(((double)low + (double)high) / 2.0);
+    if constexpr (exactInteger) {
+        if constexpr (std::is_signed_v<T>) {
+            if (low < 0 && high >= 0) {
+                // Opposite signs allow the exact sum, including a one-bit difference at the limits.
+                T sum = low + high;
+                return sum / 2 + sum % 2;
+            }
+        }
+        // Halve before adding to stay within the class range. Round a remaining half away from zero.
+        T whole = low / 2 + high / 2;
+        T remainder = low % 2 + high % 2;
+        return whole + remainder / 2 + remainder % 2;
+    } else {
+        return castMedianValue<T>(((double)low + (double)high) / 2.0);
+    }
 }
 //=============================================================================
 template <class T>
