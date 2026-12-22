@@ -108,7 +108,7 @@ readChunk(Reader& reader)
     chunk->localAssigned = readVector<uint8_t>(reader);
     chunk->retSlots = readVector<uint16_t>(reader);
     chunk->code = readVector<Instruction>(reader, 1024 * 1024);
-    chunk->spans = readVector<SourceSpan>(reader);
+    chunk->spans = readVector<SourceSpan>(reader, 1024 * 1024);
     chunk->constants = readConstants(reader);
     const auto count = read<uint64_t>(reader);
     require(count <= chunk->code.size());

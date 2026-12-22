@@ -376,6 +376,9 @@
     <ClCompile Include="..\cpp\BytecodeValidation.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\BytecodeLimits.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\BytecodeInstructionValidation.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -725,6 +728,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\cpp\BytecodeIO.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\cpp\BytecodeLimits.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\cpp\BytecodeScalarFusion.hpp">

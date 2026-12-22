@@ -255,6 +255,8 @@ enum class OpCode : uint8_t
     // the top end context measures base.<constant A> (dotted path), read only when `end` is read;
     // B != 0: base at stack depth B - 1; C != 0: base is the named head of a member call
     END_CTX_FIELD,
+    // unconditional jump to the 32-bit position A | B << 16, only in code too long for 16 bits
+    JUMP_FAR,
     OPCODE_COUNT
 };
 //=============================================================================
@@ -268,6 +270,13 @@ struct Instruction
 };
 //=============================================================================
 static_assert(sizeof(Instruction) == 8, "Instruction must be 8 bytes");
+//=============================================================================
+// 32-bit value split over A and B: JUMP_FAR position, DEBUG_STMT and KEYBOARD span index
+inline uint32_t
+wideOperand(const Instruction& ins)
+{
+    return static_cast<uint32_t>(ins.A) | (static_cast<uint32_t>(ins.B) << 16);
+}
 //=============================================================================
 // Opcodes safe to execute through the direct leaf-macro call fast path
 // (canDirectLeafMacroBytecodeCall in BytecodeVM.cpp); compileInto caches the

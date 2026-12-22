@@ -7,6 +7,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <limits>
+#include "BytecodeLimits.hpp"
 #include "SlotMap.hpp"
 //=============================================================================
 namespace Nelson {
@@ -52,6 +54,9 @@ SlotMap::resolve(const std::string& name)
     if (hasEvalEscape_) {
         return SlotInfo { 0, SlotKind::Global, false };
     }
+    if (nextSlot_ == std::numeric_limits<uint16_t>::max()) {
+        raiseCodeTooLarge();
+    }
     SlotInfo info { nextSlot_++, SlotKind::Local, false };
     map_[name] = info;
     if (info.index >= slotNames_.size()) {
@@ -67,6 +72,9 @@ SlotMap::resolve(const std::string& name)
 uint16_t
 SlotMap::allocTempSlot()
 {
+    if (nextSlot_ == std::numeric_limits<uint16_t>::max()) {
+        raiseCodeTooLarge();
+    }
     uint16_t index = nextSlot_++;
     if (index >= slotNames_.size()) {
         slotNames_.resize(static_cast<size_t>(index) + 1);

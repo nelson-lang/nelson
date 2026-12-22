@@ -340,6 +340,8 @@ opCodeName(OpCode op)
         return "PUSH_END_CTX_NAMED";
     case OpCode::END_CTX_FIELD:
         return "END_CTX_FIELD";
+    case OpCode::JUMP_FAR:
+        return "JUMP_FAR";
     case OpCode::OPCODE_COUNT:
         return "OPCODE_COUNT";
     }

@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include <limits>
-#include <stdexcept>
+#include "BytecodeLimits.hpp"
 #include "ConstantPool.hpp"
 //=============================================================================
 namespace Nelson {
@@ -17,7 +17,7 @@ uint16_t
 ConstantPool::addValue(const ConstantValue& value)
 {
     if (entries_.size() > std::numeric_limits<uint16_t>::max()) {
-        throw std::overflow_error("bytecode constant pool exceeds uint16_t range");
+        raiseCodeTooLarge();
     }
     entries_.push_back(value);
     return static_cast<uint16_t>(entries_.size() - 1);

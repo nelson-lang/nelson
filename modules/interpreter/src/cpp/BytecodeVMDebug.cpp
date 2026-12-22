@@ -40,10 +40,11 @@ handleDebugStatement(Evaluator* eval, VMCallFrame& frame, const Instruction& ins
     const std::function<void()>& syncToContext, const std::function<void()>& refreshFromContext)
 {
     const BytecodeChunk& chunk = *frame.chunk;
-    if (ins.A >= chunk.spans.size()) {
+    if (wideOperand(ins) >= chunk.spans.size()) {
         return false;
     }
-    return debugStopAtSpan(eval, chunk, chunk.spans[ins.A], syncToContext, refreshFromContext);
+    return debugStopAtSpan(
+        eval, chunk, chunk.spans[wideOperand(ins)], syncToContext, refreshFromContext);
 }
 //=============================================================================
 bool
@@ -81,8 +82,8 @@ handleKeyboardStatement(Evaluator* eval, VMCallFrame& frame, const Instruction& 
     const std::function<void()>& syncToContext, const std::function<void()>& refreshFromContext)
 {
     const BytecodeChunk& chunk = *frame.chunk;
-    if (ins.A < chunk.spans.size()) {
-        const SourceSpan& span = chunk.spans[ins.A];
+    if (wideOperand(ins) < chunk.spans.size()) {
+        const SourceSpan& span = chunk.spans[wideOperand(ins)];
         size_t line = static_cast<size_t>(span.line);
         size_t maxLine = span.endLine == 0 ? line : static_cast<size_t>(span.endLine);
         eval->onBytecodeKeyboard(chunk.sourcePath, chunk.functionName, line, maxLine);

@@ -96,6 +96,29 @@ namespace bcvm_detail {
         return dataClass == NLS_HANDLE || dataClass == NLS_FUNCTION_HANDLE;
     }
     //=============================================================================
+#ifdef _MSC_VER
+#define NLS_VM_NOINLINE __declspec(noinline)
+#else
+#define NLS_VM_NOINLINE __attribute__((noinline))
+#endif
+    //=============================================================================
+    NLS_VM_NOINLINE bool
+    currentScopeKeepsGlobalLinks(Context* context)
+    {
+        return !context->getCurrentScope()->hasRemovedGlobalLink();
+    }
+    //=============================================================================
+    // A name compiled as global reads and writes the global scope without a name lookup, until
+    // 'clear' removes a link from the scope: the name may be local again.
+    inline bool
+    isDirectGlobalAccess(Context* context, const Instruction& ins)
+    {
+        if ((ins.flags & INST_FLAG_GLOBAL) == 0) {
+            return false;
+        }
+        return !Scope::hasAnyRemovedGlobalLink() || currentScopeKeepsGlobalLinks(context);
+    }
+    //=============================================================================
     void
     dropCallerScopeVariablesBeforeFrame(
         Evaluator* eval, const BytecodeChunk& chunk, const VMCallFrame& frame)
@@ -224,6 +247,17 @@ namespace bcvm_detail {
     canDirectSelfBytecodeCall(Evaluator* eval, const BytecodeChunk& callerChunk,
         FunctionDef* funcDef, const ArrayOf* args, size_t nargs, uint16_t nout,
         BytecodeChunk*& calleeChunk);
+    // Kept out of the instruction loop: asked only when a function calls itself.
+    NLS_VM_NOINLINE bool
+    isClassMethodSelfCall(Evaluator* eval, FunctionDef* funcDef)
+    {
+        if (eval->getClassdefAccessContext().empty()) {
+            return false;
+        }
+        const auto* macroDef = dynamic_cast<MacroFunctionDef*>(funcDef);
+        return macroDef != nullptr && !macroDef->classdefOwnerClassName.empty();
+    }
+    //=============================================================================
     bool
     canDirectLeafMacroBytecodeCall(Evaluator* eval, FunctionDef* funcDef, const ArrayOfVector& args,
         uint16_t nout, BytecodeChunk*& calleeChunk);
@@ -2646,23 +2680,31 @@ namespace bcvm_detail {
             }
             const std::string& calleeName = calleeChunk.names[calleeIns.A];
             FunctionDef* nestedDef = nullptr;
-            if (!eval->lookupFunction(calleeName, nestedDef)) {
-                // Classdef/container helper builtins emitted by a constructor or method (e.g.
-                // __classdef_handle__) are caller-context neutral but do not resolve from the
-                // walk's scope. Treating them as needing the caller context synced every caller
-                // local on each construction, which made creating N objects in a container O(n^2).
-                // Same rule as BuiltInFunctionDefManager.
-                if (calleeName.rfind("__classdef_", 0) == 0 || calleeName == "__containers_map__") {
-                    continue;
+            try {
+                if (!eval->lookupFunction(calleeName, nestedDef)) {
+                    // Classdef/container helper builtins emitted by a constructor or method (e.g.
+                    // __classdef_handle__) are caller-context neutral but do not resolve from the
+                    // walk's scope. Treating them as needing the caller context synced every caller
+                    // local on each construction, which made creating N objects in a container
+                    // O(n^2). Same rule as BuiltInFunctionDefManager.
+                    if (calleeName.rfind("__classdef_", 0) == 0
+                        || calleeName == "__containers_map__") {
+                        continue;
+                    }
+                    // The name does not resolve from here (the usual case for a private callee,
+                    // whose directory is not visible from the caller's scope). Answer
+                    // conservatively and record the answer, so the walk is not repeated on every
+                    // call.
+                    result = true;
+                    break;
                 }
-                // The name does not resolve from here (the usual case for a private callee, whose
-                // directory is not visible from the caller's scope). Answer conservatively and
-                // record the answer, so the walk is not repeated on every call.
-                result = true;
-                break;
-            }
-            if (functionNeedsCallerContextWalk(
-                    eval, nestedDef, visiting, refreshRequired, generation)) {
+                if (functionNeedsCallerContextWalk(
+                        eval, nestedDef, visiting, refreshRequired, generation)) {
+                    result = true;
+                    break;
+                }
+            } catch (const NelsonException&) {
+                // A file with a syntax error only raises it if it is really called.
                 result = true;
                 break;
             }
@@ -5674,11 +5716,12 @@ namespace bcvm_detail {
             currentStatementContextId = contextId;
         };
         auto setStatementContext = [&](const Instruction& statementInstruction) {
-            if (statementInstruction.A >= chunk.spans.size()) {
+            const uint32_t spanIndex = wideOperand(statementInstruction);
+            if (spanIndex >= chunk.spans.size()) {
                 clearStatementContext();
                 return;
             }
-            setStatementContextSpan(chunk.spans[statementInstruction.A]);
+            setStatementContextSpan(chunk.spans[spanIndex]);
         };
         // the loop `end` line was reached; only runs when the debugger is armed
         auto loopEndDebugStop = [&](uint32_t instructionIndex) -> bool {
@@ -6293,7 +6336,7 @@ namespace bcvm_detail {
                     const std::string& name = chunk.names[ins.A];
                     ArrayOf value;
                     bool found = false;
-                    if ((ins.flags & INST_FLAG_GLOBAL) != 0) {
+                    if (isDirectGlobalAccess(context, ins)) {
                         Scope* globalScope = context->getGlobalScope();
                         found = globalScope != nullptr && globalScope->lookupVariable(name, value);
                     } else {
@@ -6339,7 +6382,7 @@ namespace bcvm_detail {
                     const std::string& name = chunk.names[ins.B];
                     ArrayOf value;
                     bool found = false;
-                    if ((ins.flags & INST_FLAG_GLOBAL) != 0) {
+                    if (isDirectGlobalAccess(context, ins)) {
                         Scope* globalScope = context->getGlobalScope();
                         found = globalScope != nullptr && globalScope->lookupVariable(name, value);
                     } else {
@@ -6470,7 +6513,8 @@ namespace bcvm_detail {
                     const std::string& name = chunk.names[ins.A];
                     ArrayOf value = pop();
                     bool inserted = false;
-                    if ((ins.flags & INST_FLAG_GLOBAL) != 0) {
+                    const bool isGlobal = isDirectGlobalAccess(context, ins);
+                    if (isGlobal) {
                         Scope* globalScope = context->getGlobalScope();
                         inserted = globalScope != nullptr
                             && globalScope->insertVariableWithoutNameValidation(name, value);
@@ -6479,8 +6523,8 @@ namespace bcvm_detail {
                     }
                     if (!inserted) {
                         Scope* globalScope = context->getGlobalScope();
-                        bool isLockedGlobal = (ins.flags & INST_FLAG_GLOBAL) != 0
-                            && globalScope != nullptr && globalScope->isLockedVariable(name);
+                        bool isLockedGlobal = isGlobal && globalScope != nullptr
+                            && globalScope->isLockedVariable(name);
                         if (isLockedGlobal || context->isLockedVariable(name)) {
                             Error(L"Nelson:interpreter:redefinePermanent",
                                 L"Redefining permanent variable.");
@@ -6639,6 +6683,9 @@ namespace bcvm_detail {
                         }
                     }
                     pc = ins.A;
+                    break;
+                case OpCode::JUMP_FAR:
+                    pc = wideOperand(ins);
                     break;
                 case OpCode::JUMP_IF_FALSE: {
                     ArrayOf condition = pop();
@@ -7538,7 +7585,7 @@ namespace bcvm_detail {
                     // recursing forever. Only direct self-recursion inside a class method is
                     // affected.
                     if (fdef != nullptr && fdef == chunk.selfFunction
-                        && !eval->getClassdefAccessContext().empty()) {
+                        && isClassMethodSelfCall(eval, fdef)) {
                         const std::string& enclosingClass = eval->getClassdefAccessContext();
                         bool leadingArgIsClass = !args.empty()
                             && (args[0].isClassType() || args[0].isHandle())

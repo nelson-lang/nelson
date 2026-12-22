@@ -17,7 +17,7 @@
 //=============================================================================
 namespace Nelson::BytecodeIO {
 constexpr size_t maxArtifactBytes = 256 * 1024 * 1024;
-constexpr uint32_t formatVersion = 7;
+constexpr uint32_t formatVersion = 8;
 inline void
 require(bool valid, const char* message = "Invalid or truncated bytecode artifact.")
 {
@@ -103,6 +103,9 @@ void
 writeChunk(BinaryWriter& writer, const BytecodeChunk& chunk);
 std::unique_ptr<BytecodeChunk>
 readChunk(Reader& reader);
+// Operand holding the jump target of an instruction, nullptr when it has none.
+uint16_t*
+jumpOperand(Instruction& instruction);
 void
 validateChunk(const BytecodeChunk& chunk);
 void

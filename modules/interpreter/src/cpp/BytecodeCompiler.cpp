@@ -12,8 +12,10 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <unordered_map>
 #include <unordered_set>
 #include "BytecodeCompiler.hpp"
+#include "BytecodeLimits.hpp"
 #include "BytecodeScalarFusion.hpp"
 #include "BuiltinEmptyTypeName.hpp"
 #include "BuiltInFunctionDefManager.hpp"
@@ -283,6 +285,12 @@ namespace {
             runtimeVariables_ = !chunk_.isScript && callsRuntimeVariableCreator(body);
         }
 
+        const std::unordered_map<uint32_t, uint32_t>&
+        farTargets() const
+        {
+            return farTargets_;
+        }
+
         void
         seedInheritedGlobals(const stringVector& names)
         {
@@ -307,6 +315,9 @@ namespace {
         uint16_t stackDepth_ = 0;
         uint16_t maxStack_ = 0;
         uint16_t nextLoopSlot_ = 0;
+        std::unordered_map<uint32_t, uint32_t> farTargets_;
+        // index of chunk_.names, filled only when there are many names
+        std::unordered_map<std::string, uint16_t> nameIndexes_;
         uint16_t statementCounter_ = 0;
         // line of the newline closing the compiled statement: the `end` line of a control statement
         uint32_t currentStatementEndLine_ = 0;
@@ -356,12 +367,33 @@ namespace {
             return chunk_.emit(op, flags, A, B, C);
         }
 
+        uint32_t
+        emitWithSpan(OpCode op, size_t spanIndex)
+        {
+            return emit(op, 0, static_cast<uint16_t>(spanIndex & UINT16_MAX),
+                static_cast<uint16_t>(spanIndex >> 16));
+        }
+
         uint16_t
         nameIndex(const std::string& name)
         {
-            auto found = std::find(chunk_.names.begin(), chunk_.names.end(), name);
-            if (found != chunk_.names.end()) {
-                return static_cast<uint16_t>(std::distance(chunk_.names.begin(), found));
+            constexpr size_t maxLinearSearch = 32;
+            if (chunk_.names.size() <= maxLinearSearch) {
+                auto found = std::find(chunk_.names.begin(), chunk_.names.end(), name);
+                if (found != chunk_.names.end()) {
+                    return static_cast<uint16_t>(std::distance(chunk_.names.begin(), found));
+                }
+            } else {
+                for (size_t k = nameIndexes_.size(); k < chunk_.names.size(); ++k) {
+                    nameIndexes_.emplace(chunk_.names[k], static_cast<uint16_t>(k));
+                }
+                auto found = nameIndexes_.find(name);
+                if (found != nameIndexes_.end()) {
+                    return found->second;
+                }
+            }
+            if (chunk_.names.size() > UINT16_MAX) {
+                raiseCodeTooLarge();
             }
             chunk_.names.push_back(name);
             return static_cast<uint16_t>(chunk_.names.size() - 1);
@@ -370,6 +402,9 @@ namespace {
         void
         push()
         {
+            if (stackDepth_ == UINT16_MAX) {
+                raiseCodeTooLarge();
+            }
             ++stackDepth_;
             if (stackDepth_ > maxStack_) {
                 maxStack_ = stackDepth_;
@@ -397,11 +432,33 @@ namespace {
         patch(uint32_t instr, uint32_t target)
         {
             chunk_.patchJump(instr, static_cast<uint16_t>(target));
+            recordFarTarget(instr, target);
+        }
+
+        void
+        patchLoop(uint32_t instr, uint32_t target)
+        {
+            chunk_.code[instr].C = static_cast<uint16_t>(target);
+            recordFarTarget(instr, target);
+        }
+
+        // real target of a jump that does not fit in its operand
+        void
+        recordFarTarget(uint32_t instr, uint32_t target)
+        {
+            if (target > UINT16_MAX) {
+                farTargets_[instr] = target;
+            } else if (!farTargets_.empty()) {
+                farTargets_.erase(instr);
+            }
         }
 
         uint16_t
         allocLoopSlot()
         {
+            if (nextLoopSlot_ == UINT16_MAX) {
+                raiseCodeTooLarge();
+            }
             return nextLoopSlot_++;
         }
 
@@ -618,8 +675,7 @@ namespace {
             AbstractSyntaxTreePtr sourceNode
                 = statement->down != nullptr ? statement->down : statement;
             SourceSpan span = spanFromContext(sourceNode->getContext());
-            uint16_t spanIndex = static_cast<uint16_t>(chunk_.spans.size());
-            uint32_t instrIndex = emit(OpCode::DEBUG_STMT, 0, spanIndex);
+            uint32_t instrIndex = emitWithSpan(OpCode::DEBUG_STMT, chunk_.spans.size());
             chunk_.recordSpan(instrIndex, span.line, span.col, span.endLine);
         }
 
@@ -783,7 +839,7 @@ namespace {
                     return;
                 case NLS_KEYWORD_KEYBOARD:
                     // Shares the span recorded by the statement's DEBUG_STMT.
-                    emit(OpCode::KEYBOARD, 0, static_cast<uint16_t>(chunk_.spans.size() - 1));
+                    emitWithSpan(OpCode::KEYBOARD, chunk_.spans.size() - 1);
                     return;
                 default:
                     unsupported(node, "reserved statement");
@@ -1126,7 +1182,8 @@ namespace {
             for (uint32_t continueJump : loopStack_.back().continues) {
                 patch(continueJump, continuePC);
             }
-            uint32_t backEdge = emit(OpCode::JUMP, 0, static_cast<uint16_t>(headerPC));
+            uint32_t backEdge = emit(OpCode::JUMP);
+            patch(backEdge, headerPC);
             recordLoopEndSpan(backEdge, endLine);
             uint32_t exitPC = static_cast<uint32_t>(chunk_.code.size());
             for (uint32_t exitJump : exitJumps) {
@@ -1178,11 +1235,11 @@ namespace {
             }
             OpCode stepOp = isRange ? OpCode::FOR_STEP_RANGE
                                     : (isDoubleCandidate ? OpCode::FOR_STEP_DBL : OpCode::FOR_STEP);
-            uint32_t stepIndex
-                = emit(stepOp, loopFlags, loopSlot, variableOperand, static_cast<uint16_t>(bodyPC));
+            uint32_t stepIndex = emit(stepOp, loopFlags, loopSlot, variableOperand);
+            patchLoop(stepIndex, bodyPC);
             recordLoopEndSpan(stepIndex, endLine);
             uint32_t exitPC = static_cast<uint32_t>(chunk_.code.size());
-            chunk_.code[init].C = static_cast<uint16_t>(exitPC);
+            patchLoop(init, exitPC);
             for (uint32_t breakJump : loopStack_.back().breaks) {
                 patch(breakJump, exitPC);
             }
@@ -2307,7 +2364,7 @@ namespace {
                 emitChainedAssignValue(lhs, valueTempSlot);
                 compileStackDotChainValueAssign(parents[0], sub, false);
                 tableJumpEnd = emit(OpCode::JUMP);
-                chunk_.patchJump(tableGuard, static_cast<uint16_t>(chunk_.code.size()));
+                patch(tableGuard, static_cast<uint32_t>(chunk_.code.size()));
                 stackDepth_ = entryDepth;
             }
             for (AbstractSyntaxTreePtr parent : parents) {
@@ -2331,7 +2388,7 @@ namespace {
                 }
             }
             if (guardsTable) {
-                chunk_.patchJump(tableJumpEnd, static_cast<uint16_t>(chunk_.code.size()));
+                patch(tableJumpEnd, static_cast<uint32_t>(chunk_.code.size()));
             }
 
             if (useLocalSlot) {
@@ -3767,7 +3824,7 @@ namespace {
             compileSubindexChain(sub, nout, outputOptional, commaList, true);
             uint32_t jumpEnd = emit(OpCode::JUMP);
             const uint16_t chainExitDepth = stackDepth_;
-            chunk_.patchJump(guard, static_cast<uint16_t>(chunk_.code.size()));
+            patch(guard, static_cast<uint32_t>(chunk_.code.size()));
             stackDepth_ = entryDepth;
             if (!preferDotted) {
                 emit(OpCode::ENSURE_DOTTED_FUNCTION, 0, nameIndex(dottedName),
@@ -3777,7 +3834,7 @@ namespace {
                 preferDotted ? OpCode::CALL_CLASSDEF_MEMBER : OpCode::CALL_NAMED,
                 preferDotted ? chunk_.constants.addName(dottedName) : nameIndex(dottedName),
                 callSub, nout, outputOptional, commaList, preferDotted ? INST_FLAG_INDEX_ONLY : 0);
-            chunk_.patchJump(jumpEnd, static_cast<uint16_t>(chunk_.code.size()));
+            patch(jumpEnd, static_cast<uint32_t>(chunk_.code.size()));
             stackDepth_ = std::max(chainExitDepth, stackDepth_);
             return true;
         }
@@ -4345,13 +4402,13 @@ namespace {
             emit(OpCode::SUBIDX_DOTDYN_CHAIN, 0, 0, nargs);
             pop(static_cast<uint16_t>(nargs + 1));
             uint32_t tableJumpEnd = emit(OpCode::JUMP);
-            chunk_.patchJump(tableGuard, static_cast<uint16_t>(chunk_.code.size()));
+            patch(tableGuard, static_cast<uint32_t>(chunk_.code.size()));
             stackDepth_ = entryDepth;
             compileSubindex(sub);
             const bool isLast = parens->right == nullptr;
             compileSubindex(parens, isLast ? 0 : INST_FLAG_INDEX_ONLY,
                 isLast && nout > 1 ? static_cast<uint16_t>(nout) : 0);
-            chunk_.patchJump(tableJumpEnd, static_cast<uint16_t>(chunk_.code.size()));
+            patch(tableJumpEnd, static_cast<uint32_t>(chunk_.code.size()));
             sub = parens->right;
             return true;
         }
@@ -4644,7 +4701,7 @@ namespace {
                 emit(OpCode::CHECK_SCALAR_AND);
                 jumpEnd = emit(OpCode::JUMP);
                 uint32_t falsePC = static_cast<uint32_t>(chunk_.code.size());
-                chunk_.patchJump(jump, static_cast<uint16_t>(falsePC));
+                patch(jump, falsePC);
                 stackDepth_ = 0;
                 emit(OpCode::LOAD_FALSE);
                 push();
@@ -4655,12 +4712,12 @@ namespace {
                 emit(OpCode::CHECK_SCALAR_OR);
                 jumpEnd = emit(OpCode::JUMP);
                 uint32_t truePC = static_cast<uint32_t>(chunk_.code.size());
-                chunk_.patchJump(jump, static_cast<uint16_t>(truePC));
+                patch(jump, truePC);
                 stackDepth_ = 0;
                 emit(OpCode::LOAD_TRUE);
                 push();
             }
-            chunk_.patchJump(jumpEnd, static_cast<uint16_t>(chunk_.code.size()));
+            patch(jumpEnd, static_cast<uint32_t>(chunk_.code.size()));
             stackDepth_ = 1;
         }
 
@@ -4786,6 +4843,7 @@ namespace {
         chunk.localNames = slots.slotNames();
         chunk.localAssigned = slots.slotAssigned();
         chunk.nLocals = std::max(chunk.nLocals, slots.totalSlots());
+        relayFarJumps(chunk, compiler.farTargets());
         fuseScalarExpressions(chunk);
         auto namesContain = [](const auto& list, const char* name) {
             return std::find(list.begin(), list.end(), name) != list.end();

@@ -233,6 +233,7 @@
     <ClCompile Include="..\cpp\BytecodeArtifactFile.cpp" />
     <ClCompile Include="..\cpp\BytecodeValidation.cpp" />
     <ClCompile Include="..\cpp\BytecodeInstructionValidation.cpp" />
+    <ClCompile Include="..\cpp\BytecodeLimits.cpp" />
     <ClCompile Include="..\cpp\BytecodeCompiler.cpp" />
     <ClCompile Include="..\cpp\BytecodeScalarFusion.cpp" />
     <ClCompile Include="..\cpp\BytecodeVM.cpp" />
@@ -466,6 +467,7 @@
     <ClInclude Include="..\include\Bytecode.hpp" />
     <ClInclude Include="..\include\BytecodeArtifact.hpp" />
     <ClInclude Include="..\cpp\BytecodeIO.hpp" />
+    <ClInclude Include="..\cpp\BytecodeLimits.hpp" />
     <ClInclude Include="..\cpp\BytecodeScalarFusion.hpp" />
     <ClInclude Include="..\cpp\BytecodeVMRange.hpp" />
     <ClInclude Include="..\cpp\BytecodeVMStack.hpp" />

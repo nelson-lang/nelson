@@ -181,7 +181,7 @@ namespace {
         { OpCode::TRY_BEGIN, Operand::Jump, Operand::Zero, Operand::Zero },
         { OpCode::TRY_END, Operand::Zero, Operand::Zero, Operand::Zero },
         { OpCode::CATCH_BEGIN, Operand::Scoped, Operand::Zero, Operand::Zero },
-        { OpCode::DEBUG_STMT, Operand::Span, Operand::Zero, Operand::Zero },
+        { OpCode::DEBUG_STMT, Operand::Span, Operand::Value, Operand::Zero },
         { OpCode::PROF_BEGIN, Operand::Rejected, Operand::Zero, Operand::Zero },
         { OpCode::PROF_END, Operand::Rejected, Operand::Zero, Operand::Zero },
         { OpCode::CHECK_INTERRUPT, Operand::Zero, Operand::Zero, Operand::Zero },
@@ -191,7 +191,7 @@ namespace {
         { OpCode::CHAIN_END, Operand::Zero, Operand::Zero, Operand::Zero },
         { OpCode::LOAD_GLOBAL_OR_JUMP, Operand::Jump, Operand::Name, Operand::Value },
         { OpCode::ENSURE_DOTTED_FUNCTION, Operand::Name, Operand::Name, Operand::Zero },
-        { OpCode::KEYBOARD, Operand::Span, Operand::Zero, Operand::Zero },
+        { OpCode::KEYBOARD, Operand::Span, Operand::Value, Operand::Zero },
         { OpCode::JUMP_IF_NOT_TABLE, Operand::Jump, Operand::Zero, Operand::Zero },
         { OpCode::ASGN_DOTDYN_CHAIN_VALUE, Operand::Zero, Operand::Value, Operand::Zero },
         { OpCode::SUBIDX_DOTDYN_CHAIN, Operand::Zero, Operand::Value, Operand::Zero },
@@ -201,6 +201,7 @@ namespace {
         { OpCode::OP_MLDIV_TRANSPOSED, Operand::Value, Operand::Zero, Operand::Zero },
         { OpCode::PUSH_END_CTX_NAMED, Operand::Name, Operand::Value, Operand::Value },
         { OpCode::END_CTX_FIELD, Operand::Text, Operand::Value, Operand::Value },
+        { OpCode::JUMP_FAR, Operand::Value, Operand::Value, Operand::Zero },
     };
     //=============================================================================
     static_assert(std::size(rules) == static_cast<size_t>(OpCode::OPCODE_COUNT));
@@ -237,7 +238,7 @@ namespace {
             require(value < chunk.nLoopSlots, "Invalid bytecode loop slot.");
             break;
         case Operand::Span:
-            require(value < chunk.spans.size(), "Invalid bytecode source span.");
+            require(wideOperand(ins) < chunk.spans.size(), "Invalid bytecode source span.");
             break;
         case Operand::Program:
             require(value < chunk.scalarExprPrograms.size(), "Invalid bytecode scalar program.");
@@ -253,6 +254,16 @@ namespace {
     //=============================================================================
 } // namespace
 //=============================================================================
+uint16_t*
+jumpOperand(Instruction& ins)
+{
+    const auto& rule = rules[static_cast<size_t>(ins.op)];
+    if (rule.a == Operand::Jump) {
+        return &ins.A;
+    }
+    return rule.c == Operand::Jump ? &ins.C : nullptr;
+}
+//=============================================================================
 void
 validateInstruction(const BytecodeChunk& chunk, size_t pc, const Instruction& ins)
 {
@@ -263,6 +274,9 @@ validateInstruction(const BytecodeChunk& chunk, size_t pc, const Instruction& in
     validateOperand(chunk, ins, ins.B, rule.b);
     validateOperand(chunk, ins, ins.C, rule.c);
     switch (ins.op) {
+    case OpCode::JUMP_FAR:
+        require(wideOperand(ins) <= chunk.code.size(), "Invalid bytecode jump target.");
+        break;
     case OpCode::JUMP_IF_NARGIN_CMP:
         require(ins.flags <= NARGIN_CMP_NE);
         break;
