@@ -35,6 +35,14 @@ asserts.isequal(plan2.shard, [2, 2]);
 shuffled1 = nelson.unittest.plan(suite, 'Shuffle', true, 'Seed', 42);
 shuffled2 = nelson.unittest.plan(suite, 'Shuffle', true, 'Seed', 42);
 asserts.isequal({shuffled1.cases.name}, {shuffled2.cases.name});
+% shuffling keeps the current generator, also after an older rand syntax
+savedRng = rng();
+restoreRng = onCleanup(@() rng(savedRng));
+rand('state', 3);
+state = rng();
+shuffled3 = nelson.unittest.plan(suite, 'Shuffle', true, 'Seed', 42);
+asserts.isequal({shuffled3.cases.name}, {shuffled1.cases.name});
+asserts.isequal(rng(), state);
 asserts.checkerror(['nelson.unittest.plan(suite, ''ShardIndex'', 3, ', ...
   '''ShardCount'', 2)'], _('Invalid shard configuration.'));
 %=============================================================================

@@ -19,8 +19,9 @@ function testPlan = plan(targets, varargin)
   end
   cases = suite.cases;
   if options.Shuffle
-    rng(options.Seed);
-    cases = cases(randperm(length(cases)));
+    % A private stream: the order depends on the seed only and the current generator is kept.
+    stream = RandStream('twister', 'Seed', options.Seed);
+    cases = cases(randperm(stream, length(cases)));
   end
   cases = plan_applyShard(cases, options.ShardIndex, options.ShardCount);
   testPlan = struct();
