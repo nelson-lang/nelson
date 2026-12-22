@@ -24,6 +24,7 @@
   <description>
     <p>mfilename renvoie le nom de la fonction ou du script en cours d&apos;exécution.</p>
     <p>Avec une option, la fonction peut renvoyer une forme qualifiée par le chemin prise en charge par Nelson.</p>
+    <p>Le chemin complet utilise le séparateur renvoyé par filesep : &apos;\&apos; sous Windows et &apos;/&apos; sur les autres plateformes.</p>
   </description>
   <used_function>
     <used_function_item>nfilename</used_function_item>

@@ -7,7 +7,7 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-currentpath = fileparts(nfilename('fullpathext'), 'path');
+currentpath = strrep(fileparts(nfilename('fullpathext'), 'path'), '\', '/');
 scriptpath = [currentpath, '/script_to_profile.m'];
 %=============================================================================
 profile('clear');

@@ -34,6 +34,9 @@ asserts.istrue(ischar(location));
 asserts.istrue(~isempty(location));
 asserts.istrue(endsWith(location, 'which_data.mat'));
 asserts.istrue(isfile(location));
+if ispc()
+  asserts.isfalse(contains(location, '/'));
+end
 %=============================================================================
 % any extension is located, not only .mat
 location = which('which_notes.txt');

@@ -10,7 +10,7 @@
 asserts.isequal(nargin('profsave'), 2);
 asserts.isequal(nargout('profsave'), 0);
 %=============================================================================
-currentpath = fileparts(nfilename('fullpathext'), 'path');
+currentpath = strrep(fileparts(nfilename('fullpathext'), 'path'), '\', '/');
 profile('on')
 run('script_to_profile.m');
 profile('off')

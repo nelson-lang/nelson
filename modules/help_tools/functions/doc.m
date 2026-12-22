@@ -228,7 +228,7 @@ end
 function module = findHelpModule(query)
   module = '';
   try
-    location = which(query);
+    location = strrep(which(query), '\', '/');
   catch
     return;
   end
@@ -477,7 +477,7 @@ function browser = findLinuxBrowser()
       browser = browser_name;
     end
 
-    check_status = unix(['which ', browser, ' 2>/dev/null']);
+    [check_status, ~] = unix(['which ', browser, ' 2>/dev/null']);
     if check_status == 0
       return;
     end
@@ -487,7 +487,7 @@ function browser = findLinuxBrowser()
   browser = '';
   for i = 1:length(possibleBrowsers)
     b = possibleBrowsers{i};
-    status = unix(['which ', b, ' 2>/dev/null']);
+    [status, ~] = unix(['which ', b, ' 2>/dev/null']);
     if status == 0
       browser = b;
       return;

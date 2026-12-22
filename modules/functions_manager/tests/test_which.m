@@ -35,7 +35,7 @@ REF = {'core'};
 asserts.isequal(R, REF);
 %=============================================================================
 R = which('exist', '-all');
-asserts.istrue(startsWith(R, modulepath('core')));
+asserts.istrue(startsWith(strrep(R, '\', '/'), modulepath('core')));
 %=============================================================================
 matrix = common_functions_matrix();
 names = {matrix.name};
@@ -79,5 +79,5 @@ asserts.isequal(which('exist', '-module'), {'core'});
 existLocations = which('exist', '-all');
 asserts.istrue(iscell(existLocations));
 asserts.istrue(~isempty(existLocations));
-asserts.istrue(startsWith(existLocations{1}, modulepath('core')));
+asserts.istrue(startsWith(strrep(existLocations{1}, '\', '/'), modulepath('core')));
 %=============================================================================

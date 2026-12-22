@@ -453,7 +453,8 @@ getNelsonFunctionInfo(Evaluator* eval, const ArrayOf& args, const McpOptions& op
         return result;
     }
     std::wstring literal = nelsonStringLiteral(symbol);
-    std::wstring whichText = evaluateText(eval, L"disp(which(" + literal + L"))");
+    std::wstring whichText
+        = evaluateText(eval, L"disp(strrep(which(" + literal + L"), '\\', '/'))");
     std::wstring narginText
         = evaluateText(eval, L"try fprintf('%d', nargin(" + literal + L")); catch; end");
     std::wstring nargoutText

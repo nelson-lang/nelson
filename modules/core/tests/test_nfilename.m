@@ -22,3 +22,15 @@ asserts.isequal(a, 'test_nfilename');
 %=============================================================================
 path(p);
 %=============================================================================
+% the full path uses the separator returned by filesep
+name = mfilename('fullpath');
+positions = strfind(name, filesep());
+asserts.isfalse(isempty(positions));
+asserts.isequal(name(positions(end) + 1:end), 'test_nfilename');
+asserts.isequal(name(1:positions(end) - 1), fileparts(name));
+asserts.isequal(mfilename('fullpathext'), [name, '.m']);
+asserts.isequal(nfilename('fullpath'), name);
+if ispc()
+  asserts.isfalse(contains(name, '/'));
+end
+%=============================================================================

@@ -16,8 +16,12 @@
 #include "characters_encoding.hpp"
 #include "NelsonPrint.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
+#include <algorithm>
 //=============================================================================
 using namespace Nelson;
+//=============================================================================
+static std::wstring
+withNativeSeparators(std::wstring location);
 //=============================================================================
 ArrayOfVector
 Nelson::FunctionsGateway::whichBuiltin(int nLhs, const ArrayOfVector& argIn)
@@ -32,7 +36,7 @@ Nelson::FunctionsGateway::whichBuiltin(int nLhs, const ArrayOfVector& argIn)
             if (nLhs == 0) {
                 FunctionDefPtr fptr = nullptr;
                 bool found = BuiltInFunctionDefManager::getInstance()->find(functionname, fptr);
-                std::wstring path = Which(functionname);
+                std::wstring path = withNativeSeparators(Which(functionname));
                 const size_t separator = functionname.find('>');
                 if (found) {
                     NelsonPrint(_W("built-in") + L" (" + path + L")");
@@ -52,7 +56,7 @@ Nelson::FunctionsGateway::whichBuiltin(int nLhs, const ArrayOfVector& argIn)
                     }
                 }
             } else {
-                retval << ArrayOf::characterArray(Which(functionname));
+                retval << ArrayOf::characterArray(withNativeSeparators(Which(functionname)));
             }
         } else {
             Error(L"Nelson:invalidType", L"Wrong type for argument #%d: %s expected.", (1),
@@ -77,6 +81,7 @@ Nelson::FunctionsGateway::whichBuiltin(int nLhs, const ArrayOfVector& argIn)
         }
         if (wparam2 == L"-all") {
             wstringVector res = WhichAll(functionname);
+            std::transform(res.begin(), res.end(), res.begin(), withNativeSeparators);
             if (nLhs == 0) {
                 for (size_t k = 0; k < res.size(); k++) {
                     if (k == 0) {
@@ -103,5 +108,15 @@ Nelson::FunctionsGateway::whichBuiltin(int nLhs, const ArrayOfVector& argIn)
         }
     }
     return retval;
+}
+//=============================================================================
+// Same separator as filesep.
+std::wstring
+withNativeSeparators(std::wstring location)
+{
+#ifdef _WIN32
+    std::replace(location.begin(), location.end(), L'/', L'\\');
+#endif
+    return location;
 }
 //=============================================================================

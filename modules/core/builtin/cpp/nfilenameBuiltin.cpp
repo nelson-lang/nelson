@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <algorithm>
 #include "FileSystemWrapper.hpp"
 #include "nfilenameBuiltin.hpp"
 #include "Error.hpp"
@@ -54,7 +55,12 @@ Nelson::CoreGateway::nfilenameBuiltin(Evaluator* eval, int nLhs, const ArrayOfVe
     case 2:
         break;
     }
-    retval << ArrayOf::characterArray(path.generic_wstring());
+    std::wstring name = path.generic_wstring();
+#ifdef _WIN32
+    // same separator as filesep
+    std::replace(name.begin(), name.end(), L'/', L'\\');
+#endif
+    retval << ArrayOf::characterArray(name);
     return retval;
 }
 //=============================================================================

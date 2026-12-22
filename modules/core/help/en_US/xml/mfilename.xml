@@ -24,6 +24,7 @@
   <description>
     <p>mfilename returns the name of the currently running function or script.</p>
     <p>With an option, it can return a path-qualified form supported by Nelson.</p>
+    <p>The full path uses the separator returned by filesep: &apos;\&apos; on Windows and &apos;/&apos; on other platforms.</p>
   </description>
   <used_function>
     <used_function_item>nfilename</used_function_item>

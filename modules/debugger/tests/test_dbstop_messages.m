@@ -61,9 +61,9 @@ dbstop in bpl at 2
 b = dbstatus('bpl');
 asserts.isequal(b.name, 'bpl');
 b = dbstatus('-completenames');
-asserts.isequal(b.name, [which('bpl'), '>bpl']);
+asserts.isequal(b.name, [strrep(which('bpl'), '\', '/'), '>bpl']);
 txt = evalc('dbstatus -completenames');
-asserts.isequal(txt, ['Breakpoint for ', which('bpl'), '>bpl is on line 2.', LF]);
+asserts.isequal(txt, ['Breakpoint for ', strrep(which('bpl'), '\', '/'), '>bpl is on line 2.', LF]);
 txt = evalc('dbstatus bpl');
 asserts.isequal(txt, ['Breakpoint for bpl is on line 2.', LF]);
 dbclear all

@@ -18,9 +18,9 @@ run('nfilename_176.m');
 REF1 = 'nfilename_176';
 asserts.isequal(R1, REF1);
 %=============================================================================
-REF2 = [pwd(), '/', 'nfilename_176'];
+REF2 = strrep([pwd(), '/', 'nfilename_176'], '/', filesep());
 asserts.isequal(R2, REF2);
 %=============================================================================
-REF3 = [pwd(), '/', 'nfilename_176.m'];
+REF3 = strrep([pwd(), '/', 'nfilename_176.m'], '/', filesep());
 asserts.isequal(R3, REF3);
 %=============================================================================
