@@ -876,8 +876,8 @@ export function EditorPanel({
       s === 'error'
         ? monaco.MarkerSeverity.Error
         : s === 'warning'
-          ? monaco.MarkerSeverity.Warning
-          : monaco.MarkerSeverity.Info;
+        ? monaco.MarkerSeverity.Warning
+        : monaco.MarkerSeverity.Info;
     rpc<{ diagnostics: AnalyzerDiagnostic[] }>('code.analyze', {
       path,
       source: model.getValue(),
@@ -1203,7 +1203,7 @@ export function EditorPanel({
         let word = '';
         if (m && sel) {
           word = sel.isEmpty()
-            ? (m.getWordAtPosition(sel.getPosition())?.word ?? '')
+            ? m.getWordAtPosition(sel.getPosition())?.word ?? ''
             : m.getValueInRange(sel);
         }
         if (word.trim()) openHelp(word.trim());
@@ -1612,10 +1612,10 @@ export function EditorPanel({
             {debug.reason === 'error'
               ? `${t('Paused on error')}: ${debug.errorMessage}`
               : debug.paused
-                ? `${t('Paused')} · ${
-                    debug.function || debug.stack[0]?.function || debug.currentFile || ''
-                  }:${debug.currentLine ?? ''}`
-                : t('Running')}
+              ? `${t('Paused')} · ${
+                  debug.function || debug.stack[0]?.function || debug.currentFile || ''
+                }:${debug.currentLine ?? ''}`
+              : t('Running')}
           </span>
           <span className="editor-toolbar__spacer" />
           <button
@@ -1743,8 +1743,8 @@ export function EditorPanel({
                       d.severity === 'error'
                         ? 'error'
                         : d.severity === 'warning'
-                          ? 'warning'
-                          : 'info'
+                        ? 'warning'
+                        : 'info'
                     }
                     size={16}
                   />

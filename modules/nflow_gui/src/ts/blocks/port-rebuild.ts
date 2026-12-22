@@ -79,7 +79,7 @@ export function instancePortCount(block: any): PortCounts | null {
     case 'Sum': {
       const raw = String(params.Inputs ?? '');
       const signs = raw.match(/[+-]/g);
-      const count = /^\d+$/.test(raw.trim()) ? Number(raw) : (signs?.length ?? 0);
+      const count = /^\d+$/.test(raw.trim()) ? Number(raw) : signs?.length ?? 0;
       return { inputs: Math.max(1, count), outputs: 1 };
     }
     case 'BusCreator': {

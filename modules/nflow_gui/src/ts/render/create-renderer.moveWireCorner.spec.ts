@@ -50,7 +50,7 @@ test('moveWireCorner via pointer events updates connection points', async () => 
   svg.createSVGPoint = function () {
     return { x: 0, y: 0, matrixTransform: (m: any) => ({ x: 0, y: 0 }) };
   } as any;
-  svg.getScreenCTM = () => ({ inverse: () => ({}) }) as any;
+  svg.getScreenCTM = () => ({ inverse: () => ({}) } as any);
 
   const blockLayer = document.createElementNS(ns, 'g');
   const wireLayer = document.createElementNS(ns, 'g');

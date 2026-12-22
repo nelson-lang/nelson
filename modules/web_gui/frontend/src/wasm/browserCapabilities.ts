@@ -54,7 +54,8 @@ function wasmApi(env: BrowserCapabilityEnvironment): Record<string, unknown> {
 function hasWebGlContext(env: BrowserCapabilityEnvironment, name: 'webgl' | 'webgl2'): boolean {
   try {
     const canvas = env.document?.createElement?.('canvas') as
-      { getContext?: (contextId: string) => unknown } | undefined;
+      | { getContext?: (contextId: string) => unknown }
+      | undefined;
     return !!canvas?.getContext?.(name);
   } catch {
     return false;

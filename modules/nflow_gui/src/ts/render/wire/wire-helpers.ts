@@ -175,7 +175,8 @@ export function makeWireHelpers({ state }: { state?: unknown } = {}) {
           const bx = Number(b0.x);
           const by = Number(b0.y);
           const ports = (block as unknown as { ports?: unknown[] }).ports as
-            Array<{ x: number; y: number; type?: string; index?: number }> | undefined;
+            | Array<{ x: number; y: number; type?: string; index?: number }>
+            | undefined;
           const port = Array.isArray(ports)
             ? ports.find((p) => p && p.type === type && p.index === (index ?? 0))
             : undefined;

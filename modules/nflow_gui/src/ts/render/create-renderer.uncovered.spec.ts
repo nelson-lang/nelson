@@ -50,7 +50,7 @@ test('exercise uncovered create-renderer flows (scope/comment/userFunc/resize/fo
   (svg as any).createSVGPoint = function () {
     return { x: 0, y: 0, matrixTransform: (m: any) => ({ x: 0, y: 0 }) };
   };
-  (svg as any).getScreenCTM = () => ({ inverse: () => ({}) }) as any;
+  (svg as any).getScreenCTM = () => ({ inverse: () => ({}) } as any);
 
   const blockLayer = document.createElementNS(ns, 'g');
   const wireLayer = document.createElementNS(ns, 'g');

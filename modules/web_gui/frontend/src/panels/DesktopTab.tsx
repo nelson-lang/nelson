@@ -50,8 +50,8 @@ function useAccessibleDockTab(api: TabApi): void {
         event.key === 'Home'
           ? 0
           : event.key === 'End'
-            ? panels.length - 1
-            : (current + (event.key === 'ArrowRight' ? 1 : -1) + panels.length) % panels.length;
+          ? panels.length - 1
+          : (current + (event.key === 'ArrowRight' ? 1 : -1) + panels.length) % panels.length;
       event.preventDefault();
       panels[next]?.api.setActive();
       findDockTab(api, panels[next]?.api.id)?.focus();

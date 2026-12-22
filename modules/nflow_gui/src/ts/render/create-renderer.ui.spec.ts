@@ -115,7 +115,7 @@ describe('create-renderer UI interactions', () => {
     };
     state.blocks.set('b1', block);
 
-    svg.createSVGPoint = () => ({ x: 0, y: 0, matrixTransform: () => ({ x: 0, y: 0 }) }) as any;
+    svg.createSVGPoint = () => ({ x: 0, y: 0, matrixTransform: () => ({ x: 0, y: 0 }) } as any);
     svg.getScreenCTM = () => null;
     renderer.startMarqueeSelection({
       button: 0,

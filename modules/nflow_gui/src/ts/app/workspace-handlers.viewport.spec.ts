@@ -18,7 +18,7 @@ describe('workspace-handlers getViewportSize', () => {
     const canvas = document.createElement('div');
     canvas.id = 'canvas';
     canvas.getBoundingClientRect = () =>
-      ({ width, height, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0 }) as DOMRect;
+      ({ width, height, top: 0, left: 0, right: 0, bottom: 0, x: 0, y: 0 } as DOMRect);
     document.body.appendChild(canvas);
   };
 

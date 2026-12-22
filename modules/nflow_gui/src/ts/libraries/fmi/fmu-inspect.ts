@@ -202,10 +202,10 @@ export async function applyFmuInspection(
     o.dataType === 'Int64'
       ? 'int64'
       : o.dataType === 'UInt64'
-        ? 'uint64'
-        : o.dataType === 'String' || o.dataType === 'Binary'
-          ? 'string'
-          : 'double'
+      ? 'uint64'
+      : o.dataType === 'String' || o.dataType === 'Binary'
+      ? 'string'
+      : 'double'
   );
   if (exactTypes.some((t) => t !== 'double')) {
     params.outputDataTypes = exactTypes;

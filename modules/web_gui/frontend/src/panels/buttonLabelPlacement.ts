@@ -39,16 +39,16 @@ export function buttonLabelAnchor(
     c.hAlign === 'left'
       ? c.x + BUTTON_LABEL_MARGIN
       : c.hAlign === 'right'
-        ? c.x + c.w - BUTTON_LABEL_MARGIN
-        : c.x + c.w / 2;
+      ? c.x + c.w - BUTTON_LABEL_MARGIN
+      : c.x + c.w / 2;
   const anchor = c.hAlign === 'left' ? 'start' : c.hAlign === 'right' ? 'end' : 'middle';
   const block = lines * lineHeight;
   const top =
     c.vAlign === 'top'
       ? c.y + BUTTON_LABEL_MARGIN
       : c.vAlign === 'bottom'
-        ? c.y + c.h - BUTTON_LABEL_MARGIN - block
-        : c.y + (c.h - block) / 2;
+      ? c.y + c.h - BUTTON_LABEL_MARGIN - block
+      : c.y + (c.h - block) / 2;
   return { x, anchor, y: top + lineHeight / 2 };
 }
 //=============================================================================

@@ -65,8 +65,8 @@ appendBytes(void* context, void* data, int size)
 }
 //=============================================================================
 bool
-encodeStb(const std::string& format, const RasterImage& image,
-    std::vector<uint8_t>& bytes, std::string& error)
+encodeStb(const std::string& format, const RasterImage& image, std::vector<uint8_t>& bytes,
+    std::string& error)
 {
     if (image.format == RasterPixelFormat::Gray16) {
         error = "16-bit images are only writable as PNG, TIFF or PGM";

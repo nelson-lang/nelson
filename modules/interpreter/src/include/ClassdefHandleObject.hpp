@@ -171,8 +171,8 @@ public:
     // properties onto the already-initialized ones (used by superclass constructor calls, where
     // the derived instance has already been seeded with every property default).
     void
-    copyStoredPropertiesFrom(const ClassdefHandleObject& source, bool copyNonCopyable = true,
-        bool clearExisting = true);
+    copyStoredPropertiesFrom(
+        const ClassdefHandleObject& source, bool copyNonCopyable = true, bool clearExisting = true);
 
     bool
     hasEvent(const std::string& eventName);

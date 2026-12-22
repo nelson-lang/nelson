@@ -24,7 +24,7 @@ describe('event-handlers getViewportSize', () => {
     const canvas = document.createElement('div');
     canvas.id = 'canvas';
     canvas.getBoundingClientRect = () =>
-      ({ width: 640, height: 480, top: 0, left: 0, right: 0, bottom: 0 }) as any;
+      ({ width: 640, height: 480, top: 0, left: 0, right: 0, bottom: 0 } as any);
     document.body.appendChild(canvas);
     const size = getViewportSize();
     expect(size).toEqual({ w: 640, h: 480 });

@@ -47,10 +47,10 @@ function installBackend(): void {
         request.method === 'ping'
           ? { backend: 'test', version: '0' }
           : request.method === 'term.sync'
-            ? { prompt: '>> ' }
-            : request.method === 'history.list'
-              ? { entries: [] }
-              : {};
+          ? { prompt: '>> ' }
+          : request.method === 'history.list'
+          ? { entries: [] }
+          : {};
       return JSON.stringify({ id: request.id, result });
     },
   };

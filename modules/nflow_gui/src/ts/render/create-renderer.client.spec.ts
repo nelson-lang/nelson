@@ -32,7 +32,7 @@ describe('create-renderer client helpers', () => {
       p.matrixTransform = () => ({ x: p.x - 10, y: p.y - 5 });
       return p;
     };
-    svg.getScreenCTM = () => ({ inverse: () => ({}) }) as any;
+    svg.getScreenCTM = () => ({ inverse: () => ({}) } as any);
 
     const renderer = createRendererModule.createRenderer({
       svg,

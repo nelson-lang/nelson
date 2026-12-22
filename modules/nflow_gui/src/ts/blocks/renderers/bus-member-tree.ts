@@ -124,8 +124,8 @@ function namesFromInputs(upstream: Block, conns: Array<Record<string, unknown>>)
       typeof input?.label === 'string' && input.label.trim()
         ? input.label.trim()
         : typeof sibling?.label === 'string'
-          ? sibling.label.trim()
-          : '';
+        ? sibling.label.trim()
+        : '';
     if (name) anyNamed = true;
     return name || 'signal' + (index + 1);
   });

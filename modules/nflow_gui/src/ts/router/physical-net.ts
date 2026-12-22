@@ -495,7 +495,7 @@ export function buildPhysicalNetTreePaths(
       for (const [conn, pts] of t.paths) paths.set(conn, pts.map(swapPoint));
       return { paths, trunk: t.trunk, vertical: true };
     };
-    const tree = spanX >= spanY ? (horizontal() ?? vertical()) : (vertical() ?? horizontal());
+    const tree = spanX >= spanY ? horizontal() ?? vertical() : vertical() ?? horizontal();
     if (!tree) continue;
     (tree.vertical ? usedV : usedH).push(tree.trunk);
     for (const [conn, pts] of tree.paths) out.set(conn, pts);

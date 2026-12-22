@@ -50,7 +50,9 @@ if(NELSON_WASM_BUILD)
   )
   target_include_directories(nlsGraphics_io_codec PRIVATE "${TIFF_INCLUDE_DIR}")
   target_link_libraries(nlsGraphics_io_codec
-    PRIVATE "${TIFF_LIBRARIES}" "${NELSON_WASM_ZLIB_LIBRARY}"
+    PRIVATE
+      "${TIFF_LIBRARIES}"
+      "${NELSON_WASM_ZLIB_LIBRARY}"
     INTERFACE ${_nelson_wasm_image_ports}
   )
 else()

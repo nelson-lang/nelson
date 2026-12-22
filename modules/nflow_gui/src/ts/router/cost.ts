@@ -94,11 +94,11 @@ export function sharedJunctionPenalty(
     orient === 'H'
       ? Boolean(
           (info.hOwners && (meta.from ? info.hOwners.has(meta.from as string | number) : false)) ||
-          (meta.to ? info.hOwners.has(meta.to as string | number) : false)
+            (meta.to ? info.hOwners.has(meta.to as string | number) : false)
         )
       : Boolean(
           (info.vOwners && (meta.from ? info.vOwners.has(meta.from as string | number) : false)) ||
-          (meta.to ? info.vOwners.has(meta.to as string | number) : false)
+            (meta.to ? info.vOwners.has(meta.to as string | number) : false)
         );
 
   const prevHas = edgeHas(a as 'H' | 'V');

@@ -111,10 +111,10 @@ async function start(): Promise<void> {
       progress.phase === 'wasm'
         ? 10 + ratio * 60
         : progress.phase === 'resources'
-          ? 70 + ratio * 24
-          : progress.phase === 'ready'
-            ? 100
-            : 95;
+        ? 70 + ratio * 24
+        : progress.phase === 'ready'
+        ? 100
+        : 95;
     if (bar) bar.value = value;
     if (status) status.textContent = progress.label;
   };

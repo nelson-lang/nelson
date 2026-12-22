@@ -293,8 +293,13 @@ if(NELSON_PORTABLE_BUILD)
       file(GENERATE OUTPUT "${_nelson_wasm_exports_json}"
         CONTENT "[${_nelson_wasm_export_entries}]\n"
       )
-      set_property(TARGET nelson-cli-exec APPEND PROPERTY
-        LINK_DEPENDS "${_nelson_wasm_exports_json}")
+      set_property(
+        TARGET nelson-cli-exec
+        APPEND
+        PROPERTY
+          LINK_DEPENDS
+          "${_nelson_wasm_exports_json}"
+      )
       set_property(
         DIRECTORY
         APPEND
@@ -651,8 +656,12 @@ if(NELSON_PORTABLE_BUILD)
         "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/scripts/*"
       )
       if(NELSON_PORTABLE_WITH_PLOTS)
-        set(_nelson_wasm_replayer_dir "${CMAKE_BINARY_DIR}/generated/wasm-figure-replayer")
-        set(_nelson_wasm_replayer_js "${_nelson_wasm_replayer_dir}/nelson-figure-replayer.js")
+        set(_nelson_wasm_replayer_dir
+          "${CMAKE_BINARY_DIR}/generated/wasm-figure-replayer"
+        )
+        set(_nelson_wasm_replayer_js
+          "${_nelson_wasm_replayer_dir}/nelson-figure-replayer.js"
+        )
         set(_nelson_wasm_replayer "${_nelson_wasm_replayer_js}.gz")
         add_custom_command(
           OUTPUT "${_nelson_wasm_replayer}"
@@ -660,11 +669,13 @@ if(NELSON_PORTABLE_BUILD)
           COMMAND "${NELSON_NPM_EXECUTABLE}" ci --ignore-scripts
           COMMAND "${NELSON_NPM_EXECUTABLE}" --ignore-scripts run build:replayer
             -- --outDir "${_nelson_wasm_replayer_dir}"
-          COMMAND "${NELSON_NODE_EXECUTABLE}" --input-type=module -e [=[
+          COMMAND "${NELSON_NODE_EXECUTABLE}" --input-type=module -e
+            [=[
             import { readFileSync, writeFileSync } from 'node:fs';
             import { gzipSync } from 'node:zlib';
             writeFileSync(process.argv[2], gzipSync(readFileSync(process.argv[1]), { level: 9 }));
-          ]=] "${_nelson_wasm_replayer_js}" "${_nelson_wasm_replayer}"
+          ]=]
+            "${_nelson_wasm_replayer_js}" "${_nelson_wasm_replayer}"
           DEPENDS
             ${_nelson_wasm_frontend_sources}
             "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/package.json"
@@ -674,12 +685,20 @@ if(NELSON_PORTABLE_BUILD)
           COMMENT "Building the WebAssembly standalone figure replayer"
           VERBATIM
         )
-        add_custom_target(nelson-wasm-figure-replayer DEPENDS "${_nelson_wasm_replayer}")
-        add_dependencies(nelson-cli-exec nelson-wasm-figure-replayer)
-        target_link_options(nelson-cli-exec PRIVATE
-          "SHELL:--preload-file \"${_nelson_wasm_replayer}@/modules/web_gui/frontend/dist-replayer/nelson-figure-replayer.js.gz\""
+        add_custom_target(nelson-wasm-figure-replayer
+          DEPENDS "${_nelson_wasm_replayer}"
         )
-        set_property(TARGET nelson-cli-exec APPEND PROPERTY LINK_DEPENDS "${_nelson_wasm_replayer}")
+        add_dependencies(nelson-cli-exec nelson-wasm-figure-replayer)
+        target_link_options(nelson-cli-exec
+          PRIVATE "SHELL:--preload-file \"${_nelson_wasm_replayer}@/modules/web_gui/frontend/dist-replayer/nelson-figure-replayer.js.gz\""
+        )
+        set_property(
+          TARGET nelson-cli-exec
+          APPEND
+          PROPERTY
+            LINK_DEPENDS
+            "${_nelson_wasm_replayer}"
+        )
       endif()
       set(_nelson_wasm_browser_stamp
         "${CMAKE_BINARY_DIR}/generated/wasm-browser.stamp"
@@ -750,7 +769,9 @@ if(NELSON_PORTABLE_BUILD)
       add_custom_target(nelson-wasm-browser
         DEPENDS "${_nelson_wasm_browser_stamp}"
       )
-      if(NELSON_PORTABLE_ENABLE_TESTS AND TARGET nelson-wasm-side-module-fixture)
+      if(NELSON_PORTABLE_ENABLE_TESTS
+        AND TARGET nelson-wasm-side-module-fixture
+      )
         add_dependencies(nelson-wasm-browser nelson-wasm-side-module-fixture)
       endif()
     else()

@@ -116,8 +116,8 @@ export function detectFigureRendererInfo(
   const samples = webGl2
     ? count(gl, gl.MAX_SAMPLES)
     : gl.getContextAttributes?.()?.antialias
-      ? count(gl, gl.SAMPLES)
-      : 0;
+    ? count(gl, gl.SAMPLES)
+    : 0;
   releaseContext(gl);
   // A browser falls back to a software rasterizer without a usable GPU: it then refuses a
   // context that asks to fail on a major performance caveat.
