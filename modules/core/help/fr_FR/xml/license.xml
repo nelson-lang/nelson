@@ -8,6 +8,8 @@
     <syntax_item>license</syntax_item>
     <syntax_item>r = license</syntax_item>
     <syntax_item>[r, txt] = license</syntax_item>
+    <syntax_item>tf = license('test', feature)</syntax_item>
+    <syntax_item>[tf, msg] = license('checkout', feature)</syntax_item>
   </syntax>
   <param_output>
     <param_output_item>
@@ -19,10 +21,15 @@
       <param_name>txt</param_name>
       <param_description>a string: complète license text.</param_description>
     </param_output_item>
+    <param_output_item>
+      <param_name>tf</param_name>
+      <param_description>1 si <b>feature</b> est Nelson ou un module chargé dans cette session, 0 sinon.</param_description>
+    </param_output_item>
   </param_output>
   <description>
     <p
     >Affiche ou retourne les informations de licence associées à l&apos;installation de Nelson.</p>
+    <p><b>license('test', feature)</b> indique si une fonctionnalité est disponible : <b>feature</b> vaut <b>'nelson'</b> ou le nom d'un module. <b>[tf, msg] = license('checkout', feature)</b> fait de même et renvoie aussi un message si elle est absente.</p>
   </description>
   <used_function />
   <bibliography />

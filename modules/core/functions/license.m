@@ -8,7 +8,11 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = license(varargin)
-  narginchk(0, 0);
+  narginchk(0, 2);
+  if nargin > 0
+    [varargout{1:max(1, nargout)}] = queryFeature(varargin{:});
+    return
+  end
   nLhs = nargout;
   if nLhs > 2
     error('Nelson:tooManyOutputs', 'Too many output arguments.');
@@ -48,6 +52,28 @@ function varargout = license(varargin)
       varargout{1} = inUse;
       varargout{2} = txt;
     end
+  end
+end
+%=============================================================================
+function [r, msg] = queryFeature(option, feature)
+  % Only the modules of this session are features: any other name is not available.
+  option = convertStringsToChars(option);
+  if ~ischar(option) || ~any(strcmpi(option, {'test', 'checkout'}))
+    error('Nelson:license:unknownOption', _('Option must be ''test'' or ''checkout''.'));
+  end
+  if strcmpi(option, 'test')
+    nargoutchk(0, 1);
+  end
+  if nargin > 1
+    feature = convertStringsToChars(feature);
+  end
+  if nargin < 2 || ~ischar(feature)
+    error('Nelson:license:featureExpected', _('A feature name is expected.'));
+  end
+  r = double(strcmpi(feature, 'nelson') || ismodule(lower(feature)));
+  msg = '';
+  if ~r
+    msg = sprintf(_('Feature ''%s'' is not available.'), feature);
   end
 end
 %=============================================================================

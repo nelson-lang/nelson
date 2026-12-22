@@ -8,6 +8,8 @@
     <syntax_item>license</syntax_item>
     <syntax_item>r = license</syntax_item>
     <syntax_item>[r, txt] = license</syntax_item>
+    <syntax_item>tf = license('test', feature)</syntax_item>
+    <syntax_item>[tf, msg] = license('checkout', feature)</syntax_item>
   </syntax>
   <param_output>
     <param_output_item>
@@ -19,10 +21,15 @@
       <param_name>txt</param_name>
       <param_description>a string: complete license text.</param_description>
     </param_output_item>
+    <param_output_item>
+      <param_name>tf</param_name>
+      <param_description>1 if <b>feature</b> is Nelson or a module loaded in this session, 0 otherwise.</param_description>
+    </param_output_item>
   </param_output>
   <description>
     <p>
       <b>license</b> get license information for Nelson.</p>
+    <p><b>license('test', feature)</b> tells whether a feature is available: <b>feature</b> is <b>'nelson'</b> or the name of a module. <b>[tf, msg] = license('checkout', feature)</b> does the same and also returns a message when it is not available.</p>
   </description>
   <used_function />
   <bibliography />
