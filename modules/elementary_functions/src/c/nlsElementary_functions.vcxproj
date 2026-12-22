@@ -253,6 +253,8 @@
     <ClInclude Include="..\include\IsApprox.hpp" />
     <ClInclude Include="..\include\IsApproxNorm.hpp" />
     <ClInclude Include="..\include\IsEqual.hpp" />
+    <ClInclude Include="..\include\SparseRemainder.hpp" />
+    <ClInclude Include="..\include\SparseStoredZeros.hpp" />
     <ClInclude Include="..\include\RationalApproximation.hpp" />
     <ClInclude Include="..\include\IsEqualNaN.hpp" />
     <ClInclude Include="..\include\IsEqualTo.hpp" />

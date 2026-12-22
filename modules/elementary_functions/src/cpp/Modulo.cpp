@@ -11,6 +11,7 @@
 #include "nlsBuildConfig.h"
 #include "omp_for_loop.hpp"
 #include "Modulo.hpp"
+#include "SparseRemainder.hpp"
 #include "ScalarMath.hpp"
 #include "ClassName.hpp"
 #include "MatrixCheck.hpp"
@@ -210,6 +211,9 @@ prepareEntries(const ArrayOf& A, const ArrayOf& B, int& Astride, int& Bstride, i
 ArrayOf
 Modulo(ArrayOf A, ArrayOf B)
 {
+    if ((A.isSparse() || B.isSparse()) && !A.isIntegerType() && !B.isIntegerType()) {
+        return sparseRemainder(A, B, Modulo);
+    }
     ArrayOf M;
     int Astride = 0;
     int Bstride = 0;

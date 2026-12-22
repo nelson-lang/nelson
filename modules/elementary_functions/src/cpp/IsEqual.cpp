@@ -14,6 +14,7 @@
 #include "nlsBuildConfig.h"
 #include <Eigen/Sparse>
 #include "IsEqual.hpp"
+#include "SparseStoredZeros.hpp"
 #include "OverloadHelpers.hpp"
 #include "FindCommonType.hpp"
 //=============================================================================
@@ -339,7 +340,7 @@ isEqual(Evaluator* eval, const ArrayOf& A, const ArrayOf& B, bool& needToOverloa
     switch (A.dataClass()) {
     case NLS_DOUBLE: {
         if (A.isSparse()) {
-            return sparsereal_IsEqual(A, B);
+            return sparsereal_IsEqual(removeStoredZeros<double>(A), removeStoredZeros<double>(B));
         }
         return real_IsEqual<double>(
             (const double*)A.dataPointer(), (const double*)B.dataPointer(), A.elementCount());
@@ -350,7 +351,8 @@ isEqual(Evaluator* eval, const ArrayOf& A, const ArrayOf& B, bool& needToOverloa
     } break;
     case NLS_DCOMPLEX: {
         if (A.isSparse()) {
-            return sparsecomplex_IsEqual(A, B);
+            return sparsecomplex_IsEqual(
+                removeStoredZeros<doublecomplex>(A), removeStoredZeros<doublecomplex>(B));
         }
         return complex_IsEqual<double>(
             (const double*)A.dataPointer(), (const double*)B.dataPointer(), A.elementCount());
@@ -393,7 +395,8 @@ isEqual(Evaluator* eval, const ArrayOf& A, const ArrayOf& B, bool& needToOverloa
     } break;
     case NLS_LOGICAL: {
         if (A.isSparse()) {
-            return sparselogical_IsEqual(A, B);
+            return sparselogical_IsEqual(
+                removeStoredZeros<logical>(A), removeStoredZeros<logical>(B));
         }
         return integer_IsEqual<logical>((const logical*)A.dataPointer(),
             (const logical*)B.dataPointer(), (indexType)A.byteSize());

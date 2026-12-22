@@ -20,8 +20,7 @@ Nelson::ElementaryFunctionsGateway::remBuiltin(int nLhs, const ArrayOfVector& ar
     ArrayOfVector retval;
     nargincheck(argIn, 2, 2);
     nargoutcheck(nLhs, 0, 1);
-    if (argIn[0].isSparse() || argIn[0].isCell() || argIn[0].isHandle() || argIn[0].isStruct()
-        || argIn[0].isClassType()) {
+    if (argIn[0].isCell() || argIn[0].isHandle() || argIn[0].isStruct() || argIn[0].isClassType()) {
         OverloadRequired("rem");
     }
     retval << Remainder(argIn[0], argIn[1]);

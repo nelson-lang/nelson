@@ -12,6 +12,7 @@
 #include "nlsBuildConfig.h"
 #include "omp_for_loop.hpp"
 #include "Remainder.hpp"
+#include "SparseRemainder.hpp"
 #include "ClassName.hpp"
 #include "MatrixCheck.hpp"
 #include "BinaryOperatorsHelpers.hpp"
@@ -212,6 +213,9 @@ prepareEntries(const ArrayOf& A, const ArrayOf& B, int& Astride, int& Bstride, i
 ArrayOf
 Remainder(ArrayOf A, ArrayOf B)
 {
+    if ((A.isSparse() || B.isSparse()) && !A.isIntegerType() && !B.isIntegerType()) {
+        return sparseRemainder(A, B, Remainder);
+    }
     ArrayOf M;
     int Astride = 0;
     int Bstride = 0;

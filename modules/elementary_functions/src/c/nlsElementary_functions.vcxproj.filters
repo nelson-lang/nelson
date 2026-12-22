@@ -200,6 +200,12 @@
     <ClInclude Include="..\include\IsEqual.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\SparseRemainder.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\SparseStoredZeros.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\NumToBin.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>

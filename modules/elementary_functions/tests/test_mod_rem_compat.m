@@ -63,3 +63,21 @@ asserts.isequal(class(R), 'single');
 R = mod(single(5), single(Inf));
 asserts.isequal(R, single(5));
 %=============================================================================
+% sparse operands
+A = sparse([5 -5 0; 0 7 2.5]);
+R = rem(A, 2);
+asserts.istrue(issparse(R));
+asserts.isequal(full(R), [1 -1 0; 0 1 0.5]);
+R = mod(A, 2);
+asserts.istrue(issparse(R));
+asserts.isequal(full(R), [1 1 0; 0 1 0.5]);
+asserts.isequal(nnz(rem(sparse([4 2 3]), 2)), 1);
+asserts.isequal(full(rem(A, [2 3 4; 2 2 2])), [1 -2 0; 0 1 0.5]);
+asserts.isequal(full(mod(A, -3)), [-1 -2 0; 0 -2 -0.5]);
+asserts.isequal(full(rem(A, 0)), NaN(2, 3));
+asserts.isequal(full(mod(A, 0)), full(A));
+R = rem(5, sparse([2 0 3]));
+asserts.isfalse(issparse(R));
+asserts.isequal(R, [1 NaN 2]);
+asserts.isequal(size(rem(sparse(3, 0), 2)), [3 0]);
+%=============================================================================

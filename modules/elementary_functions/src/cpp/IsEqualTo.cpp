@@ -12,6 +12,7 @@
 #include "nlsBuildConfig.h"
 #include <Eigen/Sparse>
 #include "IsEqualTo.hpp"
+#include "SparseStoredZeros.hpp"
 #include "OverloadHelpers.hpp"
 //=============================================================================
 namespace Nelson {
@@ -325,7 +326,7 @@ isEqualTo(Evaluator* eval, const ArrayOf& A, const ArrayOf& B, bool& needToOverl
     } break;
     case NLS_DOUBLE: {
         if (A.isSparse()) {
-            return sparsereal_IsEqualTo(A, B);
+            return sparsereal_IsEqualTo(removeStoredZeros<double>(A), removeStoredZeros<double>(B));
         }
         return real_IsEqualto<double>(
             (const double*)A.dataPointer(), (const double*)B.dataPointer(), A.elementCount());
@@ -336,7 +337,8 @@ isEqualTo(Evaluator* eval, const ArrayOf& A, const ArrayOf& B, bool& needToOverl
     } break;
     case NLS_DCOMPLEX: {
         if (A.isSparse()) {
-            return sparsecomplex_IsEqualTo(A, B);
+            return sparsecomplex_IsEqualTo(
+                removeStoredZeros<doublecomplex>(A), removeStoredZeros<doublecomplex>(B));
         }
         return complex_IsEqualto<double>(
             (const double*)A.dataPointer(), (const double*)B.dataPointer(), A.elementCount());
@@ -379,7 +381,8 @@ isEqualTo(Evaluator* eval, const ArrayOf& A, const ArrayOf& B, bool& needToOverl
     } break;
     case NLS_LOGICAL: {
         if (A.isSparse()) {
-            return sparselogical_IsEqualTo(A, B);
+            return sparselogical_IsEqualTo(
+                removeStoredZeros<logical>(A), removeStoredZeros<logical>(B));
         }
         return integer_IsEqualto<logical>((const logical*)A.dataPointer(),
             (const logical*)B.dataPointer(), (indexType)A.byteSize());

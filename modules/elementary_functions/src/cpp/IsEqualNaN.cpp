@@ -13,6 +13,7 @@
 #include "nlsBuildConfig.h"
 #include <Eigen/Sparse>
 #include "IsEqualNaN.hpp"
+#include "SparseStoredZeros.hpp"
 #include "IsEqual.hpp"
 #include "OverloadHelpers.hpp"
 #include "FindCommonType.hpp"
@@ -346,7 +347,8 @@ isEqualNaN(Evaluator* eval, const ArrayOf& A, const ArrayOf& B, bool& needToOver
     switch (A.dataClass()) {
     case NLS_DOUBLE: {
         if (A.isSparse()) {
-            return sparsereal_IsEqualNaN(A, B);
+            return sparsereal_IsEqualNaN(
+                removeStoredZeros<double>(A), removeStoredZeros<double>(B));
         }
         return real_IsEqualNaN<double>(
             (const double*)A.dataPointer(), (const double*)B.dataPointer(), A.elementCount());
@@ -357,7 +359,8 @@ isEqualNaN(Evaluator* eval, const ArrayOf& A, const ArrayOf& B, bool& needToOver
     } break;
     case NLS_DCOMPLEX: {
         if (A.isSparse()) {
-            return sparsecomplex_IsEqualNaN(A, B);
+            return sparsecomplex_IsEqualNaN(
+                removeStoredZeros<doublecomplex>(A), removeStoredZeros<doublecomplex>(B));
         }
         return complex_IsEqualNaN<double>(
             (const double*)A.dataPointer(), (const double*)B.dataPointer(), A.elementCount());
@@ -400,7 +403,8 @@ isEqualNaN(Evaluator* eval, const ArrayOf& A, const ArrayOf& B, bool& needToOver
     } break;
     case NLS_LOGICAL: {
         if (A.isSparse()) {
-            return sparselogical_IsEqualNaN(A, B);
+            return sparselogical_IsEqualNaN(
+                removeStoredZeros<logical>(A), removeStoredZeros<logical>(B));
         }
         return integer_IsEqualNaN<logical>((const logical*)A.dataPointer(),
             (const logical*)B.dataPointer(), (indexType)A.byteSize());
