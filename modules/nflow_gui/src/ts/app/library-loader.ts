@@ -331,7 +331,7 @@ export async function loadLibrary(id: string): Promise<LoadedLibrary | null> {
           const defs =
             typeof registry.getDefinitions === 'function'
               ? registry.getDefinitions()
-              : registry.definitions ?? registry;
+              : (registry.definitions ?? registry);
           createTemplates = _createTemplatesFromDefinitions(
             manifest,
             defs as BlockDefinitionsMap,
@@ -345,7 +345,7 @@ export async function loadLibrary(id: string): Promise<LoadedLibrary | null> {
           const defs =
             typeof registry.getDefinitions === 'function'
               ? registry.getDefinitions()
-              : registry.definitions ?? registry;
+              : (registry.definitions ?? registry);
           createTemplates = _createTemplatesFromDefinitions(
             manifest,
             defs as BlockDefinitionsMap,

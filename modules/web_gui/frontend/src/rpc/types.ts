@@ -563,13 +563,7 @@ export interface EditorSaveResult {
 //=============================================================================
 // debugger.state: where and why the debugger is paused (same fields as the Qt editor)
 export type DebugStopReason =
-  | 'none'
-  | 'breakpoint'
-  | 'step'
-  | 'keyboard'
-  | 'pause'
-  | 'error'
-  | 'runToLine';
+  'none' | 'breakpoint' | 'step' | 'keyboard' | 'pause' | 'error' | 'runToLine';
 export interface DebuggerStackFrame {
   file: string;
   line: number;
@@ -619,13 +613,7 @@ export interface AllBreakpointsResult {
 }
 //=============================================================================
 export type DebuggerCommand =
-  | 'step'
-  | 'stepIn'
-  | 'stepOut'
-  | 'continue'
-  | 'quit'
-  | 'pause'
-  | 'runToLine';
+  'step' | 'stepIn' | 'stepOut' | 'continue' | 'quit' | 'pause' | 'runToLine';
 //=============================================================================
 export interface DebuggerEvaluateResult {
   ok: boolean;

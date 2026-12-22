@@ -1,4 +1,3 @@
-
 # Changelog
 
 All notable changes to this project will be documented in this file.
@@ -23,6 +22,11 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `arguments` blocks for input validation.
 - Direct indexing of function results, such as `f().Field` and `f()(1)`.
 
+#### Environment
+
+- `license` supports the `'test'` and `'checkout'` options.
+- `savepath` saves the search path for future sessions, and `pathdef` returns the saved search path.
+
 #### NFlow (1.0.0-beta.1)
 
 - Block diagram editor for continuous, discrete, and physical systems (electrical, mechanical, and thermal).
@@ -40,18 +44,13 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - The web desktop is available in a browser or through the `nelson-webview` application.
 - WebAssembly build: Nelson runs directly in a browser without installation or a server.
 
-#### Desktop
+#### Desktop and interactive tools
 
 - Integrated debugger on both Qt and web desktops, with breakpoints, step-by-step execution, and variable inspection.
 - Notebooks (`.nlx`) combining code, results, and text.
 - Gallery of animated demos.
 - Documentation window.
 - `more` displays long output one page at a time in the terminal.
-- `qz`, `ordqz`, `ordschur`, and `ordeig` compute and reorder Schur and generalized Schur decompositions.
-- `decomposition` factorizes a matrix once to solve several linear systems.
-- `dmperm` returns the Dulmage-Mendelsohn decomposition of a matrix.
-- `license` supports the `'test'` and `'checkout'` options.
-- `savepath` saves the folders added to the search path for the next sessions, and `pathdef` returns the saved search path.
 
 #### Data analysis
 
@@ -63,6 +62,9 @@ This release introduces object-oriented programming, packages, a bytecode engine
 
 #### Scientific computing
 
+- `qz`, `ordqz`, `ordschur`, and `ordeig` compute and reorder Schur and generalized Schur decompositions.
+- `decomposition` factorizes a matrix once to solve several linear systems.
+- `dmperm` returns the Dulmage-Mendelsohn decomposition of a matrix.
 - Ordinary differential equation solvers, including `ode45` and `ode15s`.
 - Delay differential equation solver (`dde23`).
 - Boundary value problem solver (`bvp4c`).
@@ -137,12 +139,17 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - Very large `if`, `for`, `while`, `switch`, and `try` blocks no longer run the wrong branch. Code beyond the remaining size limits raises an error.
 - `{` and `[` followed only by new lines before the closing bracket give an empty cell or matrix.
 - `A(i, []) = B` with an empty `B` leaves `A` unchanged instead of raising an error.
-- `fsolve` reaches the requested accuracy, and the optimization functions use `TolX` and `TolFun` set by `optimset`.
+- `clear global` also removes the link of the current workspace: the next assignment creates a local variable.
+- `isglobal` returns true only for a variable declared global in the current workspace.
+- `x(i)` in a function called from a method of an `@class` folder uses the overloaded `subsref` of `x`, as outside the method.
+- `ismethod` supports the classes defined by an `@class` folder and returns `false` for values without methods.
+
+#### Environment
+
 - `system` displays the command output when at most one output is requested.
 - `diary(filename)` starts recording and no longer deletes an existing file.
 - On Windows, `which` returns paths with the `\` separator.
-- `clear global` also removes the link of the current workspace: the next assignment creates a local variable.
-- `isglobal` returns true only for a variable declared global in the current workspace.
+- `exist` finds a file on the path when its extension is given, as in `exist('cos.m')`, and returns 7 for a directory with the `'file'` category.
 
 #### Performance and numerical computing
 
@@ -161,12 +168,9 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `ishermitian` supports real and complex sparse matrices.
 - `issymmetric` supports sparse matrices. The tolerance-based syntax `issymmetric(A, tol)` checks the difference between `A(i, j)` and `A(j, i)` in both directions.
 - `eig` with one output returns the correct eigenvalues of complex Hermitian matrices.
-- `x(i)` in a function called from a method of an `@class` folder uses the overloaded `subsref` of `x`, as outside the method.
 - `kron` with complex or integer inputs no longer fails when called from a method of a class that also defines `kron`.
-- `ismethod` supports the classes defined by an `@class` folder and returns `false` for values without methods.
-- `rand` accepts the older `'state'`, `'seed'` and `'twister'` syntaxes, and `randn` the `'state'` and `'seed'` ones, to set, read and restore the generator state. They use the older generators, and `rand` and `randn` then have separate states until `rng('default')` or `rng(seed, generator)` is called.
-- `nelson.unittest.plan` with `'Shuffle'` no longer changes the current random number generator.
-- `exist` finds a file on the path when its extension is given, as in `exist('cos.m')`, and returns 7 for a directory with the `'file'` category.
+- `fsolve` reaches the requested accuracy, and the optimization functions use `TolX` and `TolFun` set by `optimset`.
+- `rand` accepts the older `'state'`, `'seed'`, and `'twister'` syntaxes, and `randn` the `'state'` and `'seed'` ones, to set, read, and restore the generator state. They use the older generators, and `rand` and `randn` then have separate states until `rng('default')` or `rng(seed, generator)` is called.
 - `rem` and `mod` accept sparse arrays.
 - `^` and `.^` accept a sparse exponent with a full base and return a full result. A negative sparse base with a non-integer exponent gives a complex result instead of `NaN`.
 - `isequal`, `isequaln`, and `isequalto` ignore the zeros stored in sparse matrices.
@@ -213,15 +217,19 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `line` and `hggroup` no longer create an axes in the current figure when a parent is explicitly specified.
 - `drawnow`, `pause`, `figure`, `waitfor`, and the command prompt now process all pending graphics and timer callbacks instead of one callback per call.
 
+#### Developer tools
+
+- `nelson.unittest.plan` with `'Shuffle'` no longer changes the current random number generator.
+
 ### Deprecated
 
 - The Qt desktop, the `qml_engine` module, and all Qt dependencies will be removed in Nelson 2.1.0. The Qt desktop will be replaced by the webview-based desktop.
 
 ### Removed
 
-- COM support on Windows (`com_engine` module, available as external module). Excel files are now handled by the native `.xlsx` functions.
+- COM support on Windows (`com_engine` module, available as an external module). Excel files are now handled by the native `.xlsx` functions.
 - Nelson in the cloud (`sio_client` module), replaced by the web desktop and the WebAssembly build.
-- Gateway generator (`nig` module, replaced by external module `ngen`).
+- Gateway generator (`nig` module, replaced by the external module `ngen`).
 - Chocolatey and Scoop packaging scripts have been moved to a separate repository.
 
 ### Acknowledgements

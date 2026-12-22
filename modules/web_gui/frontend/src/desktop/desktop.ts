@@ -406,7 +406,7 @@ export function openHelp(topic?: string, target?: { open?: string; search?: stri
   // new language. A full reload is required — the in-place API keeps the old shell.
   void refreshHelpLang().then(async (fresh) => {
     if (fresh === lang) return;
-    const refined: HelpTarget = name ? await resolveHelpTarget(name) : resolved ?? {};
+    const refined: HelpTarget = name ? await resolveHelpTarget(name) : (resolved ?? {});
     navigateHelpWindowIfOpen(refined, fresh, true);
   });
 }

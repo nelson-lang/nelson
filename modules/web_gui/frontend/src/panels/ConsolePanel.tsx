@@ -371,7 +371,7 @@ export function ConsolePanel({ panelApi }: { panelApi?: PanelApi }): JSX.Element
     writeOutput('\x1b[1mNelson\x1b[0m - ' + t('web desktop') + ' (nelson-webview)\n');
     void rpc<{ backend?: string; version?: string }>('ping')
       .then((info) => {
-        const backend = isBackendConnected() ? info.backend ?? 'engine' : t('mock (no backend)');
+        const backend = isBackendConnected() ? (info.backend ?? 'engine') : t('mock (no backend)');
         const version = info.version ? ' v' + info.version : '';
         writeOutput('\x1b[90m' + tf('connected: %1', backend + version) + '\x1b[0m\n');
       })
@@ -498,7 +498,7 @@ export function ConsolePanel({ panelApi }: { panelApi?: PanelApi }): JSX.Element
   };
   const openFind = () => {
     const sel = window.getSelection()?.toString().trim();
-    setFind({ term: sel && !sel.includes('\n') ? sel : find?.term ?? '', index: 0 });
+    setFind({ term: sel && !sel.includes('\n') ? sel : (find?.term ?? ''), index: 0 });
     setTimeout(() => findRef.current?.select(), 0);
   };
 

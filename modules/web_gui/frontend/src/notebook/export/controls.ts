@@ -218,7 +218,7 @@ function badge(v: ControlView): string {
 function track(thumbs: number[]): string {
   const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
   const left = thumbs.length > 1 ? thumbs[0] : 0;
-  const right = thumbs.length > 1 ? thumbs[1] : thumbs[0] ?? 0;
+  const right = thumbs.length > 1 ? thumbs[1] : (thumbs[0] ?? 0);
   return (
     `<div class="x-track"><div class="x-fill" style="left:${pct(left)};width:${pct(
       right - left
@@ -233,7 +233,7 @@ function textTrack(thumbs: number[]): string {
   const cells = Array.from({ length: TRACK_CELLS }, () => '─');
   const at = thumbs.map((x) => Math.round(x * (TRACK_CELLS - 1)));
   const from = at.length > 1 ? at[0] : 0;
-  const to = at.length > 1 ? at[1] : at[0] ?? 0;
+  const to = at.length > 1 ? at[1] : (at[0] ?? 0);
   for (let i = from; i <= to; i++) cells[i] = '━';
   for (const i of at) cells[i] = '●';
   return cells.join('');

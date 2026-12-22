@@ -58,8 +58,15 @@ nelson_module_sources_from_glob(
 add_library(${module_library_builtin_name} ${GPU_ENGINE_BUILTIN})
 
 if(NELSON_WASM_BUILD)
-  foreach(_target IN ITEMS ${module_library_name} ${module_library_builtin_name})
-    target_compile_options(${_target} PRIVATE "--use-port=emdawnwebgpu:cpp_bindings=false")
+  foreach(_target
+    IN
+    ITEMS
+    ${module_library_name}
+    ${module_library_builtin_name}
+  )
+    target_compile_options(${_target}
+      PRIVATE "--use-port=emdawnwebgpu:cpp_bindings=false"
+    )
   endforeach()
 endif()
 

@@ -979,8 +979,8 @@ export function FigurePanel({
           inline && onPopOut
             ? t('Open in figure window')
             : !standalone
-            ? t('Undock (separate window)')
-            : t('Dock into desktop')
+              ? t('Undock (separate window)')
+              : t('Dock into desktop')
         }
         detach={() => {
           if (inline && onPopOut) onPopOut();
@@ -1152,14 +1152,14 @@ export function FigurePanel({
               {inspector.pending
                 ? t('Pending engine update…')
                 : figureExport.exporting
-                ? t('Exporting…')
-                : tool === 'rotate'
-                ? t('Rotate · drag to change the view')
-                : tool === 'pan'
-                ? t('Pan · drag to move the view')
-                : tool === 'zoom'
-                ? t('Zoom · drag a box or scroll')
-                : t('Inspect · click a point, drag to pan or rotate')}
+                  ? t('Exporting…')
+                  : tool === 'rotate'
+                    ? t('Rotate · drag to change the view')
+                    : tool === 'pan'
+                      ? t('Pan · drag to move the view')
+                      : tool === 'zoom'
+                        ? t('Zoom · drag a box or scroll')
+                        : t('Inspect · click a point, drag to pan or rotate')}
             </span>
             <span>
               {inspector.point?.found && inspector.point.position
@@ -1171,12 +1171,12 @@ export function FigurePanel({
                       .join(' · ')
                   )
                 : inspector.axes
-                ? tf(
-                    'Az %1° · El %2°',
-                    inspector.axes.View[0].toFixed(1),
-                    inspector.axes.View[1].toFixed(1)
-                  )
-                : ''}
+                  ? tf(
+                      'Az %1° · El %2°',
+                      inspector.axes.View[0].toFixed(1),
+                      inspector.axes.View[1].toFixed(1)
+                    )
+                  : ''}
             </span>
           </div>
         </>

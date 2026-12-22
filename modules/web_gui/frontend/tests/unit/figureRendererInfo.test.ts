@@ -45,8 +45,8 @@ function fakeGl(device: string, parameters: Record<number, unknown> = {}) {
       name === 'WEBGL_debug_renderer_info'
         ? { UNMASKED_VENDOR_WEBGL: UNMASKED_VENDOR, UNMASKED_RENDERER_WEBGL: UNMASKED_RENDERER }
         : name === 'WEBGL_lose_context'
-        ? { loseContext: () => undefined }
-        : null,
+          ? { loseContext: () => undefined }
+          : null,
   };
 }
 //=============================================================================

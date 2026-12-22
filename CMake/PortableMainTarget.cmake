@@ -381,7 +381,9 @@ if(NELSON_PORTABLE_BUILD)
       )
     endif()
     if(WITH_GPU_ENGINE_MODULE)
-      target_link_options(nelson-cli-exec PRIVATE "--use-port=emdawnwebgpu:cpp_bindings=false")
+      target_link_options(nelson-cli-exec
+        PRIVATE "--use-port=emdawnwebgpu:cpp_bindings=false"
+      )
     endif()
     set(_nelson_wasm_memory_runtime_options
       "-sSTACK_SIZE=${NELSON_WASM_STACK_SIZE}"
@@ -499,7 +501,11 @@ if(NELSON_PORTABLE_BUILD)
         _nelson_wasm_capabilities_output
       )
       message(STATUS "${_nelson_wasm_capabilities_output}")
-      configure_file("${_nelson_wasm_capabilities_file}" "${BIN_DIRECTORY}/capabilities.json" COPYONLY)
+      configure_file(
+        "${_nelson_wasm_capabilities_file}"
+        "${BIN_DIRECTORY}/capabilities.json"
+        COPYONLY
+      )
       # The catalog generator copies every file of a module's examples
       # directory, so any of them must retrigger the browser bundle.
       file(GLOB_RECURSE _nelson_wasm_example_sources
@@ -657,8 +663,17 @@ if(NELSON_PORTABLE_BUILD)
           --runtime-classic
           "${NELSON_WASM_CLASSIC_RUNTIME_DIR}"
         )
-        foreach(_file IN ITEMS nelson-portable.mjs nelson-portable.wasm nelson-portable.data capabilities.json)
-          list(APPEND _nelson_wasm_classic_runtime_dependencies "${NELSON_WASM_CLASSIC_RUNTIME_DIR}/${_file}")
+        foreach(_file
+          IN
+          ITEMS
+          nelson-portable.mjs
+          nelson-portable.wasm
+          nelson-portable.data
+          capabilities.json
+        )
+          list(APPEND _nelson_wasm_classic_runtime_dependencies
+            "${NELSON_WASM_CLASSIC_RUNTIME_DIR}/${_file}"
+          )
         endforeach()
       endif()
       file(GLOB_RECURSE _nelson_wasm_frontend_sources

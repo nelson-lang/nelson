@@ -61,10 +61,7 @@ export type ToggleRenderDescriptor = {
 } & RenderColorOverrides;
 //=============================================================================
 export type RenderDescriptor =
-  | MathRenderDescriptor
-  | PlotRenderDescriptor
-  | ImageRenderDescriptor
-  | ToggleRenderDescriptor;
+  MathRenderDescriptor | PlotRenderDescriptor | ImageRenderDescriptor | ToggleRenderDescriptor;
 /** Declared kind of a block parameter (library manifest paramSpecs). */
 export type ParamSpec =
   | { kind: 'expression' }

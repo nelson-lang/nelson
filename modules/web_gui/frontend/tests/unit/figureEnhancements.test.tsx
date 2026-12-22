@@ -183,7 +183,7 @@ it('provides color, line, marker and numeric editors and keyboard resizing', () 
   } as FigureAxesState;
   // the editors come from the engine inspector model of the selected object
   const property = (name: string, kind: InspectorKind, value: unknown, choices: string[] = []) =>
-    ({ name, kind, writable: true, display: String(value), value, choices } as InspectorProperty);
+    ({ name, kind, writable: true, display: String(value), value, choices }) as InspectorProperty;
   const model: InspectorModel = {
     handle: 10,
     type: 'line',
