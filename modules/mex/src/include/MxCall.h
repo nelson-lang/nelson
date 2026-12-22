@@ -49,6 +49,22 @@ extern "C"
     mxArray*
     mexEvalStringWithTrapInterleavedComplex(const char* command);
     //=============================================================================
+    /**
+     * Choose what an error in mexCallMATLAB does
+     * @param trap_flag 0 to stop the MEX function (default), 1 to return a nonzero value.
+     */
+    NLSMEX_IMPEXP
+    void
+    mexSetTrapFlag(int trap_flag);
+    //=============================================================================
+    NLSMEX_IMPEXP
+    const mxArray*
+    mexGet(double handle, const char* property);
+    //=============================================================================
+    NLSMEX_IMPEXP
+    int
+    mexSet(double handle, const char* property, mxArray* value);
+    //=============================================================================
 #ifdef MX_HAS_INTERLEAVED_COMPLEX
 #define mexCallMATLAB mexCallMATLABInterleavedComplex
 #define mexCallMATLABWithTrap mexCallMATLABWithTrapInterleavedComplex
@@ -58,6 +74,8 @@ extern "C"
 #define mexCallMATLABWithTrap mexCallMATLABWithTrapSeparatedComplex
 #define mexEvalStringWithTrap mexEvalStringWithTrapSeparatedComplex
 #endif
+#define mexCallMATLABWithObject mexCallMATLAB
+#define mexCallMATLABWithTrapWithObject mexCallMATLABWithTrap
     //=============================================================================
 #ifdef __cplusplus
 }

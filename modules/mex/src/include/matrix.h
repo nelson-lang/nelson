@@ -9,6 +9,7 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <stdlib.h>
 #include "MxTypes.h"
 #include "MxAsserts.h"
 #include "MxAttributes.h"
@@ -28,4 +29,5 @@
 #include "MxVariables.h"
 #include "MxNonNumericTypes.h"
 #include "MxInteger.h"
+#include "MxDeprecated.h"
 //=============================================================================

@@ -26,6 +26,7 @@ mxArray*
 mxCreateSparseLogicalMatrix(mwSize m, mwSize n, mwSize nzmax)
 {
     mxArray* pm = mxNewArray();
+    nzmax = nzmax > 0 ? nzmax : 1;
     if (pm) {
         pm->classID = (mxClassID)mxLOGICAL_CLASS;
         pm->issparse = true;
@@ -50,6 +51,7 @@ mxCreateSparseInternal(
     mwSize m, mwSize n, mwSize nzmax, mxComplexity ComplexFlag, bool interleavedcomplex)
 {
     mxArray* pm = mxNewArray();
+    nzmax = nzmax > 0 ? nzmax : 1;
     if (pm) {
         pm->classID = mxDOUBLE_CLASS;
         pm->issparse = true;

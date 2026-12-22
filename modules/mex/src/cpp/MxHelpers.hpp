@@ -16,6 +16,9 @@ mxArray*
 mxNewArray();
 //=============================================================================
 mxArray*
+mxWrapArrayOf(const Nelson::ArrayOf& value, mxClassID classID, bool interleavedComplex);
+//=============================================================================
+mxArray*
 mxAllocateRealArray(
     mwSize ndim, const mwSize* dims, size_t size, mxClassID classID, bool initialized = true);
 //=============================================================================

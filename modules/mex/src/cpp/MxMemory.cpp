@@ -13,6 +13,7 @@
 #include "mex.h"
 #include "ArrayOf.hpp"
 #include "MxHelpers.hpp"
+#include "MxStructStorage.hpp"
 //=============================================================================
 static std::set<void*> registeredMxPointers;
 static std::set<void*> persistentMxPointers;
@@ -56,6 +57,13 @@ mxMalloc(mwSize n)
     void* p = malloc(n);
     registerMexPointer(p);
     return p;
+}
+//=============================================================================
+static bool
+mxHoldsNelsonValue(const mxArray* pm)
+{
+    return pm->classID == mxOBJECT_CLASS || pm->classID == mxSTRUCT_CLASS
+        || pm->classID == mxFUNCTION_CLASS || pm->classID == mxOPAQUE_CLASS;
 }
 //=============================================================================
 static bool
@@ -126,6 +134,7 @@ mxProtectArrayFromFreeAll(mxArray* pm)
     if (pm == nullptr) {
         return;
     }
+    mxForEachStructField(pm, mxProtectArrayFromFreeAll);
     mxProtectPointerFromFreeAll(pm);
     mxProtectPointerFromFreeAll(pm->realdata);
     mxProtectPointerFromFreeAll(pm->imagdata);
@@ -146,6 +155,7 @@ mxUnprotectArrayFromFreeAll(mxArray* pm)
     if (pm == nullptr) {
         return;
     }
+    mxForEachStructField(pm, mxUnprotectArrayFromFreeAll);
     if (pm->classID == mxCELL_CLASS && pm->realdata != nullptr) {
         auto** elements = (mxArray**)pm->realdata;
         size_t count = mxGetNumberOfElements(pm);
@@ -158,6 +168,12 @@ mxUnprotectArrayFromFreeAll(mxArray* pm)
     mxUnprotectPointerFromFreeAll(pm->imagdata);
     mxUnprotectPointerFromFreeAll(pm->realdata);
     mxUnprotectPointerFromFreeAll(pm);
+}
+//=============================================================================
+bool
+mxIsProtectedFromFreeAll(const mxArray* pm)
+{
+    return isProtectedMemory((void*)pm);
 }
 //=============================================================================
 void*
@@ -191,14 +207,9 @@ mxDestroyArray(mxArray* pm)
             }
             pm->realdata = nullptr;
         }
-        if (pm->classID == mxOBJECT_CLASS) {
-            auto* ptr = (Nelson::ArrayOf*)pm->ptr;
-            delete ptr;
-            pm->ptr = nullptr;
-        }
-        if (pm->classID == mxSTRUCT_CLASS) {
-            auto* ptr = (Nelson::ArrayOf*)pm->ptr;
-            delete ptr;
+        if (mxHoldsNelsonValue(pm)) {
+            mxForEachStructField(pm, mxDestroyArray);
+            delete (Nelson::ArrayOf*)pm->ptr;
             pm->ptr = nullptr;
         }
         if (pm->issparse) {
@@ -224,30 +235,15 @@ mxDuplicateArray(const mxArray* in)
     size_t L = mxGetNumberOfElements(in);
     mxArray* ret = nullptr;
     switch (in->classID) {
-    case mxOBJECT_CLASS: {
-        auto* inPtr = (Nelson::ArrayOf*)in->ptr;
-        ret = mxNewArray();
-        if (ret != nullptr) {
-            mwSize num_dim;
-            mwSize* dim_vec = GetDimensions(*inPtr, num_dim);
-            ret->number_of_dims = num_dim;
-            ret->dims = copyDims(num_dim, dim_vec);
-            free(dim_vec);
-            ret->classID = mxOBJECT_CLASS;
-            ret->interleavedcomplex = in->interleavedcomplex;
-            ret->issparse = in->issparse;
-            ret->iscomplex = in->iscomplex;
-            ret->imagdata = nullptr;
-            ret->realdata = nullptr;
-            auto* ptr = new Nelson::ArrayOf(*inPtr);
-            ptr->ensureSingleOwner();
-            ret->ptr = (uint64_t*)ptr;
-            ret->Ir = nullptr;
-            ret->Jc = nullptr;
-            ret->nzmax = (mwSize)0;
-            ret->nIr = (mwSize)0;
-            ret->nJc = (mwSize)0;
-        }
+    case mxFUNCTION_CLASS:
+    case mxOPAQUE_CLASS:
+    case mxOBJECT_CLASS:
+    case mxSTRUCT_CLASS: {
+        ret = mxWrapArrayOf(*(Nelson::ArrayOf*)in->ptr, in->classID, in->interleavedcomplex);
+        free(ret->dims);
+        ret->number_of_dims = in->number_of_dims;
+        ret->dims = copyDims(in->number_of_dims, in->dims);
+        mxCopyStructFields(in, ret);
     } break;
     case mxCELL_CLASS: {
         ret = mxNewArray();
@@ -274,31 +270,6 @@ mxDuplicateArray(const mxArray* in)
                     ((mxArray**)ret->realdata)[i] = mxDuplicateArray(h[i]);
                 }
             }
-        }
-    } break;
-    case mxSTRUCT_CLASS: {
-        auto* inPtr = (Nelson::ArrayOf*)in->ptr;
-        ret = mxNewArray();
-        if (ret != nullptr) {
-            mwSize num_dim;
-            mwSize* dim_vec = GetDimensions(*inPtr, num_dim);
-            ret->number_of_dims = num_dim;
-            ret->dims = copyDims(num_dim, dim_vec);
-            free(dim_vec);
-            ret->classID = mxSTRUCT_CLASS;
-            ret->interleavedcomplex = in->interleavedcomplex;
-            ret->issparse = false;
-            ret->iscomplex = false;
-            ret->imagdata = nullptr;
-            ret->realdata = nullptr;
-            auto* ptr = new Nelson::ArrayOf(*inPtr);
-            ptr->ensureSingleOwner();
-            ret->ptr = (uint64_t*)ptr;
-            ret->Ir = nullptr;
-            ret->Jc = nullptr;
-            ret->nzmax = (mwSize)0;
-            ret->nIr = (mwSize)0;
-            ret->nJc = (mwSize)0;
         }
     } break;
     case mxLOGICAL_CLASS:
@@ -367,7 +338,7 @@ mxDuplicateArray(const mxArray* in)
                     ret = mxAllocateInterleavedComplexArray(
                         in->number_of_dims, in->dims, sizeFromClass(in->classID), in->classID);
                     if (ret != nullptr) {
-                        memcpy(ret->realdata, in->realdata, mxGetElementSize(in) * L * 2);
+                        memcpy(ret->realdata, in->realdata, mxGetElementSize(in) * L);
                         ret->imagdata = nullptr;
                     }
                 } else {

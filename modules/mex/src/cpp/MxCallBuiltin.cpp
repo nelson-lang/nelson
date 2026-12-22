@@ -21,17 +21,9 @@
 #include "NelsonException.hpp"
 #include "mex.h"
 #include "MxHelpers.hpp"
+#include "MxStructStorage.hpp"
 //=============================================================================
 using MexFuncPtr = void (*)(int, mxArray**, int, const mxArray**);
-//=============================================================================
-void
-mxProtectPointerFromFreeAll(void* ptr);
-void
-mxUnprotectPointerFromFreeAll(void* ptr);
-void
-mxProtectArrayFromFreeAll(mxArray* pm);
-void
-mxUnprotectArrayFromFreeAll(mxArray* pm);
 //=============================================================================
 int
 mxCallBuiltin(void* fptr, const Nelson::ArrayOfVector& argIn, int nargout,
@@ -102,6 +94,7 @@ mxCallBuiltin(void* fptr, const Nelson::ArrayOfVector& argIn, int nargout,
 
     auto builtinPtr = (MexFuncPtr)fptr;
 
+    mexSetTrapFlag(0);
     try {
         builtinPtr(nargout, mxArgsOut, nlhs, (const mxArray**)mxArgsIn);
     } catch (const std::runtime_error& e) {

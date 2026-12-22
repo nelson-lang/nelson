@@ -54,6 +54,7 @@ function mex(varargin)
   if isempty(destinationPath)
     destinationPath = pwd();
   end
+  outputPath = getOutputDirectory(params, destinationPath);
   if ~ispc()
     c_flags = '-Werror=implicit-function-declaration';
     cxx_flags = '-Werror=implicit-function-declaration';
@@ -85,11 +86,11 @@ function mex(varargin)
     c_flags, ...
     cxx_flags);
   if ~status
-    error('Nelson:mex:compileFailed', message);
+    error('Nelson:mex:compileFailed', '%s', message);
   end
   [status, message] = dlmake(destinationPath);
   if ~status
-    error('Nelson:mex:makeFailed', message);
+    error('Nelson:mex:makeFailed', '%s', message);
   end
   if ~isengine
     clear(functionName)
@@ -99,7 +100,7 @@ function mex(varargin)
     mexGatewayFilename = [destinationPath, '/mexGateway.c'];
     rmfile(mexGatewayFilename)
     fullDestinationDynamicLibraryName = [destinationPath, functionName, getdynlibext()];
-    fullDestinationMexName = [destinationPath, functionName, '.', mexext()];
+    fullDestinationMexName = [outputPath, '/', functionName, '.', mexext()];
     copyfile(fullDestinationDynamicLibraryName, fullDestinationMexName)
     rmfile(fullDestinationDynamicLibraryName)
     rmfile(cmakefilename)
@@ -140,6 +141,19 @@ function [status, outputName] = containsOutput(params)
       end
     end
     p = p + 1;
+  end
+end
+%=============================================================================
+function outputPath = getOutputDirectory(params, defaultPath)
+  outputPath = defaultPath;
+  for k = 1:length(params) - 1
+    if ischar(params{k}) && strcmp(strtrim(params{k}), '-outdir')
+      outputPath = params{k + 1};
+      if ~isdir(outputPath)
+        error('Nelson:mex:outputDirectoryNotFound', _('Output directory not found: %s'), outputPath);
+      end
+      return
+    end
   end
 end
 %=============================================================================
@@ -187,21 +201,73 @@ end
 %=============================================================================
 function libraries = getLibraries(params)
   libraries = {};
+  searchPaths = getLibraryPaths(params);
+  extension = getSupportedLibraryExtension();
   for p = params
     if ischar(p{1})
       s = strtrim(p{1});
-      isLibrary = startsWith(s, '-l', 'IgnoreCase', false);
-      if isLibrary
-        s = removeDoubleQuote(s(3:length(s)));
-        libraries{end + 1} = strrep(s, '\', '/');
-      else
-        s = removeDoubleQuote(s);
-        if endsWith(s, getSupportedLibraryExtension())
-          s = s(1:length(s) - length(getSupportedLibraryExtension()));
-          libraries{end + 1} = strrep(s, '\', '/');
+      if strcmp(s, '-largeArrayDims')
+        continue
+      end
+      if startsWith(s, '-l', 'IgnoreCase', false)
+        name = removeDoubleQuote(s(3:end));
+        if ~isProvidedByMexLibrary(name)
+          libraries{end + 1} = resolveLibrary(name, searchPaths);
         end
+      elseif endsWith(removeDoubleQuote(s), extension)
+        s = removeDoubleQuote(s);
+        libraries{end + 1} = strrep(s(1:end - length(extension)), '\', '/');
       end
     end
+  end
+end
+%=============================================================================
+function searchPaths = getLibraryPaths(params)
+  searchPaths = {};
+  for p = params
+    if ischar(p{1}) && startsWith(strtrim(p{1}), '-L', 'IgnoreCase', false)
+      s = strtrim(p{1});
+      searchPaths{end + 1} = strrep(removeDoubleQuote(s(3:end)), '\', '/');
+    end
+  end
+end
+%=============================================================================
+function tf = isProvidedByMexLibrary(name)
+  % These functions are in the MEX library, which is always linked.
+  tf = any(strcmp(name, {'mx', 'mex', 'mat', 'eng', 'mwlapack'}));
+end
+%=============================================================================
+function library = resolveLibrary(name, searchPaths)
+  if strcmp(name, 'mwblas')
+    library = getBlasLibrary();
+    return
+  end
+  library = strrep(name, '\', '/');
+  prefixes = {''};
+  if ~ispc()
+    prefixes = {'lib', ''};
+  end
+  for d = searchPaths
+    for prefix = prefixes
+      candidate = [d{1}, '/', prefix{1}, library];
+      if isfile([candidate, getSupportedLibraryExtension()])
+        library = candidate;
+        return
+      end
+    end
+  end
+  if ~ispc() && ~contains(library, '/') && ~startsWith(library, 'lib')
+    library = ['lib', library];
+  end
+end
+%=============================================================================
+function library = getBlasLibrary()
+  if ispc()
+    library = [modulepath('nelson', 'builtin'), '/libnlsblaslapack'];
+  elseif ismac()
+    library = 'libblas';
+  else
+    library = 'libopenblas';
   end
 end
 %=============================================================================
@@ -246,7 +312,7 @@ function cflags = getCFlags(params)
       s = strtrim(p{1});
       isCflags = startsWith(s, CFLAGS_PREFIX, 'IgnoreCase', false);
       if isCflags
-        cflags{end + 1} = removeDoubleQuotes(LEN_CFLAGS_PREFIX:length(s));
+        cflags{end + 1} = strtrim(strrep(removeDoubleQuote(s(LEN_CFLAGS_PREFIX + 1:end)), '$CFLAGS', ''));
       end
     end
   end
@@ -278,7 +344,7 @@ function s = removeDoubleQuote(str)
   if startsWith(s, '"') || startsWith(s, '''')
     s = s(2:length(s));
   end
-  if endsWith(s, '"') || endsWith(s, '"')
+  if endsWith(s, '"') || endsWith(s, '''')
     s = s(1:length(s) - 1);
   end
 end

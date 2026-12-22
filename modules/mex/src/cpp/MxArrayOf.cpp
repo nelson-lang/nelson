@@ -10,6 +10,7 @@
 #define EIGEN_NO_DEBUG
 //=============================================================================
 #include <Eigen/Sparse>
+#include <algorithm>
 #include <type_traits>
 #include "nlsBuildConfig.h"
 #include "NelsonComplexStorage.hpp"
@@ -19,6 +20,7 @@
 #include "MxArrayOf.hpp"
 #include "MxNumericTypes.h"
 #include "MxHelpers.hpp"
+#include "MxStructStorage.hpp"
 #include "NelsonException.hpp"
 #include "SparseConstructors.hpp"
 #include "Error.hpp"
@@ -87,7 +89,9 @@ ArrayOfComplexToMexArray(const ArrayOf& array, mxClassID classID, bool interleav
 {
     mwSize num_dim;
     mwSize* dim_vec = GetDimensions(array, num_dim);
-    mxArray* ret = mxCreateNumericArray(num_dim, dim_vec, classID, mxCOMPLEX);
+    mxArray* ret = interleavedComplex
+        ? mxCreateNumericArrayInterleavedComplex(num_dim, dim_vec, classID, mxCOMPLEX)
+        : mxCreateNumericArraySeparatedComplex(num_dim, dim_vec, classID, mxCOMPLEX);
     free(dim_vec);
     dim_vec = nullptr;
     if (ret) {
@@ -95,6 +99,10 @@ ArrayOfComplexToMexArray(const ArrayOf& array, mxClassID classID, bool interleav
         auto* dp_r = (mxType*)ret->realdata;
         auto* dp_i = (mxType*)ret->imagdata;
         size_t N = mxGetNumberOfElements(ret);
+        if (interleavedComplex) {
+            MexComplexToArrayOfInterleavedComplex<nlsType, mxType>(sp, dp_r, N);
+            return ret;
+        }
         OMP_PARALLEL_FOR_LOOP(N)
         for (ompIndexType i = 0; i < (ompIndexType)N; i++) {
             dp_r[i] = (mxType)sp[2 * i];
@@ -195,152 +203,85 @@ visitMxInteger(mxClassID classID, F&& f)
     }
 }
 //=============================================================================
+template <typename T>
+static mxArray*
+SparseMatrixToMxArray(const ArrayOf& nlsArrayOf, mxClassID classID, bool interleavedComplex)
+{
+    mxArray* res = mxNewArray();
+    if (res == nullptr) {
+        return nullptr;
+    }
+    constexpr bool isComplex = std::is_same_v<T, doublecomplex>;
+    res->classID = classID;
+    res->interleavedcomplex = interleavedComplex;
+    res->iscomplex = isComplex;
+    res->issparse = true;
+    res->ptr = nullptr;
+    res->realdata = nullptr;
+    res->imagdata = nullptr;
+    Dimensions dims = nlsArrayOf.dimensions();
+    res->number_of_dims = dims.length();
+    res->dims = (mwSize*)mxCalloc(res->number_of_dims, sizeof(mwSize));
+    for (mwIndex k = 0; k < res->number_of_dims; ++k) {
+        res->dims[k] = dims.at(k);
+    }
+    auto* spMat
+        = (Eigen::SparseMatrix<T, 0, Nelson::signedIndexType>*)nlsArrayOf.sparseDataPointer();
+    mwSize nnz = spMat ? (mwSize)spMat->nonZeros() : 0;
+    // A MEX function may write up to nzmax elements, and nzmax is at least 1.
+    res->nzmax = std::max<mwSize>({ (mwSize)nlsArrayOf.nzmax(), nnz, 1 });
+    res->nIr = res->nzmax;
+    // Jc holds one entry per column, then the number of nonzero elements.
+    res->nJc = res->dims[1] + 1;
+    res->Ir = (mwIndex*)mxCalloc(res->nIr, sizeof(mwIndex));
+    res->Jc = (mwIndex*)mxCalloc(res->nJc, sizeof(mwIndex));
+    if (isComplex && !interleavedComplex) {
+        res->realdata = mxCalloc(res->nIr, sizeof(mxDouble));
+        res->imagdata = mxCalloc(res->nIr, sizeof(mxDouble));
+    } else {
+        res->realdata = mxCalloc(res->nIr, sizeof(T));
+    }
+    if (spMat == nullptr) {
+        return res;
+    }
+    mwIndex n = 0;
+    for (Eigen::Index k = 0; k < spMat->outerSize(); ++k) {
+        res->Jc[k] = n;
+        for (typename Eigen::SparseMatrix<T, 0, Nelson::signedIndexType>::InnerIterator it(
+                 *spMat, k);
+            it; ++it) {
+            res->Ir[n] = (mwIndex)it.row();
+            if constexpr (isComplex) {
+                if (!interleavedComplex) {
+                    ((mxDouble*)res->realdata)[n] = it.value().real();
+                    ((mxDouble*)res->imagdata)[n] = it.value().imag();
+                } else {
+                    ((T*)res->realdata)[n] = it.value();
+                }
+            } else {
+                ((T*)res->realdata)[n] = it.value();
+            }
+            ++n;
+        }
+    }
+    res->Jc[res->nJc - 1] = n;
+    return res;
+}
+//=============================================================================
 static mxArray*
 ArrayOfSparseToMxArray(const ArrayOf& nlsArrayOf, bool interleavedComplex)
 {
-    mxArray* res;
     switch (nlsArrayOf.dataClass()) {
-    case NLS_LOGICAL: {
-        res = mxNewArray();
-        if (res != nullptr) {
-            res->classID = mxLOGICAL_CLASS;
-            res->interleavedcomplex = interleavedComplex;
-            res->iscomplex = false;
-            res->issparse = true;
-            res->ptr = nullptr;
-            res->imagdata = nullptr;
-            Eigen::SparseMatrix<Nelson::logical, 0, Nelson::signedIndexType>* spMat
-                = (Eigen::SparseMatrix<Nelson::logical, 0, Nelson::signedIndexType>*)
-                      nlsArrayOf.sparseDataPointer();
-            Dimensions dims = nlsArrayOf.dimensions();
-            res->nzmax = nlsArrayOf.nzmax();
-            res->number_of_dims = dims.length();
-            res->dims = (mwSize*)mxCalloc(res->number_of_dims, sizeof(mwSize));
-            for (mwIndex k = 0; k < res->number_of_dims; ++k) {
-                res->dims[k] = dims.at(k);
-            }
-            if (spMat) {
-                res->nIr = (mwIndex)spMat->nonZeros();
-                res->nJc = (mwIndex)spMat->outerSize();
-                Nelson::signedIndexType* pInner = spMat->innerIndexPtr();
-                Nelson::signedIndexType* pOuter = spMat->outerIndexPtr();
-                Nelson::logical* data = spMat->valuePtr();
-
-                res->Ir = (mwIndex*)mxCalloc(res->nIr, sizeof(mwIndex));
-                res->Jc = (mwIndex*)mxCalloc(res->nJc, sizeof(mwIndex));
-                res->realdata = (mxLogical*)mxCalloc(res->nIr, sizeof(mxLogical));
-
-                for (mwIndex k = 0; k < res->nIr; ++k) {
-                    res->Ir[k] = (mwIndex)pInner[k];
-                }
-                for (mwIndex k = 0; k < res->nJc; ++k) {
-                    res->Jc[k] = (mwIndex)pOuter[k];
-                }
-                memcpy(res->realdata, data, sizeof(mxLogical) * res->nIr);
-            }
-        }
-    } break;
-    case NLS_DCOMPLEX: {
-        res = mxNewArray();
-        if (res != nullptr) {
-            res->classID = mxDOUBLE_CLASS;
-            res->interleavedcomplex = interleavedComplex;
-            res->iscomplex = true;
-            res->issparse = true;
-            res->ptr = nullptr;
-            res->nzmax = nlsArrayOf.nzmax();
-            Dimensions dims = nlsArrayOf.dimensions();
-            res->number_of_dims = dims.length();
-            res->dims = (mwSize*)mxCalloc(res->number_of_dims, sizeof(mwSize));
-            for (mwIndex k = 0; k < res->number_of_dims; ++k) {
-                res->dims[k] = dims.at(k);
-            }
-            Eigen::SparseMatrix<doublecomplex, 0, Nelson::signedIndexType>* spMat
-                = (Eigen::SparseMatrix<doublecomplex, 0, Nelson::signedIndexType>*)
-                      nlsArrayOf.sparseDataPointer();
-            if (spMat) {
-                res->nIr = (mwIndex)spMat->nonZeros();
-                res->nJc = (mwIndex)spMat->outerSize();
-                Nelson::signedIndexType* pInner = spMat->innerIndexPtr();
-                Nelson::signedIndexType* pOuter = spMat->outerIndexPtr();
-
-                res->Ir = (mwIndex*)mxCalloc(res->nIr, sizeof(mwIndex));
-                res->Jc = (mwIndex*)mxCalloc(res->nJc, sizeof(mwIndex));
-                doublecomplex* data = (doublecomplex*)spMat->valuePtr();
-
-                if (interleavedComplex) {
-                    res->realdata = (mxComplexDouble*)mxCalloc(res->nIr, sizeof(mxComplexDouble));
-                    memcpy(res->realdata, data, sizeof(mxComplexDouble) * res->nIr);
-                    res->imagdata = nullptr;
-                } else {
-                    res->realdata = (mxDouble*)mxCalloc(res->nIr, sizeof(mxDouble));
-                    res->imagdata = (mxDouble*)mxCalloc(res->nIr, sizeof(mxDouble));
-                    auto* realpart = (mxDouble*)res->realdata;
-                    auto* imagpart = (mxDouble*)res->imagdata;
-                    for (mwSize k = 0; k < res->nIr; ++k) {
-                        realpart[k] = (mxDouble)data[k].real();
-                        imagpart[k] = (mxDouble)data[k].imag();
-                    }
-                }
-                OMP_PARALLEL_FOR_LOOP(res->nIr)
-                for (ompIndexType k = 0; k < (ompIndexType)res->nIr; ++k) {
-                    res->Ir[k] = (mwIndex)pInner[k];
-                }
-                OMP_PARALLEL_FOR_LOOP(res->nJc)
-                for (ompIndexType k = 0; k < (ompIndexType)res->nJc; ++k) {
-                    res->Jc[k] = (mwIndex)pOuter[k];
-                }
-            }
-        }
-    } break;
-    case NLS_DOUBLE: {
-        res = mxNewArray();
-        if (res != nullptr) {
-            res->classID = mxDOUBLE_CLASS;
-            res->interleavedcomplex = interleavedComplex;
-            res->iscomplex = false;
-            res->issparse = true;
-            res->ptr = nullptr;
-            res->imagdata = nullptr;
-            Eigen::SparseMatrix<mxDouble, 0, Nelson::signedIndexType>* spMat
-                = (Eigen::SparseMatrix<mxDouble, 0, Nelson::signedIndexType>*)
-                      nlsArrayOf.sparseDataPointer();
-            Dimensions dims = nlsArrayOf.dimensions();
-            res->nzmax = nlsArrayOf.nzmax();
-            res->number_of_dims = dims.length();
-            res->dims = (mwSize*)mxCalloc(res->number_of_dims, sizeof(mwSize));
-            for (mwIndex k = 0; k < res->number_of_dims; ++k) {
-                res->dims[k] = dims.at(k);
-            }
-            if (spMat) {
-                res->nIr = (mwIndex)spMat->nonZeros();
-                res->nJc = (mwIndex)spMat->outerSize();
-                mwSize nnz = res->nIr == 0 ? res->nJc : res->nIr;
-                Nelson::signedIndexType* pInner = spMat->innerIndexPtr();
-                Nelson::signedIndexType* pOuter = spMat->outerIndexPtr();
-                mxDouble* data = spMat->valuePtr();
-
-                res->Ir = (mwIndex*)mxCalloc(res->nIr, sizeof(mwIndex));
-                res->Jc = (mwIndex*)mxCalloc(res->nJc, sizeof(mwIndex));
-                OMP_PARALLEL_FOR_LOOP(res->nIr)
-                for (ompIndexType k = 0; k < (ompIndexType)res->nIr; ++k) {
-                    res->Ir[k] = (mwIndex)pInner[k];
-                }
-                OMP_PARALLEL_FOR_LOOP(res->nJc)
-                for (ompIndexType k = 0; k < (ompIndexType)res->nJc; ++k) {
-                    res->Jc[k] = (mwIndex)pOuter[k];
-                }
-
-                res->realdata = (mxDouble*)mxCalloc(nnz, sizeof(mxDouble));
-                memcpy(res->realdata, data, sizeof(mxDouble) * nnz);
-            }
-        }
-    } break;
-    default: {
-        res = nullptr;
-    } break;
+    case NLS_LOGICAL:
+        return SparseMatrixToMxArray<Nelson::logical>(
+            nlsArrayOf, mxLOGICAL_CLASS, interleavedComplex);
+    case NLS_DCOMPLEX:
+        return SparseMatrixToMxArray<doublecomplex>(nlsArrayOf, mxDOUBLE_CLASS, interleavedComplex);
+    case NLS_DOUBLE:
+        return SparseMatrixToMxArray<double>(nlsArrayOf, mxDOUBLE_CLASS, interleavedComplex);
+    default:
+        return nullptr;
     }
-    return res;
 }
 //=============================================================================
 #if (defined(_LP64) || defined(_WIN64))
@@ -351,227 +292,94 @@ ArrayOfSparseToMxArray(const ArrayOf& nlsArrayOf, bool interleavedComplex)
 #define SPARSE_INDEX_CLASS NLS_UINT32
 #endif
 //=============================================================================
-static ArrayOf
-MxArraySparseToSparseDoubleArrayOf(const mxArray* pm)
+// True if Jc is increasing and the row indices of each column are valid and strictly increasing.
+static bool
+hasSortedSparseIndices(const mxArray* pm, mwSize nnz)
 {
-    mwSize nIr = pm->nIr;
-    mwSize nJc = pm->nJc;
-    Eigen::Index nnz = nIr == 0 ? nJc : nIr;
-    Eigen::Index rows = (Eigen::Index)pm->dims[0];
-    Eigen::Index cols = (Eigen::Index)pm->dims[1];
-    Dimensions dims(rows, cols);
-    auto* outerIndexPtr = (Nelson::signedIndexType*)pm->Jc;
-    auto* innerIndexPtr = (Nelson::signedIndexType*)pm->Ir;
-
-    Eigen::Map<Eigen::SparseMatrix<double, 0, Nelson::signedIndexType>> sm(
-        rows, cols, nnz, outerIndexPtr, innerIndexPtr, (double*)pm->realdata);
-    std::vector<SPARSE_INDEX_TYPE> i;
-    std::vector<SPARSE_INDEX_TYPE> j;
-    std::vector<double> v;
-
-    Eigen::Index n = 0;
-    for (Eigen::Index k = 0; k < sm.outerSize() && n < nnz; ++k) {
-        for (Eigen::Map<Eigen::SparseMatrix<double, 0, signedIndexType>>::InnerIterator it(sm, k);
-            it; ++it) {
-            if (n < nnz) {
-                i.push_back((SPARSE_INDEX_TYPE)it.row() + 1);
-                j.push_back((SPARSE_INDEX_TYPE)it.col() + 1);
-                v.push_back((double)it.value());
-                n++;
-            } else {
-                break;
+    mwSize rows = pm->dims[0];
+    mwSize cols = pm->dims[1];
+    if (pm->Jc[0] != 0 || pm->Jc[cols] != nnz) {
+        return false;
+    }
+    for (mwSize c = 0; c < cols; ++c) {
+        if (pm->Jc[c] > pm->Jc[c + 1] || pm->Jc[c + 1] > nnz) {
+            return false;
+        }
+        for (mwIndex k = pm->Jc[c]; k < pm->Jc[c + 1]; ++k) {
+            if (pm->Ir[k] >= rows || (k > pm->Jc[c] && pm->Ir[k] <= pm->Ir[k - 1])) {
+                return false;
             }
         }
     }
-    Dimensions dimsI(1, i.size());
-    Dimensions dimsJ(1, j.size());
-    Dimensions dimsV(1, v.size());
-    SPARSE_INDEX_TYPE* ptrI
-        = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, i.size());
-    memcpy(ptrI, i.data(), sizeof(SPARSE_INDEX_TYPE) * i.size());
-    SPARSE_INDEX_TYPE* ptrJ
-        = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, j.size());
-    memcpy(ptrJ, j.data(), sizeof(SPARSE_INDEX_TYPE) * j.size());
-    double* ptrV = (double*)ArrayOf::allocateArrayOf(NLS_DOUBLE, v.size());
-    memcpy(ptrV, v.data(), sizeof(double) * v.size());
-    ArrayOf I = ArrayOf(SPARSE_INDEX_CLASS, dimsI, ptrI);
-    ArrayOf J = ArrayOf(SPARSE_INDEX_CLASS, dimsJ, ptrJ);
-    ArrayOf V = ArrayOf(NLS_DOUBLE, dimsJ, ptrV);
-    return SparseConstructor(I, J, V, rows, cols, pm->nzmax);
+    return true;
 }
 //=============================================================================
+template <typename T, typename ValueAt>
 static ArrayOf
-MxArraySparseToSparseDoubleComplexArrayOf(const mxArray* pm)
+MxArraySparseToSparseArrayOf(const mxArray* pm, NelsonType valueClass, ValueAt valueAt)
 {
-    ArrayOf res;
-    mwSize nIr = pm->nIr;
-    mwSize nJc = pm->nJc;
-    mwSize nzmax = pm->nzmax;
-    mwIndex* Ir = pm->Ir;
-    mwIndex* Jc = pm->Jc;
-    Eigen::Index nnz = nIr == 0 ? nJc : nIr;
-    Eigen::Index rows = (Eigen::Index)pm->dims[0];
-    Eigen::Index cols = (Eigen::Index)pm->dims[1];
-    Dimensions dims(rows, cols);
-    auto* outerIndexPtr = (Nelson::signedIndexType*)pm->Jc;
-    auto* innerIndexPtr = (Nelson::signedIndexType*)pm->Ir;
-
-    if (pm->interleavedcomplex) {
-        Eigen::Map<Eigen::SparseMatrix<doublecomplex, 0, Nelson::signedIndexType>> sm(
-            rows, cols, nnz, outerIndexPtr, innerIndexPtr, (doublecomplex*)pm->realdata);
-        std::vector<SPARSE_INDEX_TYPE> i;
-        std::vector<SPARSE_INDEX_TYPE> j;
-        std::vector<doublecomplex> v;
-
-        Eigen::Index n = 0;
-        for (Eigen::Index k = 0; k < sm.outerSize() && n < nnz; ++k) {
-            for (Eigen::Map<Eigen::SparseMatrix<doublecomplex, 0, signedIndexType>>::InnerIterator
-                     it(sm, k);
-                it; ++it) {
-                if (n < nnz) {
-                    i.push_back((SPARSE_INDEX_TYPE)it.row() + 1);
-                    j.push_back((SPARSE_INDEX_TYPE)it.col() + 1);
-                    v.push_back((doublecomplex)it.value());
-                    n++;
-                } else {
-                    break;
-                }
-            }
+    mwSize rows = pm->dims[0];
+    mwSize cols = pm->dims[1];
+    mwSize nnz = (pm->Jc && pm->Ir) ? std::min<mwSize>(pm->Jc[cols], pm->nIr) : 0;
+    if (nnz > 0 && hasSortedSparseIndices(pm, nnz)) {
+        // Keep the stored zeros: a MEX function may reserve elements to fill them later.
+        auto* spMat = new Eigen::SparseMatrix<T, 0, Nelson::signedIndexType>(rows, cols);
+        spMat->resizeNonZeros((Eigen::Index)nnz);
+        for (mwSize c = 0; c <= cols; ++c) {
+            spMat->outerIndexPtr()[c] = (Nelson::signedIndexType)pm->Jc[c];
         }
-        Dimensions dimsI(1, i.size());
-        Dimensions dimsJ(1, j.size());
-        Dimensions dimsV(1, v.size());
-        SPARSE_INDEX_TYPE* ptrI
-            = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, i.size());
-        memcpy(ptrI, i.data(), sizeof(SPARSE_INDEX_TYPE) * i.size());
-        SPARSE_INDEX_TYPE* ptrJ
-            = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, j.size());
-        memcpy(ptrJ, j.data(), sizeof(SPARSE_INDEX_TYPE) * j.size());
-        double* ptrV = (double*)ArrayOf::allocateArrayOf(NLS_DCOMPLEX, v.size());
-        memcpy(ptrV, v.data(), sizeof(doublecomplex) * v.size());
-        ArrayOf I = ArrayOf(SPARSE_INDEX_CLASS, dimsI, ptrI);
-        ArrayOf J = ArrayOf(SPARSE_INDEX_CLASS, dimsJ, ptrJ);
-        ArrayOf V = ArrayOf(NLS_DCOMPLEX, dimsJ, ptrV);
-        return SparseConstructor(I, J, V, rows, cols, pm->nzmax);
-    } else {
-        auto* realpart = (double*)pm->realdata;
-        auto* imagpart = (double*)pm->imagdata;
-        double* interleaved = (double*)ArrayOf::allocateArrayOf(NLS_DCOMPLEX, nnz);
-        Eigen::Index q = 0;
-        for (ompIndexType k = 0; k < (ompIndexType)nnz; ++k) {
-            interleaved[q] = realpart[k];
-            interleaved[q + 1] = imagpart[k];
-            q = q + 2;
+        for (mwIndex k = 0; k < nnz; ++k) {
+            spMat->innerIndexPtr()[k] = (Nelson::signedIndexType)pm->Ir[k];
+            spMat->valuePtr()[k] = valueAt(k);
         }
-        auto* ri = TypeTraits::asComplex<double>(interleaved);
-        Eigen::Map<Eigen::SparseMatrix<doublecomplex, 0, Nelson::signedIndexType>> sm(
-            rows, cols, nnz, outerIndexPtr, innerIndexPtr, ri);
-        std::vector<SPARSE_INDEX_TYPE> i;
-        std::vector<SPARSE_INDEX_TYPE> j;
-
-        Eigen::Index n = 0;
-        for (Eigen::Index k = 0; k < sm.outerSize() && n < nnz; ++k) {
-            for (Eigen::Map<Eigen::SparseMatrix<doublecomplex, 0, signedIndexType>>::InnerIterator
-                     it(sm, k);
-                it; ++it) {
-                if (n < nnz) {
-                    i.push_back((SPARSE_INDEX_TYPE)it.row() + 1);
-                    j.push_back((SPARSE_INDEX_TYPE)it.col() + 1);
-                    n++;
-                } else {
-                    break;
-                }
-            }
-        }
-        Dimensions dimsI(1, i.size());
-        Dimensions dimsJ(1, j.size());
-        Dimensions dimsV(1, nnz);
-        SPARSE_INDEX_TYPE* ptrI
-            = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, i.size());
-        memcpy(ptrI, i.data(), sizeof(SPARSE_INDEX_TYPE) * i.size());
-        SPARSE_INDEX_TYPE* ptrJ
-            = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, j.size());
-        memcpy(ptrJ, j.data(), sizeof(SPARSE_INDEX_TYPE) * j.size());
-        ArrayOf I = ArrayOf(SPARSE_INDEX_CLASS, dimsI, ptrI);
-        ArrayOf J = ArrayOf(SPARSE_INDEX_CLASS, dimsJ, ptrJ);
-        ArrayOf V = ArrayOf(NLS_DCOMPLEX, dimsV, interleaved);
-        return SparseConstructor(I, J, V, rows, cols, pm->nzmax);
+        ArrayOf res = ArrayOf(valueClass, Dimensions(rows, cols), (void*)spMat, true);
+        res.setSparseNzmax(std::max<mwSize>(pm->nzmax, nnz));
+        return res;
     }
-    return res;
-}
-//=============================================================================
-static ArrayOf
-MxArraySparseToSparseLogicalArrayOf(const mxArray* pm)
-{
-    mwSize nIr = pm->nIr;
-    mwSize nJc = pm->nJc;
-    mwSize nzmax = pm->nzmax;
-    mwIndex* Ir = pm->Ir;
-    mwIndex* Jc = pm->Jc;
-    Eigen::Index nnz = nIr == 0 ? nJc : nIr;
-    Eigen::Index rows = (Eigen::Index)pm->dims[0];
-    Eigen::Index cols = (Eigen::Index)pm->dims[1];
-    Dimensions dims(rows, cols);
-    auto* outerIndexPtr = (Nelson::signedIndexType*)pm->Jc;
-    auto* innerIndexPtr = (Nelson::signedIndexType*)pm->Ir;
-
-    Eigen::Map<Eigen::SparseMatrix<logical, 0, Nelson::signedIndexType>> sm(
-        rows, cols, nnz, outerIndexPtr, innerIndexPtr, (logical*)pm->realdata);
-    std::vector<SPARSE_INDEX_TYPE> i;
-    std::vector<SPARSE_INDEX_TYPE> j;
-    std::vector<logical> v;
-
-    Eigen::Index n = 0;
-    for (Eigen::Index k = 0; k < sm.outerSize() && n < nnz; ++k) {
-        for (Eigen::Map<Eigen::SparseMatrix<logical, 0, signedIndexType>>::InnerIterator it(sm, k);
-            it; ++it) {
-            if (n < nnz) {
-                i.push_back((SPARSE_INDEX_TYPE)it.row() + 1);
-                j.push_back((SPARSE_INDEX_TYPE)it.col() + 1);
-                v.push_back((logical)it.value());
-                n++;
-            } else {
-                break;
+    auto* ptrI = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, nnz);
+    auto* ptrJ = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, nnz);
+    auto* ptrV = (T*)ArrayOf::allocateArrayOf(valueClass, nnz);
+    if (nnz > 0) {
+        for (mwSize c = 0; c < cols; ++c) {
+            for (mwIndex k = pm->Jc[c]; k < pm->Jc[c + 1] && k < nnz; ++k) {
+                ptrI[k] = (SPARSE_INDEX_TYPE)(pm->Ir[k] + 1);
+                ptrJ[k] = (SPARSE_INDEX_TYPE)(c + 1);
+                ptrV[k] = valueAt(k);
             }
         }
     }
-    Dimensions dimsI(1, i.size());
-    Dimensions dimsJ(1, j.size());
-    Dimensions dimsV(1, v.size());
-    SPARSE_INDEX_TYPE* ptrI
-        = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, i.size());
-    memcpy(ptrI, i.data(), sizeof(SPARSE_INDEX_TYPE) * i.size());
-    SPARSE_INDEX_TYPE* ptrJ
-        = (SPARSE_INDEX_TYPE*)ArrayOf::allocateArrayOf(SPARSE_INDEX_CLASS, j.size());
-    memcpy(ptrJ, j.data(), sizeof(SPARSE_INDEX_TYPE) * j.size());
-    logical* ptrV = (logical*)ArrayOf::allocateArrayOf(NLS_LOGICAL, v.size());
-    memcpy(ptrV, v.data(), sizeof(logical) * v.size());
-    ArrayOf I = ArrayOf(SPARSE_INDEX_CLASS, dimsI, ptrI);
-    ArrayOf J = ArrayOf(SPARSE_INDEX_CLASS, dimsJ, ptrJ);
-    ArrayOf V = ArrayOf(NLS_LOGICAL, dimsJ, ptrV);
-    return SparseConstructor(I, J, V, rows, cols, pm->nzmax);
+    Dimensions dims(1, nnz);
+    ArrayOf I = ArrayOf(SPARSE_INDEX_CLASS, dims, ptrI);
+    ArrayOf J = ArrayOf(SPARSE_INDEX_CLASS, dims, ptrJ);
+    ArrayOf V = ArrayOf(valueClass, dims, ptrV);
+    return SparseConstructor(I, J, V, rows, cols, std::max<mwSize>(pm->nzmax, nnz));
 }
 //=============================================================================
 static ArrayOf
 MxArraySparseToArrayOf(const mxArray* pm)
 {
-    ArrayOf res;
-    switch (pm->classID) {
-    case mxLOGICAL_CLASS: {
-        res = MxArraySparseToSparseLogicalArrayOf(pm);
-    } break;
-    case mxDOUBLE_CLASS: {
-        if (pm->iscomplex) {
-            res = MxArraySparseToSparseDoubleComplexArrayOf(pm);
-        } else {
-            res = MxArraySparseToSparseDoubleArrayOf(pm);
-        }
-    } break;
-    default: {
-        // never
-    } break;
+    if (pm->classID == mxLOGICAL_CLASS) {
+        const auto* data = (const logical*)pm->realdata;
+        return MxArraySparseToSparseArrayOf<logical>(
+            pm, NLS_LOGICAL, [data](mwIndex k) { return data[k]; });
     }
-    return res;
+    if (pm->classID != mxDOUBLE_CLASS) {
+        return {};
+    }
+    if (!pm->iscomplex) {
+        const auto* data = (const double*)pm->realdata;
+        return MxArraySparseToSparseArrayOf<double>(
+            pm, NLS_DOUBLE, [data](mwIndex k) { return data[k]; });
+    }
+    if (pm->interleavedcomplex) {
+        const auto* data = (const doublecomplex*)pm->realdata;
+        return MxArraySparseToSparseArrayOf<doublecomplex>(
+            pm, NLS_DCOMPLEX, [data](mwIndex k) { return data[k]; });
+    }
+    const auto* re = (const double*)pm->realdata;
+    const auto* im = (const double*)pm->imagdata;
+    return MxArraySparseToSparseArrayOf<doublecomplex>(
+        pm, NLS_DCOMPLEX, [re, im](mwIndex k) { return doublecomplex(re[k], im ? im[k] : 0.); });
 }
 //=============================================================================
 mxArray*
@@ -585,53 +393,20 @@ ArrayOfToMxArray(const ArrayOf& nlsArrayOf, bool interleavedComplex)
         });
     }
     switch (nlsArrayOf.dataClass()) {
-    case NLS_STRING_ARRAY: {
-        res = mxNewArray();
-        if (res != nullptr) {
-            mwSize num_dim;
-            mwSize* dim_vec = GetDimensions(nlsArrayOf, num_dim);
-            res->number_of_dims = num_dim;
-            res->dims = copyDims(num_dim, dim_vec);
-            free(dim_vec);
-            res->classID = mxOBJECT_CLASS;
-            res->issparse = false;
-            res->interleavedcomplex = interleavedComplex;
-            res->iscomplex = false;
-            res->imagdata = nullptr;
-            res->realdata = nullptr;
-            res->nzmax = 0;
-            res->nIr = 0;
-            res->nJc = 0;
-            res->Jc = nullptr;
-            res->Ir = nullptr;
-            auto* ptr = new ArrayOf(nlsArrayOf);
-            ptr->ensureSingleOwner();
-            res->ptr = (uint64_t*)ptr;
-        }
+    case NLS_STRING_ARRAY:
+    case NLS_HANDLE:
+    case NLS_GO_HANDLE:
+    case NLS_CLASS_ARRAY: {
+        res = mxWrapArrayOf(nlsArrayOf, mxOBJECT_CLASS, interleavedComplex);
     } break;
-    case NLS_HANDLE: {
-        res = mxNewArray();
-        if (res != nullptr) {
-            mwSize num_dim;
-            mwSize* dim_vec = GetDimensions(nlsArrayOf, num_dim);
-            res->number_of_dims = num_dim;
-            res->dims = copyDims(num_dim, dim_vec);
-            free(dim_vec);
-            res->classID = mxOBJECT_CLASS;
-            res->issparse = false;
-            res->interleavedcomplex = interleavedComplex;
-            res->iscomplex = false;
-            res->imagdata = nullptr;
-            res->realdata = nullptr;
-            res->nzmax = 0;
-            res->nIr = 0;
-            res->nJc = 0;
-            res->Jc = nullptr;
-            res->Ir = nullptr;
-            auto* ptr = new ArrayOf(nlsArrayOf);
-            ptr->ensureSingleOwner();
-            res->ptr = (uint64_t*)ptr;
-        }
+    case NLS_CLASSDEF_ARRAY: {
+        res = mxWrapArrayOf(nlsArrayOf, mxOPAQUE_CLASS, interleavedComplex);
+    } break;
+    case NLS_FUNCTION_HANDLE: {
+        res = mxWrapArrayOf(nlsArrayOf, mxFUNCTION_CLASS, interleavedComplex);
+    } break;
+    case NLS_STRUCT_ARRAY: {
+        res = mxWrapArrayOf(nlsArrayOf, mxSTRUCT_CLASS, interleavedComplex);
     } break;
     case NLS_CELL_ARRAY: {
         mwSize num_dim;
@@ -642,37 +417,10 @@ ArrayOfToMxArray(const ArrayOf& nlsArrayOf, bool interleavedComplex)
             auto* sp = (ArrayOf*)nlsArrayOf.dataPointer();
             auto** dp = (mxArray**)res->realdata;
             size_t N = mxGetNumberOfElements(res);
-            OMP_PARALLEL_FOR_LOOP(N)
-            for (ompIndexType i = 0; i < (ompIndexType)N; i++) {
+            // Not parallel: every mxArray allocation is registered in a shared table.
+            for (size_t i = 0; i < N; i++) {
                 dp[i] = ArrayOfToMxArray(sp[i], interleavedComplex);
             }
-        }
-    } break;
-    case NLS_CLASS_ARRAY:
-    case NLS_CLASSDEF_ARRAY:
-    case NLS_FUNCTION_HANDLE:
-    case NLS_STRUCT_ARRAY: {
-        res = mxNewArray();
-        if (res != nullptr) {
-            mwSize num_dim;
-            mwSize* dim_vec = GetDimensions(nlsArrayOf, num_dim);
-            res->number_of_dims = num_dim;
-            res->dims = copyDims(num_dim, dim_vec);
-            free(dim_vec);
-            res->classID = mxSTRUCT_CLASS;
-            res->issparse = false;
-            res->interleavedcomplex = interleavedComplex;
-            res->iscomplex = false;
-            res->imagdata = nullptr;
-            res->realdata = nullptr;
-            res->nzmax = 0;
-            res->nIr = 0;
-            res->nJc = 0;
-            res->Jc = nullptr;
-            res->Ir = nullptr;
-            auto* ptr = new ArrayOf(nlsArrayOf);
-            ptr->ensureSingleOwner();
-            res->ptr = (uint64_t*)ptr;
         }
     } break;
     case NLS_LOGICAL: {
@@ -706,30 +454,6 @@ ArrayOfToMxArray(const ArrayOf& nlsArrayOf, bool interleavedComplex)
     } break;
     case NLS_CHAR: {
         res = ArrayOfRealToMexArray<mxChar, charType>(nlsArrayOf, mxCHAR_CLASS);
-    } break;
-    case NLS_GO_HANDLE: {
-        res = mxNewArray();
-        if (res != nullptr) {
-            mwSize num_dim;
-            mwSize* dim_vec = GetDimensions(nlsArrayOf, num_dim);
-            res->number_of_dims = num_dim;
-            res->dims = copyDims(num_dim, dim_vec);
-            free(dim_vec);
-            res->classID = mxOBJECT_CLASS;
-            res->issparse = false;
-            res->interleavedcomplex = interleavedComplex;
-            res->iscomplex = false;
-            res->imagdata = nullptr;
-            res->realdata = nullptr;
-            res->nzmax = 0;
-            res->nIr = 0;
-            res->nJc = 0;
-            res->Jc = nullptr;
-            res->Ir = nullptr;
-            auto* ptr = new ArrayOf(nlsArrayOf);
-            ptr->ensureSingleOwner();
-            res->ptr = (uint64_t*)ptr;
-        }
     } break;
     default: {
         Error("Nelson:MEX:typeNotManaged", "C MEX type not managed.");
@@ -776,11 +500,9 @@ MxArrayToArrayOf(const mxArray* pm)
             elements[i] = MxArrayToArrayOf(dp[i]);
         }
     } break;
-    case mxSTRUCT_CLASS: {
-        auto* ptr = (ArrayOf*)pm->ptr;
-        res = ArrayOf(*ptr);
-        res.ensureSingleOwner();
-        return res;
+    case mxSTRUCT_CLASS:
+    case mxOBJECT_CLASS: {
+        return mxStructToArrayOf(pm);
     } break;
     case mxLOGICAL_CLASS: {
         destClass = NLS_LOGICAL;
@@ -840,7 +562,8 @@ MxArrayToArrayOf(const mxArray* pm)
             MexRealToArrayOfReal<mxSingle, single>((mxSingle*)pm->realdata, (single*)cp, N);
         }
     } break;
-    case mxOBJECT_CLASS: {
+    case mxFUNCTION_CLASS:
+    case mxOPAQUE_CLASS: {
         auto* ptr = (ArrayOf*)pm->ptr;
         res = ArrayOf(*ptr);
         res.ensureSingleOwner();

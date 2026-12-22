@@ -72,7 +72,15 @@
     <p>
       <b>-I</b> Adds pathname to the list of folders to search for #include files.</p>
     <p>
-      <b>-l</b> Links with dynamic object library .lib, .so or .dylib.</p>
+      <b>-l</b> Links with dynamic object library .lib, .so or .dylib. <b>-lmwblas</b> links with the BLAS library used by Nelson: include blas.h to declare its functions. <b>-lmwlapack</b> gives access to the LAPACK functions declared in lapack.h. <b>-lmat</b> gives access to the functions declared in mat.h, which read and write .mat files.</p>
+    <p>
+      In lapack.h, integers have the ptrdiff_t type and complex arrays are interleaved. The functions of mat.h need the matio module.</p>
+    <p>
+      <b>-L</b> Adds a folder to search for the libraries given with -l.</p>
+    <p>
+      <b>-outdir</b> The next argument is an existing folder where the MEX file is written.</p>
+    <p>
+      <b>-largeArrayDims</b> Accepted for compatibility: 64-bit array dimensions are always used on 64-bit platforms.</p>
     <p>
       <b>-g</b> Used for debugging (Debug configuration).</p>
   </description>

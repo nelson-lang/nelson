@@ -78,6 +78,9 @@ NLSMEX_IMPEXP
 mxDouble*
 mxGetPrInterleavedComplex(const mxArray* pm)
 {
+    if (pm != nullptr && !pm->iscomplex) {
+        return (mxDouble*)pm->realdata;
+    }
     mexErrMsgTxt(Nelson::resolveMessageTemplate("Nelson:mex:mxgetprAllowedInterleavedComplex",
         "mxGetPr not allowed with interleaved complex.")
             .c_str());

@@ -252,6 +252,7 @@
     <ClCompile Include="..\cpp\SaveMatioStringArray.cpp" />
     <ClCompile Include="..\cpp\SaveMatioStruct.cpp" />
     <ClCompile Include="..\cpp\SaveMatioVariable.cpp" />
+    <ClCompile Include="..\cpp\MatFileAccess.cpp" />
     <ClCompile Include="..\cpp\WhoMatioFile.cpp" />
     <ClCompile Include="..\cpp\MatFileIO.cpp" />
     <ClCompile Include="..\cpp\WhosMatioFile.cpp" />
@@ -293,6 +294,7 @@
     <ClInclude Include="..\include\nlsMatio_exports.h" />
     <ClInclude Include="..\include\SaveMatioFile.hpp" />
     <ClInclude Include="..\include\SaveMatioVariable.hpp" />
+    <ClInclude Include="..\include\MatFileAccess.hpp" />
     <ClInclude Include="..\include\WhoMatioFile.hpp" />
     <ClInclude Include="..\include\MatFileIO.hpp" />
     <ClInclude Include="..\include\WhosMatioFile.hpp" />

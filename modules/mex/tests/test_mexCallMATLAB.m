@@ -26,5 +26,11 @@ end
 R = mexCallMATLAB(pi);
 asserts.isequal(R, sin(pi));
 %=============================================================================
-asserts.checkerror('R = mexCallMATLAB(''a'');', 'error');
+try
+  R = mexCallMATLAB('a');
+  msg = '';
+catch ME
+  msg = ME.message;
+end
+asserts.isfalse(isempty(msg) || strcmp(msg, 'error'));
 %=============================================================================

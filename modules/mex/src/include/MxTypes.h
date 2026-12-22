@@ -158,6 +158,8 @@ typedef int mwSignedIndex;
         mwIndex* Jc;
         mwIndex* Ir;
         uint64_t* ptr;
+        bool isglobal;
+        int userbits;
     };
     //=============================================================================
     typedef struct mxArray_tag mxArray;

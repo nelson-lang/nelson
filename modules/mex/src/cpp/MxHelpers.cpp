@@ -30,6 +30,23 @@ mxNewArray()
     res->number_of_dims = 0;
     res->nzmax = 0;
     res->persistentmemory = false;
+    res->isglobal = false;
+    res->userbits = 0;
+    return res;
+}
+//=============================================================================
+mxArray*
+mxWrapArrayOf(const Nelson::ArrayOf& value, mxClassID classID, bool interleavedComplex)
+{
+    mxArray* res = mxNewArray();
+    mwSize* dim_vec = GetDimensions(value, res->number_of_dims);
+    res->dims = copyDims(res->number_of_dims, dim_vec);
+    free(dim_vec);
+    res->classID = classID;
+    res->interleavedcomplex = interleavedComplex;
+    auto* ptr = new Nelson::ArrayOf(value);
+    ptr->ensureSingleOwner();
+    res->ptr = (uint64_t*)ptr;
     return res;
 }
 //=============================================================================
@@ -143,6 +160,9 @@ sizeFromClass(mxClassID classid)
 {
     switch (classid) {
     case mxSTRUCT_CLASS:
+    case mxFUNCTION_CLASS:
+    case mxOPAQUE_CLASS:
+    case mxOBJECT_CLASS:
     case mxCELL_CLASS:
         return sizeof(mxArray*);
     case mxLOGICAL_CLASS:

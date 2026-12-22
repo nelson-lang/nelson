@@ -45,6 +45,7 @@ else()
       ${CMAKE_CURRENT_SOURCE_DIR}/../characters_encoding/src/include
       ${CMAKE_CURRENT_SOURCE_DIR}/../i18n/src/include
       ${CMAKE_CURRENT_SOURCE_DIR}/../interpreter/src/include
+      ${CMAKE_CURRENT_SOURCE_DIR}/../matio/src/include
       ${CMAKE_CURRENT_SOURCE_DIR}/../ipc/src/include
       ${CMAKE_CURRENT_SOURCE_DIR}/../engine/src/include
       ${CMAKE_CURRENT_SOURCE_DIR}/../os_functions/src/include
@@ -53,6 +54,7 @@ else()
   target_link_libraries(${module_library_name}
     PRIVATE
       nlsCharacters_encoding
+      nlsCommons
       nlsError_manager
       nlsNelson_manager
       nlsI18n
@@ -62,6 +64,7 @@ else()
       nlsStream_manager
       nlsTypes
       nlsOs_functions
+      ${NELSON_BLAS_LAPACKX_LIBRARIES}
   )
 endif()
 

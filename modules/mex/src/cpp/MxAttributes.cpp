@@ -48,7 +48,8 @@ mxGetElementSize(const mxArray* pm)
     if (pm == nullptr) {
         return 0;
     }
-    return sizeFromClass(pm->classID);
+    size_t elementSize = sizeFromClass(pm->classID);
+    return (pm->iscomplex && pm->interleavedcomplex) ? 2 * elementSize : elementSize;
 }
 //=============================================================================
 const mwSize*
@@ -115,7 +116,7 @@ size_t
 mxGetN(const mxArray* pm)
 {
     if (pm != nullptr && pm->dims != nullptr && pm->number_of_dims >= 2) {
-        return (size_t)pm->dims[1];
+        return (size_t)countElements(pm->number_of_dims - 1, pm->dims + 1);
     }
     return 0;
 }

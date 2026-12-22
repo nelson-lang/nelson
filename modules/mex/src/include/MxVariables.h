@@ -37,6 +37,18 @@ extern "C"
     int
     mexPutVariable(const char* workspace, const char* varname, const mxArray* pm);
     //=============================================================================
+    NLSMEX_IMPEXP
+    bool
+    mexIsGlobal(const mxArray* pm);
+    //=============================================================================
+    NLSMEX_IMPEXP
+    bool
+    mxIsFromGlobalWS(const mxArray* pm);
+    //=============================================================================
+    NLSMEX_IMPEXP
+    void
+    mxSetFromGlobalWS(mxArray* pm, bool global);
+    //=============================================================================
 #ifdef MX_HAS_INTERLEAVED_COMPLEX
 #define mexGetVariable mexGetVariableInterleavedComplex
 #define mexGetVariablePtr mexGetVariablePtrInterleavedComplex
@@ -44,6 +56,7 @@ extern "C"
 #define mexGetVariable mexGetVariableSeparatedComplex
 #define mexGetVariablePtr mexGetVariablePtrSeparatedComplex
 #endif
+#define mexGetVariableWithObject mexGetVariable
     //=============================================================================
 #ifdef __cplusplus
 }
