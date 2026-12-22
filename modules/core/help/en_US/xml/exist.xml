@@ -45,6 +45,7 @@
       <b>7</b> is a directory</p>
     <p>
       <b>8</b> is a class</p>
+    <p>A file name with its extension, such as &apos;cos.m&apos;, is also searched on the path. With &apos;file&apos;, a directory returns <b>7</b>.</p>
   </description>
   <used_function />
   <bibliography />

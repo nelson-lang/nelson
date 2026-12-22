@@ -38,8 +38,10 @@ function res = exist(varargin)
           if ismex(varname)
             res = 3;
           else
-            if ismacro(varname)
+            if ismacro(varname) || isFileOnPath(varname)
               res = 2;
+            elseif isfolder(varname)
+              res = 7;
             end
           end
         end
@@ -85,5 +87,19 @@ function tf = isClassdefMacro(varname)
     return;
   end
   tf = strcmp(parsefile(filename), 'classdef');
+end
+%=============================================================================
+% name.ext is searched on the path, folder/name also stands for folder/name.m
+function tf = isFileOnPath(name)
+  tf = false;
+  if ~ischar(name) && ~isStringScalar(name)
+    return;
+  end
+  [folder, ~, extension] = fileparts(char(name));
+  if ~isempty(extension)
+    tf = isfile(which(char(name)));
+  elseif ~isempty(folder)
+    tf = isfile([char(name), '.m']);
+  end
 end
 %=============================================================================

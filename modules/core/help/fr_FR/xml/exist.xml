@@ -27,6 +27,7 @@
   <description>
     <p>Vérifie si une entité (variable, fonction, fichier, dossier, classe, etc.) existe et retourne un code indiquant son type.</p>
     <p><b>8</b> indique une classe.</p>
+    <p>Un nom de fichier avec son extension, comme &apos;cos.m&apos;, est aussi recherché dans le chemin. Avec &apos;file&apos;, un dossier renvoie <b>7</b>.</p>
   </description>
   <used_function />
   <bibliography />

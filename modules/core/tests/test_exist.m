@@ -28,3 +28,11 @@ addpath([modulepath('functions_manager'), '/tests']);
 asserts.isequal(exist('sum', 'builtin'), 5);
 asserts.isequal(exist('common_functions_matrix', 'file'), 2);
 %=============================================================================
+% file name with its extension on the path
+asserts.isequal(exist('common_functions_matrix.m'), 2);
+asserts.isequal(exist('common_functions_matrix.m', 'file'), 2);
+asserts.isequal(exist('common_functions_matrix.txt'), 0);
+asserts.isequal(exist('missing_function.m', 'file'), 0);
+asserts.isequal(exist([modulepath('functions_manager'), '/tests/common_functions_matrix']), 2);
+asserts.isequal(exist(nelsonroot(), 'file'), 7);
+%=============================================================================
