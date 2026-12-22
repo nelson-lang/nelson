@@ -11,11 +11,14 @@
 #include "ClassdefParser.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 #include "OverloadRequired.hpp"
+#include "ClassName.hpp"
+#include "Context.hpp"
+#include "OverloadName.hpp"
 //=============================================================================
 using namespace Nelson;
 //=============================================================================
 ArrayOfVector
-Nelson::HandleGateway::ismethodBuiltin(int nLhs, const ArrayOfVector& argIn)
+Nelson::HandleGateway::ismethodBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
 {
     ArrayOfVector retval;
     nargincheck(argIn, 2, 2);
@@ -33,6 +36,18 @@ Nelson::HandleGateway::ismethodBuiltin(int nLhs, const ArrayOfVector& argIn)
         std::string methodName = argIn[1].asUtf8String();
         bool res = classdefHasVisibleMethod(className, methodName)
             || classdefHasStaticMethod(className, methodName);
+        retval << ArrayOf::logicalScalar(res);
+        return retval;
+    }
+    if (!argIn[0].isHandle() && !argIn[0].isGraphicsObject()
+        && argIn[1].isRowVectorCharacterArray()) {
+        // classes defined by an @class folder only
+        if (className.empty()) {
+            className = ClassName(argIn[0]);
+        }
+        FunctionDefPtr method = nullptr;
+        const bool res = eval->getContext()->lookupFunction(
+            getOverloadFunctionName(className, argIn[1].asUtf8String()), method);
         retval << ArrayOf::logicalScalar(res);
         return retval;
     }

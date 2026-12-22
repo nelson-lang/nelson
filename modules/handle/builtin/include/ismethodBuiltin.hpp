@@ -10,11 +10,12 @@
 #pragma once
 //=============================================================================
 #include "ArrayOf.hpp"
+#include "Evaluator.hpp"
 //=============================================================================
 namespace Nelson::HandleGateway {
 //=============================================================================
 ArrayOfVector
-ismethodBuiltin(int nLhs, const ArrayOfVector& argIn);
+ismethodBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
 } // namespace Nelson
 //=============================================================================
