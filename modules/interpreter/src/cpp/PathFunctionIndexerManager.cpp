@@ -682,13 +682,16 @@ PathFunctionIndexerManager::placePaths(const wstringVector& paths, bool begin, b
 void
 PathFunctionIndexerManager::updateWatchedPaths()
 {
-    _pathWatchFuncVector.clear();
-    _pathWatchFuncVector.reserve(_pathFuncVector.size());
+    // Same directories, in the order of the path: rehash also needs them without file watcher.
+    std::vector<PathFunctionIndexer*> watched;
+    watched.reserve(_pathWatchFuncVector.size());
     for (auto* pathFunc : _pathFuncVector) {
-        if (pathFunc->isWithWatcher()) {
-            _pathWatchFuncVector.emplace_back(pathFunc);
+        if (std::find(_pathWatchFuncVector.begin(), _pathWatchFuncVector.end(), pathFunc)
+            != _pathWatchFuncVector.end()) {
+            watched.push_back(pathFunc);
         }
     }
+    _pathWatchFuncVector = std::move(watched);
 }
 //=============================================================================
 bool

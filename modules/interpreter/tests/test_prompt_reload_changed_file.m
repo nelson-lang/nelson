@@ -42,6 +42,8 @@ asserts.isequal(results, {'RESULT A 1'; 'RESULT B 1'; 'RESULT C 33'; 'RESULT D 3
 % without the file watcher, only rehash reloads the changed file
 filewrite(fullfile(T, 'prompt_reload_probe.m'), {'function r = prompt_reload_probe()'; 'r = 1;'; 'end'});
 commands = {['addpath(''', strrep(T, '''', ''''''), ''');'];
+  ['addpath(''', strrep(fullfile(T, 'v2'), '''', ''''''), ''', ''-end'');'];
+  ['rmpath(''', strrep(fullfile(T, 'v2'), '''', ''''''), ''');'];
   'fprintf(''RESULT A %d\n'', prompt_reload_probe());';
   ['copyfile(''', src, ''', ''', dst, ''', ''f'');'];
   'fprintf(''RESULT B %d\n'', prompt_reload_probe());';
