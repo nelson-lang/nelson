@@ -41,6 +41,15 @@ assert_istrue(abs(sigma(1)) < 1e-14);
 assert_istrue(norm(U * C * X' - A) <= 1e-12 * norm(A));
 assert_isequal(gsvd([1 0; 0 0], [0 0; 0 0]), Inf);
 assert_isequal(class(gsvd(single(magic(3)), eye(3))), 'single');
+% one stacked row
+assert_isequal(gsvd([1 1 1], zeros(0, 3)), Inf);
+assert_isequal(gsvd(zeros(0, 3), [1 1 1]), 0);
+[U, V, X, C, S] = gsvd([3 4], zeros(0, 2));
+assert_isapprox(X, [3; 4], 1e-12);
+assert_isequal(U, 1);
+assert_isapprox(C, 1, 1e-12);
+assert_isequal(size(V), [0 0]);
+assert_isequal(size(S), [0 1]);
 assert_checkerror('gsvd([1 2], [1 2 3])', _('The two inputs must have the same number of columns.'));
 assert_checkerror('gsvd(eye(2), eye(2), 1)', _('Option must be 0 or ''econ''.'));
 %=============================================================================

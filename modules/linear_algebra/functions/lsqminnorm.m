@@ -44,7 +44,9 @@ function X = lsqminnorm(A, B, varargin)
     return
   end
   [Q, R, perm] = qr(A, 0);
-  r = sum(abs(diag(R)) > tol);
+  % square block: diag of a one-row R would build a matrix
+  k = min(m, n);
+  r = sum(abs(diag(R(1:k, 1:k))) > tol);
   if warnRank && r < min(m, n)
     warning('Nelson:lsqminnorm:rankDeficient', 'Rank deficient, rank = %d, tol = %e.', r, double(tol));
   end

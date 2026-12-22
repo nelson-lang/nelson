@@ -94,7 +94,9 @@ function [x, covariance, dfe] = solveWeighted(Aw, bw)
     return
   end
   [Q, R, perm] = qr(Aw, 0);
-  d = abs(diag(R));
+  % square block: diag of a one-row R would build a matrix
+  k = min(m, n);
+  d = abs(diag(R(1:k, 1:k)));
   r = sum(d > max(m, n) * eps(underlyingType(d)) * d(1));
   if r < n
     warning('Nelson:lscov:rankDeficient', 'The matrix is rank deficient: some coefficients are set to zero.');

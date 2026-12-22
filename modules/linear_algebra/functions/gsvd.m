@@ -31,7 +31,9 @@ function varargout = gsvd(A, B, option)
   n = size(B, 1);
   % rank-revealing QR of the stacked matrix, then a CS decomposition of its orthogonal factor
   [Q, R, perm] = qr([A; B], 0);
-  d = abs(diag(R));
+  % square block: diag of a one-row R would build a matrix
+  k = min(m + n, p);
+  d = abs(diag(R(1:k, 1:k)));
   if isempty(d)
     q = 0;
   else

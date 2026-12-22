@@ -247,6 +247,23 @@ namespace bcvm_detail {
     canDirectSelfBytecodeCall(Evaluator* eval, const BytecodeChunk& callerChunk,
         FunctionDef* funcDef, const ArrayOf* args, size_t nargs, uint16_t nout,
         BytecodeChunk*& calleeChunk);
+    // A package function added to the path after this code was compiled wins over the function
+    // named as its package. target: the ENSURE_DOTTED_FUNCTION instruction that holds its name.
+    NLS_VM_NOINLINE bool
+    isDottedFunctionOnPath(const BytecodeChunk& chunk, uint32_t target)
+    {
+        if (target < chunk.code.size() && chunk.code[target].op == OpCode::JUMP_FAR) {
+            target = wideOperand(chunk.code[target]);
+        }
+        if (target >= chunk.code.size()
+            || chunk.code[target].op != OpCode::ENSURE_DOTTED_FUNCTION) {
+            return false;
+        }
+        FunctionDefPtr function = nullptr;
+        return PathFunctionIndexerManager::getInstance()->findIndexed(
+            chunk.names[chunk.code[target].A], function);
+    }
+    //=============================================================================
     // Kept out of the instruction loop: asked only when a function calls itself.
     NLS_VM_NOINLINE bool
     isClassMethodSelfCall(Evaluator* eval, FunctionDef* funcDef)
@@ -6411,6 +6428,10 @@ namespace bcvm_detail {
                         }
                     }
                     if (eval->lookupFunction(name, fdef)) {
+                        if (isDottedFunctionOnPath(chunk, ins.A)) {
+                            pc = ins.A;
+                            break;
+                        }
                         try {
                             ArrayOfVector result = fdef->evaluateFunction(eval, {}, 1);
                             stack.push_back(result.empty() ? ArrayOf::empty() : result[0]);

@@ -137,6 +137,7 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - A package function that calls its own name without the package prefix calls the global function, no longer itself.
 - A function file with a syntax error raises an error only when the function is called.
 - Very large `if`, `for`, `while`, `switch`, and `try` blocks no longer run the wrong branch. Code beyond the remaining size limits raises an error.
+- A script can add a package to the path and call it at once, even when a function has the name of the package.
 - `{` and `[` followed only by new lines before the closing bracket give an empty cell or matrix.
 - `A(i, []) = B` with an empty `B` leaves `A` unchanged instead of raising an error.
 - `clear global` also removes the link of the current workspace: the next assignment creates a local variable.

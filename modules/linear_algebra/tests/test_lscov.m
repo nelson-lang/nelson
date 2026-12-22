@@ -30,6 +30,18 @@ warning(w);
 assert_isapprox(x, [17/14; 0], 1e-12);
 assert_isapprox(stdx, [sqrt(5 / 392); 0], 1e-12);
 assert_isapprox(mse, 5 / 28, 1e-12);
+% one-row systems
+w = warning('off', 'Nelson:lscov:rankDeficient');
+[x, stdx, mse, S] = lscov([1 2 3], 14);
+x2 = lscov([1 1 1], [4 5]);
+x3 = lscov([0 0 0], 4);
+warning(w);
+assert_isapprox(x, [0; 0; 14 / 3], 1e-12);
+assert_isequal(stdx, [0; 0; 0]);
+assert_isequal(mse, 0);
+assert_isequal(S, zeros(3));
+assert_isapprox(x2, [4 5; 0 0; 0 0], 1e-12);
+assert_isequal(x3, [0; 0; 0]);
 assert_checkerror('lscov(A, b, [1; -1; 1])', _('V must be an m-by-m covariance matrix or a vector of m nonnegative weights.'));
 assert_checkerror('lscov(A, b, eye(3), ''foo'')', _('Algorithm must be ''chol'' or ''orth''.'));
 %=============================================================================
