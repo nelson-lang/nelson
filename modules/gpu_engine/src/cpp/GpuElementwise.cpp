@@ -300,7 +300,8 @@ GpuEq(GpuArrayObject* a, GpuArrayObject* b)
     if (a->isComplex() || b->isComplex()) {
         return GpuComplexEq(a, b);
     }
-    return GpuBinaryElementwise(a, b, "gpuArray:eq", "f32(ai == bi)", "logical");
+    return GpuBinaryElementwise(a, b, "gpuArray:eq",
+        "f32(ai == bi && !" + GpuWgslIsNan("ai") + " && !" + GpuWgslIsNan("bi") + ")", "logical");
 }
 //=============================================================================
 ArrayOf
@@ -312,7 +313,9 @@ GpuNe(GpuArrayObject* a, GpuArrayObject* b)
     if (a->isComplex() || b->isComplex()) {
         return GpuComplexNe(a, b);
     }
-    return GpuBinaryElementwise(a, b, "gpuArray:ne", "f32(ai != bi)", "logical");
+    // Test the NaN bits explicitly because WGSL comparisons can assume finite operands.
+    return GpuBinaryElementwise(a, b, "gpuArray:ne",
+        "f32(ai != bi || " + GpuWgslIsNan("ai") + " || " + GpuWgslIsNan("bi") + ")", "logical");
 }
 //=============================================================================
 ArrayOf

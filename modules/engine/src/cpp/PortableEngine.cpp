@@ -381,8 +381,15 @@ PortableEngine::start(const PortableConfiguration& configuration)
     impl->evaluator->setInterface(impl->interface.get());
     setPrintInterface(impl->interface.get());
 #ifdef __EMSCRIPTEN__
-    // Makes getwebmode() consistent with the "browser" launch mode of the frontend.
-    WebDesktopBridge::getInstance()->setWebLaunchMode("browser");
+    // The portable engine also runs under Node.js, without a web desktop.
+    // clang-format off
+    const bool browser = EM_ASM_INT({
+        return typeof window !== 'undefined' || typeof WorkerGlobalScope !== 'undefined';
+    });
+    // clang-format on
+    if (browser) {
+        WebDesktopBridge::getInstance()->setWebLaunchMode("browser");
+    }
 #endif
     WebDesktopBridge::getInstance()->setWebEditorOpener(
         [](void* context, const wchar_t* path, int line, int column) {

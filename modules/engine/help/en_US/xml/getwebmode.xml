@@ -6,10 +6,11 @@
   <short_description>Returns the effective Nelson WebView launch mode.</short_description>
   <syntax><syntax_item>mode = getwebmode()</syntax_item></syntax>
   <param_output>
-    <param_output_item><param_name>mode</param_name><param_description><b>'webview'</b>, <b>'server'</b>, or <b>'none'</b>.</param_description></param_output_item>
+    <param_output_item><param_name>mode</param_name><param_description><b>'webview'</b>, <b>'server'</b>, <b>'browser'</b>, or <b>'none'</b>.</param_description></param_output_item>
   </param_output>
   <description>
     <p><b>getwebmode()</b> reports how the current Nelson WebView desktop was effectively launched. It returns <b>'none'</b> outside an active web launch.</p>
+    <p>WebAssembly returns <b>'browser'</b> in a web browser and <b>'none'</b> when launched from the command line under Node.js.</p>
   </description>
   <used_function />
   <bibliography />

@@ -18,6 +18,9 @@ nelson_module_sources_from_glob(
 )
 
 add_library(${module_library_name} ${ENGINE_SRC})
+if(NELSON_WASM_BUILD AND NELSON_WASM_JSPI)
+  target_compile_definitions(${module_library_name} PRIVATE NELSON_WASM_JSPI)
+endif()
 
 if(NELSON_WASM_BUILD)
   target_compile_definitions(${module_library_name}

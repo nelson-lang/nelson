@@ -85,6 +85,9 @@ if(NELSON_PORTABLE_BUILD)
   if(NELSON_PORTABLE_WITH_PLOTS)
     list(APPEND _nelson_runtime_capabilities plots graphics-io)
   endif()
+  if(WITH_GPU_ENGINE_MODULE AND NELSON_WASM_BUILD)
+    list(APPEND _nelson_runtime_capabilities gpu-engine)
+  endif()
   if(NELSON_PORTABLE_WITH_NFLOW)
     list(APPEND _nelson_runtime_capabilities nflow)
     set(_nelson_runtime_profile portable-nflow)
@@ -377,6 +380,9 @@ if(NELSON_PORTABLE_BUILD)
         "-sJSPI_EXPORTS=nlsPortableStart,nlsPortableLoadUserModules,nlsPortableEvaluate,nlsPortablePump"
       )
     endif()
+    if(WITH_GPU_ENGINE_MODULE)
+      target_link_options(nelson-cli-exec PRIVATE "--use-port=emdawnwebgpu:cpp_bindings=false")
+    endif()
     set(_nelson_wasm_memory_runtime_options
       "-sSTACK_SIZE=${NELSON_WASM_STACK_SIZE}"
     )
@@ -493,6 +499,7 @@ if(NELSON_PORTABLE_BUILD)
         _nelson_wasm_capabilities_output
       )
       message(STATUS "${_nelson_wasm_capabilities_output}")
+      configure_file("${_nelson_wasm_capabilities_file}" "${BIN_DIRECTORY}/capabilities.json" COPYONLY)
       # The catalog generator copies every file of a module's examples
       # directory, so any of them must retrigger the browser bundle.
       file(GLOB_RECURSE _nelson_wasm_example_sources
@@ -642,6 +649,7 @@ if(NELSON_PORTABLE_BUILD)
         )
       endif()
       set(_nelson_wasm_runtime_package_arguments "")
+      set(_nelson_wasm_classic_runtime_dependencies "")
       if(NELSON_WASM_JSPI AND NELSON_WASM_CLASSIC_RUNTIME_DIR)
         list(APPEND _nelson_wasm_runtime_package_arguments
           --runtime-jspi
@@ -649,6 +657,9 @@ if(NELSON_PORTABLE_BUILD)
           --runtime-classic
           "${NELSON_WASM_CLASSIC_RUNTIME_DIR}"
         )
+        foreach(_file IN ITEMS nelson-portable.mjs nelson-portable.wasm nelson-portable.data capabilities.json)
+          list(APPEND _nelson_wasm_classic_runtime_dependencies "${NELSON_WASM_CLASSIC_RUNTIME_DIR}/${_file}")
+        endforeach()
       endif()
       file(GLOB_RECURSE _nelson_wasm_frontend_sources
         CONFIGURE_DEPENDS
@@ -737,6 +748,7 @@ if(NELSON_PORTABLE_BUILD)
         COMMAND "${CMAKE_COMMAND}" -E touch "${_nelson_wasm_browser_stamp}"
         DEPENDS
           nelson-cli-exec
+          ${_nelson_wasm_classic_runtime_dependencies}
           ${_nelson_wasm_frontend_sources}
           "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/package.json"
           "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/package-lock.json"

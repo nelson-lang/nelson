@@ -8,7 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { inflateSync } from 'node:zlib';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { chromium, expect, test, type Locator, type Page } from '@playwright/test';
 import { showFigureBars } from '../figureBars';
 //=============================================================================
 type ImageStats = {
@@ -252,6 +252,91 @@ test('publishes the generated runtime capability contract', async ({ request }) 
   });
 });
 //=============================================================================
+test('computes with gpuArray and gather in the JSPI worker', async ({
+  browserName,
+  baseURL,
+  request,
+}) => {
+  test.skip(browserName !== 'chromium', 'The GPU test uses Chromium’s software WebGPU adapter.');
+  const capabilities = await (await request.get('/capabilities.json')).json();
+  test.skip(!capabilities.capabilities.includes('gpu-engine'), 'This package has no GPU engine.');
+  const browser = await chromium.launch({
+    args: ['--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+  });
+  try {
+    const page = await browser.newPage({ baseURL });
+    const engine = page.waitForRequest(/\/engine\/jspi\/nelson-portable\.wasm/);
+    await openRuntime(page);
+    await engine;
+    await run(
+      page,
+      "assert(ismodule('gpu_engine')); assert(canUseGPU()); " +
+        "asserts.isequal(getwebmode(), 'browser'); assert(isempty(getenv('NELSON_TESTS_FORCE_DISPLAY'))); " +
+        'x = gpuArray(single([1 2 3])); assert(isgpuarray(x)); ' +
+        "asserts.isequal(gather(x .* x + x), single([2 6 12])); disp('WebGPU calculation passed');"
+    );
+    const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+    await expect(transcript).toContainText('WebGPU calculation passed');
+    for (const name of [
+      'test_gpuArray_end_sets',
+      'test_gpuArray_math_native',
+      'test_gpuArray_reduction_options',
+    ]) {
+      await run(page, `test_run('gpu_engine', '${name}');`);
+      await expect(transcript).toContainText(new RegExp(`01/01 - ${name}\\s+🟢`));
+    }
+    const graphicsTests = [
+      'test_gpu_raymarching_shader',
+      'test_gpu_sparse_race',
+      'test_gpu_turing_patterns',
+      'test_mandelbrot_gpu',
+    ];
+    await run(
+      page,
+      `test_run('gpu_engine', {${graphicsTests.map((name) => `'${name}'`).join(', ')}});`
+    );
+    for (const name of graphicsTests) {
+      await expect(transcript).toContainText(new RegExp(`\\d+/04 - ${name}\\s+🟢`));
+    }
+    await run(page, "test_run('graphics', 'test_web_figure_resize_callback');");
+    await expect(transcript).toContainText(/01\/01 - test_web_figure_resize_callback\s+🟢/);
+  } finally {
+    await browser.close();
+  }
+});
+//=============================================================================
+test('automatically starts the classic engine when JSPI is unavailable', async ({
+  page,
+  request,
+}) => {
+  const manifest = await (await request.get('/manifest.json')).json();
+  test.skip(
+    !manifest.files.some(
+      ({ file }: { file: string }) => file === 'engine/classic/nelson-portable.wasm'
+    ),
+    'This package has a single engine.'
+  );
+  await page.addInitScript(() => {
+    Object.defineProperty(WebAssembly, 'Suspending', { value: undefined });
+    Object.defineProperty(WebAssembly, 'promising', { value: undefined });
+  });
+  const requested: string[] = [];
+  page.on('request', (entry) => requested.push(new URL(entry.url()).pathname));
+  await openRuntime(page);
+  await run(
+    page,
+    "assert(~ismodule('gpu_engine')); asserts.isequal(getwebmode(), 'browser'); " +
+      "asserts.isequal(sum(1:4), 10); disp('Classic fallback passed');"
+  );
+  await expect(page.getByRole('region', { name: 'Command Window transcript' })).toContainText(
+    'Classic fallback passed'
+  );
+  expect(requested.some((path) => path.endsWith('/engine/classic/nelson-portable.wasm'))).toBe(
+    true
+  );
+  expect(requested.some((path) => path.includes('/engine/jspi/'))).toBe(false);
+});
+//=============================================================================
 test('writes and reads a WAV file with the portable audio backend', async ({ page }) => {
   await openRuntime(page);
   await run(
@@ -275,7 +360,6 @@ test('writes and reads a WAV file with the portable audio backend', async ({ pag
 //=============================================================================
 test('writes animated GIFs and reads and writes WebP in the browser worker', async ({ page }) => {
   await openRuntime(page);
-  await run(page, "setenv('NELSON_TESTS_FORCE_DISPLAY', '1');");
   const transcript = page.getByRole('region', { name: 'Command Window transcript' });
   for (const name of ['test_imwrite_gif_codec', 'test_imread_imwrite_webp']) {
     await run(page, `test_run('graphics_io', '${name}');`);
@@ -692,7 +776,7 @@ test('runs packaged unit tests through the public test_run entry point', async (
   await run(page, "test_run('string', 'test_strfind');");
   const transcript = page.getByRole('region', { name: 'Command Window transcript' });
   await expect(transcript).toContainText('01/01 - test_strfind', { timeout: 60_000 });
-  await expect(transcript).toContainText('Failed: 0');
+  await expect(transcript).toContainText(/Failed:\s*(?:🔴\s*)?0\b/);
 });
 //=============================================================================
 test('runs graphics I/O help and grayscale tests with resources loaded on demand', async ({
@@ -705,7 +789,6 @@ test('runs graphics I/O help and grayscale tests with resources loaded on demand
   });
   await openRuntime(page);
   expect(helpRequests).toHaveLength(0);
-  await run(page, "setenv('NELSON_TESTS_FORCE_DISPLAY', '1');");
   const transcript = page.getByRole('region', { name: 'Command Window transcript' });
   for (const name of ['test_help_xml_examples_fr_imread', 'test_imread_png_alpha_gray']) {
     await run(page, `test_run('graphics_io', '${name}');`);

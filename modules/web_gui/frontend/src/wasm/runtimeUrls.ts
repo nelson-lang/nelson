@@ -10,6 +10,8 @@
 export interface WasmRuntimeUrls {
   moduleUrl: string;
   wasmUrl: string;
+  dataUrl?: string;
+  capabilitiesUrl?: string;
   workerUrl: string;
   /** SharedWorker broker; undefined when `?sharedEngine=0` opts out. */
   sharedWorkerUrl?: string;
@@ -80,19 +82,23 @@ export function resolveWasmRuntimeUrls(
   const sharedEngine = sharedEngineRequested(page);
   const versionSource = new URL(page);
   if (buildId) versionSource.searchParams.set('build', buildId);
+  const assetUrl = (path: string) => resolveVersionedAssetUrl(path, page.href, versionSource.href);
+  const variantAsset = (name: string) =>
+    enginePath && packagedFiles?.includes(`${enginePath.slice(2)}${name}`)
+      ? assetUrl(`${enginePath}${name}`)
+      : undefined;
+  const dataUrl =
+    enginePath && !page.searchParams.has('module')
+      ? (variantAsset('nelson-portable.data') ?? assetUrl('./nelson-portable.data'))
+      : undefined;
+  const capabilitiesUrl = variantAsset('capabilities.json');
   return {
-    moduleUrl: resolveVersionedAssetUrl(modulePath, page.href, versionSource.href),
-    wasmUrl: resolveVersionedAssetUrl(wasmPath, page.href, versionSource.href),
-    workerUrl: resolveVersionedAssetUrl(workerPath, page.href, versionSource.href),
-    ...(sharedEngine
-      ? {
-          sharedWorkerUrl: resolveVersionedAssetUrl(
-            sharedWorkerPath,
-            page.href,
-            versionSource.href
-          ),
-        }
-      : {}),
+    moduleUrl: assetUrl(modulePath),
+    wasmUrl: assetUrl(wasmPath),
+    workerUrl: assetUrl(workerPath),
+    ...(dataUrl ? { dataUrl } : {}),
+    ...(capabilitiesUrl ? { capabilitiesUrl } : {}),
+    ...(sharedEngine ? { sharedWorkerUrl: assetUrl(sharedWorkerPath) } : {}),
   };
 }
 /**

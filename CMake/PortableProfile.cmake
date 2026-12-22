@@ -31,14 +31,11 @@ if(NELSON_PORTABLE_BUILD)
       "Build the WEB_GUI module and the nelson-webview executable"
     FORCE
   )
-  set(
-    WITH_GPU_ENGINE_MODULE
-    OFF
-    CACHE
-      BOOL
-      "Build the optional GPU (WebGPU/Dawn) compute module"
-    FORCE
-  )
+  if(NELSON_WASM_BUILD AND NELSON_WASM_JSPI)
+    set(WITH_GPU_ENGINE_MODULE ON)
+  else()
+    set(WITH_GPU_ENGINE_MODULE OFF)
+  endif()
   set(
     WITHOUT_COMPILER_MODULE
     ON
@@ -744,9 +741,6 @@ if(NELSON_WASM_BUILD)
     message(FATAL_ERROR
       "NELSON_WASM_JSPI requires NELSON_WASM_NATIVE_EXCEPTIONS to avoid JavaScript exception trampolines."
     )
-  endif()
-  if(NELSON_WASM_JSPI)
-    add_compile_definitions(NELSON_WASM_JSPI)
   endif()
   if(NELSON_WASM_NATIVE_EXCEPTIONS)
     set(_nelson_wasm_exception_flag -fwasm-exceptions)

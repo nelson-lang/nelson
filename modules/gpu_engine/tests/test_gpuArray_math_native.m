@@ -65,6 +65,10 @@ assert_isequal(r(2), single(3));
 r = gather(log(gpuArray(single([-1 1 0]))));
 assert_isequal(isnan(r), [true false false]);
 assert_isequal(r(2:3), single([0 -Inf]));
+z = gpuArray(single([0 -0 Inf]));
+for f = {'log', 'log2', 'log10', 'reallog'}
+  assert_isequal(gather(feval(f{1}, z)), single([-Inf -Inf Inf]));
+end
 for f = {'asin', 'acos', 'atanh', 'acosh', 'asind', 'acosd', 'log2', 'log10', 'log1p'}
   g = gpuArray(single([-3 3]));
   r = gather(feval(f{1}, g));

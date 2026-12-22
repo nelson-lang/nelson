@@ -26,6 +26,7 @@ asserts.isfalse(__web_figure_size__(handle, 0, 580));
 drawnow();
 asserts.isequal(f.UserData.count, 1);
 close(f);
+asserts.isfalse(__web_figure_size__(handle, 595, 580));
 % AutoResizeChildren 'on' disables the callback of a web resize too
 f = uifigure('Visible', 'off', 'Position', [10 20 400 300]);
 f.UserData = struct('count', 0, 'width', 0, 'height', 0);

@@ -360,12 +360,10 @@ else()
     )
   endif()
 
-  # gpu_engine is opt-in (OFF by default): GPU compute via WebGPU/Dawn
-  if(WITH_GPU_ENGINE_MODULE)
-    list(APPEND _all_modules
-      gpu_engine
-    )
-  endif()
+endif()
+
+if(WITH_GPU_ENGINE_MODULE)
+  list(APPEND _all_modules gpu_engine)
 endif()
 
 # WITHOUT_COMPILER_MODULE is declared centrally (NELSON_OPTIONAL_MODULES).

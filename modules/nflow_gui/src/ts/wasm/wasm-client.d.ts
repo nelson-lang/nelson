@@ -43,6 +43,7 @@ declare module '@nelson/wasm-client' {
     sharedWorkerUrl?: string;
     moduleUrl: string;
     wasmUrl?: string;
+    dataUrl?: string;
     runtimeCapabilities: unknown;
     onProgress?: (progress: NelsonLoadingProgress) => void;
   }): Promise<NFlowWasmWorkerClient>;

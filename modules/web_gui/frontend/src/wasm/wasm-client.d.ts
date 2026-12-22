@@ -268,6 +268,7 @@ declare module '@nelson/wasm-client' {
     sharedWorkerUrl?: string;
     moduleUrl: string;
     wasmUrl?: string;
+    dataUrl?: string;
     wasmBytes?: number;
     runtimeCapabilities: RuntimeCapabilityManifest;
     onProgress?: (progress: NelsonLoadingProgress) => void;

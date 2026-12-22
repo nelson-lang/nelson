@@ -36,7 +36,8 @@ checkUsable(GpuArrayObject* a);
 static ArrayOf
 gpuReduce(GpuArrayObject* a, int dim, const std::string& opKey, const std::string& initExpr,
     const std::string& combineExpr, const std::string& finishExpr,
-    const std::string& resultType = "single", float emptyValue = 0.0f);
+    const std::string& resultType = "single", float emptyValue = 0.0f,
+    const std::string& singletonExpr = "ai");
 static ArrayOfVector
 gpuArgReduce(GpuArrayObject* a, int dim, const std::string& opKey, const std::string& compareExpr);
 //=============================================================================
@@ -173,7 +174,8 @@ GpuAny(GpuArrayObject* a, int dim)
     // NaN is ignored by any
     std::string nonzero = "f32(v != 0.0 && !" + GpuWgslIsNan("v") + ")";
     return gpuReduce(a, dim, "gpuArray:any:nan", nonzero,
-        "f32((acc != 0.0) || (" + nonzero + " != 0.0))", "acc", "logical");
+        "f32((acc != 0.0) || (" + nonzero + " != 0.0))", "acc", "logical", 0.0f,
+        "f32(ai != 0.0 && !" + GpuWgslIsNan("ai") + ")");
 }
 //=============================================================================
 ArrayOf
@@ -182,8 +184,10 @@ GpuAll(GpuArrayObject* a, int dim)
     if (a->isComplex()) {
         return gpuComplexReduceLogical(a, dim, "gpuArray:call", "f32((acc != 0.0) && (nz != 0.0))");
     }
-    return gpuReduce(a, dim, "gpuArray:all", "f32(v != 0.0)", "f32((acc != 0.0) && (v != 0.0))",
-        "acc", "logical", 1.0f);
+    // NaN counts as nonzero for all, and both signs of zero count as zero.
+    return gpuReduce(a, dim, "gpuArray:all", "f32((bitcast<u32>(v) & 0x7fffffffu) != 0u)",
+        "f32((acc != 0.0) && ((bitcast<u32>(v) & 0x7fffffffu) != 0u))", "acc", "logical", 1.0f,
+        "f32((bitcast<u32>(ai) & 0x7fffffffu) != 0u)");
 }
 //=============================================================================
 ArrayOfVector
@@ -551,7 +555,7 @@ runReduce(const std::string& opKey, const GpuLaneSpec& spec, const ReduceGeometr
 static ArrayOf
 gpuReduce(GpuArrayObject* a, int dim, const std::string& opKey, const std::string& initExpr,
     const std::string& combineExpr, const std::string& finishExpr, const std::string& resultType,
-    float emptyValue)
+    float emptyValue, const std::string& singletonExpr)
 {
     checkUsable(a);
     if (a->isComplex()) {
@@ -565,8 +569,7 @@ gpuReduce(GpuArrayObject* a, int dim, const std::string& opKey, const std::strin
     ReduceGeometry geometry = computeGeometry(a->dimensions(), dim);
     if (geometry.identity) {
         // preserve the requested result type (e.g. any/all of a singleton dim)
-        return GpuUnaryElementwise(a, "gpuArray:copyto:" + resultType,
-            initExpr == "v" ? "ai" : "f32(ai != 0.0)", resultType);
+        return GpuUnaryElementwise(a, opKey + ":singleton", singletonExpr, resultType);
     }
     if (geometry.lane.redLen == 0) {
         return GpuFilled(geometry.outputDims, emptyValue, resultType);

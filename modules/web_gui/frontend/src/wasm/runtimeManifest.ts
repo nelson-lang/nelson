@@ -233,10 +233,13 @@ export function wasmBytesFromManifest(
 ): number | undefined {
   if (!Array.isArray(manifest.files)) return undefined;
   const baseUrl = new URL('.', manifestUrl);
+  const assetUrl = new URL(wasmUrl, baseUrl);
+  assetUrl.search = '';
+  assetUrl.hash = '';
   for (const value of manifest.files) {
     const file = value as ManifestFile;
     if (typeof file.file !== 'string') continue;
-    if (new URL(file.file, baseUrl).href !== wasmUrl) continue;
+    if (new URL(file.file, baseUrl).href !== assetUrl.href) continue;
     const bytes = Number(file.bytes);
     return Number.isSafeInteger(bytes) && bytes > 0 ? bytes : undefined;
   }
@@ -260,7 +263,8 @@ export async function loadExpectedWasmBytes(
 export function startupDownloadPlan(
   manifest: BrowserManifest,
   manifestUrl: string,
-  wasmUrl: string
+  wasmUrl: string,
+  dataUrl?: string
 ): StartupDownloadPlan {
   const startup = Array.isArray(manifest.delivery?.startup)
     ? (manifest.delivery.startup as DeliveryGroup[])
@@ -268,13 +272,28 @@ export function startupDownloadPlan(
   const onDemand = Array.isArray(manifest.delivery?.onDemand)
     ? (manifest.delivery.onDemand as DeliveryGroup[])
     : undefined;
-  const resourceBytes = startup?.find(({ id }) => id === 'resources')?.bytes;
+  const engine = /\/engine\/(jspi|classic)\/nelson-portable\.wasm$/.exec(
+    new URL(wasmUrl, manifestUrl).pathname
+  )?.[1];
+  const resourcesInEngine = dataUrl && new URL(dataUrl, manifestUrl).pathname.includes('/engine/');
+  const selectedStartup = engine
+    ? startup?.filter(({ id }) =>
+        id.startsWith('engine-')
+          ? id === `engine-${engine}`
+          : id !== 'resources' || !resourcesInEngine
+      )
+    : startup;
+  const resourceBytes = dataUrl
+    ? wasmBytesFromManifest(manifest, manifestUrl, dataUrl)
+    : startup?.find(({ id }) => id === 'resources')?.bytes;
   return {
     wasmBytes: wasmBytesFromManifest(manifest, manifestUrl, wasmUrl),
     ...(Number.isSafeInteger(resourceBytes) && Number(resourceBytes) > 0
       ? { resourceBytes: Number(resourceBytes) }
       : {}),
-    ...(startup ? { startupBytes: startup.reduce((sum, group) => sum + group.bytes, 0) } : {}),
+    ...(selectedStartup
+      ? { startupBytes: selectedStartup.reduce((sum, group) => sum + group.bytes, 0) }
+      : {}),
     ...(onDemand ? { onDemandBytes: onDemand.reduce((sum, group) => sum + group.bytes, 0) } : {}),
   };
 }

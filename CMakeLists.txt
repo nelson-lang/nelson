@@ -846,7 +846,7 @@ if(NOT WITHOUT_MATIO_MODULE)
 endif()
 # ==============================================================================
 # -- Dawn (WebGPU) for the optional gpu_engine module
-if(WITH_GPU_ENGINE_MODULE)
+if(WITH_GPU_ENGINE_MODULE AND NOT NELSON_WASM_BUILD)
   find_package(Dawn)
   if(DAWN_FOUND)
     message(STATUS "Found Dawn lib: ${DAWN_LIBRARIES}")

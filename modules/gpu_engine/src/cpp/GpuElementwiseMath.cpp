@@ -30,6 +30,14 @@ fn nlsIsInf(x : f32) -> bool { return (bitcast<u32>(x) & 0x7fffffffu) == 0x7f800
 // runtime values: the shader compiler rejects NaN and Inf constants
 fn nlsNaN() -> f32 { var bits : u32 = 0x7fc00000u; return bitcast<f32>(bits); }
 fn nlsInf() -> f32 { var bits : u32 = 0x7f800000u; return bitcast<f32>(bits); }
+fn nlsLog(x : f32, base2 : bool) -> f32 {
+    // WGSL does not define the result of log or log2 at zero.
+    if ((bitcast<u32>(x) & 0x7fffffffu) == 0u) { return -nlsInf(); }
+    if (x < 0.0) { return nlsNaN(); }
+    if (nlsIsInf(x) || nlsIsNan(x)) { return x; }
+    if (base2) { return log2(x); }
+    return log(x);
+}
 fn nlsSign(x : f32) -> f32 { return select(sign(x), x, nlsIsNan(x)); }
 fn nlsIsInt(x : f32) -> bool { return !nlsIsInf(x) && !nlsIsNan(x) && floor(x) == x; }
 fn nlsIsNegative(x : f32) -> bool { return (bitcast<u32>(x) & 0x80000000u) != 0u; }
@@ -211,7 +219,7 @@ fn nlsCexp(re : f32, im : f32) -> vec2<f32> {
     return vec2<f32>(e * sc.y, e * sc.x);
 }
 fn nlsClog(re : f32, im : f32) -> vec2<f32> {
-    return vec2<f32>(log(nlsHypot(re, im)), nlsAtan2(im, re));
+    return vec2<f32>(nlsLog(nlsHypot(re, im), false), nlsAtan2(im, re));
 }
 fn nlsCtan(re : f32, im : f32) -> vec2<f32> {
     if (abs(im) > 20.0) {
@@ -229,7 +237,8 @@ fn nlsRound(x : f32) -> f32 {
 fn nlsSind(x : f32) -> f32 {
     if (nlsIsInf(x) || nlsIsNan(x)) { return nlsNaN(); }
     let r = x % 360.0;
-    if (r % 180.0 == 0.0) { return x * 0.0; }
+    // Multiplication by zero need not preserve its sign on WebGPU.
+    if (r % 180.0 == 0.0) { return bitcast<f32>(bitcast<u32>(x) & 0x80000000u); }
     if (abs(r) == 90.0) { return sign(r); }
     if (abs(r) == 270.0) { return -sign(r); }
     return nlsSin(r * NLS_D2R);
@@ -470,8 +479,8 @@ fn nlsAtanhC(x : f32) -> vec2<f32> {
 }
 fn nlsLogC(x : f32) -> vec2<f32> {
     if (nlsIsNan(x)) { return vec2<f32>(x, 0.0); }
-    if (x < 0.0) { return vec2<f32>(log(-x), NLS_PI); }
-    return vec2<f32>(log(x), 0.0);
+    if (x < 0.0) { return vec2<f32>(nlsLog(-x, false), NLS_PI); }
+    return vec2<f32>(nlsLog(x, false), 0.0);
 }
 // continued fraction of the incomplete beta (modified Lentz)
 fn nlsBetaCf(x : f32, a : f32, b : f32) -> f32 {
@@ -619,10 +628,10 @@ mathTable()
             { 1, "sqrt(x)", "x < 0.0",
                 "select(vec2<f32>(sqrt(x), 0.0), vec2<f32>(0.0, sqrt(-x)), x < 0.0)", "" } },
         { "realsqrt", { 1, "sqrt(x)", "", "", "x < 0.0" } },
-        { "log", { 1, "log(x)", "x < 0.0", "nlsLogC(x)", "" } },
-        { "reallog", { 1, "log(x)", "", "", "x < 0.0" } },
-        { "log2", { 1, "log2(x)", "x < 0.0", "nlsLogC(x) / log(2.0)", "" } },
-        { "log10", { 1, "log(x) / log(10.0)", "x < 0.0", "nlsLogC(x) / log(10.0)", "" } },
+        { "log", { 1, "nlsLog(x, false)", "x < 0.0", "nlsLogC(x)", "" } },
+        { "reallog", { 1, "nlsLog(x, false)", "", "", "x < 0.0" } },
+        { "log2", { 1, "nlsLog(x, true)", "x < 0.0", "nlsLogC(x) / log(2.0)", "" } },
+        { "log10", { 1, "nlsLog(x, false) / log(10.0)", "x < 0.0", "nlsLogC(x) / log(10.0)", "" } },
         { "log1p",
             { 1, "nlsLog1p(x)", "x < -1.0",
                 "select(vec2<f32>(nlsLog1p(x), 0.0), vec2<f32>(log(-(1.0 + x)), NLS_PI), x < -1.0)",

@@ -25,6 +25,7 @@ target_include_directories(${module_library_name}
     $<INSTALL_INTERFACE:include/${PROJECT_NAME}/${module_name}>
   PRIVATE
     ${DAWN_INCLUDE_DIRS}
+    ${EIGEN3_INCLUDE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/fmt/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../types/src/include
@@ -55,6 +56,12 @@ nelson_module_sources_from_glob(
 )
 
 add_library(${module_library_builtin_name} ${GPU_ENGINE_BUILTIN})
+
+if(NELSON_WASM_BUILD)
+  foreach(_target IN ITEMS ${module_library_name} ${module_library_builtin_name})
+    target_compile_options(${_target} PRIVATE "--use-port=emdawnwebgpu:cpp_bindings=false")
+  endforeach()
+endif()
 
 target_include_directories(${module_library_builtin_name}
   PUBLIC

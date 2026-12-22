@@ -29,13 +29,13 @@ Nelson::GraphicsGateway::__web_figure_size__Builtin(int nLhs, const ArrayOfVecto
     const nelson_handle handle = argIn[0].isGraphicsObject()
         ? static_cast<const nelson_handle*>(argIn[0].dataPointer())[0]
         : static_cast<nelson_handle>(argIn[0].asDoubleScalar());
-    if (isDeletedGraphicsObject(handle) || handle == HANDLE_ROOT_OBJECT
-        || handle >= HANDLE_OFFSET_OBJECT) {
+    if (handle >= HANDLE_OFFSET_OBJECT) {
         Error(L"Nelson:graphics:expectedFigure:figureExpected", L"Figure object expected.");
     }
     const int width = static_cast<int>(argIn[1].asDoubleScalar());
     const int height = static_cast<int>(argIn[2].asDoubleScalar());
     ArrayOfVector result;
+    // A queued web resize can reach the interpreter after the figure closes.
     result << ArrayOf::logicalScalar(nlsWebGuiSetFigureSize(handle, width, height));
     return result;
 }

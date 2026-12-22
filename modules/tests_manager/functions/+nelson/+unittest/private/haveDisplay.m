@@ -16,6 +16,10 @@ function res = haveDisplay()
     res = true;
     return
   end
+  if strcmp(getnelsonmode(), 'WASM_TERMINAL')
+    res = strcmp(getwebmode(), 'browser') && ismodule('graphics');
+    return
+  end
   persistent withDisplay %#ok<NLS0005>
   if isempty(withDisplay)
     withDisplay = true;

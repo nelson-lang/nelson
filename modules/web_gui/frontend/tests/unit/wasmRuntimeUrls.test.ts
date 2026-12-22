@@ -37,6 +37,7 @@ describe('WebAssembly runtime URLs', () => {
     ).toEqual({
       moduleUrl: `https://example.test/app/engine/${engine}/nelson-portable.mjs`,
       wasmUrl: `https://example.test/app/engine/${engine}/nelson-portable.wasm`,
+      dataUrl: 'https://example.test/app/nelson-portable.data',
       workerUrl: 'https://example.test/app/nelson-worker.mjs',
       sharedWorkerUrl: 'https://example.test/app/nelson-shared-worker.mjs',
     });
@@ -47,6 +48,7 @@ describe('WebAssembly runtime URLs', () => {
       {
         moduleUrl: 'https://example.test/app/engine/classic/nelson-portable.mjs',
         wasmUrl: 'https://example.test/app/engine/classic/nelson-portable.wasm',
+        dataUrl: 'https://example.test/app/nelson-portable.data',
         workerUrl: 'https://example.test/app/nelson-worker.mjs',
         sharedWorkerUrl: 'https://example.test/app/nelson-shared-worker.mjs',
       }
@@ -57,6 +59,7 @@ describe('WebAssembly runtime URLs', () => {
     expect(resolveWasmRuntimeUrls('https://example.test/app/?runtime=wasm&engine=jspi')).toEqual({
       moduleUrl: 'https://example.test/app/engine/jspi/nelson-portable.mjs',
       wasmUrl: 'https://example.test/app/engine/jspi/nelson-portable.wasm',
+      dataUrl: 'https://example.test/app/nelson-portable.data',
       workerUrl: 'https://example.test/app/nelson-worker.mjs',
       sharedWorkerUrl: 'https://example.test/app/nelson-shared-worker.mjs',
     });
@@ -95,9 +98,25 @@ describe('WebAssembly runtime URLs', () => {
     ).toEqual({
       moduleUrl: 'https://example.test/app/engine/classic/nelson-portable.mjs?build=abc123',
       wasmUrl: 'https://example.test/app/engine/classic/nelson-portable.wasm?build=abc123',
+      dataUrl: 'https://example.test/app/nelson-portable.data?build=abc123',
       workerUrl: 'https://example.test/app/nelson-worker.mjs?build=abc123',
       sharedWorkerUrl: 'https://example.test/app/nelson-shared-worker.mjs?build=abc123',
     });
+  });
+
+  it('uses the classic runtime resources and capabilities when packaged separately', () => {
+    const files = ['engine/classic/nelson-portable.data', 'engine/classic/capabilities.json'];
+    const urls = resolveWasmRuntimeUrls(
+      'https://example.test/app/?engine=classic&build=abc',
+      undefined,
+      files
+    );
+    expect(urls.dataUrl).toBe(
+      'https://example.test/app/engine/classic/nelson-portable.data?build=abc'
+    );
+    expect(urls.capabilitiesUrl).toBe(
+      'https://example.test/app/engine/classic/capabilities.json?build=abc'
+    );
   });
 
   it('does not rewrite explicitly hosted cross-origin runtime assets', () => {

@@ -122,17 +122,21 @@ async function start(): Promise<void> {
   );
   showLoading({ phase: 'wasm', label: 'Starting WebAssembly Worker', loaded: 0 });
   const manifestUrl = browserAssetUrl('./manifest.json');
-  const capabilityManifestUrl = browserAssetUrl('./capabilities.json');
-  const [deploymentManifest, runtimeCapabilities] = await Promise.all([
-    loadBrowserManifest(manifestUrl),
-    loadRuntimeCapabilities(capabilityManifestUrl),
-  ]);
+  const deploymentManifest = await loadBrowserManifest(manifestUrl);
   const runtimeUrls = resolveWasmRuntimeUrls(
     window.location.href,
     bundleUrl,
     browserManifestFileNames(deploymentManifest)
   );
-  downloadPlan = startupDownloadPlan(deploymentManifest, manifestUrl, runtimeUrls.wasmUrl);
+  const runtimeCapabilities = await loadRuntimeCapabilities(
+    runtimeUrls.capabilitiesUrl ?? browserAssetUrl('./capabilities.json')
+  );
+  downloadPlan = startupDownloadPlan(
+    deploymentManifest,
+    manifestUrl,
+    runtimeUrls.wasmUrl,
+    runtimeUrls.dataUrl
+  );
   const client = await createNelsonWorkerClient({
     ...runtimeUrls,
     wasmBytes: downloadPlan.wasmBytes,

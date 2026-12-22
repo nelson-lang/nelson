@@ -15,6 +15,9 @@
 #include "Error.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -339,6 +342,12 @@ GpuContext::tryInitialize()
     m_initialized = true;
     m_available = false;
 
+#ifdef __EMSCRIPTEN__
+    if (!EM_ASM_INT({ return typeof navigator !== 'undefined' && !!navigator.gpu; })) {
+        return;
+    }
+#endif
+
     WGPUInstanceFeatureName requiredFeature = WGPUInstanceFeatureName_TimedWaitAny;
     WGPUInstanceDescriptor instanceDesc = WGPU_INSTANCE_DESCRIPTOR_INIT;
     instanceDesc.requiredFeatureCount = 1;
@@ -398,6 +407,7 @@ GpuContext::tryInitialize()
     deviceDesc.deviceLostCallbackInfo.userdata1 = this;
     deviceDesc.uncapturedErrorCallbackInfo.callback = onUncapturedError;
     deviceDesc.uncapturedErrorCallbackInfo.userdata1 = this;
+#ifndef __EMSCRIPTEN__
     // compiled pipelines are kept on disk between sessions, one folder per device
     GpuDiskCacheOpen(m_backendName + "-" + m_vendorName + "-" + m_deviceName);
     WGPUDawnCacheDeviceDescriptor cacheDesc = WGPU_DAWN_CACHE_DEVICE_DESCRIPTOR_INIT;
@@ -408,6 +418,7 @@ GpuContext::tryInitialize()
         cacheDesc.dawnStoreCacheDataCallbackInfo.callback = GpuDiskCacheStore;
         deviceDesc.nextInChain = &cacheDesc.chain;
     }
+#endif
 
     WGPURequestDeviceCallbackInfo deviceCallbackInfo = WGPU_REQUEST_DEVICE_CALLBACK_INFO_INIT;
     deviceCallbackInfo.mode = WGPUCallbackMode_WaitAnyOnly;

@@ -8,6 +8,12 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { createNelsonWorkerClient, type NelsonLoadingProgress } from '@nelson/wasm-client';
+import {
+  browserManifestFileNames,
+  loadBrowserManifest,
+  loadRuntimeCapabilities,
+} from '../../../../web_gui/frontend/src/wasm/runtimeManifest';
+import { resolveWasmRuntimeUrls } from '../../../../web_gui/frontend/src/wasm/runtimeUrls';
 import { installNFlowPushBridge, installWasmWorkerHost } from '../app/native-rpc.js';
 import { OPEN_MODEL_PATH_EVENT } from '../app/components/modal-events.js';
 import type { NFlowWasmExamplesProvider } from '../app/nflow-host.js';
@@ -38,14 +44,6 @@ function runtimeUrl(name: string): string {
   const build = buildId();
   if (build && !url.searchParams.has('build')) url.searchParams.set('build', build);
   return url.href;
-}
-//=============================================================================
-async function loadRuntimeCapabilities(): Promise<unknown> {
-  const response = await fetch(runtimeUrl('capabilities.json'));
-  if (!response.ok) {
-    throw new Error(`capability manifest failed: HTTP ${response.status}`);
-  }
-  return response.json();
 }
 //=============================================================================
 function createExamplesProvider(): NFlowWasmExamplesProvider {
@@ -118,19 +116,23 @@ async function start(): Promise<void> {
     if (bar) bar.value = value;
     if (status) status.textContent = progress.label;
   };
-  const runtimeCapabilities = await loadRuntimeCapabilities();
-  // Share the desktop's engine (same base workspace, same virtual filesystem)
-  // through the origin-wide SharedWorker; the client falls back to a dedicated
-  // Worker when the browser or the page (`?sharedEngine=0`) rules it out.
-  const sharedEngine = new URL(window.location.href).searchParams.get('sharedEngine');
-  const useSharedEngine =
-    sharedEngine === null ||
-    !['0', 'false', 'off', 'no', 'dedicated'].includes(sharedEngine.toLowerCase());
+  const manifest = await loadBrowserManifest(runtimeUrl('manifest.json'));
+  const runtimePage = new URL(runtimeUrl('index.html'));
+  const page = new URL(window.location.href);
+  for (const name of ['engine', 'runtimeEngine', 'sharedEngine']) {
+    const value = page.searchParams.get(name);
+    if (value !== null) runtimePage.searchParams.set(name, value);
+  }
+  const runtimeUrls = resolveWasmRuntimeUrls(
+    runtimePage.href,
+    runtimePage.href,
+    browserManifestFileNames(manifest)
+  );
+  const runtimeCapabilities = await loadRuntimeCapabilities(
+    runtimeUrls.capabilitiesUrl ?? runtimeUrl('capabilities.json')
+  );
   const client = await createNelsonWorkerClient({
-    workerUrl: runtimeUrl('nelson-worker.mjs'),
-    ...(useSharedEngine ? { sharedWorkerUrl: runtimeUrl('nelson-shared-worker.mjs') } : {}),
-    moduleUrl: runtimeUrl('nelson-portable.mjs'),
-    wasmUrl: runtimeUrl('nelson-portable.wasm'),
+    ...runtimeUrls,
     runtimeCapabilities,
     onProgress: showProgress,
   });

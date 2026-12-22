@@ -1134,6 +1134,9 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     );
     if (!response.ok) throw new Error(`Cannot load examples catalog (${response.status})`);
     const catalog = (await response.json()) as ExamplesCatalog;
+    if (!this.options.runtimeCapabilities?.modules.includes('gpu_engine')) {
+      catalog.groups = catalog.groups.filter(({ name }) => name !== 'gpu_engine');
+    }
     this.examplesCatalog = await this.withInstalledPackageExamples(catalog);
     return this.examplesCatalog;
   }

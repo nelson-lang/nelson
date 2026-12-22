@@ -6,10 +6,11 @@
   <short_description>Renvoie le mode de lancement effectif de Nelson WebView.</short_description>
   <syntax><syntax_item>mode = getwebmode()</syntax_item></syntax>
   <param_output>
-    <param_output_item><param_name>mode</param_name><param_description><b>'webview'</b>, <b>'server'</b> ou <b>'none'</b>.</param_description></param_output_item>
+    <param_output_item><param_name>mode</param_name><param_description><b>'webview'</b>, <b>'server'</b>, <b>'browser'</b> ou <b>'none'</b>.</param_description></param_output_item>
   </param_output>
   <description>
     <p><b>getwebmode()</b> indique comment le bureau Nelson WebView courant a effectivement été lancé. La fonction renvoie <b>'none'</b> en dehors d&apos;un lancement web actif.</p>
+    <p>En WebAssembly, la fonction renvoie <b>'browser'</b> dans un navigateur web et <b>'none'</b> lors d&apos;un lancement en ligne de commande sous Node.js.</p>
   </description>
   <used_function />
   <bibliography />
