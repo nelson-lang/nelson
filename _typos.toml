@@ -80,6 +80,8 @@ extend-exclude = [
 ]
 
 [default.extend-identifiers]
+scond = "scond"
+srot = "srot"
 Caf = "Caf"
 Clen = "Clen"
 COORDINATES = "COORDINATES"
@@ -124,6 +126,8 @@ thr = "thr"
 wre = "wre"
 
 [default.extend-words]
+udo = "udo"
+UDO = "UDO"
 Caf = "Caf"
 LONGE = "LONGE"
 Nd = "Nd"
