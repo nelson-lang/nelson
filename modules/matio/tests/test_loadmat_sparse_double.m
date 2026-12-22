@@ -63,3 +63,13 @@ testsparsefloat_ref = sparse(M);
 loadmat([mat_dir, 'test_sparsefloat_7.4_GLNX86.mat']);
 asserts.isequal(testsparsefloat, testsparsefloat_ref);
 %=============================================================================
+% files with more allocated elements than stored elements
+S_ref = sparse([1 4 2], [1 1 3], [1.5 -2 7], 4, 3);
+C_ref = sparse([1 4 2], [1 1 3], [1+2i 3 4i], 4, 3);
+for version = {'v7', 'v7.3'}
+  data = load([mat_dir, 'test_sparse_spare_', version{1}, '.mat']);
+  asserts.isequal(data.S, S_ref);
+  asserts.isequal(data.C, C_ref);
+  asserts.isequal(data.L, S_ref ~= 0);
+end
+%=============================================================================

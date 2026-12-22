@@ -52,7 +52,11 @@ LoadMatioSparseDouble(matvar_t* matVariable, ArrayOf& VariableValue)
             V.promoteType(NLS_DOUBLE);
         }
     } else {
-        indexType nbR = (indexType)sparseData->nir;
+        // ir and data may hold spare elements: the last element of jc is the stored count.
+        indexType nbR = sparseData->njc > 0 ? (indexType)sparseData->jc[sparseData->njc - 1] : 0;
+        if (nbR > (indexType)sparseData->nir || nbR > (indexType)sparseData->ndata) {
+            return false;
+        }
         Dimensions dimsR = Dimensions(1, nbR);
         void* ptrR = nullptr;
         try {
@@ -84,7 +88,7 @@ LoadMatioSparseDouble(matvar_t* matVariable, ArrayOf& VariableValue)
         }
         J = ArrayOf(NLS_INT32, dimsC, ptrC);
 
-        indexType nbV = (indexType)sparseData->ndata;
+        indexType nbV = nbR;
         Dimensions dimsV = Dimensions(1, nbV);
         void* ptrV = nullptr;
         try {
@@ -139,43 +143,43 @@ LoadMatioSparseDouble(matvar_t* matVariable, ArrayOf& VariableValue)
             switch (matVariable->data_type) {
             case MAT_T_INT8: {
                 V = ArrayOf(NLS_INT8, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(int8));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(int8));
             } break;
             case MAT_T_UINT8: {
                 V = ArrayOf(NLS_UINT8, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(uint8));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(uint8));
             } break;
             case MAT_T_INT16: {
                 V = ArrayOf(NLS_INT16, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(int16));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(int16));
             } break;
             case MAT_T_UINT16: {
                 V = ArrayOf(NLS_UINT16, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(uint16));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(uint16));
             } break;
             case MAT_T_INT32: {
                 V = ArrayOf(NLS_INT32, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(int32));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(int32));
             } break;
             case MAT_T_UINT32: {
                 V = ArrayOf(NLS_UINT32, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(uint32));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(uint32));
             } break;
             case MAT_T_INT64: {
                 V = ArrayOf(NLS_INT64, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(int64));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(int64));
             } break;
             case MAT_T_UINT64: {
                 V = ArrayOf(NLS_UINT64, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(uint64));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(uint64));
             } break;
             case MAT_T_SINGLE: {
                 V = ArrayOf(NLS_SINGLE, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(single));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(single));
             } break;
             case MAT_T_DOUBLE: {
                 V = ArrayOf(NLS_DOUBLE, dimsV, ptrV);
-                memcpy(ptrV, sparseData->data, (size_t)sparseData->ndata * sizeof(double));
+                memcpy(ptrV, sparseData->data, (size_t)nbV * sizeof(double));
             } break;
             default: {
                 return false;

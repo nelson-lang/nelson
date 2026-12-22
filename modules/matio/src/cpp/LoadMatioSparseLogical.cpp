@@ -34,7 +34,11 @@ LoadMatioSparseLogical(matvar_t* matVariable, ArrayOf& VariableValue)
         V = ArrayOf::empty(dims);
         V.promoteType(NLS_LOGICAL);
     } else {
-        indexType nbR = (indexType)sparseData->nir;
+        // ir and data may hold spare elements: the last element of jc is the stored count.
+        indexType nbR = sparseData->njc > 0 ? (indexType)sparseData->jc[sparseData->njc - 1] : 0;
+        if (nbR > (indexType)sparseData->nir || nbR > (indexType)sparseData->ndata) {
+            return false;
+        }
         Dimensions dimsR = Dimensions(1, nbR);
         void* ptrR = nullptr;
         try {
@@ -66,7 +70,7 @@ LoadMatioSparseLogical(matvar_t* matVariable, ArrayOf& VariableValue)
         }
         J = ArrayOf(NLS_INT32, dimsC, ptrC);
 
-        indexType nbV = (indexType)sparseData->ndata;
+        indexType nbV = nbR;
         Dimensions dimsV = Dimensions(1, nbV);
         void* ptrV = nullptr;
         try {
@@ -75,7 +79,7 @@ LoadMatioSparseLogical(matvar_t* matVariable, ArrayOf& VariableValue)
             return false;
         }
         V = ArrayOf(NLS_LOGICAL, dimsV, ptrV);
-        memset(ptrV, logical(1), sparseData->ndata * sizeof(logical));
+        memset(ptrV, logical(1), nbV * sizeof(logical));
     }
     VariableValue = SparseConstructor(I, J, V, dims[0], dims[1], nzmax);
     bSuccess = true;
