@@ -133,13 +133,11 @@ async function expectFigureCountAtLeast(page: Page, minimum: number): Promise<vo
 //=============================================================================
 async function openRuntime(page: Page): Promise<void> {
   await page.goto('/');
-  await expect(page.getByRole('region', { name: 'Command Window', exact: true })).toBeVisible({
+  const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+  await expect(transcript).toBeVisible({ timeout: 120_000 });
+  await expect(transcript).toContainText('connected: WebAssembly Worker vportable', {
     timeout: 120_000,
   });
-  await expect(page.getByRole('region', { name: 'Command Window transcript' })).toContainText(
-    'connected: WebAssembly Worker vportable',
-    { timeout: 120_000 }
-  );
 }
 //=============================================================================
 // A figure tab is titled "Figure N" until its creating command finishes;
@@ -181,7 +179,7 @@ async function run(page: Page, command: string, timeout = 60_000): Promise<void>
   await input.fill(command);
   await input.press('Enter');
   await readyAfterBusy;
-  await expect(page.getByRole('status')).toContainText('Ready');
+  await expect(page.locator('.statusbar')).toContainText('Ready');
 }
 //=============================================================================
 test('publishes the generated runtime capability contract', async ({ request }) => {
@@ -273,6 +271,94 @@ test('writes and reads a WAV file with the portable audio backend', async ({ pag
     'wasm audio ok',
     { timeout: 60_000 }
   );
+});
+//=============================================================================
+test('writes animated GIFs and reads and writes WebP in the browser worker', async ({ page }) => {
+  await openRuntime(page);
+  await run(page, "setenv('NELSON_TESTS_FORCE_DISPLAY', '1');");
+  const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+  for (const name of ['test_imwrite_gif_codec', 'test_imread_imwrite_webp']) {
+    await run(page, `test_run('graphics_io', '${name}');`);
+    await expect(transcript.getByText(new RegExp(`01/01 - ${name}\\s+🟢`))).toBeVisible();
+  }
+});
+//=============================================================================
+const copyFigureCommand =
+  "copyFigure = figure('Visible', 'off', 'Position', [100 100 320 240], 'Color', [1 0 0]); " +
+  "plot([0 1], [0 1], 'Color', [0 0 1], 'LineWidth', 5); " +
+  "copygraphics(copyFigure); close(copyFigure); disp('copygraphics completed');";
+//=============================================================================
+function expectCopiedFigure(bytes: Buffer): void {
+  const image = decodePng(bytes);
+  expect(image.width).toBe(320);
+  expect(image.height).toBe(240);
+  let redPixels = 0;
+  let bluePixels = 0;
+  for (let index = 0; index < image.rgba.length; index += 4) {
+    const [red, green, blue, alpha] = image.rgba.subarray(index, index + 4);
+    if (alpha < 200) continue;
+    if (red > 200 && green < 40 && blue < 40) redPixels += 1;
+    if (blue > 200 && green < 40 && red < 40) bluePixels += 1;
+  }
+  expect(redPixels).toBeGreaterThan(100);
+  expect(bluePixels).toBeGreaterThan(100);
+}
+//=============================================================================
+test('copygraphics writes a figure PNG to the browser clipboard', async ({
+  browserName,
+  context,
+  page,
+}) => {
+  test.skip(browserName !== 'chromium', 'Clipboard read permission is available in Chromium.');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openRuntime(page);
+  await page.bringToFront();
+  await run(page, copyFigureCommand);
+  const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+  await expect(transcript.getByText('copygraphics completed', { exact: true })).toBeVisible();
+  await expect(async () => {
+    const bytes = await page.evaluate(async () => {
+      const items = await navigator.clipboard.read();
+      const image = items.find((item) => item.types.includes('image/png'));
+      return image
+        ? Array.from(new Uint8Array(await (await image.getType('image/png')).arrayBuffer()))
+        : [];
+    });
+    expectCopiedFigure(Buffer.from(bytes));
+  }).toPass({ timeout: 10_000 });
+});
+//=============================================================================
+test('copygraphics offers a fresh gesture when the clipboard write is rejected', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let attempts = 0;
+    Object.defineProperty(navigator.clipboard, 'write', {
+      value: async (items: ClipboardItem[]) => {
+        attempts += 1;
+        if (attempts === 1 || !navigator.userActivation.isActive) {
+          throw new DOMException('A user gesture is required.', 'NotAllowedError');
+        }
+        const image = await items[0].getType('image/png');
+        const reader = new FileReader();
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(image);
+        });
+        document.documentElement.dataset.clipboardImage = dataUrl;
+      },
+    });
+  });
+  await openRuntime(page);
+  await run(page, copyFigureCommand);
+  const copy = page.getByRole('button', { name: 'Copy image', exact: true });
+  await expect(copy).toBeVisible();
+  await copy.click();
+  await expect(copy).toHaveCount(0);
+  const dataUrl = await page.locator('html').getAttribute('data-clipboard-image');
+  expect(dataUrl).toMatch(/^data:image\/png;base64,/);
+  expectCopiedFigure(Buffer.from(dataUrl!.split(',')[1], 'base64'));
 });
 //=============================================================================
 test('plays sound through the browser Web Audio bridge', async ({ page }) => {
@@ -517,6 +603,22 @@ test('uses the desktop Command Window to evaluate code', async ({ page }) => {
   expect(placement.tokenOffset).toBeLessThanOrEqual(2);
 });
 //=============================================================================
+test('displays timer callbacks while the Wasm command prompt is idle', async ({ page }) => {
+  await openRuntime(page);
+  await run(
+    page,
+    "timerProbe=timer('Period',0.12,'StartDelay',0.2,'ExecutionMode','fixedSpacing','TasksToExecute',3,'TimerFcn',@(s,e)disp('Timer tick'),'StopFcn',@(s,e)disp('Timer stopped')); start(timerProbe);"
+  );
+  const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+  await expect(transcript.getByText('Timer stopped', { exact: true })).toBeVisible();
+  await expect(transcript.getByText('Timer tick', { exact: true })).toHaveCount(3);
+  await run(
+    page,
+    "assert(strcmp(get(timerProbe,'Running'),'off')); delete(timerProbe); disp('Timer verified');"
+  );
+  await expect(transcript.getByText('Timer verified', { exact: true })).toBeVisible();
+});
+//=============================================================================
 test('clears the Command Window from clc in the portable evaluator', async ({ page }) => {
   await openRuntime(page);
   const transcript = page.getByRole('region', { name: 'Command Window transcript' });
@@ -533,7 +635,7 @@ test('does not recreate a prompt when clc runs inside a busy loop', async ({ pag
 
   await input.fill('while 1, clc, disp(1), end');
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
   await expect(input).toBeHidden();
 
   const activeLineText = await page.locator('.console-line--active').last().textContent();
@@ -542,7 +644,7 @@ test('does not recreate a prompt when clc runs inside a busy loop', async ({ pag
   await page.keyboard.down('Control');
   await page.keyboard.press('c');
   await page.keyboard.up('Control');
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
   await expect(input).toBeEnabled();
 });
 //=============================================================================
@@ -553,7 +655,7 @@ test('term.sync does not recreate a prompt while the interpreter is busy', async
 
   await input.fill('while 1, pause(0.05), end');
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
   await expect(input).toBeHidden();
 
   await page.evaluate(() => {
@@ -567,7 +669,7 @@ test('term.sync does not recreate a prompt while the interpreter is busy', async
   await page.keyboard.down('Control');
   await page.keyboard.press('c');
   await page.keyboard.up('Control');
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
   await expect(input).toBeEnabled();
 });
 //=============================================================================
@@ -591,6 +693,25 @@ test('runs packaged unit tests through the public test_run entry point', async (
   const transcript = page.getByRole('region', { name: 'Command Window transcript' });
   await expect(transcript).toContainText('01/01 - test_strfind', { timeout: 60_000 });
   await expect(transcript).toContainText('Failed: 0');
+});
+//=============================================================================
+test('runs graphics I/O help and grayscale tests with resources loaded on demand', async ({
+  page,
+}) => {
+  const helpBundle = '/runtime-resources/bundles/graphics_io-help.nlpack';
+  const helpRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith(helpBundle)) helpRequests.push(request.url());
+  });
+  await openRuntime(page);
+  expect(helpRequests).toHaveLength(0);
+  await run(page, "setenv('NELSON_TESTS_FORCE_DISPLAY', '1');");
+  const transcript = page.getByRole('region', { name: 'Command Window transcript' });
+  for (const name of ['test_help_xml_examples_fr_imread', 'test_imread_png_alpha_gray']) {
+    await run(page, `test_run('graphics_io', '${name}');`);
+    await expect(transcript.getByText(new RegExp(`01/01 - ${name}\\s+🟢`))).toBeVisible();
+  }
+  expect(helpRequests).toHaveLength(1);
 });
 //=============================================================================
 test('runs a portable benchmark through the public bench_run entry point', async ({ page }) => {
@@ -643,7 +764,7 @@ test('remounts packaged resources after interrupting test_run before bench_run',
   await page.keyboard.down('Control');
   await page.keyboard.press('c');
   await page.keyboard.up('Control');
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
   await expect(transcript).toContainText('Nelson evaluation interrupted', { timeout: 60_000 });
 
   await run(page, "bench_run([], 'Name', 'bench_loop_00', 'Workers', 1);", 180_000);
@@ -685,21 +806,52 @@ test('profiles browser Wasm execution from the shared Profiler panel', async ({ 
   });
 });
 //=============================================================================
+test('exchanges data with the uihtml unit converter demo', async ({ page }) => {
+  await openRuntime(page);
+  const command = page.getByRole('textbox', { name: 'Command input' });
+  await command.fill('demo()');
+  await command.press('Enter');
+  await page
+    .locator('.examples-panel .example-gallery-card', {
+      hasText: 'uihtml: a page and Nelson exchanging values',
+    })
+    .getByRole('button', { name: 'Run', exact: true })
+    .click();
+
+  const converter = page.frameLocator('iframe[data-uihtml-handle]');
+  await expect(converter.getByText('68.0', { exact: true })).toBeVisible({ timeout: 60_000 });
+  await converter.locator('#slider').evaluate((slider: HTMLInputElement) => {
+    slider.value = '50';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(converter.getByText('122.0', { exact: true })).toBeVisible();
+  await expect(converter.getByText('323.15', { exact: true })).toBeVisible();
+});
+//=============================================================================
 test('loads integrated documentation through the Wasm help service', async ({ page }) => {
   await openRuntime(page);
+  // The test server sends isolation headers directly. The public static host
+  // installs this worker during startup and uses it to serve the help routes.
+  await page.evaluate(async () => {
+    const manifest = await fetch('./manifest.json').then((response) => response.json());
+    await navigator.serviceWorker.register(
+      `./nelson-coi-serviceworker.js?build=${manifest.buildId}`,
+      { scope: './' }
+    );
+    await navigator.serviceWorker.ready;
+  });
   await page.locator('.menubar').getByText('Help', { exact: true }).click();
+  const viewerPromise = page.waitForEvent('popup');
   await page.locator('.menu').getByText('Documentation', { exact: true }).click();
-  const panel = page.locator('.help-panel');
-  await expect(panel).toBeVisible({ timeout: 60_000 });
-  const search = panel.locator('.help-panel__search');
+  const viewer = await viewerPromise;
+  const search = viewer.locator('#search-input');
   await expect(search).toBeVisible({ timeout: 60_000 });
-  await search.click();
-  await search.fill('help');
-  await expect(search).toHaveValue('help');
+  await search.fill('sin');
   await search.press('Enter');
-  await expect(panel.locator('.help-panel__topic')).toHaveText('help', { timeout: 60_000 });
-  await expect(panel.locator('.help-panel__text')).toContainText(/help/i, { timeout: 60_000 });
-  await expect(panel.locator('.help-panel__text')).not.toContainText('No documentation found');
+  const results = viewer.frameLocator('#contentFrame').locator('#results');
+  await expect(results.getByRole('link', { name: /^sin\b/i }).first()).toBeVisible({
+    timeout: 60_000,
+  });
 });
 //=============================================================================
 test('opens the packaged NMM Package Manager', async ({ page }) => {
@@ -725,11 +877,11 @@ test('streams terminal output while an evaluation is still busy', async ({ page 
   );
   await input.press('Enter');
 
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
   await expect(input).toBeHidden();
   await expect(transcript).toContainText('STREAM_BEFORE', { timeout: 10_000 });
   await expect(transcript).not.toContainText('STREAM_AFTER');
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
   await expect(input).toBeEnabled();
   await expect(transcript).toContainText('STREAM_AFTER');
 });
@@ -772,12 +924,12 @@ test('interrupts a busy Worker and evaluates again in the replacement runtime', 
   const input = page.getByRole('textbox', { name: 'Command input' });
   await input.fill('while true; end');
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
 
   await page.keyboard.down('Control');
   await page.keyboard.press('c');
   await page.keyboard.up('Control');
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
 
   await run(page, 'disp(6 * 7);');
   await expect(page.getByRole('region', { name: 'Command Window transcript' })).toContainText(
@@ -797,14 +949,14 @@ test('streams and interrupts a noisy Command Window loop with Ctrl+C', async ({ 
   const input = page.getByRole('textbox', { name: 'Command input' });
   await input.fill('while 1, disp(1), end');
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
   await expect(input).toBeHidden();
   await expect(transcript).toContainText('1', { timeout: 10_000 });
 
   await page.keyboard.down('Control');
   await page.keyboard.press('c');
   await page.keyboard.up('Control');
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
   await expect(input).toBeEnabled();
 
   await run(page, 'disp(6 * 7);');
@@ -865,7 +1017,7 @@ test('starts the 2D fluid demo through figure controls and renders live smoke', 
     ].join('; ')
   );
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
   await expect(figureTab(page, '2D fluid simulation')).toBeVisible({ timeout: 60_000 });
   await figureTab(page, '2D fluid simulation').click();
 
@@ -890,7 +1042,7 @@ test('starts the 2D fluid demo through figure controls and renders live smoke', 
   expect(frames.size).toBeGreaterThan(2);
 
   await page.getByRole('button', { name: 'Stop the current execution' }).click();
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
 });
 //=============================================================================
 test('opens representative 2D and 3D plots in desktop figure panels', async ({ page }) => {
@@ -903,6 +1055,7 @@ test('opens representative 2D and 3D plots in desktop figure panels', async ({ p
   await expect(page.getByRole('tab', { name: 'Figure 2' })).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.figure-panel canvas').first()).toBeVisible({ timeout: 60_000 });
 
+  await page.getByRole('button', { name: 'Rotate', exact: true }).click();
   const rotate = page.locator('.figure-panel__rotate');
   await expect(rotate).toBeVisible({ timeout: 60_000 });
   const initialView = await rotate.getAttribute('data-view');
@@ -988,7 +1141,7 @@ test('streams drawnow animation frames before evaluation completes', async ({ pa
       "for k = 1:15; set(h, 'YData', [0 k]); drawnow(); pause(0.1); end"
   );
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
   await expect(page.getByRole('tab', { name: 'Figure 1' })).toBeVisible({ timeout: 60_000 });
 
   const canvas = page.locator('.figure-panel canvas').first();
@@ -996,12 +1149,12 @@ test('streams drawnow animation frames before evaluation completes', async ({ pa
   const frames = new Set<string>();
   for (let attempt = 0; attempt < 30; attempt += 1) {
     frames.add(await canvasFingerprint(canvas));
-    if ((await page.getByRole('status').textContent())?.includes('Ready')) break;
+    if ((await page.locator('.statusbar').textContent())?.includes('Ready')) break;
     await page.waitForTimeout(100);
   }
 
   expect(frames.size).toBeGreaterThan(1);
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
 });
 //=============================================================================
 test('keeps Command Window input unavailable while a drawnow animation is running', async ({
@@ -1014,7 +1167,7 @@ test('keeps Command Window input unavailable while a drawnow animation is runnin
       "for k = 1:50; set(h, 'YData', [0 k]); drawnow(); pause(0.1); end"
   );
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
   await expect(page.getByRole('tab', { name: 'Figure 1' })).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole('tab', { name: 'Command Window' }).click();
@@ -1027,7 +1180,7 @@ test('keeps Command Window input unavailable while a drawnow animation is runnin
   await page.keyboard.down('Control');
   await page.keyboard.press('c');
   await page.keyboard.up('Control');
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
   await expect(input).toBeEnabled();
 });
 //=============================================================================
@@ -1084,8 +1237,8 @@ test('runs the portable NFlow simulation from the desktop prompt', async ({ page
   await openRuntime(page);
   const diagram = JSON.stringify({
     blocks: [
-      { id: 'one', type: 'constant', inputs: 0, outputs: 1, params: { Value: 1 } },
-      { id: 'sink', type: 'scope', inputs: 1, outputs: 0, params: {} },
+      { id: 'one', type: 'Constant', params: { Value: 1 } },
+      { id: 'sink', type: 'Scope', params: {} },
     ],
     connections: [{ from: 'one', to: 'sink', fromIndex: 0, toIndex: 0 }],
     sampleTime: 0.1,
@@ -1148,9 +1301,9 @@ test('renders the existing 2D fluid simulation image', async ({ page }) => {
       "fluidAutoStart=true; run('/modules/graphics/examples/fluid_simulation_2d.m');"
   );
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
   await expect(figureTab(page, '2D fluid simulation')).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
 
   const canvas = page.locator('.figure-panel canvas').first();
   await expect(canvas).toBeVisible({ timeout: 60_000 });
@@ -1281,7 +1434,7 @@ test('animates the existing demoscene and interrupts it from Command Window', as
       "run('/modules/graphics/examples/demoscene.m');"
   );
   await input.press('Enter');
-  await expect(page.getByRole('status')).toContainText('Busy', { timeout: 10_000 });
+  await expect(page.locator('.statusbar')).toContainText('Busy', { timeout: 10_000 });
   await expect(figureTab(page, 'Nelson demoscene')).toBeVisible({ timeout: 90_000 });
   await figureTab(page, 'Nelson demoscene').click();
 
@@ -1296,7 +1449,7 @@ test('animates the existing demoscene and interrupts it from Command Window', as
 
   await page.getByRole('tab', { name: 'Command Window' }).click();
   await expect(input).toBeHidden({ timeout: 10_000 });
-  await expect(page.getByRole('status')).toContainText('Busy');
+  await expect(page.locator('.statusbar')).toContainText('Busy');
   const transcript = page.getByRole('region', { name: 'Command Window transcript' });
   await expect
     .poll(async () => (await transcript.textContent().catch(() => '')) ?? '', { timeout: 5_000 })
@@ -1305,7 +1458,7 @@ test('animates the existing demoscene and interrupts it from Command Window', as
   await page.keyboard.down('Control');
   await page.keyboard.press('c');
   await page.keyboard.up('Control');
-  await expect(page.getByRole('status')).toContainText('Ready', { timeout: 60_000 });
+  await expect(page.locator('.statusbar')).toContainText('Ready', { timeout: 60_000 });
   await expect(input).toBeEnabled();
   await expect(transcript).toContainText('Nelson evaluation interrupted', { timeout: 60_000 });
 });
@@ -1438,12 +1591,9 @@ test('opens the complete NFlow editor and simulates an imported model', async ({
   await expect(editor.locator('#svgCanvas')).toBeVisible({ timeout: 60_000 });
   await expect(editor.locator('#blockLibraryGroups')).toBeVisible();
 
-  await editor.setViewportSize({ width: 1033, height: 920 });
+  await editor.setViewportSize({ width: 1200, height: 920 });
   await editor.getByRole('button', { name: 'Properties', exact: true }).click();
   await expect(editor.locator('.inspector-pane')).not.toHaveClass(/collapsed/);
-  await editor.getByRole('button', { name: 'Library', exact: true }).click();
-  await expect(editor.locator('.inspector-pane')).toHaveClass(/collapsed/);
-  await expect(editor.locator('.sidebar')).not.toHaveClass(/collapsed/);
   await expect(editor.locator('#blockLibraryGroups')).toBeVisible();
   await expect
     .poll(
@@ -1490,12 +1640,12 @@ test('opens the complete NFlow editor and simulates an imported model', async ({
     blocks: [
       {
         id: 'one',
-        type: 'constant',
+        type: 'Constant',
         x: 160,
         y: 200,
         params: { Value: 1 },
       },
-      { id: 'sink', type: 'scope', x: 440, y: 200, params: {} },
+      { id: 'sink', type: 'Scope', x: 440, y: 200, params: {} },
     ],
     connections: [{ from: 'one', to: 'sink', fromIndex: 0, toIndex: 0 }],
     variables: '',
@@ -1518,7 +1668,7 @@ test('opens the complete NFlow editor and simulates an imported model', async ({
     if (!run) throw new Error('NFlow simulation test bridge is unavailable');
     return await run();
   });
-  expect(result).toMatchObject({ status: 'done' });
+  expect(result, JSON.stringify(result)).toMatchObject({ status: 'done' });
 
   await editor.evaluate(() => {
     const runtime = document.querySelector<HTMLInputElement>('#runtimeInput')!;

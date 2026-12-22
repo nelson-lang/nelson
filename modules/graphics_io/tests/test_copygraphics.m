@@ -9,15 +9,32 @@
 %=============================================================================
 % <--ADV-CLI MODE-->
 %=============================================================================
-plot(rand(5, 5))
-f = gcf();
+clipboardImagePath = '';
+if strcmp(computer('arch'), 'wasm32')
+  clipboardImagePath = getenv('NELSON_TEST_CLIPBOARD_IMAGE');
+  if ~isempty(clipboardImagePath) && isfile(clipboardImagePath)
+    rmfile(clipboardImagePath);
+  end
+end
+f = figure('Position', [100 100 320 240], 'Color', [1 0 0]);
+plot([0 1], [0 1], 'Color', [0 0 1], 'LineWidth', 5);
 try
   copygraphics(f);
 catch ex
   close(f);
-  skip_testsuite(strcmp(ex.message, _('Cannot copy the figure to the clipboard.')), ...
-                 _('Native clipboard unavailable in this GUI test host.'));
+  skip_testsuite(isempty(clipboardImagePath) && strcmp(ex.identifier, 'Nelson:copygraphics:copyFailed'), ...
+                 _('Image clipboard unavailable in this test host.'));
   rethrow(ex);
 end
 close(f);
+if ~isempty(clipboardImagePath)
+  asserts.istrue(isfile(clipboardImagePath));
+  pixels = imread(clipboardImagePath);
+  rmfile(clipboardImagePath);
+  asserts.isequal(size(pixels), [240 320 3]);
+  red = pixels(:, :, 1) > 200 & pixels(:, :, 2) < 40 & pixels(:, :, 3) < 40;
+  blue = pixels(:, :, 1) < 40 & pixels(:, :, 2) < 40 & pixels(:, :, 3) > 200;
+  asserts.istrue(nnz(red) > 100);
+  asserts.istrue(nnz(blue) > 100);
+end
 %=============================================================================

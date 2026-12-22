@@ -466,6 +466,10 @@ static const nlsGateway gateway[] = {
         CPP_BUILTIN },
     { "uispinner", (ptrBuiltin)Nelson::GraphicsGateway::uispinnerBuiltin, -1, -1, CPP_BUILTIN },
     { "uihtml", (ptrBuiltin)Nelson::GraphicsGateway::uihtmlBuiltin, -1, -1, CPP_BUILTIN },
+#ifdef __EMSCRIPTEN__
+    { "__web_uihtml_pull__", (ptrBuiltin)Nelson::GraphicsGateway::webUiHtmlPullBuiltin, 1, 1,
+        CPP_BUILTIN },
+#endif
     { "sendEventToHTMLSource", (ptrBuiltin)Nelson::GraphicsGateway::sendeventtohtmlsourceBuiltin,
         -1, -1, CPP_BUILTIN },
     { "uitable", (ptrBuiltin)Nelson::GraphicsGateway::uitableBuiltin, -1, -1, CPP_BUILTIN },

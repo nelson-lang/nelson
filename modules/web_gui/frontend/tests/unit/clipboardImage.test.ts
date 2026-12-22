@@ -12,7 +12,7 @@ import { handleClipboardImage } from '../../src/desktop/clipboardImage';
 //=============================================================================
 const dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
 class TestClipboardItem {
-  constructor(readonly items: Record<string, Blob>) {}
+  constructor(readonly items: Record<string, Promise<Blob>>) {}
 }
 //=============================================================================
 describe('browser image clipboard', () => {
@@ -36,6 +36,19 @@ describe('browser image clipboard', () => {
     await handleClipboardImage(dataUrl);
     expect(write).toHaveBeenCalledOnce();
     expect(document.getElementById('nelson-copy-image-retry')).toBeNull();
+  });
+
+  it('starts the clipboard write before the PNG blob has loaded', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined))
+    );
+    write.mockResolvedValue(undefined);
+    const pending = handleClipboardImage(dataUrl);
+    expect(write).toHaveBeenCalledOnce();
+    const [[item]] = write.mock.calls[0] as [TestClipboardItem[]];
+    expect(item.items['image/png']).toBeInstanceOf(Promise);
+    await pending;
   });
 
   it('offers a user-gesture retry when permission is denied', async () => {

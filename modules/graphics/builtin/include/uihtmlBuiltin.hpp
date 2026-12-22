@@ -16,6 +16,11 @@ namespace Nelson::GraphicsGateway {
 ArrayOfVector
 uihtmlBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
+#ifdef __EMSCRIPTEN__
+ArrayOfVector
+webUiHtmlPullBuiltin(int nLhs, const ArrayOfVector& argIn);
+//=============================================================================
+#endif
 ArrayOfVector
 sendeventtohtmlsourceBuiltin(int nLhs, const ArrayOfVector& argIn);
 //=============================================================================

@@ -259,20 +259,11 @@ writeGif(const std::wstring& filename, bool append, const ArrayOf& source, const
 {
     RasterImage image = withMetadata(toRaster(source, map, alpha), nameValue);
     std::string error;
-#ifdef NELSON_GRAPHICS_IO_STB_ONLY
-    (void)append;
-    (void)delayTime;
-    (void)loopCount;
-    error = "GIF writing is unavailable in this build";
-    Error(L"Nelson:imwrite:cannotWriteFile", L"Cannot save image file: %s (%s)", filename,
-        utf8_to_wstring(error));
-#else
     if (!writeRasterGif(
             filename, image, append, delayTime < 0 ? 1000 : delayTime, loopCount, error)) {
         Error(L"Nelson:imwrite:cannotWriteFile", L"Cannot save image file: %s (%s)", filename,
             utf8_to_wstring(error));
     }
-#endif
 }
 //=============================================================================
 void

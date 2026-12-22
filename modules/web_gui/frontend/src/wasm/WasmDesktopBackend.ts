@@ -10,6 +10,7 @@
 import type {
   NelsonEvaluationResult,
   NelsonFigureFrame,
+  NelsonOutputChunk,
   NelsonWorkerClientApi,
 } from '@nelson/wasm-client';
 import { emitLocalPush, emitLocalPushValue, type LocalRpcBackend } from '../rpc/client';
@@ -258,8 +259,10 @@ export class WasmDesktopBackend implements LocalRpcBackend {
   private debuggerPaused = false;
   private lastBreakpointsRevision = -1;
   private removeInputListener: (() => void) | null;
+  private removeIdleOutputListener: (() => void) | null;
   private removeFilesChangedListener: (() => void) | null = null;
   private removeToolEventListener: (() => void) | null = null;
+  private removeClipboardImageListener: (() => void) | null = null;
   private examplesChannel: BroadcastChannel | null = null;
   private packageManagerChannel: BroadcastChannel | null = null;
   private examplesCatalog: ExamplesCatalog | null = null;
@@ -322,6 +325,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     this.removeInputListener = client.onInputRequest((request) => {
       emitLocalPush('term.inputRequest', request);
     });
+    this.removeIdleOutputListener =
+      client.onIdleOutput?.((output) => this.writeTerminalOutput(output, true)) ?? null;
     // Files written by another page of the shared engine (NFlow save, code
     // generation, ...) are not seen by this page's own file operations.
     this.removeFilesChangedListener =
@@ -332,6 +337,13 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       client.onToolEvent?.((tool, channel, payload) =>
         emitLocalPush('tool.event', { tool, channel, payload })
       ) ?? null;
+    this.removeClipboardImageListener =
+      client.onClipboardImage?.((pngBase64, fromEvaluation) => {
+        // A shared engine can send an idle callback to several pages.
+        if (fromEvaluation || document.hasFocus()) {
+          emitLocalPush('clipboard.image', { dataUrl: `data:image/png;base64,${pngBase64}` });
+        }
+      }) ?? null;
     if (this.options.examplesUrl && typeof BroadcastChannel === 'function') {
       this.examplesChannel = new BroadcastChannel(this.examplesChannelName);
       this.examplesChannel.onmessage = (event) => void this.handleExamplesMessage(event.data);
@@ -348,6 +360,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     this.removeFilesChangedListener = null;
     this.removeToolEventListener?.();
     this.removeToolEventListener = null;
+    this.removeClipboardImageListener?.();
+    this.removeClipboardImageListener = null;
     this.removeFigureListener?.();
     this.removeFigureListener = null;
     this.removeFigureListListener?.();
@@ -357,6 +371,8 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     this.removeDebuggerListener = null;
     this.removeInputListener?.();
     this.removeInputListener = null;
+    this.removeIdleOutputListener?.();
+    this.removeIdleOutputListener = null;
     this.cancelPendingFigureFlush();
     this.examplesChannel?.close();
     this.examplesChannel = null;
@@ -616,7 +632,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       case 'figure.close':
         return this.closeFigure(Number(params.handle));
       case 'uihtml.pull':
-        return { handle: Number(params.handle), dataJson: '[]', revision: 0, events: [] };
+        return this.client.pullUiHtml(Number(params.handle));
       default:
         throw new Error(`RPC method "${method}" is unavailable in the WebAssembly desktop`);
     }
@@ -718,22 +734,7 @@ export class WasmDesktopBackend implements LocalRpcBackend {
       if (this.evaluationGeneration !== generation) return { accepted: true };
       this.evaluationInWorker = true;
       const result = await this.client.evaluate(line, (output) => {
-        if (output.clear) {
-          emitLocalPush('term.clear', {});
-          return;
-        }
-        if (output.html !== undefined) {
-          emitLocalPush('html.show', { html: output.html });
-          return;
-        }
-        if (output.expandable) {
-          emitLocalPush('term.expandable', output.expandable);
-          return;
-        }
-        if (!output.text) return;
-        emitLocalPush('term.output', {
-          text: output.stream === 'stderr' ? `\u001b[31m${output.text}\u001b[0m` : output.text,
-        });
+        this.writeTerminalOutput(output);
       });
       this.evaluationInWorker = false;
       this.writeEvaluationOutput(result);
@@ -1887,6 +1888,21 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     });
   }
   //=============================================================================
+  private writeTerminalOutput(output: NelsonOutputChunk, atPrompt = false): void {
+    if (output.clear) {
+      emitLocalPush('term.clear', {});
+    } else if (output.html !== undefined) {
+      emitLocalPush('html.show', { html: output.html });
+    } else if (output.expandable) {
+      emitLocalPush('term.expandable', output.expandable);
+    } else if (output.text) {
+      emitLocalPush('term.output', {
+        text: output.stream === 'stderr' ? `\u001b[31m${output.text}\u001b[0m` : output.text,
+        ...(atPrompt ? { atPrompt } : {}),
+      });
+    }
+  }
+  //=============================================================================
   private writeEvaluationOutput(result: NelsonEvaluationResult): void {
     if (result.figureList) this.reconcileFigureList(result.figureList);
     for (const action of result.uiActions ?? []) {
@@ -2600,12 +2616,10 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     if (!match) return null;
     const module = match[2].trim();
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(module)) return null;
+    if (module === 'graphics_io' && /^\s*test_run\b/i.test(line)) {
+      return ['graphics', 'graphics_io', 'tests_manager'];
+    }
     return [...new Set([module, 'tests_manager'])].sort();
-  }
-  //=============================================================================
-  private testRunNeedsHelpIndex(line: string, modules: string[] | null): boolean {
-    if (!/^\s*test_run\b/i.test(line)) return false;
-    return modules === null || modules.includes('help_tools');
   }
   //=============================================================================
   private helpCommandHasTopic(line: string): boolean {
@@ -2786,11 +2800,16 @@ export class WasmDesktopBackend implements LocalRpcBackend {
         modules,
         kinds,
       });
-      if (this.testRunNeedsHelpIndex(line, modules)) {
-        await this.ensureRuntimeResourcesMountedForModules({
-          modules: ['help_tools'],
-          kinds: ['help'],
-        });
+      if (command === 'test_run') {
+        const helpModules = ['graphics_io', 'help_tools'].filter(
+          (module) => modules === null || modules.includes(module)
+        );
+        if (helpModules.length > 0) {
+          await this.ensureRuntimeResourcesMountedForModules({
+            modules: helpModules,
+            kinds: ['help'],
+          });
+        }
       }
     }
     const exampleModules = this.exampleModulesReferencedByLine(line);

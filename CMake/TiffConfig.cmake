@@ -9,6 +9,34 @@
 # ==============================================================================
 # TIFF detection
 # ==============================================================================
+if(NELSON_WASM_BUILD)
+  set(TIFF_FOUND FALSE)
+  if(NOT WITHOUT_GRAPHICS_IO_MODULE)
+    set(NELSON_WASM_TIFF_ROOT ""
+      CACHE PATH "Override the Emscripten libtiff installation directory")
+    set(_nelson_wasm_tiff_root "${NELSON_WASM_TIFF_ROOT}")
+    if(NOT _nelson_wasm_tiff_root)
+      set(_nelson_wasm_tiff_root "${CMAKE_SOURCE_DIR}/temp/wasm-deps/libtiff")
+      if(NELSON_WASM_THREADS)
+        string(APPEND _nelson_wasm_tiff_root "-pthread")
+      endif()
+      if(NELSON_WASM_NATIVE_EXCEPTIONS)
+        string(APPEND _nelson_wasm_tiff_root "-wasm-exceptions")
+      endif()
+    endif()
+    set(TIFF_INCLUDE_DIR "${_nelson_wasm_tiff_root}/include")
+    set(TIFF_LIBRARIES "${_nelson_wasm_tiff_root}/lib/libtiff.a")
+    if(NOT EXISTS "${TIFF_INCLUDE_DIR}/tiffio.h" OR NOT EXISTS "${TIFF_LIBRARIES}"
+      OR NOT EXISTS "${NELSON_WASM_ZLIB_LIBRARY}")
+      message(FATAL_ERROR
+        "WebAssembly graphics_io requires static libtiff and zlib. Run tools/wasm/bootstrap.sh.")
+    endif()
+    set(TIFF_FOUND TRUE)
+    message(STATUS "Using WebAssembly libtiff: ${TIFF_LIBRARIES}")
+  endif()
+  return()
+endif()
+
 if(WITHOUT_TIFF)
   set(TIFF_FOUND FALSE CACHE BOOL "TIFF library found" FORCE)
 else()

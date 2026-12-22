@@ -190,7 +190,10 @@ if(NELSON_PORTABLE_BUILD)
       nflow_engine
     )
     if(NELSON_WASM_BUILD)
-      list(APPEND _all_modules nflow_fmi nflow_ssp)
+      list(APPEND _all_modules nflow_fmi)
+      if(NOT WITHOUT_NFLOW_SSP_MODULE)
+        list(APPEND _all_modules nflow_ssp)
+      endif()
     endif()
   endif()
 

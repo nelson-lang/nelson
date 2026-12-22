@@ -76,6 +76,7 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2021',
     chunkSizeWarningLimit: 8000,
+    manifest: true,
     cssCodeSplit: true,
     assetsInlineLimit: 100_000_000,
     rollupOptions: {

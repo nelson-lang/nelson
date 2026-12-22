@@ -214,6 +214,11 @@ declare module '@nelson/wasm-client' {
       value: number,
       text: string
     ): Promise<{ ok: boolean; figures: NelsonFigureFrame[] }>;
+    pullUiHtml(handle: number): Promise<{
+      dataJson: string;
+      revision: number;
+      events: { name: string; data: string }[];
+    }>;
     reset(): Promise<{ reset: true }>;
     interrupt(): Promise<{ capabilities: string[] }>;
     respondInput(inputId: number, value: string): Promise<{ ok: true }>;
@@ -235,6 +240,7 @@ declare module '@nelson/wasm-client' {
     ): () => void;
     onProgress(handler: (progress: NelsonLoadingProgress) => void): () => void;
     onInputRequest(handler: (request: { id: number; prompt: string }) => void): () => void;
+    onIdleOutput?(handler: (output: NelsonOutputChunk) => void): () => void;
     /** dedicated: own Worker; owner: own Worker shared with other pages; client: relayed. */
     readonly role: 'dedicated' | 'owner' | 'client';
     /** Other pages currently served by this page's engine (owner only). */
@@ -244,6 +250,7 @@ declare module '@nelson/wasm-client' {
     onFilesChanged?(handler: (event: { origin: string }) => void): () => void;
     /** A live tool event (e.g. assistant __ai_notify__) emitted by the engine Worker. */
     onToolEvent?(handler: (tool: string, channel: string, payload: string) => void): () => void;
+    onClipboardImage?(handler: (pngBase64: string, fromEvaluation: boolean) => void): () => void;
     onEngineRestart(handler: (event: { reason?: string }) => void): () => void;
     terminate(): void;
   }

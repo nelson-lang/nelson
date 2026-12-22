@@ -12,6 +12,9 @@
 //=============================================================================
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
+#define STBI_NO_GIF
+#define STBI_NO_JPEG
+#define STBI_NO_PNG
 #include "stb_image.h"
 #define STBI_WRITE_NO_STDIO
 #define STB_IMAGE_WRITE_STATIC
@@ -62,24 +65,17 @@ appendBytes(void* context, void* data, int size)
 }
 //=============================================================================
 bool
-encodeStb(const std::string& format, const RasterImage& image, int quality,
+encodeStb(const std::string& format, const RasterImage& image,
     std::vector<uint8_t>& bytes, std::string& error)
 {
     if (image.format == RasterPixelFormat::Gray16) {
         error = "16-bit images are only writable as PNG, TIFF or PGM";
         return false;
     }
-    const bool keepAlpha = format == "png" || format == "bmp" || format == "tga";
-    const int channels = keepAlpha && image.format == RasterPixelFormat::RGBA8 ? 4 : 3;
+    const int channels = image.format == RasterPixelFormat::RGBA8 ? 4 : 3;
     std::vector<uint8_t> pixels = expandedRasterPixels(image, channels);
     int result = 0;
-    if (format == "png") {
-        result = stbi_write_png_to_func(appendBytes, &bytes, image.width, image.height, channels,
-            pixels.data(), image.width * channels);
-    } else if (format == "jpg") {
-        result = stbi_write_jpg_to_func(
-            appendBytes, &bytes, image.width, image.height, channels, pixels.data(), quality);
-    } else if (format == "bmp") {
+    if (format == "bmp") {
         result = stbi_write_bmp_to_func(
             appendBytes, &bytes, image.width, image.height, channels, pixels.data());
     } else if (format == "tga") {

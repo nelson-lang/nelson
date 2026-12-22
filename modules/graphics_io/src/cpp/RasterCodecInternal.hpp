@@ -40,7 +40,7 @@ encodePcx(const RasterImage&, std::vector<uint8_t>&, std::string&);
 bool
 decodeStb(const std::vector<uint8_t>&, RasterImage&, std::string&);
 bool
-encodeStb(const std::string&, const RasterImage&, int, std::vector<uint8_t>&, std::string&);
+encodeStb(const std::string&, const RasterImage&, std::vector<uint8_t>&, std::string&);
 bool
 decodeGif(const std::vector<uint8_t>&, RasterImage&, std::string&);
 bool

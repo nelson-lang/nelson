@@ -38,7 +38,14 @@ function bundle = readReplayerBundle()
   end
   bundlePath = [modulesDir, ...
     '/web_gui/frontend/dist-replayer/nelson-figure-replayer.js'];
-  if ~isfile(bundlePath)
+  if isfile(bundlePath)
+    bundle = fileread(bundlePath);
+  elseif isfile([bundlePath, '.gz'])
+    % The WebAssembly distribution stores the replayer compressed.
+    fid = fopen([bundlePath, '.gz'], 'rb');
+    closer = onCleanup(@() fclose(fid));
+    bundle = nelson.io.gzip.decompresstext(fread(fid, '*uint8').');
+  else
     error('Nelson:graphics:replayerBundleMissing', ...
       'Replayer bundle not found: %s. Build it with: npm run build:replayer.', ...
       bundlePath);
@@ -46,7 +53,6 @@ function bundle = readReplayerBundle()
   % Neutralize the ES export so the inlined module exposes activate as a global
   % without any import or export statement. The local name is minified, so the
   % token is captured from the trailing export block.
-  bundle = fileread(bundlePath);
   bundle = regexprep(bundle, ...
     'export\s*\{\s*(\w+)\s+as\s+activate\s*\}\s*;?\s*$', ...
     ';globalThis.__nelsonActivate=$1;');

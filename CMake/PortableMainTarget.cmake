@@ -280,15 +280,21 @@ if(NELSON_PORTABLE_BUILD)
         REGEX "^[^#]"
       )
       set(_nelson_wasm_export_entries "\"_main\"" "\"___stack_pointer\"")
+      if(NELSON_WASM_NATIVE_EXCEPTIONS)
+        # Side modules must share the main module's C++ exception tag.
+        list(APPEND _nelson_wasm_export_entries "\"___cpp_exception\"")
+      endif()
       foreach(_nelson_wasm_export_name IN LISTS _nelson_wasm_export_names)
         list(APPEND _nelson_wasm_export_entries
           "\"_${_nelson_wasm_export_name}\""
         )
       endforeach()
       list(JOIN _nelson_wasm_export_entries "," _nelson_wasm_export_entries)
-      file(WRITE "${_nelson_wasm_exports_json}"
-        "[${_nelson_wasm_export_entries}]\n"
+      file(GENERATE OUTPUT "${_nelson_wasm_exports_json}"
+        CONTENT "[${_nelson_wasm_export_entries}]\n"
       )
+      set_property(TARGET nelson-cli-exec APPEND PROPERTY
+        LINK_DEPENDS "${_nelson_wasm_exports_json}")
       set_property(
         DIRECTORY
         APPEND
@@ -380,7 +386,9 @@ if(NELSON_PORTABLE_BUILD)
     endif()
     target_link_options(nelson-cli-exec
       PRIVATE
-        "-O3"
+        # Object files retain the Release optimization level. Optimize the
+        # linked WASM engine for size to meet the browser download budget.
+        "-Oz"
         "-sMODULARIZE=1"
         "-sEXPORT_ES6=1"
         "-sEXPORT_NAME=createNelsonPortable"
@@ -642,6 +650,37 @@ if(NELSON_PORTABLE_BUILD)
         "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/src/*"
         "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/scripts/*"
       )
+      if(NELSON_PORTABLE_WITH_PLOTS)
+        set(_nelson_wasm_replayer_dir "${CMAKE_BINARY_DIR}/generated/wasm-figure-replayer")
+        set(_nelson_wasm_replayer_js "${_nelson_wasm_replayer_dir}/nelson-figure-replayer.js")
+        set(_nelson_wasm_replayer "${_nelson_wasm_replayer_js}.gz")
+        add_custom_command(
+          OUTPUT "${_nelson_wasm_replayer}"
+          BYPRODUCTS "${_nelson_wasm_replayer_js}"
+          COMMAND "${NELSON_NPM_EXECUTABLE}" ci --ignore-scripts
+          COMMAND "${NELSON_NPM_EXECUTABLE}" --ignore-scripts run build:replayer
+            -- --outDir "${_nelson_wasm_replayer_dir}"
+          COMMAND "${NELSON_NODE_EXECUTABLE}" --input-type=module -e [=[
+            import { readFileSync, writeFileSync } from 'node:fs';
+            import { gzipSync } from 'node:zlib';
+            writeFileSync(process.argv[2], gzipSync(readFileSync(process.argv[1]), { level: 9 }));
+          ]=] "${_nelson_wasm_replayer_js}" "${_nelson_wasm_replayer}"
+          DEPENDS
+            ${_nelson_wasm_frontend_sources}
+            "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/package.json"
+            "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/package-lock.json"
+            "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/vite.replayer.config.ts"
+          WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend"
+          COMMENT "Building the WebAssembly standalone figure replayer"
+          VERBATIM
+        )
+        add_custom_target(nelson-wasm-figure-replayer DEPENDS "${_nelson_wasm_replayer}")
+        add_dependencies(nelson-cli-exec nelson-wasm-figure-replayer)
+        target_link_options(nelson-cli-exec PRIVATE
+          "SHELL:--preload-file \"${_nelson_wasm_replayer}@/modules/web_gui/frontend/dist-replayer/nelson-figure-replayer.js.gz\""
+        )
+        set_property(TARGET nelson-cli-exec APPEND PROPERTY LINK_DEPENDS "${_nelson_wasm_replayer}")
+      endif()
       set(_nelson_wasm_browser_stamp
         "${CMAKE_BINARY_DIR}/generated/wasm-browser.stamp"
       )
@@ -682,6 +721,9 @@ if(NELSON_PORTABLE_BUILD)
           ${_nelson_wasm_frontend_sources}
           "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/package.json"
           "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/package-lock.json"
+          "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/vite.wasm.config.ts"
+          "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/vite.uihtml-bootstrap.ts"
+          "${CMAKE_SOURCE_DIR}/modules/web_gui/frontend/wasm.html"
           "${CMAKE_SOURCE_DIR}/tools/wasm/nelson-runtime.mjs"
           "${CMAKE_SOURCE_DIR}/tools/wasm/nelson-coi-serviceworker.js"
           "${CMAKE_SOURCE_DIR}/tools/wasm/nelson-help-sw.js"
@@ -708,6 +750,9 @@ if(NELSON_PORTABLE_BUILD)
       add_custom_target(nelson-wasm-browser
         DEPENDS "${_nelson_wasm_browser_stamp}"
       )
+      if(NELSON_PORTABLE_ENABLE_TESTS AND TARGET nelson-wasm-side-module-fixture)
+        add_dependencies(nelson-wasm-browser nelson-wasm-side-module-fixture)
+      endif()
     else()
       message(WARNING
         "npm was not found; the nelson-wasm-browser target is unavailable"
@@ -802,6 +847,12 @@ if(NELSON_PORTABLE_BUILD)
         )
       endforeach()
     endforeach()
+    if(NOT WITHOUT_AI_MODULE)
+      _nelson_wasm_preload(
+        "${CMAKE_SOURCE_DIR}/modules/ai/skills-catalog"
+        "/modules/ai/skills-catalog"
+      )
+    endif()
     if("help_tools" IN_LIST _nelson_runtime_modules)
       # The help templates of the main module (summary header, home page) are
       # read by buildhelp when a toolbox is installed; main itself is not a

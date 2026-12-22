@@ -63,28 +63,6 @@ namespace {
         return message ? message : fallback;
     }
     //=============================================================================
-    std::vector<uint8_t>
-    orderedIndices(const SavedImage& frame)
-    {
-        const int width = frame.ImageDesc.Width;
-        const int height = frame.ImageDesc.Height;
-        std::vector<uint8_t> indices(static_cast<size_t>(width) * height);
-        if (!frame.ImageDesc.Interlace) {
-            std::copy_n(frame.RasterBits, indices.size(), indices.data());
-            return indices;
-        }
-        constexpr int offsets[] = { 0, 4, 2, 1 };
-        constexpr int jumps[] = { 8, 8, 4, 2 };
-        int sourceRow = 0;
-        for (int pass = 0; pass < 4; ++pass) {
-            for (int row = offsets[pass]; row < height; row += jumps[pass]) {
-                std::copy_n(frame.RasterBits + static_cast<size_t>(sourceRow++) * width, width,
-                    indices.data() + static_cast<size_t>(row) * width);
-            }
-        }
-        return indices;
-    }
-    //=============================================================================
     int
     gifLoopCount(const GifFileType* file)
     {
@@ -166,7 +144,8 @@ namespace {
             GraphicsControlBlock control { DISPOSAL_UNSPECIFIED, false, 0, NO_TRANSPARENT_COLOR };
             DGifSavedExtensionToGCB(file, index, &control);
             const std::vector<uint8_t> before = canvas;
-            const std::vector<uint8_t> indices = orderedIndices(frame);
+            // DGifSlurp stores interlaced rows in display order.
+            const GifPixelType* indices = frame.RasterBits;
             for (int y = 0; y < frame.ImageDesc.Height; ++y) {
                 for (int x = 0; x < frame.ImageDesc.Width; ++x) {
                     const int colorIndex

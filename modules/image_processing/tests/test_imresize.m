@@ -59,7 +59,10 @@ end
 %=============================================================================
 images_path = [modulepath('graphics', 'tests'), '/images/'];
 %=============================================================================
-[img, map, alpha] = imread([images_path, 'winter-fox-64x64-indexed8.png']);
+[img, map] = imread([images_path, 'winter-fox-64x64-indexed8.png']);
+if isempty(map)
+  [img, map] = rgb2ind(img, 17);
+end
 [img2, map2] = imresize(img, map, 30);
 figure;
 image(img2);
@@ -72,14 +75,12 @@ assert(size(R1, 1) == 8 && size(R1, 2) == 8);
 assert(size(R2, 1) == 8 && size(R2, 2) == 8);
 assert(~isequal(R1, R2));
 %=============================================================================
-[img, map] = imread([images_path, 'winter-fox-64x64-indexed8.png']);
 [img_opt, map_opt] = imresize(img, map, 32, 'Colormap', 'optimized');
 [img_orig, map_orig] = imresize(img, map, 32, 'Colormap', 'original');
 assert(size(map_opt, 2) == 3);
 assert(size(map_orig, 2) == 3);
 assert(size(map_opt, 1) <= size(map_orig, 1));
 %=============================================================================
-[img, map] = imread([images_path, 'winter-fox-64x64-indexed8.png']);
 [img_dither, map_dither] = imresize(img, map, 32, 'Dither', true);
 [img_nodither, map_nodither] = imresize(img, map, 32, 'Dither', false);
 asserts.isequal(size(img_dither), size(img_nodither));

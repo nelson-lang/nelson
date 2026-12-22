@@ -31,11 +31,15 @@ asserts.isfalse(isdir([moduleDir, 'help/en_US/html']));
 %=============================================================================
 % a cross build never tries to load the module on the host
 previousTarget = getenv('NELSON_DL_TARGET');
-setenv('NELSON_DL_TARGET', 'wasm32');
+foreignTarget = 'wasm32';
+if iswasm()
+  foreignTarget = 'win64';
+end
+setenv('NELSON_DL_TARGET', foreignTarget);
 filewrite([moduleDir, 'etc/startup.m'], 'error(''must not run'');');
 output = evalc('nmm_build_help(moduleName, moduleDir);');
 setenv('NELSON_DL_TARGET', previousTarget);
-asserts.istrue(contains(output, 'wasm32 target'));
+asserts.istrue(contains(output, [foreignTarget, ' target']));
 asserts.isfalse(contains(output, 'must not run'));
 asserts.isfalse(ismodule(moduleName));
 %=============================================================================

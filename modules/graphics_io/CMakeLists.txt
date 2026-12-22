@@ -19,13 +19,6 @@ file(GLOB RASTER_CODEC_SRC
   CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/src/cpp/Raster*.cpp
 )
-if(NELSON_WASM_BUILD)
-  list(FILTER RASTER_CODEC_SRC
-    INCLUDE
-    REGEX "/Raster(AtomicFile|CodecPcx|CodecPnm|CodecRegistry|CodecStb|Image)\\.cpp$"
-  )
-endif()
-
 add_library(nlsGraphics_io_codec STATIC ${RASTER_CODEC_SRC})
 set_target_properties(nlsGraphics_io_codec
   PROPERTIES
@@ -44,8 +37,21 @@ target_include_directories(nlsGraphics_io_codec
 )
 
 if(NELSON_WASM_BUILD)
-  target_compile_definitions(nlsGraphics_io_codec
-    PRIVATE NELSON_GRAPHICS_IO_STB_ONLY
+  # Emscripten installs the headers at compile time. Carry the port flags as
+  # link items so they reach the executable through the static module libraries.
+  set(_nelson_wasm_image_ports
+    --use-port=giflib
+    --use-port=libpng
+    --use-port=libjpeg
+    --use-port=contrib.libwebp
+  )
+  target_compile_options(nlsGraphics_io_codec
+    PRIVATE ${_nelson_wasm_image_ports}
+  )
+  target_include_directories(nlsGraphics_io_codec PRIVATE "${TIFF_INCLUDE_DIR}")
+  target_link_libraries(nlsGraphics_io_codec
+    PRIVATE "${TIFF_LIBRARIES}" "${NELSON_WASM_ZLIB_LIBRARY}"
+    INTERFACE ${_nelson_wasm_image_ports}
   )
 else()
   find_package(PNG REQUIRED)
@@ -122,12 +128,6 @@ set_target_properties(${module_library_name}
     AUTOUIC OFF
     AUTORCC OFF
 )
-if(NELSON_WASM_BUILD)
-  target_compile_definitions(${module_library_name}
-    PRIVATE NELSON_GRAPHICS_IO_STB_ONLY
-  )
-endif()
-
 target_include_directories(${module_library_name}
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src/include>

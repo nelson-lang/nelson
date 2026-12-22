@@ -13,6 +13,7 @@
 % A file:// URL goes through the remote (websave) code path, offline.
 %=============================================================================
 skip_testsuite(~ismodule('webtools'), 'webtools module is not installed.');
+skip_testsuite(iswasm(), 'This test fetches a registry through the native file URL transport.');
 testRoot = [tempname(), '_nmm_reuse/'];
 mkdir(testRoot);
 registryFile = [testRoot, 'registry.json'];

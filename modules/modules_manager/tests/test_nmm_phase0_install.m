@@ -35,6 +35,11 @@ mkdir(externalModulesRoot);
 setenv('NELSON_EXTERNAL_MODULES_PATH', externalModulesRoot);
 setenv('NELSON_HELP_CACHE_DIR', helpCacheRoot);
 seedMinimalHelpCache(helpCacheRoot);
+previousRegistry = getenv('NELSON_NMM_REGISTRY');
+registryFile = [testRoot, 'registry.json'];
+filewrite(registryFile, '{"packages":[]}');
+filewrite([registryFile, '.sha256'], sha256(registryFile, '-file'));
+setenv('NELSON_NMM_REGISTRY', registryFile);
 %=============================================================================
 cleanupInstalledModule(mainName);
 cleanupInstalledModule(lockedName);
@@ -266,6 +271,7 @@ try
   cleanupInstalledModule(missingDependencyUserName);
   restoreExternalModulesPath(previousExternalModulesPath);
   restoreHelpCacheDir(previousHelpCacheDir);
+  setenv('NELSON_NMM_REGISTRY', previousRegistry);
   rmdir(testRoot, 's');
 catch e
   cleanupInstalledModule(mainName);
@@ -280,6 +286,7 @@ catch e
   cleanupInstalledModule(missingDependencyUserName);
   restoreExternalModulesPath(previousExternalModulesPath);
   restoreHelpCacheDir(previousHelpCacheDir);
+  setenv('NELSON_NMM_REGISTRY', previousRegistry);
   if isdir(testRoot)
     rmdir(testRoot, 's');
   end

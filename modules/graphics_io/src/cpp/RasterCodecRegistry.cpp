@@ -145,19 +145,6 @@ decodeRasterImage(const std::vector<uint8_t>& bytes, const std::string& hint, Ra
     std::string& error)
 {
     const std::string format = detectRasterFormat(bytes, hint);
-#ifdef NELSON_GRAPHICS_IO_STB_ONLY
-    if (format == "pbm" || format == "pgm" || format == "ppm" || format == "pnm") {
-        return decodePnm(bytes, image, error);
-    }
-    if (format == "pcx") {
-        return decodePcx(bytes, image, error);
-    }
-    if (format == "webp" || format == "tiff") {
-        error = "image format is unavailable in this portable build";
-        return false;
-    }
-    return decodeStb(bytes, image, error);
-#else
     if (format == "png") {
         return decodePng(bytes, image, error);
     }
@@ -181,7 +168,6 @@ decodeRasterImage(const std::vector<uint8_t>& bytes, const std::string& hint, Ra
         return false;
     }
     return decodeStb(bytes, image, error);
-#endif
 }
 //=============================================================================
 bool
@@ -194,12 +180,7 @@ readRasterImage(const std::wstring& filename, RasterImage& image, std::string& e
     const std::filesystem::path path(filename);
     const std::string hint = path.has_extension() ? path.extension().string() : std::string();
     if (detectRasterFormat(bytes, hint) == "tiff") {
-#ifdef NELSON_GRAPHICS_IO_STB_ONLY
-        error = "TIFF decoding is unavailable in this portable build";
-        return false;
-#else
         return decodeTiff(filename, image, error);
-#endif
     }
     return decodeRasterImage(bytes, hint, image, error);
 }
@@ -218,19 +199,6 @@ encodeRasterImage(const std::string& requested, const RasterImage& image, int qu
         error = "invalid raster image";
         return false;
     }
-#ifdef NELSON_GRAPHICS_IO_STB_ONLY
-    if (format == "pbm" || format == "pgm" || format == "ppm" || format == "pnm") {
-        return encodePnm(format, image, bytes, error);
-    }
-    if (format == "pcx") {
-        return encodePcx(image, bytes, error);
-    }
-    if (format == "gif" || format == "webp" || format == "tiff") {
-        error = "image format is unavailable in this portable build";
-        return false;
-    }
-    return encodeStb(format, image, quality, bytes, error);
-#else
     if (format == "png") {
         return encodePng(image, bytes, error);
     }
@@ -253,8 +221,7 @@ encodeRasterImage(const std::string& requested, const RasterImage& image, int qu
         error = "TIFF encoding requires a file path";
         return false;
     }
-    return encodeStb(format, image, quality, bytes, error);
-#endif
+    return encodeStb(format, image, bytes, error);
 }
 //=============================================================================
 static bool
@@ -280,12 +247,7 @@ writeRasterImage(const std::wstring& filename, const std::string& requested,
 {
     const std::string format = normalizeRasterFormat(requested);
     if (format == "tiff") {
-#ifdef NELSON_GRAPHICS_IO_STB_ONLY
-        error = "TIFF encoding is unavailable in this portable build";
-        return false;
-#else
         return encodeTiff(filename, image, error);
-#endif
     }
     std::vector<uint8_t> bytes;
     if (!encodeRasterImage(format, image, quality, bytes, error)) {

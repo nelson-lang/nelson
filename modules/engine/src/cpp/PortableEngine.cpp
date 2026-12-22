@@ -422,6 +422,13 @@ PortableEngine::start(const PortableConfiguration& configuration)
                 "__NELSON_UI_ACTION_BEGIN__" + action.dump() + "__NELSON_UI_ACTION_END__\n");
         },
         impl->interface.get());
+    if (EM_ASM_INT({ return typeof Module['onNelsonClipboardImage'] == 'function'; })) {
+        WebDesktopBridge::getInstance()->setWebClipboardImageHook(
+            [](void*, const char* base64, int length) {
+                EM_ASM({ Module['onNelsonClipboardImage'](UTF8ToString($0, $1)); }, base64, length);
+            },
+            nullptr);
+    }
     static_assert(sizeof(WebFigureFrameAttachment) == 12,
         "PortableEngine assumes wasm32 WebFigureFrameAttachment layout in EM_ASM.");
     if (EM_ASM_INT({ return typeof Module['onNelsonFigureFrameAttachments'] == 'function'; })) {
@@ -531,6 +538,12 @@ PortableEngine::start(const PortableConfiguration& configuration)
             : configuration.commandLineArguments);
     try {
         impl->gatewaysRegistered = registerBaseGateways(impl->evaluator);
+#ifdef __EMSCRIPTEN__
+        if (impl->gatewaysRegistered) {
+            impl->gatewaysRegistered = EvaluateCommand(impl->evaluator,
+                "if ismodule('nflow_ssp'), NFlow.ssp.internal.registerImporters(); end", false);
+        }
+#endif
     } catch (const NelsonException& exception) {
         impl->interface->errorMessage(exception.message());
         impl->gatewaysRegistered = false;
@@ -686,6 +699,7 @@ PortableEngine::stop()
     WebDesktopBridge::getInstance()->setWebNFlowOpener(nullptr, nullptr);
 #ifdef __EMSCRIPTEN__
     WebDesktopBridge::getInstance()->setWebLaunchMode("none");
+    WebDesktopBridge::getInstance()->setWebClipboardImageHook(nullptr, nullptr);
 #endif
     WebDesktopBridge::getInstance()->setWebFigureFrameHook(nullptr, nullptr);
     WebDesktopBridge::getInstance()->setWebFigureFrameAttachmentHook(nullptr, nullptr);

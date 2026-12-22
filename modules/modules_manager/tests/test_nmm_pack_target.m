@@ -15,6 +15,7 @@
 % The fixture builder writes a placeholder gateway, so no Emscripten SDK is
 % needed here; the real side-module build is covered by dlgeneratemake tests.
 %=============================================================================
+skip_testsuite(iswasm(), 'This test cross-builds a wasm32 toolbox from a native host.');
 previousTarget = getenv('NELSON_DL_TARGET');
 setenv('NELSON_DL_TARGET', '');
 testRoot = [tempdir(), 'nmm_pack_target/'];
