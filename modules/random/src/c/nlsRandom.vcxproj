@@ -211,6 +211,8 @@
     <ClCompile Include="..\cpp\RandNormal.cpp" />
     <ClCompile Include="..\cpp\RandomInterface.cpp" />
     <ClCompile Include="..\cpp\RandomMersenneTwister.cpp" />
+    <ClCompile Include="..\cpp\RandomLegacy.cpp" />
+    <ClCompile Include="..\cpp\RngLegacy.cpp" />
     <ClCompile Include="..\cpp\RandomMersenneTwister64.cpp" />
     <ClCompile Include="..\cpp\RandomLaggedFibonacci607.cpp" />
     <ClCompile Include="..\cpp\RandomMRG32k3a.cpp" />
@@ -231,6 +233,7 @@
     <ClInclude Include="..\cpp\RandomInterface.hpp" />
     <ClInclude Include="..\cpp\RandomLaggedFibonacci607.hpp" />
     <ClInclude Include="..\cpp\RandomMersenneTwister.hpp" />
+    <ClInclude Include="..\cpp\RandomLegacy.hpp" />
     <ClInclude Include="..\cpp\RandomMersenneTwister64.hpp" />
     <ClInclude Include="..\cpp\RandomMRG32k3a.hpp" />
     <ClInclude Include="..\cpp\RandomPhilox.hpp" />

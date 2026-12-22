@@ -43,6 +43,8 @@
       <b>randn</b> renvoie une matrice dont les éléments sont distribués normalement avec une moyenne nulle et une variance unitaire.</p>
     <p>Par défaut, <b>randn</b> utilise l&apos;algorithme ziggurat.</p>
     <p>La graine (seed) peut être modifiée en utilisant <b>rng</b>.</p>
+    <p>randn(&apos;state&apos;, k) et randn(&apos;seed&apos;, k) sont acceptés pour les anciens codes. Chaque option choisit un générateur différent, avec sa propre suite de nombres. s = randn(&apos;state&apos;) renvoie l&apos;état de ce générateur sans le choisir et randn(&apos;state&apos;, s) le restaure. L&apos;option &apos;seed&apos; fonctionne de la même manière.</p>
+    <p>Dès que l&apos;une de ces syntaxes, ou celle de rand, est utilisée, rand et randn ont des états séparés : régler ou utiliser l&apos;une ne change pas l&apos;autre. s = rng et rng(s) sauvegardent et restaurent les deux états. rng(&apos;default&apos;) ou rng(seed, generator) revient au générateur commun à rand, randn et randi et rng(seed) échoue jusque-là. Utilisez rng dans un nouveau code.</p>
   </description>
   <used_function />
   <bibliography />

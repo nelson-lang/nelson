@@ -74,6 +74,7 @@
       <b>s = rng</b> renvoie le générateur courant sous forme de structure.          </p>
     <p>
       <b>rng(s)</b> restaure les paramètres du générateur de nombres aléatoires à partir d&apos;une structure précédente renvoyée par<b>s = rng</b>.</p>
+    <p>Après une ancienne syntaxe telle que rand(&apos;state&apos;, k) ou randn(&apos;seed&apos;, k), le champ Type de s vaut &apos;Legacy&apos; et State contient les états séparés de rand et randn. rng(seed) et rng(&apos;shuffle&apos;) échouent alors : utilisez d&apos;abord rng(&apos;default&apos;) ou rng(seed, generator).</p>
     <p />
     <p>Générateurs disponibles :</p>
     <table>

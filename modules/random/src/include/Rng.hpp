@@ -50,6 +50,30 @@ RngGetSettings();
 NLSRANDOM_IMPEXP void
 RngSetSettings(const ArrayOf& settings);
 //=============================================================================
+// Function and method of the older rand and randn syntaxes. The method values
+// are those stored in the settings returned by rng.
+enum class RngLegacyStream
+{
+    Uniform,
+    Normal
+};
+enum class RngLegacyMethod : uint32
+{
+    Seed = 1,
+    State = 2,
+    Twister = 3
+};
+//=============================================================================
+// State of one method of rand or randn, without changing the current engine.
+NLSRANDOM_IMPEXP ArrayOf
+RngGetLegacyState(RngLegacyStream stream, RngLegacyMethod method);
+//=============================================================================
+// Selects a method for rand or randn from a scalar seed or a state, and makes
+// the legacy engine current. The other function is left unchanged. Returns false
+// and changes nothing when the value is neither a seed nor a state.
+NLSRANDOM_IMPEXP bool
+RngSetLegacyState(RngLegacyStream stream, RngLegacyMethod method, const ArrayOf& value);
+//=============================================================================
 // Installs a private engine built from a settings struct as the current engine
 // for the lifetime of the scope. The engine that was current is parked, never
 // read nor modified, and reinstated on exit (errors included).

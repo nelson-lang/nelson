@@ -52,8 +52,7 @@ classdef RandStream < handle
     %=========================================================================
     function value = get.State(obj)
       if RandStream.globalStream('iscurrent', obj)
-        obj.StateStruct = rng();
-        obj.Seed = obj.StateStruct.Seed;
+        obj.syncFromGlobalState();
       end
       value = obj.StateStruct.State;
     end
@@ -117,6 +116,9 @@ classdef RandStream < handle
         error('Nelson:tooManyInputs', 'Too many input arguments.');
       end
       if nargin == 2
+        if strcmp(obj.InternalType, 'Legacy')
+          error('Nelson:RandStream:legacySeed', 'The legacy stream cannot be reset with a seed.');
+        end
         obj.Seed = RandStream.seedValue(varargin{1});
       end
       obj.StateStruct = RandStream.initialState(obj.InternalType, obj.Seed, ...
@@ -186,7 +188,9 @@ classdef RandStream < handle
   methods (Hidden)
     function syncFromGlobalState(obj)
       obj.StateStruct = rng();
-      obj.Seed = obj.StateStruct.Seed;
+      if ~strcmp(obj.StateStruct.Type, 'Legacy')
+        obj.Seed = obj.StateStruct.Seed;
+      end
     end
   end
 
@@ -242,8 +246,10 @@ classdef RandStream < handle
     %=========================================================================
     function stream = getGlobalStream()
       stream = RandStream.globalStream('get');
-      if isempty(stream)
-        stream = RandStream.fromState(rng());
+      state = rng();
+      % The older rand and randn syntaxes replace the global stream.
+      if isempty(stream) || strcmp(state.Type, 'Legacy') ~= strcmp(stream.InternalType, 'Legacy')
+        stream = RandStream.fromState(state);
         RandStream.globalStream('set', stream);
       else
         stream.syncFromGlobalState();
@@ -264,6 +270,10 @@ classdef RandStream < handle
     function obj = loadobj(data)
       if isa(data, 'RandStream')
         obj = data;
+        return
+      end
+      if strcmp(data.Type, 'legacy')
+        obj = RandStream.fromState(struct('Type', 'Legacy', 'Seed', data.Seed, 'State', {data.State}));
         return
       end
       obj = RandStream(data.Type, 'Seed', data.Seed, 'State', data.State);
@@ -323,6 +333,14 @@ classdef RandStream < handle
     end
     %=========================================================================
     function stream = fromState(state)
+      if strcmp(state.Type, 'Legacy')
+        % rand and randn states of the older syntaxes: a single stream without seed.
+        stream = RandStream('mt19937ar');
+        stream.Type = 'legacy';
+        stream.InternalType = 'Legacy';
+        stream.StateStruct = state;
+        return
+      end
       compatibleType = RandStream.compatibleTypeFromInternal(state.Type);
       stream = RandStream(compatibleType, 'Seed', state.Seed, 'State', state.State);
       stream.StateStruct = state;
@@ -333,6 +351,10 @@ classdef RandStream < handle
     %=========================================================================
     function state = initialState(internalType, seed, substream, fullPrecision)
       state = struct('Type', internalType, 'Seed', seed, 'State', []);
+      if strcmp(internalType, 'Legacy')
+        state = __rng_eval__(state);
+        return
+      end
       if ~fullPrecision && RandStream.hasPrecisionMode(internalType)
         state = __rng_eval__(state);
         state.State = RandStream.withPrecisionMode(state.State, false);

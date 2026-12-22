@@ -184,6 +184,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\Gateway.cpp" />
+    <ClCompile Include="..\cpp\RandLegacySyntax.cpp" />
     <ClCompile Include="..\cpp\randBuiltin.cpp" />
     <ClCompile Include="..\cpp\randiBuiltin.cpp" />
     <ClCompile Include="..\cpp\randnBuiltin.cpp" />
@@ -219,6 +220,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\nlsRandom_builtin_exports.h" />
+    <ClInclude Include="..\include\RandLegacySyntax.hpp" />
     <ClInclude Include="..\include\randBuiltin.hpp" />
     <ClInclude Include="..\include\randiBuiltin.hpp" />
     <ClInclude Include="..\include\randnBuiltin.hpp" />

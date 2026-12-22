@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "randBuiltin.hpp"
+#include "RandLegacySyntax.hpp"
 #include <cmath>
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -33,6 +34,9 @@ Nelson::RandomGateway::randBuiltin(Evaluator* eval, int nLhs, const ArrayOfVecto
 {
     ArrayOfVector retval;
     nargoutcheck(nLhs, 0, 1);
+    if (evaluateLegacySyntax(RngLegacyStream::Uniform, nLhs, argIn, retval)) {
+        return retval;
+    }
     NelsonType cl = NLS_DOUBLE;
     if (argIn.size() == 0) {
         retval << Rand(cl);

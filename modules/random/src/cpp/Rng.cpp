@@ -13,6 +13,7 @@
 #include "i18n.hpp"
 #include "RandomInterface.hpp"
 #include "RandomLaggedFibonacci607.hpp"
+#include "RandomLegacy.hpp"
 #include "RandomMersenneTwister.hpp"
 #include "RandomMersenneTwister64.hpp"
 #include "RandomPhilox.hpp"
@@ -30,6 +31,10 @@ static RandomInterface*
 createEngine(RNG_TYPE rngType);
 static void
 installEngine(const ArrayOf& settings, bool seedOnlyWhenStateEmpty);
+static RandomLegacy*
+getLegacyEngine();
+static void
+leaveCurrentEngine();
 //=============================================================================
 std::wstring
 RngGetType()
@@ -49,6 +54,11 @@ RngSetSeed(double seed)
         = static_cast<RandomInterface*>(NelsonConfiguration::getInstance()->getRandomEngine());
     if (randEngine == nullptr) {
         Error(L"Nelson:rng:engineNotInitialized", L"random engine not initialized.");
+    }
+    if (getLegacyEngine() != nullptr) {
+        Error(L"Nelson:rng:reseedLegacy",
+            L"The generators set by rand or randn cannot be seeded by rng. Use rng('default') or "
+            L"rng(seed, generator).");
     }
     RNG_TYPE rngtype = getRngType(randEngine->getGeneratorName());
 
@@ -79,6 +89,9 @@ RngSetSeed(double seed)
 ArrayOf
 RngGetSeed()
 {
+    if (getLegacyEngine() != nullptr) {
+        return ArrayOf::characterArray(L"Not applicable");
+    }
     auto* randEngine
         = static_cast<RandomInterface*>(NelsonConfiguration::getInstance()->getRandomEngine());
     if (randEngine == nullptr) {
@@ -111,6 +124,9 @@ RngGetSeed()
 ArrayOf
 RngGetState()
 {
+    if (auto* legacyEngine = getLegacyEngine()) {
+        return legacyStateToArrayOf(legacyEngine->getLegacyState());
+    }
     auto* randEngine
         = static_cast<RandomInterface*>(NelsonConfiguration::getInstance()->getRandomEngine());
     if (randEngine == nullptr) {
@@ -181,7 +197,7 @@ void
 RngSetDefault()
 {
     if (NelsonConfiguration::getInstance()->getRandomEngine() != nullptr) {
-        RngDelete();
+        leaveCurrentEngine();
     }
     if (NelsonConfiguration::getInstance()->getRandomEngine() == nullptr) {
         try {
@@ -204,6 +220,11 @@ RngShuffle()
     }
     auto* randEngine
         = static_cast<RandomInterface*>(NelsonConfiguration::getInstance()->getRandomEngine());
+    if (getLegacyEngine() != nullptr) {
+        Error(L"Nelson:rng:reseedLegacy",
+            L"The generators set by rand or randn cannot be seeded by rng. Use rng('default') or "
+            L"rng(seed, generator).");
+    }
     RNG_TYPE rngtype = getRngType(randEngine->getGeneratorName());
 
     auto setSeedForEngine = [&](auto* engine, auto seed) { engine->setSeed(seed); };
@@ -272,7 +293,7 @@ RngSetEngine(double seed, const std::wstring& engineName)
     if (!isRngType(engineName)) {
         Error(L"Nelson:rng:invalidGeneratorName", L"A valid generator name expected.");
     }
-    RngDelete();
+    leaveCurrentEngine();
     NelsonConfiguration::getInstance()->setRandomEngine(createEngine(getRngType(engineName)));
     if (NelsonConfiguration::getInstance()->getRandomEngine() == nullptr) {
         Error(L"Nelson:rng:engineNotInitialized", L"random engine not initialized.");
@@ -368,12 +389,13 @@ RngGetSettings()
     fieldvalues.push_back(ArrayOf::characterArray(RngGetType()));
     fieldvalues.push_back(RngGetSeed());
     fieldvalues.push_back(RngGetState());
-    return ArrayOf::structArray(fieldnames, fieldvalues);
+    return ArrayOf::structScalar(fieldnames, fieldvalues);
 }
 //=============================================================================
 void
 RngSetSettings(const ArrayOf& settings)
 {
+    parkLegacyState(getLegacyEngine());
     installEngine(settings, false);
 }
 //=============================================================================
@@ -394,6 +416,20 @@ RngEngineScope::~RngEngineScope()
 {
     RngDelete();
     NelsonConfiguration::getInstance()->setRandomEngine(previousEngine);
+}
+//=============================================================================
+static RandomLegacy*
+getLegacyEngine()
+{
+    return dynamic_cast<RandomLegacy*>(
+        static_cast<RandomInterface*>(NelsonConfiguration::getInstance()->getRandomEngine()));
+}
+//=============================================================================
+static void
+leaveCurrentEngine()
+{
+    parkLegacyState(getLegacyEngine());
+    RngDelete();
 }
 //=============================================================================
 static RandomInterface*
@@ -433,6 +469,20 @@ installEngine(const ArrayOf& settings, bool seedOnlyWhenStateEmpty)
             L"Nelson:rng:invalidSettings", L"Must contain generator settings captured previously.");
     }
     std::wstring engineName = settings.field("Type").asWideString();
+    if (engineName == L"Legacy") {
+        ArrayOf legacyValues = settings.field("State");
+        RandomLegacyState legacyState;
+        if (!(seedOnlyWhenStateEmpty && legacyValues.isEmpty())
+            && !legacyStateFromArrayOf(legacyValues, legacyState)) {
+            Error(L"Nelson:rng:invalidSettings",
+                L"Must contain generator settings captured previously.");
+        }
+        auto* legacyEngine = new RandomLegacy(legacyState);
+        RngDelete();
+        NelsonConfiguration::getInstance()->setRandomEngine(
+            static_cast<void*>(static_cast<RandomInterface*>(legacyEngine)));
+        return;
+    }
     double seed = settings.field("Seed").asDoubleScalar();
     if (!isRngType(engineName)) {
         Error(L"Nelson:rng:invalidGeneratorName", L"A valid generator name expected.");

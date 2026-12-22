@@ -75,6 +75,7 @@
       <b>s = rng</b> returns current generator as an struct.</p>
     <p>
       <b>rng(s)</b> restores the settings of the random number generator using a previous struct returned by<b>s = rng</b>. <b>rng(stream)</b> restores the generator from a <b>RandStream</b> object.</p>
+    <p>After an older syntax such as rand(&apos;state&apos;, k) or randn(&apos;seed&apos;, k), the Type of s is &apos;Legacy&apos; and its State holds the separate states of rand and randn. rng(seed) and rng(&apos;shuffle&apos;) then fail: use rng(&apos;default&apos;) or rng(seed, generator) first.</p>
     <p />
     <p>Available generators are:</p>
     <table>
