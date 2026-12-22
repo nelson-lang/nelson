@@ -184,6 +184,12 @@ makeAnonymousHandle(Evaluator* eval, VMCallFrame& frame, const std::string& cont
         Error("Nelson:dispatcher:invalidFunctionName", "A valid function name expected.");
     }
     functionDef->setDefinitionText(definitionText);
+    if (eval != nullptr) {
+        std::string accessContext = eval->getClassdefAccessContext();
+        if (eval->isRunningClassCode(accessContext)) {
+            functionDef->creatorClassName = std::move(accessContext);
+        }
+    }
     function_handle handle;
     handle.anonymousHandle = reinterpret_cast<nelson_handle*>(functionDef);
     return ArrayOf::functionHandle(handle);

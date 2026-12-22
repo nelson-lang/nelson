@@ -442,6 +442,17 @@ AnonymousMacroFunctionDef::evaluateFunction(
         std::string id = "Nelson:UndefinedFunction";
         RaiseError(msg, id);
     }
+    // the body belongs to the code that created it, wherever it is called from
+    struct ClassCodeGuard
+    {
+        Evaluator* eval;
+        bool saved;
+        ClassCodeGuard(Evaluator* evaluator, bool outside)
+            : eval(evaluator), saved(evaluator->setOutsideClassCode(outside))
+        {
+        }
+        ~ClassCodeGuard() { eval->setOutsideClassCode(saved); }
+    } classCodeGuard(eval, creatorClassName.empty());
     std::lock_guard<std::recursive_mutex> lock(functionMutex);
     updateCode(nargout);
     if (variables.empty() && !hasAnonymousVarargin(arguments)

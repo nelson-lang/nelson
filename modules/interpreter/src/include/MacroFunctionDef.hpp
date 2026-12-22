@@ -50,6 +50,10 @@ public:
     AbstractSyntaxTreePtrVector ptrAstCodeAsVector;
     std::unique_ptr<BytecodeChunk> bytecodeChunk;
     std::string classdefOwnerClassName;
+    // main function of a file outside any @class folder: -1 not computed yet
+    int8 plainFileFunction = -1;
+    bool
+    isPlainFileFunction();
     // Constructor with a non-public Access attribute: calls are checked
     // against the caller classdef context before entering the function.
     bool classdefConstructorRestricted = false;

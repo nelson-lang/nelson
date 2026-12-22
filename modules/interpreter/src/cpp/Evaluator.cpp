@@ -98,6 +98,7 @@ Evaluator::clearStacks()
 {
     callstack.clear();
     classdefAccessContextStack.clear();
+    outsideClassCode = false;
     classdefPropertySetContextStack.clear();
 }
 //=============================================================================
@@ -172,6 +173,13 @@ std::string
 Evaluator::getClassdefAccessContext() const
 {
     return classdefAccessContextStack.empty() ? std::string() : classdefAccessContextStack.back();
+}
+//=============================================================================
+bool
+Evaluator::isRunningClassCode(const std::string& className) const
+{
+    return !outsideClassCode && !className.empty() && !classdefAccessContextStack.empty()
+        && classdefAccessContextStack.back() == className;
 }
 //=============================================================================
 bool

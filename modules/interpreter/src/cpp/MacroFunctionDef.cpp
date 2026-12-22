@@ -12,6 +12,7 @@
 #endif
 //=============================================================================
 #define FMT_HEADER_ONLY
+#include <filesystem>
 #include <fmt/format.h>
 #include <fmt/xchar.h>
 #include <algorithm>
@@ -45,6 +46,16 @@
 #include "OnCleanupObjectHandle.hpp"
 //=============================================================================
 namespace Nelson {
+//=============================================================================
+static bool
+isPackageMainFunction(bool isMainFunction, const std::wstring& filename)
+{
+    if (!isMainFunction) {
+        return false;
+    }
+    const std::wstring folder = std::filesystem::path(filename).parent_path().filename().wstring();
+    return !folder.empty() && folder[0] == L'+';
+}
 //=============================================================================
 // Timed by the profiler: the outermost call of a function or script in its own recursive
 // chain, whatever calls it (the call stack already holds the frame of this call).
@@ -444,6 +455,21 @@ MacroFunctionDef::evaluateMScript(Evaluator* eval, const ArrayOfVector& inputs, 
     return outputs;
 }
 //=============================================================================
+bool
+MacroFunctionDef::isPlainFileFunction()
+{
+    if (plainFileFunction < 0) {
+        const std::string& filename = getFilenameUtf8();
+        const bool inClassFolder
+            = filename.find("/@") != std::string::npos || filename.find("\\@") != std::string::npos;
+        plainFileFunction
+            = !isScript && !localFunction && !nestedFunction && !filename.empty() && !inClassFolder
+            ? 1
+            : 0;
+    }
+    return plainFileFunction == 1;
+}
+//=============================================================================
 ArrayOfVector
 MacroFunctionDef::evaluateFunction(Evaluator* eval, const ArrayOfVector& inputs, int nargout)
 {
@@ -453,10 +479,16 @@ MacroFunctionDef::evaluateFunction(Evaluator* eval, const ArrayOfVector& inputs,
         bool active = false;
         bool constructing = false;
         bool savedWithOverload = true;
-        ClassdefAccessGuard(Evaluator* evaluator, const std::string& className, bool isConstructor)
-            : eval(evaluator)
+        bool contextChanged = false;
+        bool savedOutsideClassCode = false;
+        ClassdefAccessGuard(Evaluator* evaluator, MacroFunctionDef* function) : eval(evaluator)
         {
+            const std::string& className = function->classdefOwnerClassName;
             active = eval != nullptr && !className.empty();
+            contextChanged = active || (eval != nullptr && function->isPlainFileFunction());
+            if (contextChanged) {
+                savedOutsideClassCode = eval->setOutsideClassCode(!active);
+            }
             if (active) {
                 // builtin(...) bypasses the overloads of the call it makes only:
                 // a method it reaches (builtin('subsref', ...) -> getter or
@@ -464,7 +496,7 @@ MacroFunctionDef::evaluateFunction(Evaluator* eval, const ArrayOfVector& inputs,
                 savedWithOverload = eval->withOverload;
                 eval->withOverload = true;
                 eval->pushClassdefAccessContext(className);
-                constructing = isConstructor;
+                constructing = function->classdefConstructor;
                 if (constructing) {
                     eval->pushClassdefConstruction(className);
                 }
@@ -479,6 +511,9 @@ MacroFunctionDef::evaluateFunction(Evaluator* eval, const ArrayOfVector& inputs,
                 eval->popClassdefAccessContext();
                 eval->withOverload = savedWithOverload;
             }
+            if (contextChanged) {
+                eval->setOutsideClassCode(savedOutsideClassCode);
+            }
         }
         ClassdefAccessGuard(const ClassdefAccessGuard&) = delete;
         ClassdefAccessGuard&
@@ -490,7 +525,7 @@ MacroFunctionDef::evaluateFunction(Evaluator* eval, const ArrayOfVector& inputs,
         Error("Nelson:interpreter:cannotAccessMethod", "Cannot access method '%s' in class '%s'.",
             classdefOwnerClassName, classdefOwnerClassName);
     }
-    ClassdefAccessGuard classdefGuard(eval, classdefOwnerClassName, classdefConstructor);
+    ClassdefAccessGuard classdefGuard(eval, this);
     // Recursive calls skip lock/updateCode: the code cannot change mid-recursion.
     static thread_local int evaluateFunctionDepth = 0;
     if (evaluateFunctionDepth == 0) {
@@ -599,7 +634,10 @@ MacroFunctionDef::compileBytecodeLocked()
             returnVals, classdefOwnerClassName, inheritedGlobals);
     }
     if (bytecodeChunk != nullptr) {
-        bytecodeChunk->selfFunction = this;
+        // A package function is only reached by its qualified name: its bare name is another
+        // function.
+        bytecodeChunk->selfFunction
+            = isPackageMainFunction(this->prevFunction == nullptr, getFilename()) ? nullptr : this;
         bytecodeChunk->selfIsNestedMacro = this->nestedFunction;
     }
     return bytecodeChunk != nullptr;

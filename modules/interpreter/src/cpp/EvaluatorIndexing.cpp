@@ -280,7 +280,7 @@ Evaluator::bytecodeAssignClass(const ArrayOf& r, const stringVector& subtypes,
     // indexing through their own subsasgn and are excluded by the user-defined test.
     if ((r.isClassType() || r.isHandle()) && subtypes.size() == 1 && subtypes.front() == "()") {
         const std::string ownClass = r.isHandle() ? r.handleCategory() : r.classType();
-        if (!ownClass.empty() && getClassdefAccessContext() == ownClass
+        if (isRunningClassCode(ownClass)
             && !classdefHasMethodDefinition(
                 ownClass, EVALUATOR_INDEXING_FUNCTION_PAREN_REFERENCE)) {
             std::string resolvedSubsasgn;
@@ -727,7 +727,7 @@ Evaluator::extractClass(const ArrayOf& r, const stringVector& subtypes,
     // subsref, so f(1) inside subsref does not recurse.
     if ((r.isClassType() || r.isHandle()) && subtypes.size() == 1 && subtypes.front() == "()") {
         const std::string ownClass = r.isHandle() ? r.handleCategory() : r.classType();
-        if (!ownClass.empty() && getClassdefAccessContext() == ownClass) {
+        if (isRunningClassCode(ownClass)) {
             const std::string currentFunction = getCurrentFunctionName();
             if (currentFunction == SUBSREF_OPERATOR_STR
                 || currentFunction == SUBSASGN_OPERATOR_STR) {

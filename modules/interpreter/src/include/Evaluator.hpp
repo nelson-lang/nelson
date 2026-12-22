@@ -149,6 +149,7 @@ class NLSINTERPRETER_IMPEXP Evaluator
 
     Context* context;
     stringVector classdefAccessContextStack;
+    bool outsideClassCode = false;
     std::vector<std::pair<std::string, std::string>> classdefPropertySetContextStack;
     // Names of the classes whose constructor is currently running (a stack, so
     // the @Super chain and nested construction are covered). Used to allow
@@ -439,6 +440,18 @@ public:
     popClassdefAccessContext();
     std::string
     getClassdefAccessContext() const;
+    // true while the running code was written in className: false in a function
+    // file called from one of its methods
+    bool
+    isRunningClassCode(const std::string& className) const;
+    // returns the previous value
+    bool
+    setOutsideClassCode(bool outside)
+    {
+        const bool previous = outsideClassCode;
+        outsideClassCode = outside;
+        return previous;
+    }
     // true inside a method of className or of one of its superclasses
     bool
     isClassdefMethodContextOf(const std::string& className) const;

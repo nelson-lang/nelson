@@ -33,6 +33,8 @@ public:
     AbstractSyntaxTreePtr code;
     AbstractSyntaxTreePtrVector ptrAstCodeAsVector;
     std::unique_ptr<BytecodeChunk> bytecodeChunk;
+    // class whose code created this function, empty outside a class
+    std::string creatorClassName;
     //=============================================================================
     AnonymousMacroFunctionDef(const std::string& functionHandle);
     //=============================================================================
