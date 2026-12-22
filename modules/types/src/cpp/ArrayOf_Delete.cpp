@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <algorithm>
 #include "ArrayOf.hpp"
 #include "ArrayOfIndexPlan.hpp"
 #include "Data.hpp"
@@ -158,6 +159,13 @@ ArrayOf::deleteNDimSubset(ArrayOfVector& args)
                 singletonReferences++;
                 singletonDimension = i;
             }
+        }
+        if (singletonReferences > 1
+            && std::any_of(args.begin(), args.end(), [](const ArrayOf& arg) {
+                   return !arg.isRowVectorCharacterArray() && arg.isEmpty();
+               })) {
+            // an empty subscript selects nothing: the array is unchanged
+            return;
         }
         if (singletonReferences > 1) {
             Error(L"Nelson:types:invalidIndex:statementACanOnlyContainOne",
