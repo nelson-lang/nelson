@@ -17,17 +17,17 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-// As a special NelsonException, you may create a larger work that contains
+// As a special exception, you may create a larger work that contains
 // part or all of the Bison parser skeleton and distribute that work
 // under terms of your choice, so long as that work isn't itself a
 // parser generator using the skeleton or a modified version thereof
 // as a parser skeleton.  Alternatively, if you modify or redistribute
 // the parser skeleton itself, you may (at your option) remove this
-// special NelsonException, which will cause the skeleton and the resulting
+// special exception, which will cause the skeleton and the resulting
 // Bison output files to be licensed under the GNU General Public
-// License without this special NelsonException.
+// License without this special exception.
 
-// This special NelsonException was added by the Free Software Foundation in
+// This special exception was added by the Free Software Foundation in
 // version 2.2 of Bison.
 
 
@@ -201,7 +201,7 @@ namespace Nelson {
     typedef YYSTYPE value_type;
 #else
     /// Symbol semantic values.
-    typedef ParseRHS value_type;
+    typedef ParserValue value_type;
 #endif
     /// Backward compatibility (Bison 3.8).
     typedef value_type semantic_type;
@@ -909,7 +909,7 @@ namespace Nelson {
     /// Constants.
     enum
     {
-      yylast_ = 3435,     ///< Last index in yytable_.
+      yylast_ = 3113,     ///< Last index in yytable_.
       yynnts_ = 59,  ///< Number of nonterminal symbols.
       yyfinal_ = 108 ///< Termination state number.
     };

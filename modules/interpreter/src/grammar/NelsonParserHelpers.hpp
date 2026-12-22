@@ -17,6 +17,21 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+// Semantic value of the grammar: a list also keeps its last node, so that adding an
+// element does not walk the list. Not in ParseRHS, which is part of the Evaluator layout.
+struct ParserValue : ParseRHS
+{
+    AbstractSyntaxTreePtr last = nullptr;
+    ParserValue() = default;
+    ParserValue(const ParseRHS& token) : ParseRHS(token) { }
+};
+//=============================================================================
+void
+appendChild(ParserValue& list, AbstractSyntaxTreePtr node);
+//=============================================================================
+void
+appendPeer(ParserValue& list, AbstractSyntaxTreePtr node);
+//=============================================================================
 void
 functionBody(const ParseRHS& lhsRhs, const ParseRHS& nameRhs, const ParseRHS& rhsRhs,
     const ParseRHS& codeRhs);

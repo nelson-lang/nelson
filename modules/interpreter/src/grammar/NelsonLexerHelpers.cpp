@@ -20,8 +20,6 @@
 //=============================================================================
 #define FMT_HEADER_ONLY
 #include <fmt/core.h>
-#include "StringHelpers.hpp"
-#include <cwctype>
 #include <cctype>
 #include <cstdio>
 #include <string>
@@ -58,6 +56,18 @@ using namespace Nelson;
 // local contexts that parse script and function bodies). Installed by the
 // Evaluator; see setLexerVariableResolver.
 static bool (*g_lexerVariableResolver)(const std::string&) = nullptr;
+//=============================================================================
+// These read the text in place: a copy per statement makes long code quadratic.
+static const char*
+skipCommandWord(const char* text, const char* command);
+static const char*
+skipBlankCharacters(const char* text);
+static bool
+isPathCommandShortCut(const char* text, const char* command);
+static bool
+isNoArgumentPathCommandShortCut(const char* text);
+static bool
+isDebugCommandShortCut(const char* text, const char* command);
 //=============================================================================
 namespace Nelson {
 void
@@ -391,119 +401,29 @@ generatePlaceholderIdentifier(LexerContext& lexerContext)
 }
 //=============================================================================
 inline bool
-isPathCommandShortCut(const std::wstring& wcommand, const std::wstring& wline)
+testSpecialFuncs(LexerContext& lexerContext)
 {
-    std::wstring trimmedLine = StringHelpers::trim_copy(wline);
-    if (StringHelpers::ends_with(trimmedLine, L"\n")) {
-        trimmedLine.pop_back();
+    const char* text = lexerContext.datap;
+    if (isalpha(static_cast<unsigned char>(*text)) == 0) {
+        return false;
     }
-    if (trimmedLine == wcommand) {
-        return true;
-    }
-    if (StringHelpers::starts_with(trimmedLine, wcommand + L" ")) {
-        StringHelpers::replace_first(trimmedLine, wcommand + L" ", L"");
-        StringHelpers::trim(trimmedLine);
-
-        // A leading '=' means an assignment ("dir = expr") or a comparison
-        // ("dir == expr"): the word is used as a variable, not a path command.
-        if (StringHelpers::starts_with(trimmedLine, L"=")) {
-            return false;
-        }
-
-        // Strip any comment from the end (% or %{)
-        size_t commentPos = trimmedLine.find(L'%');
-        if (commentPos != std::wstring::npos) {
-            // Everything before % is the potential path
-            trimmedLine = trimmedLine.substr(0, commentPos);
-            StringHelpers::trim(trimmedLine);
-            // If nothing left after removing comment, not a path command
-            if (trimmedLine.empty()) {
-                return false;
-            }
-        }
-
-        bool haveSimpleQuotes = StringHelpers::starts_with(trimmedLine, L"'")
-            && StringHelpers::ends_with(trimmedLine, L"'");
-        return (haveSimpleQuotes || !StringHelpers::starts_with(trimmedLine, L"("));
-    }
-    return false;
-}
-//=============================================================================
-inline bool
-isNoArgumentPathCommandShortCut(const std::wstring& wline)
-{
-    std::wstring trimmedLine = StringHelpers::trim_copy(wline);
-    if (StringHelpers::ends_with(trimmedLine, L"\n")) {
-        trimmedLine.pop_back();
-    }
-    static const std::wstring commands[] = { L"ls", L"cd", L"dir" };
-    for (const auto& command : commands) {
-        if (trimmedLine == command) {
-            return true;
-        }
-    }
-    return false;
-}
-//=============================================================================
-inline bool
-isDebugCommandShortCut(
-    LexerContext& lexerContext, const std::wstring& wcommand, const std::wstring& wline)
-{
-    std::wstring trimmedLine = StringHelpers::trim_copy(wline);
-    if (StringHelpers::ends_with(trimmedLine, L"\n")) {
-        trimmedLine.pop_back();
-    }
-    if (StringHelpers::starts_with(trimmedLine, wcommand + L" ")) {
-        StringHelpers::replace_first(trimmedLine, wcommand + L" ", L"");
-        StringHelpers::trim(trimmedLine);
-        if (!StringHelpers::starts_with(trimmedLine, L"(")) {
+    for (const char* command : { "dbstop", "dbclear" }) {
+        if (isDebugCommandShortCut(text, command)) {
             lexerContext.inDebugCommand = true;
             return true;
         }
     }
-    return false;
-}
-//=============================================================================
-inline bool
-testSpecialFuncs(LexerContext& lexerContext)
-{
-    const std::wstring wline = utf8_to_wstring(std::string(lexerContext.datap));
-
-    // Early return if the first character is not alphabetic
-    if (wline.empty() || !iswalpha(wline[0])) {
-        return false;
-    }
-
-    // Check for debug commands (dbstop, dbclear)
-    static const std::wstring debugCommands[] = { L"dbstop", L"dbclear" };
-    for (const auto& command : debugCommands) {
-        if (isDebugCommandShortCut(lexerContext, command, wline)) {
+    for (const char* command : { "ls", "cd", "dir", "addpath", "rmpath" }) {
+        if (isPathCommandShortCut(text, command)) {
             return true;
         }
     }
-
-    // Check for hardcoded shortcuts
-    static const std::wstring commands[] = { L"ls", L"cd", L"dir", L"addpath", L"rmpath" };
-    for (const auto& command : commands) {
-        if (isPathCommandShortCut(command, wline)) {
-            return true;
-        }
+    size_t length = 0;
+    while (
+        length <= IDENTIFIER_LENGTH_MAX && isalnum(static_cast<unsigned char>(text[length])) != 0) {
+        ++length;
     }
-
-    // Check for keyword identifier length
-    std::wstring wkeyword;
-    size_t i = 0;
-    wkeyword.reserve(IDENTIFIER_LENGTH_MAX);
-
-    while (i < wline.size() && iswalnum(wline[i]) && i < (IDENTIFIER_LENGTH_MAX + 1)) {
-        wkeyword.push_back(wline[i]);
-        ++i;
-    }
-
-    const std::string keyword = wstring_to_utf8(wkeyword);
-
-    // Error handling if the keyword length exceeds the max length
-    if (keyword.length() > IDENTIFIER_LENGTH_MAX) {
+    if (length > IDENTIFIER_LENGTH_MAX) {
         Error("Nelson:namelengthmaxexceeded", "Maximum name length exceeded.");
     }
     return false;
@@ -1002,7 +922,7 @@ lexString(LexerContext& lexerContext)
         stringval.push_back(static_cast<char>(curchar));
         discardChar(lexerContext);
         curchar = currentChar(lexerContext);
-        if (strlen(lexerContext.datap) > 1) {
+        if (lexerContext.datap[0] != '\0' && lexerContext.datap[1] != '\0') {
             ch = lexerContext.datap[1];
         } else {
             break;
@@ -1035,7 +955,7 @@ lexCharacterArray(LexerContext& lexerContext)
         stringval.push_back(static_cast<char>(curchar));
         discardChar(lexerContext);
         curchar = currentChar(lexerContext);
-        if (strlen(lexerContext.datap) > 1) {
+        if (lexerContext.datap[0] != '\0' && lexerContext.datap[1] != '\0') {
             ch = lexerContext.datap[1];
         } else {
             break;
@@ -2441,7 +2361,7 @@ lexInitialState(LexerContext& lexerContext)
             // Single-line comment
             fetchComment(lexerContext);
         }
-    } else if (isNoArgumentPathCommandShortCut(utf8_to_wstring(std::string(lexerContext.datap)))) {
+    } else if (isNoArgumentPathCommandShortCut(lexerContext.datap)) {
         lexIdentifier(lexerContext);
         setSpecialCallToken(lexerContext);
         lexerContext.lexState = Scanning;
@@ -2875,4 +2795,54 @@ getContinuationCount(LexerContext& lexerContext)
 }
 //=============================================================================
 } // namespace Nelson
+//=============================================================================
+// Text that follows the command word, or nullptr when text starts otherwise.
+const char*
+skipCommandWord(const char* text, const char* command)
+{
+    const size_t length = strlen(command);
+    return strncmp(text, command, length) == 0 ? text + length : nullptr;
+}
+//=============================================================================
+const char*
+skipBlankCharacters(const char* text)
+{
+    return text + strspn(text, " \f\n\r\t\v");
+}
+//=============================================================================
+// "dir = x", "dir == x" and "dir (x)" are expressions, not path commands.
+bool
+isPathCommandShortCut(const char* text, const char* command)
+{
+    const char* rest = skipCommandWord(text, command);
+    if (rest == nullptr) {
+        return false;
+    }
+    const char next = *skipBlankCharacters(rest);
+    return next == '\0' || (*rest == ' ' && next != '=' && next != '%' && next != '(');
+}
+//=============================================================================
+// ls, cd or dir as the last word of the buffer
+bool
+isNoArgumentPathCommandShortCut(const char* text)
+{
+    for (const char* command : { "ls", "cd", "dir" }) {
+        const char* rest = skipCommandWord(text, command);
+        if (rest != nullptr && *skipBlankCharacters(rest) == '\0') {
+            return true;
+        }
+    }
+    return false;
+}
+//=============================================================================
+bool
+isDebugCommandShortCut(const char* text, const char* command)
+{
+    const char* rest = skipCommandWord(text, command);
+    if (rest == nullptr || *rest != ' ') {
+        return false;
+    }
+    const char next = *skipBlankCharacters(rest);
+    return next != '\0' && next != '(';
+}
 //=============================================================================

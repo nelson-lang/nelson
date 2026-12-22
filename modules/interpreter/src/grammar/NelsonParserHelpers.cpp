@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <string_view>
 #include <vector>
 #include "NelsonParserHelpers.hpp"
 #include "ClassdefParser.hpp"
@@ -44,6 +45,8 @@ parseStringWithContext(LexerContext& lexerContext, const std::string& txt, bool 
     bool allowMixedScript);
 static std::string
 rewriteMetaclassQuerySyntax(const std::string& txt);
+static size_t
+findInLine(const std::string& txt, const char* pattern, size_t start, size_t lineEnd);
 //=============================================================================
 class ActiveParserContextScope
 {
@@ -204,6 +207,30 @@ assignOrMultiFunctionCall(AbstractSyntaxTreePtr matrixDef, AbstractSyntaxTreePtr
         return nullptr;
     }
     return AbstractSyntaxTree::createNode(OP_MULTICALL, matrixDef, callee, bracketContext);
+}
+//=============================================================================
+void
+appendChild(ParserValue& list, AbstractSyntaxTreePtr node)
+{
+    if (list.last == nullptr) {
+        list.v.p->addChild(node);
+    } else {
+        list.last->right = node;
+        node->right = nullptr;
+    }
+    list.last = node;
+}
+//=============================================================================
+void
+appendPeer(ParserValue& list, AbstractSyntaxTreePtr node)
+{
+    if (list.last == nullptr) {
+        list.v.p->addPeer(node);
+    } else {
+        list.last->right = node;
+        node->right = nullptr;
+    }
+    list.last = node;
 }
 //=============================================================================
 void
@@ -459,8 +486,8 @@ findLineCodeStart(
         pos++;
     }
     if (inMultilineComment) {
-        size_t endComment = txt.find("%}", pos);
-        if (endComment == std::string::npos || endComment > lineEnd) {
+        const size_t endComment = findInLine(txt, "%}", pos, lineEnd);
+        if (endComment == std::string::npos) {
             return false;
         }
         inMultilineComment = false;
@@ -473,8 +500,8 @@ findLineCodeStart(
         return false;
     }
     if (txt.compare(pos, 2, "%{") == 0) {
-        size_t endComment = txt.find("%}", pos + 2);
-        if (endComment == std::string::npos || endComment > lineEnd) {
+        const size_t endComment = findInLine(txt, "%}", pos + 2, lineEnd);
+        if (endComment == std::string::npos) {
             inMultilineComment = true;
             return false;
         }
@@ -1134,6 +1161,14 @@ ParserContext
 parseFileResult(LexerContext& lexerContext, FILE* fp, const std::string& fname)
 {
     return parseFileWithContext(lexerContext, fp, fname, false);
+}
+//=============================================================================
+size_t
+findInLine(const std::string& txt, const char* pattern, size_t start, size_t lineEnd)
+{
+    const std::string_view line(txt.data() + start, lineEnd - start);
+    const size_t found = line.find(pattern);
+    return found == std::string_view::npos ? std::string::npos : start + found;
 }
 //=============================================================================
 }

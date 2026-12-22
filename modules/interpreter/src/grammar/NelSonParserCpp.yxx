@@ -4,7 +4,7 @@
 %defines
 %define api.namespace {Nelson}
 %define api.parser.class {NelSonParser}
-%define api.value.type {ParseRHS}
+%define api.value.type {ParserValue}
 %parse-param { LexerContext &lexerContext }
 %parse-param { ParserContext &parserContext }
 %lex-param { LexerContext &lexerContext }
@@ -44,7 +44,7 @@
 extern int yylex(Nelson::LexerContext& lexerContext);
 extern thread_local Nelson::ParseRHS yylval;
 namespace Nelson {
-  static int yylex(ParseRHS* semanticValue, LexerContext& lexerContext);
+  static int yylex(ParserValue* semanticValue, LexerContext& lexerContext);
 }
 extern int yydebug;
 //=============================================================================
@@ -221,8 +221,8 @@ returnDeclaration:
   ;
 
 argumentList:
-  argument {$$.v.p = $1.v.p;}
-  | argumentList columnSep argument {$$.v.p = $1.v.p; $$.v.p->addChild($3.v.p);}
+  argument {$$ = $1; $$.last = nullptr;}
+  | argumentList columnSep argument {$$ = $1; appendChild($$, $3.v.p);}
   ;
 
 argument:
@@ -230,8 +230,8 @@ argument:
   ;
 
 inputArgumentList:
-  inputArgument {$$.v.p = $1.v.p;}
-  | inputArgumentList columnSep inputArgument {$$.v.p = $1.v.p; $$.v.p->addChild($3.v.p);}
+  inputArgument {$$ = $1; $$.last = nullptr;}
+  | inputArgumentList columnSep inputArgument {$$ = $1; appendChild($$, $3.v.p);}
   ;
 
 inputArgument:
@@ -240,8 +240,8 @@ inputArgument:
   ;
 
 statementList:
-  statement {$$.v.p = AbstractSyntaxTree::createNode(OP_BLOCK,$1.v.p,$1.v.p->getContext());} |
-  statementList statement {$$.v.p = $1.v.p; $$.v.p->addChild($2.v.p);}
+  statement {$$.v.p = AbstractSyntaxTree::createNode(OP_BLOCK,$1.v.p,$1.v.p->getContext()); $$.last = $1.v.p;} |
+  statementList statement {$$ = $1; appendChild($$, $2.v.p);}
   ;
 
 statement:
@@ -294,10 +294,10 @@ specialSyntaxStatement:
   | IDENT STRING {$$.v.p = AbstractSyntaxTree::createNode(OP_SCALL,$1.v.p,$2.v.p,$1.v.p->getContext());}
   | IDENT CHARACTER {$$.v.p = AbstractSyntaxTree::createNode(OP_SCALL,$1.v.p,$2.v.p,$1.v.p->getContext());}
   | IDENT IDENT {$$.v.p = AbstractSyntaxTree::createNode(OP_SCALL,$1.v.p,$2.v.p,$1.v.p->getContext()); }
-  | specialSyntaxStatement STRING {$1.v.p->addChild($2.v.p);}
-  | specialSyntaxStatement CHARACTER {$1.v.p->addChild($2.v.p);}
-  | specialSyntaxStatement IDENT {$1.v.p->addChild($2.v.p);}
-  | specialSyntaxStatement NUMERIC {$1.v.p->addChild($2.v.p);}
+  | specialSyntaxStatement STRING {$$ = $1; appendChild($$, $2.v.p);}
+  | specialSyntaxStatement CHARACTER {$$ = $1; appendChild($$, $2.v.p);}
+  | specialSyntaxStatement IDENT {$$ = $1; appendChild($$, $2.v.p);}
+  | specialSyntaxStatement NUMERIC {$$ = $1; appendChild($$, $2.v.p);}
 
 returnStatement:
   RETURN
@@ -384,9 +384,10 @@ caseBlock:
 caseList:
   caseStatement {
     $$.v.p = AbstractSyntaxTree::createNode(OP_CASEBLOCK,$1.v.p,$1.v.p->getContext());
+    $$.last = $1.v.p;
   }
   | caseList caseStatement {
-    $$.v.p = $1.v.p; $$.v.p->addChild($2.v.p);
+    $$ = $1; appendChild($$, $2.v.p);
   }
   ;
 
@@ -481,9 +482,10 @@ elseIfBlock:
 elseIfStatementList:
   elseIfStatement {
     $$.v.p = AbstractSyntaxTree::createNode(OP_ELSEIFBLOCK,$1.v.p,$1.v.p->getContext());
+    $$.last = $1.v.p;
   }
   | elseIfStatementList elseIfStatement {
-    $$.v.p = $1.v.p; $$.v.p->addChild($2.v.p);
+    $$ = $1; appendChild($$, $2.v.p);
   }
   ;
 
@@ -597,11 +599,13 @@ terminal:
   | '[' matrixDef rowSeparator ']' {$$.v.p = $2.v.p;}
   | '[' rowSeparator matrixDef rowSeparator ']' {$$.v.p = $3.v.p;}
 	| '[' ']' {$$.v.p = AbstractSyntaxTree::createNode(OP_EMPTY,NULL,$1.v.i);}
+  | '[' rowSeparator ']' {$$.v.p = AbstractSyntaxTree::createNode(OP_EMPTY,NULL,$1.v.i);}
   | '{' cellDef '}' {$$.v.p = $2.v.p;}
   | '{' rowSeparator cellDef '}' {$$.v.p = $3.v.p;}
   | '{' cellDef rowSeparator '}' {$$.v.p = $2.v.p;}
   | '{' rowSeparator cellDef rowSeparator '}' {$$.v.p = $3.v.p;}
 	| '{' '}' {$$.v.p = AbstractSyntaxTree::createNode(OP_EMPTY_CELL,NULL,$1.v.i);}
+  | '{' rowSeparator '}' {$$.v.p = AbstractSyntaxTree::createNode(OP_EMPTY_CELL,NULL,$1.v.i);}
 	| '{' error {yyxpt(Nelson::resolveMessageTemplate("Nelson:interpreter:cellArrayDefinitionFollowed", "a cell-array definition followed by a right brace"),$1);}
   ;
 
@@ -613,11 +617,13 @@ postfixableLiteral:
   | '[' matrixDef rowSeparator ']' {$$.v.p = $2.v.p;}
   | '[' rowSeparator matrixDef rowSeparator ']' {$$.v.p = $3.v.p;}
 	| '[' ']' {$$.v.p = AbstractSyntaxTree::createNode(OP_EMPTY,NULL,$1.v.i);}
+  | '[' rowSeparator ']' {$$.v.p = AbstractSyntaxTree::createNode(OP_EMPTY,NULL,$1.v.i);}
   | '{' cellDef '}' {$$.v.p = $2.v.p;}
   | '{' rowSeparator cellDef '}' {$$.v.p = $3.v.p;}
   | '{' cellDef rowSeparator '}' {$$.v.p = $2.v.p;}
   | '{' rowSeparator cellDef rowSeparator '}' {$$.v.p = $3.v.p;}
 	| '{' '}' {$$.v.p = AbstractSyntaxTree::createNode(OP_EMPTY_CELL,NULL,$1.v.i);}
+  | '{' rowSeparator '}' {$$.v.p = AbstractSyntaxTree::createNode(OP_EMPTY_CELL,NULL,$1.v.i);}
   ;
 
 symbRefList:
@@ -650,18 +656,18 @@ indexElement:
   ;
 
 indexList:
-  indexElement
-  | indexList columnSep indexElement {$$.v.p = $1.v.p; $$.v.p->addPeer($3.v.p);}
+  indexElement {$$ = $1; $$.last = nullptr;}
+  | indexList columnSep indexElement {$$ = $1; appendPeer($$, $3.v.p);}
   ;
 
 cellDef:
-  rowDef {$$.v.p = AbstractSyntaxTree::createNode(OP_BRACES,$1.v.p,$1.v.p->getContext());}
-  | cellDef rowSeparator rowDef {$$.v.p = $1.v.p; $$.v.p->addChild($3.v.p);}
+  rowDef {$$.v.p = AbstractSyntaxTree::createNode(OP_BRACES,$1.v.p,$1.v.p->getContext()); $$.last = $1.v.p;}
+  | cellDef rowSeparator rowDef {$$ = $1; appendChild($$, $3.v.p);}
   ;
 
 matrixDef:
-  rowDef {$$.v.p = AbstractSyntaxTree::createNode(OP_BRACKETS,$1.v.p,$1.v.p->getContext());}
-  | matrixDef rowSeparator rowDef {$$.v.p = $1.v.p; $$.v.p->addChild($3.v.p);}
+  rowDef {$$.v.p = AbstractSyntaxTree::createNode(OP_BRACKETS,$1.v.p,$1.v.p->getContext()); $$.last = $1.v.p;}
+  | matrixDef rowSeparator rowDef {$$ = $1; appendChild($$, $3.v.p);}
   ;
 
 rowSeparator:
@@ -681,8 +687,8 @@ rowDef:
   ;
 
 rowElements:
-  expr {$$.v.p = AbstractSyntaxTree::createNode(OP_SEMICOLON,$1.v.p,$1.v.p->getContext());}
-  | rowElements columnSep expr {$$.v.p = $1.v.p; $$.v.p->addChild($3.v.p);}
+  expr {$$.v.p = AbstractSyntaxTree::createNode(OP_SEMICOLON,$1.v.p,$1.v.p->getContext()); $$.last = $1.v.p;}
+  | rowElements columnSep expr {$$ = $1; appendChild($$, $3.v.p);}
   ;
 
 
@@ -700,7 +706,7 @@ namespace Nelson {
     return parser.parse();
   }
 
-  static int yylex(ParseRHS* semanticValue, Nelson::LexerContext& lexerContext) {
+  static int yylex(ParserValue* semanticValue, Nelson::LexerContext& lexerContext) {
     int token = ::yylex(lexerContext);
     if (token > 0) {
       *semanticValue = ::yylval;
