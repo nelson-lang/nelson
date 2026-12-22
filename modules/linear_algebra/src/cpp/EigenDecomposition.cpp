@@ -319,7 +319,8 @@ EigenDecompositionFullSymmetric(
         single* eigenvals = (single*)new_with_exception<single>(N, false);
         std::complex<single>* Vp
             = (std::complex<single>*)new_with_exception<std::complex<single>>(N * N, false);
-        float* ptrA = (float*)ArrayOf(A).readWriteDataPointer();
+        ArrayOf _A(A);
+        float* ptrA = (float*)_A.readWriteDataPointer();
         auto* ptrAz = TypeTraits::asComplex<single>(ptrA);
         singleComplexEigenDecompositionSymmetric((int)N, Vp, eigenvals, ptrAz, true);
         single* Dp = (single*)new_with_exception<single>(N * N, true);
@@ -564,8 +565,9 @@ EigenDecompositionCompactSymmetric(
         D = ArrayOf(NLS_DOUBLE, Ddims, eigenvals);
     } break;
     case NLS_SCOMPLEX: {
+        ArrayOf _A(A);
         single* eigenvals = (single*)new_with_exception<single>(N, false);
-        float* ptrA = (float*)ArrayOf(A).readWriteDataPointer();
+        float* ptrA = (float*)_A.readWriteDataPointer();
         auto* ptrAz = TypeTraits::asComplex<single>(ptrA);
         singleComplexEigenDecompositionSymmetric((int)N, nullptr, eigenvals, ptrAz, false);
         D = ArrayOf(NLS_SINGLE, Ddims, eigenvals);
@@ -576,7 +578,7 @@ EigenDecompositionCompactSymmetric(
         auto* ptrA = (double*)_A.readWriteDataPointer();
         auto* ptrAz = TypeTraits::asComplex<double>(ptrA);
         doubleComplexEigenDecompositionSymmetric((int)N, nullptr, eigenvals, ptrAz, false);
-        D = ArrayOf(NLS_DCOMPLEX, Ddims, eigenvals);
+        D = ArrayOf(NLS_DOUBLE, Ddims, eigenvals);
     } break;
     default: {
     } break;

@@ -446,3 +446,18 @@ asserts.isequal(class(V), 'single');
 asserts.isequal(class(D), 'single');
 asserts.isapprox(A * V, V * D, 1e-4);
 %=============================================================================
+% complex Hermitian matrix, eigenvalues only
+A = [4, 1 + 2i, 0.5i; 1 - 2i, 6, 1; -0.5i, 1, 5];
+B = A;
+[V, D] = eig(A);
+R = eig(A);
+asserts.istrue(isreal(R));
+asserts.isequal(size(R), [3, 1]);
+asserts.isapprox(R, real(diag(D)), 1e-12);
+asserts.isapprox(sum(R), 15, 1e-12);
+asserts.isequal(A, B);
+R = eig(single(A));
+asserts.isequal(class(R), 'single');
+asserts.istrue(isreal(R));
+asserts.isapprox(double(R), real(diag(D)), 1e-5);
+%=============================================================================
