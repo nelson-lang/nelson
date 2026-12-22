@@ -22,6 +22,10 @@
 #include "logmBuiltin.hpp"
 #include "rcondBuiltin.hpp"
 #include "schurBuiltin.hpp"
+#include "ordqzBuiltin.hpp"
+#include "ordschurBuiltin.hpp"
+#include "ordeigBuiltin.hpp"
+#include "qzBuiltin.hpp"
 #include "sqrtmBuiltin.hpp"
 #include "svdBuiltin.hpp"
 #include "traceBuiltin.hpp"
@@ -58,6 +62,10 @@ static const nlsGateway gateway[] = {
     { "logm", (ptrBuiltin)Nelson::LinearAlgebraGateway::logmBuiltin, 1, 1 },
     { "expm", (ptrBuiltin)Nelson::LinearAlgebraGateway::expmBuiltin, 1, 1 },
     { "schur", (ptrBuiltin)Nelson::LinearAlgebraGateway::schurBuiltin, 2, 2 },
+    { "ordqz", (ptrBuiltin)Nelson::LinearAlgebraGateway::ordqzBuiltin, 4, 5 },
+    { "ordschur", (ptrBuiltin)Nelson::LinearAlgebraGateway::ordschurBuiltin, 2, 3 },
+    { "ordeig", (ptrBuiltin)Nelson::LinearAlgebraGateway::ordeigBuiltin, 1, 2 },
+    { "qz", (ptrBuiltin)Nelson::LinearAlgebraGateway::qzBuiltin, 6, 3 },
     { "inv", (ptrBuiltin)Nelson::LinearAlgebraGateway::invBuiltin, 1, 1 },
     { "pagemtimes", (ptrBuiltin)Nelson::LinearAlgebraGateway::pagemtimesBuiltin, 1, 4 },
     { "pagetranspose", (ptrBuiltin)Nelson::LinearAlgebraGateway::pagetransposeBuiltin, 1, 1 },

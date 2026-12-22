@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>ordeig</keyword>
+  <short_description>Eigenvalues of a matrix in Schur form.</short_description>
+  <syntax>
+    <syntax_item>E = ordeig(T)</syntax_item>
+    <syntax_item>E = ordeig(AA, BB)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>T</param_name>
+      <param_description>matrix in Schur form.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>AA, BB</param_name>
+      <param_description>matrices in generalized Schur form.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>E</param_name>
+      <param_description>column vector of the eigenvalues, in their order along the diagonal.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>ordeig</b> returns the eigenvalues in the order of the diagonal blocks, as expected by <b>ordschur</b> and <b>ordqz</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[T = schur([1 2; 3 4]);
+ordeig(T)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}qz">qz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordschur">ordschur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordqz">ordqz</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

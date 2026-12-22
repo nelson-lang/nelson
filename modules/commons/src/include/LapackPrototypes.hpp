@@ -105,6 +105,22 @@ typedef int lapack_int;
 #define LAPACK_dgees LAPACK_GLOBAL(dgees, DGEES)
 #define LAPACK_cgees LAPACK_GLOBAL(cgees, CGEES)
 #define LAPACK_zgees LAPACK_GLOBAL(zgees, ZGEES)
+#define LAPACK_sgges LAPACK_GLOBAL(sgges, SGGES)
+#define LAPACK_dgges LAPACK_GLOBAL(dgges, DGGES)
+#define LAPACK_cgges LAPACK_GLOBAL(cgges, CGGES)
+#define LAPACK_zgges LAPACK_GLOBAL(zgges, ZGGES)
+#define LAPACK_stgevc LAPACK_GLOBAL(stgevc, STGEVC)
+#define LAPACK_dtgevc LAPACK_GLOBAL(dtgevc, DTGEVC)
+#define LAPACK_ctgevc LAPACK_GLOBAL(ctgevc, CTGEVC)
+#define LAPACK_ztgevc LAPACK_GLOBAL(ztgevc, ZTGEVC)
+#define LAPACK_stgsen LAPACK_GLOBAL(stgsen, STGSEN)
+#define LAPACK_dtgsen LAPACK_GLOBAL(dtgsen, DTGSEN)
+#define LAPACK_ctgsen LAPACK_GLOBAL(ctgsen, CTGSEN)
+#define LAPACK_ztgsen LAPACK_GLOBAL(ztgsen, ZTGSEN)
+#define LAPACK_strsen LAPACK_GLOBAL(strsen, STRSEN)
+#define LAPACK_dtrsen LAPACK_GLOBAL(dtrsen, DTRSEN)
+#define LAPACK_ctrsen LAPACK_GLOBAL(ctrsen, CTRSEN)
+#define LAPACK_ztrsen LAPACK_GLOBAL(ztrsen, ZTRSEN)
 #define LAPACK_sggev LAPACK_GLOBAL(sggev, SGGEV)
 #define LAPACK_dggev LAPACK_GLOBAL(dggev, DGGEV)
 #define LAPACK_cggev LAPACK_GLOBAL(cggev, CGGEV)
@@ -383,6 +399,82 @@ extern "C"
     LAPACK_zgees(char*, char*, LAPACK_zgees_select, lapack_int*, std::complex<double>*, lapack_int*,
         lapack_int*, std::complex<double>*, std::complex<double>*, lapack_int*,
         std::complex<double>*, lapack_int*, double*, lapack_int*, lapack_int*);
+    typedef lapack_int (*LAPACK_sgges_select)(float*, float*, float*);
+    void
+    LAPACK_sgges(char*, char*, char*, LAPACK_sgges_select, lapack_int*, float*, lapack_int*, float*,
+        lapack_int*, lapack_int*, float*, float*, float*, float*, lapack_int*, float*, lapack_int*,
+        float*, lapack_int*, lapack_int*, lapack_int*);
+    typedef lapack_int (*LAPACK_dgges_select)(double*, double*, double*);
+    void
+    LAPACK_dgges(char*, char*, char*, LAPACK_dgges_select, lapack_int*, double*, lapack_int*,
+        double*, lapack_int*, lapack_int*, double*, double*, double*, double*, lapack_int*, double*,
+        lapack_int*, double*, lapack_int*, lapack_int*, lapack_int*);
+    typedef lapack_int (*LAPACK_cgges_select)(std::complex<float>*, std::complex<float>*);
+    void
+    LAPACK_cgges(char*, char*, char*, LAPACK_cgges_select, lapack_int*, std::complex<float>*,
+        lapack_int*, std::complex<float>*, lapack_int*, lapack_int*, std::complex<float>*,
+        std::complex<float>*, std::complex<float>*, lapack_int*, std::complex<float>*, lapack_int*,
+        std::complex<float>*, lapack_int*, float*, lapack_int*, lapack_int*);
+    typedef lapack_int (*LAPACK_zgges_select)(std::complex<double>*, std::complex<double>*);
+    void
+    LAPACK_zgges(char*, char*, char*, LAPACK_zgges_select, lapack_int*, std::complex<double>*,
+        lapack_int*, std::complex<double>*, lapack_int*, lapack_int*, std::complex<double>*,
+        std::complex<double>*, std::complex<double>*, lapack_int*, std::complex<double>*,
+        lapack_int*, std::complex<double>*, lapack_int*, double*, lapack_int*, lapack_int*);
+    void
+    LAPACK_stgevc(char*, char*, lapack_int*, lapack_int*, float*, lapack_int*, float*, lapack_int*,
+        float*, lapack_int*, float*, lapack_int*, lapack_int*, lapack_int*, float*, lapack_int*);
+    void
+    LAPACK_dtgevc(char*, char*, lapack_int*, lapack_int*, double*, lapack_int*, double*,
+        lapack_int*, double*, lapack_int*, double*, lapack_int*, lapack_int*, lapack_int*, double*,
+        lapack_int*);
+    void
+    LAPACK_ctgevc(char*, char*, lapack_int*, lapack_int*, std::complex<float>*, lapack_int*,
+        std::complex<float>*, lapack_int*, std::complex<float>*, lapack_int*, std::complex<float>*,
+        lapack_int*, lapack_int*, lapack_int*, std::complex<float>*, float*, lapack_int*);
+    void
+    LAPACK_ztgevc(char*, char*, lapack_int*, lapack_int*, std::complex<double>*, lapack_int*,
+        std::complex<double>*, lapack_int*, std::complex<double>*, lapack_int*,
+        std::complex<double>*, lapack_int*, lapack_int*, lapack_int*, std::complex<double>*,
+        double*, lapack_int*);
+    void
+    LAPACK_stgsen(lapack_int*, lapack_int*, lapack_int*, lapack_int*, lapack_int*, float*,
+        lapack_int*, float*, lapack_int*, float*, float*, float*, float*, lapack_int*, float*,
+        lapack_int*, lapack_int*, float*, float*, float*, float*, lapack_int*, lapack_int*,
+        lapack_int*, lapack_int*);
+    void
+    LAPACK_dtgsen(lapack_int*, lapack_int*, lapack_int*, lapack_int*, lapack_int*, double*,
+        lapack_int*, double*, lapack_int*, double*, double*, double*, double*, lapack_int*, double*,
+        lapack_int*, lapack_int*, double*, double*, double*, double*, lapack_int*, lapack_int*,
+        lapack_int*, lapack_int*);
+    void
+    LAPACK_ctgsen(lapack_int*, lapack_int*, lapack_int*, lapack_int*, lapack_int*,
+        std::complex<float>*, lapack_int*, std::complex<float>*, lapack_int*, std::complex<float>*,
+        std::complex<float>*, std::complex<float>*, lapack_int*, std::complex<float>*, lapack_int*,
+        lapack_int*, float*, float*, float*, std::complex<float>*, lapack_int*, lapack_int*,
+        lapack_int*, lapack_int*);
+    void
+    LAPACK_ztgsen(lapack_int*, lapack_int*, lapack_int*, lapack_int*, lapack_int*,
+        std::complex<double>*, lapack_int*, std::complex<double>*, lapack_int*,
+        std::complex<double>*, std::complex<double>*, std::complex<double>*, lapack_int*,
+        std::complex<double>*, lapack_int*, lapack_int*, double*, double*, double*,
+        std::complex<double>*, lapack_int*, lapack_int*, lapack_int*, lapack_int*);
+    void
+    LAPACK_strsen(char*, char*, lapack_int*, lapack_int*, float*, lapack_int*, float*, lapack_int*,
+        float*, float*, lapack_int*, float*, float*, float*, lapack_int*, lapack_int*, lapack_int*,
+        lapack_int*);
+    void
+    LAPACK_dtrsen(char*, char*, lapack_int*, lapack_int*, double*, lapack_int*, double*,
+        lapack_int*, double*, double*, lapack_int*, double*, double*, double*, lapack_int*,
+        lapack_int*, lapack_int*, lapack_int*);
+    void
+    LAPACK_ctrsen(char*, char*, lapack_int*, lapack_int*, std::complex<float>*, lapack_int*,
+        std::complex<float>*, lapack_int*, std::complex<float>*, lapack_int*, float*, float*,
+        std::complex<float>*, lapack_int*, lapack_int*);
+    void
+    LAPACK_ztrsen(char*, char*, lapack_int*, lapack_int*, std::complex<double>*, lapack_int*,
+        std::complex<double>*, lapack_int*, std::complex<double>*, lapack_int*, double*, double*,
+        std::complex<double>*, lapack_int*, lapack_int*);
     void
     LAPACK_sggev(char*, char*, lapack_int*, float*, lapack_int*, float*, lapack_int*, float*,
         float*, float*, float*, lapack_int*, float*, lapack_int*, float*, lapack_int*, lapack_int*);

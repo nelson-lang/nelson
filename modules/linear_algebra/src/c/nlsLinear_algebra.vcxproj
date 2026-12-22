@@ -237,6 +237,9 @@
     <ClInclude Include="..\include\QRDecomposition.hpp" />
     <ClInclude Include="..\include\ReciprocalConditionNumber.hpp" />
     <ClInclude Include="..\include\SchurDecomposition.hpp" />
+    <ClInclude Include="..\include\GeneralizedSchurDecomposition.hpp" />
+    <ClInclude Include="..\include\SchurHelpers.hpp" />
+    <ClInclude Include="..\include\SchurReordering.hpp" />
     <ClInclude Include="..\include\SqrtMatrix.hpp" />
     <ClInclude Include="..\include\SparseArpack.hpp" />
     <ClInclude Include="..\include\SparseArpackFallback.hpp" />
@@ -273,6 +276,8 @@
     <ClCompile Include="..\cpp\QRDecomposition.cpp" />
     <ClCompile Include="..\cpp\ReciprocalConditionNumber.cpp" />
     <ClCompile Include="..\cpp\SchurDecomposition.cpp" />
+    <ClCompile Include="..\cpp\GeneralizedSchurDecomposition.cpp" />
+    <ClCompile Include="..\cpp\SchurReordering.cpp" />
     <ClCompile Include="..\cpp\SqrtMatrix.cpp" />
     <ClCompile Include="..\cpp\SparseArpack.cpp" />
     <ClCompile Include="..\cpp\SparseArpackFallback.cpp">

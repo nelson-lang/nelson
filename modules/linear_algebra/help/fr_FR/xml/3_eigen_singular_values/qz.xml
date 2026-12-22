@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>qz</keyword>
+  <short_description>Décomposition de Schur généralisée.</short_description>
+  <syntax>
+    <syntax_item>AA = qz(A, B)</syntax_item>
+    <syntax_item>[AA, BB, Q, Z] = qz(A, B)</syntax_item>
+    <syntax_item>[AA, BB, Q, Z, V, W] = qz(A, B)</syntax_item>
+    <syntax_item>[...] = qz(A, B, 'real')</syntax_item>
+    <syntax_item>[...] = qz(A, B, 'complex')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A, B</param_name>
+      <param_description>matrices carrées pleines de même taille, double ou single.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'real' ou 'complex'</param_name>
+      <param_description>forme du résultat.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>AA, BB</param_name>
+      <param_description>matrices triangulaires supérieures ; AA a des blocs 2x2 pour les valeurs propres complexes dans la forme réelle.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>Q, Z</param_name>
+      <param_description>matrices unitaires telles que Q*A*Z = AA et Q*B*Z = BB.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>V, W</param_name>
+      <param_description>vecteurs propres généralisés à droite et à gauche.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>qz</b> calcule la décomposition de Schur généralisée de deux matrices.</p>
+    <p>Sans option, le résultat est complexe, sauf si A et B sont réelles et que toutes les valeurs propres sont réelles.</p>
+    <p><b>ordeig</b> donne les valeurs propres et <b>ordqz</b> change leur ordre.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[A = [1 2; 3 4];
+B = [2 0; 1 3];
+[AA, BB, Q, Z] = qz(A, B)
+norm(Q * A * Z - AA)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordqz">ordqz</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordeig">ordeig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}eig">eig</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

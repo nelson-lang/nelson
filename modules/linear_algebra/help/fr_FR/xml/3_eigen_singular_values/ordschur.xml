@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>ordschur</keyword>
+  <short_description>Réordonne les valeurs propres d'une décomposition de Schur.</short_description>
+  <syntax>
+    <syntax_item>[US, TS] = ordschur(U, T, select)</syntax_item>
+    <syntax_item>[US, TS] = ordschur(U, T, region)</syntax_item>
+    <syntax_item>[US, TS] = ordschur(U, T, clusters)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>U, T</param_name>
+      <param_description>matrices renvoyées par schur.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>select</param_name>
+      <param_description>vecteur logique : les valeurs propres choisies viennent en premier.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>region</param_name>
+      <param_description>'lhp', 'rhp' (demi-plan gauche ou droit), 'udi' ou 'udo' (intérieur ou extérieur du disque unité).</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>clusters</param_name>
+      <param_description>vecteur d'indices de groupes : les groupes sont triés par ordre décroissant.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>US, TS</param_name>
+      <param_description>décomposition réordonnée : US*TS*US' = U*T*U'.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>ordschur</b> réordonne une décomposition de Schur pour placer les valeurs propres choisies en haut à gauche de TS.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[A = [1 2; 3 -4];
+[U, T] = schur(A);
+[US, TS] = ordschur(U, T, 'rhp');
+ordeig(TS)
+norm(US * TS * US' - A)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}schur">schur</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordeig">ordeig</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}ordqz">ordqz</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
