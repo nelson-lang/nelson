@@ -1,3 +1,4 @@
+
 # Changelog
 
 All notable changes to this project will be documented in this file.
@@ -7,98 +8,175 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 2.0.0 - (UNRELEASED)
 
-Nelson 2.0 is a major release. Existing scripts run faster, larger projects can use packages and classes, and Nelson runs in a web browser. This release also includes NFlow, a block diagram editor for modeling and simulation.
+Nelson 2.0 is a major release with improvements to the language, execution performance, scientific computing, and user interfaces.
+
+This release introduces object-oriented programming, packages, a bytecode engine, and a web version of Nelson. It also introduces NFlow, a block diagram editor for modeling, simulation, and code generation.
 
 ### Added
 
 #### Language
 
-- Bytecode engine: loops and recursive functions run much faster, without changes to existing scripts.
-- Object-oriented programming with `classdef`: value and handle classes, inheritance, enumerations, events and listeners, property validation, custom indexing, save and load.
-- Packages, `import`, nested functions, local functions in scripts, and `arguments` blocks for input validation.
-- Direct indexing of a call result, for example `f().Field` or `f()(1)`.
+- Bytecode engine: faster execution of loops and recursive functions without changes to existing scripts.
+- Object-oriented programming with `classdef`: value and handle classes, inheritance, enumerations, events and listeners, property validation, custom indexing, and save and load support.
+- Packages and the `import` statement.
+- Nested functions and local functions in scripts.
+- `arguments` blocks for input validation.
+- Direct indexing of function results, such as `f().Field` and `f()(1)`.
 
 #### NFlow (1.0.0-beta.1)
 
-- Block diagram editor for continuous, discrete, and physical (electrical, mechanical, thermal) models.
-- Simulation from the editor or from scripts with `sim`, `linmod`, and `trim`, with fixed-step and adaptive solvers.
-- Code generation of `ode2`, `ode3`, `ode5`, `ode8`, `ode1be` and `ode23`, with the steps of the simulation.
-- C and Rust code generation, FMI 2.0/3.0 and SSP import and export.
-- The bundled FMI 2.0 and FMI 3.0 example FMUs include a Windows ARM64 library.
-- Model file format `nflow-3`, frozen for this release.
+- Block diagram editor for continuous, discrete, and physical systems (electrical, mechanical, and thermal).
+- Simulation from the editor or from scripts using `sim`, `linmod`, and `trim`.
+- Fixed-step and adaptive solvers.
+- Code generation for the `ode2`, `ode3`, `ode5`, `ode8`, `ode1be`, and `ode23` solvers, including simulation steps.
+- C and Rust code generation.
+- FMI 2.0, FMI 3.0, and SSP import and export.
+- FMI 2.0 and FMI 3.0 example FMUs include Windows ARM64 libraries.
+- The `nflow-3` model file format is frozen for this release.
 
 #### Web (preview)
 
-- Web desktop: Command Window, editor, workspace, and figures in a browser or in the `nelson-webview` window.
-- WebAssembly build: Nelson runs entirely in a browser, with no installation and no server.
+- Web desktop with a Command Window, editor, workspace, and figures.
+- The web desktop is available in a browser or through the `nelson-webview` application.
+- WebAssembly build: Nelson runs directly in a browser without installation or a server.
 
 #### Desktop
 
-- Debugger in the editor on the Qt and web desktops: breakpoints, stepping, and variable inspection.
-- Notebooks (`.nlx`) with code, results, and text.
-- Gallery of animated demos and a documentation window.
+- Integrated debugger on both Qt and web desktops, with breakpoints, step-by-step execution, and variable inspection.
+- Notebooks (`.nlx`) combining code, results, and text.
+- Gallery of animated demos.
+- Documentation window.
 
 #### Data analysis
 
-- `datetime`, `duration`, and `calendarDuration` with time zones and calendar arithmetic.
-- `table`, `timetable`, and `timeseries` with joins, grouping, and missing data handling.
+- `datetime`, `duration`, and `calendarDuration`, with time zone support and calendar arithmetic.
+- `table`, `timetable`, and `timeseries`, with joins, grouping, and missing data handling.
 - `categorical` arrays.
-- Statistics: distribution fitting, regression, hypothesis tests, clustering, and classification.
+- Statistics: distribution fitting, regression, hypothesis testing, clustering, and classification.
 - 2-D and 3-D image processing.
 
 #### Scientific computing
 
-- ODE solvers (`ode45`, `ode15s`, ...), delay differential equations (`dde23`), and boundary value problems (`bvp4c`).
-- Optimization: `fminsearch`, `fmincon`, `fsolve`, `linprog`, `quadprog`, and problem-based modeling.
-- Optional GPU computing with `gpuArray` on Windows, Linux, and macOS, without depending on a proprietary GPU stack.
-- `gpuArray` on WebGPU: `arrayfun` of whole functions, WGSL kernels with `parallel.gpu.WGSLKernel`, mixed-radix FFT, `pagefun`, sparse matrices with their products, sums, blocks, indexing, concatenation and iterative solvers (`pcg`, `bicgstab`, `cgs`, `bicg`, `qmr`, `gmres`, `minres`, `lsqr`, `lsmr`) on the device, sparse creators with `'like'`.
+- Ordinary differential equation solvers, including `ode45` and `ode15s`.
+- Delay differential equation solver (`dde23`).
+- Boundary value problem solver (`bvp4c`).
+- Optimization functions: `fminsearch`, `fmincon`, `fsolve`, `linprog`, and `quadprog`.
+- Problem-based optimization.
+- Optional GPU computing with `gpuArray` on Windows, Linux, and macOS, without requiring a proprietary GPU computing stack.
+- WebGPU support for `gpuArray`, including:
+  - GPU execution of functions using `arrayfun`.
+  - Custom WGSL kernels with `parallel.gpu.WGSLKernel`.
+  - Mixed-radix FFT.
+  - Page-wise operations with `pagefun`.
+  - Sparse matrix operations: multiplication, addition, block operations, indexing, and concatenation.
+  - Sparse matrix creation using the `'like'` option.
+  - GPU iterative solvers: `pcg`, `bicgstab`, `cgs`, `bicg`, `qmr`, `gmres`, `minres`, `lsqr`, and `lsmr`.
 
 #### Graphics and user interfaces
 
-- Pie, donut, bubble, polar, and box charts, `isosurface`, annotations, and lighting.
-- `uifigure` components: panels, tabs, grids, sliders, gauges, tables, and trees.
-- `getpixelposition` and `setpixelposition`: read and set the position of a figure, container, control, or axes in pixels, whatever its `Units`.
+- Pie, donut, bubble, polar, and box charts.
+- `isosurface`, annotations, and lighting.
+- `uifigure` components: panels, tabs, grid layouts, sliders, gauges, tables, and trees.
+- `getpixelposition` and `setpixelposition` to get and set the position of figures, containers, controls, and axes in pixels, regardless of their `Units` property.
 
 #### Interoperability
 
-- `.xlsx` read and write on every platform, and optional NetCDF and Parquet support.
-- `readlines`, `writelines`, and partial loading and saving of MAT-files with `matfile`.
-- `nelson.io.zip`, `nelson.io.zstd`, `nelson.io.gzip` and `nelson.io.tar`: read and write ZIP entries, tar archives (plain, gzip or Zstandard), gzip and Zstandard data without extracting files, with `fopen` file identifiers on entries and compressed data, password-protected ZIP archives (WinZip AES and traditional encryption) and http/https sources.
-- Python package to drive Nelson from Python, with NumPy and pandas conversion.
-- `nelson.os.Process`: start an external program and stream its standard input and output without blocking.
-- AI assistant toolkit under the `nelson.ai` namespace: `nelson.ai.ask`/`options`/`models` (Ollama, OpenAI-compatible, codex-cli), `nelson.ai.agent` (agentic loop), `nelson.ai.skills`, `nelson.ai.mcp.server`/`info`/`call` (MCP server and in-process tools), and `nelson.ai.acp.connect`/`prompt`/`close` (Agent Client Protocol client over `nelson.os.Process`).
+- Reading and writing `.xlsx` files on all platforms.
+- Optional NetCDF and Parquet support.
+- `readlines` and `writelines`.
+- Partial loading and saving of MAT-files using `matfile`.
+- Archive and compression support through `nelson.io.zip`, `nelson.io.zstd`, `nelson.io.gzip`, and `nelson.io.tar`:
+  - Reading and writing ZIP and TAR archives.
+  - Support for Gzip and Zstandard compression.
+  - Direct access to archive entries and compressed data without extracting files.
+  - File identifiers with `fopen` for archive entries and compressed data.
+  - Password-protected ZIP archives with WinZip AES and traditional encryption.
+  - HTTP and HTTPS sources.
+- Python package to control Nelson from Python, with NumPy and pandas data conversion.
+- `nelson.os.Process` to run external programs with non-blocking standard input and output.
 - Optional `compiler` module to build standalone applications and installers from `.m` files.
+
+#### Artificial Intelligence
+
+- AI tools available under the `nelson.ai` namespace:
+  - `nelson.ai.ask`, `nelson.ai.options`, and `nelson.ai.models`: support for Ollama, OpenAI-compatible APIs, and Codex CLI.
+  - `nelson.ai.agent`: agent execution loop.
+  - `nelson.ai.skills`: skill management.
+  - `nelson.ai.mcp.server`, `nelson.ai.mcp.info`, and `nelson.ai.mcp.call`: Model Context Protocol (MCP) server and in-process tools.
+  - `nelson.ai.acp.connect`, `nelson.ai.acp.prompt`, and `nelson.ai.acp.close`: Agent Client Protocol (ACP) client using `nelson.os.Process`.
 
 #### Developer tools
 
-- `checkcode`, `nelson-lint`, and `nelson-lsp`.
-- `nelson.unittest` reports in HTML, JSON, JUnit XML, and TAP13.
-- `nmm`: dependency resolution, lockfiles, and publishing.
+- Static code analysis with `checkcode` and `nelson-lint`.
+- Language Server Protocol (LSP) support with `nelson-lsp`.
+- Test reports with `nelson.unittest` in HTML, JSON, JUnit XML, and TAP13 formats.
+- `nmm`: dependency resolution, lockfiles, and package publishing.
 
 ### Changed
 
-- Breaking: `end` is required to close blocks, and a file whose name differs from its function name raises an error.
-- Breaking: `isapprox` compares element by element and takes a tolerance level or `AbsoluteTolerance`/`RelativeTolerance`; the previous behavior is `isapproxnorm`.
-- Linear algebra (`\`, `/`, `lu`, `det`, `chol`) is faster, handles `NaN`/`Inf` and edge cases more consistently, and gives the same results on every platform for small matrices.
-- More options for existing functions: `'like'` for `eps`, `realmax`, `intmax`, ..., `save -struct`, `'Tolerance'`, `'MaxIterations'`, `'SubspaceDimension'` and start vectors for `eigs` (`'StartVector'`) and `svds` (`'LeftStartVector'`, `'RightStartVector'`), full matrices in `svds`, unsorted points in `interp1` and `spline`, `hgtransform` parents for `plot`, `surf`, `patch`, and `text`.
-- A function file on the path always takes precedence over a built-in of the same name.
-- `filewrite` is about 6 times faster on large text.
-- `patch` no longer widens manual axes limits (`XLim`, `YLim`, `ZLim`) to include the new patch.
-- `xlim`, `ylim` and `zlim` accept and return `datetime` limits on datetime axes; `image`, `imagesc` and `imshow` fix manual limits to the image and leave a held axes unchanged.
-- `'characters'` units of figures, axes and UI components use a 7 by 15 point cell (28/3 by 20 pixels), as the root `ScreenSize` already did, instead of 8 by 16 pixels.
-- `Position`, `InnerPosition` and `OuterPosition` of figures, axes, charts, layouts, legends, colorbars, `uicontrol` and UI components, and `Position` of `rectangle`, accept only four finite numeric values with a non-negative width and height.
-- `heatmap` takes a figure, a UI container or a tiled layout as parent (no longer an axes), as first argument or with `'Parent'`, replaces the current axes of that container and is reported as a child of the container (`Children`, `findobj`, `gca`, `Parent`); `title`, `xlabel`, `ylabel`, `grid`, `colormap`, `clim` and `colorbar` act on the chart, `delete` removes it with its colorbar; `line` and `hggroup` given a `'Parent'` no longer create an axes in the current figure.
-- `drawnow`, `pause`, `figure`, `waitfor` and the prompt run every pending graphics and timer callback instead of one per call.
-- `eigs` and `svds` no longer stop with an error when ARPACK reaches its iteration limit: they return the values that converged, `NaN` for the others, and a warning, or a `flag` output (`[V, D, flag] = eigs(...)`). ARPACK is now also used on Windows ARM64.
-- `ishermitian` accepts sparse matrices, real or complex.
-- `issymmetric` accepts sparse matrices, and its tolerance form `issymmetric(A, tol)` bounds the difference between `A(i, j)` and `A(j, i)` in both directions.
+#### Breaking changes
+
+- The `end` keyword is required to close blocks.
+- A function file must have the same name as its main function. A mismatch now raises an error.
+- `isapprox` now performs element-wise comparisons and accepts a tolerance level or the `AbsoluteTolerance` and `RelativeTolerance` options. The previous behavior is available through `isapproxnorm`.
+
+#### Language
+
+- A function file on the path always takes precedence over a built-in function with the same name.
+
+#### Performance and numerical computing
+
+- Improved performance of linear algebra operations (`\`, `/`, `lu`, `det`, and `chol`).
+- More consistent handling of `NaN`, `Inf`, and edge cases in linear algebra operations.
+- Consistent results across platforms for small matrices.
+- Added the `'like'` option to existing functions, including `eps`, `realmax`, and `intmax`.
+- Added support for `'Tolerance'`, `'MaxIterations'`, and `'SubspaceDimension'` in `eigs` and `svds`.
+- Added start vector options:
+  - `eigs`: `'StartVector'`.
+  - `svds`: `'LeftStartVector'` and `'RightStartVector'`.
+- `svds` now supports full matrices.
+- `eigs` and `svds` no longer raise an error when ARPACK reaches its iteration limit. They return converged values, `NaN` for non-converged values, and a warning or a `flag` output.
+- ARPACK is now used on Windows ARM64.
+- `interp1` and `spline` support unsorted sample points.
+- `ishermitian` supports real and complex sparse matrices.
+- `issymmetric` supports sparse matrices. The tolerance-based syntax `issymmetric(A, tol)` checks the difference between `A(i, j)` and `A(j, i)` in both directions.
+
+#### File management
+
+- Added support for `save -struct`.
+- `filewrite` is approximately 6 times faster when writing large text files.
+
+#### Graphics and user interfaces
+
+- `plot`, `surf`, `patch`, and `text` support `hgtransform` objects as parents.
+- `patch` no longer changes manually defined axes limits (`XLim`, `YLim`, and `ZLim`).
+- `xlim`, `ylim`, and `zlim` accept and return `datetime` limits on datetime axes.
+- `image`, `imagesc`, and `imshow` set manual axes limits to the image boundaries and leave axes unchanged when `hold` is enabled.
+- The `'characters'` unit for figures, axes, and UI components now uses a 7 by 15 point cell.
+- `Position`, `InnerPosition`, and `OuterPosition` properties of figures, axes, charts, layouts, legends, colorbars, `uicontrol`, and UI components require four finite numeric values with non-negative width and height. The same validation applies to the `Position` property of `rectangle`.
+- `heatmap` now uses a figure, a UI container, or a tiled layout as its parent instead of an axes object:
+  - The parent can be specified as the first argument or through the `'Parent'` option.
+  - The chart replaces the current axes of its parent container.
+  - The chart is accessible through `Children`, `findobj`, `gca`, and `Parent`.
+  - `title`, `xlabel`, `ylabel`, `grid`, `colormap`, `clim`, and `colorbar` operate directly on the chart.
+  - Deleting the chart also deletes its colorbar.
+- `line` and `hggroup` no longer create an axes in the current figure when a parent is explicitly specified.
+- `drawnow`, `pause`, `figure`, `waitfor`, and the command prompt now process all pending graphics and timer callbacks instead of one callback per call.
+
+### Deprecated
+
+- The Qt desktop, the `qml_engine` module, and all Qt dependencies will be removed in Nelson 2.1.0. The Qt desktop will be replaced by the webview-based desktop.
 
 ### Removed
 
-- COM support on Windows (`com_engine` module). Excel files are read and written with the native `.xlsx` functions.
+- COM support on Windows (`com_engine` module, available as external module). Excel files are now handled by the native `.xlsx` functions.
 - Nelson in the cloud (`sio_client` module), replaced by the web desktop and the WebAssembly build.
-- Gateway generator (`nig` module).
+- Gateway generator (`nig` module, replaced by external module `ngen`).
 - Chocolatey and Scoop packaging scripts have been moved to a separate repository.
+
+### Acknowledgements
+
+Special thanks to Serge Steer, Ramine Nikoukhah, Yann Debray, and Sylvain Corlay for their work and ideas, which have helped shape Nelson 2.0.0.
 
 ## Previous changelog
 
