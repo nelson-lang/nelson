@@ -649,6 +649,48 @@ PathFunctionIndexerManager::addPaths(const wstringVector& paths, bool begin, boo
     return added;
 }
 //=============================================================================
+void
+PathFunctionIndexerManager::placePaths(const wstringVector& paths, bool begin, bool frozen)
+{
+    std::lock_guard<std::recursive_mutex> lock(m_mutex);
+    const auto previous = _pathFuncVector;
+    for (const auto& path : paths) {
+        addPathWithoutRefresh(path, begin, frozen);
+    }
+    std::vector<PathFunctionIndexer*> placed;
+    placed.reserve(_pathFuncVector.size());
+    for (const auto& path : paths) {
+        const std::wstring normalizedPath = FileSystemWrapper::Path::normalize(path);
+        const std::string identity = PathFunctionIndexer::directoryIdentity(normalizedPath);
+        const auto it = std::find_if(_pathFuncVector.begin(), _pathFuncVector.end(),
+            [&normalizedPath, &identity](const PathFunctionIndexer* x) {
+                return x->isSameDirectory(normalizedPath, identity);
+            });
+        if (it != _pathFuncVector.end()) {
+            placed.push_back(*it);
+            _pathFuncVector.erase(it);
+        }
+    }
+    _pathFuncVector.insert(
+        begin ? _pathFuncVector.begin() : _pathFuncVector.end(), placed.begin(), placed.end());
+    if (_pathFuncVector != previous) {
+        updateWatchedPaths();
+        refreshFunctionsMap();
+    }
+}
+//=============================================================================
+void
+PathFunctionIndexerManager::updateWatchedPaths()
+{
+    _pathWatchFuncVector.clear();
+    _pathWatchFuncVector.reserve(_pathFuncVector.size());
+    for (auto* pathFunc : _pathFuncVector) {
+        if (pathFunc->isWithWatcher()) {
+            _pathWatchFuncVector.emplace_back(pathFunc);
+        }
+    }
+}
+//=============================================================================
 bool
 PathFunctionIndexerManager::addPathWithoutRefresh(const std::wstring& path, bool begin, bool frozen)
 {
@@ -705,13 +747,7 @@ PathFunctionIndexerManager::removePath(const std::wstring& path)
         delete pf;
         _pathFuncVector.erase(it);
 
-        _pathWatchFuncVector.clear();
-        _pathWatchFuncVector.reserve(_pathFuncVector.size());
-        for (const auto* pathFunc : _pathFuncVector) {
-            if (pathFunc->isWithWatcher()) {
-                _pathWatchFuncVector.emplace_back(const_cast<PathFunctionIndexer*>(pathFunc));
-            }
-        }
+        updateWatchedPaths();
         refreshFunctionsMap();
         return true;
     }

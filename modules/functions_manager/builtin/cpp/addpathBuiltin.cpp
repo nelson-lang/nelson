@@ -118,9 +118,10 @@ Nelson::FunctionsGateway::addpathBuiltin(int nLhs, const ArrayOfVector& argIn)
         }
     }
     std::wstring previousPaths = PathFunctionIndexerManager::getInstance()->getPathNameAsString();
+    wstringVector directories;
     for (const std::wstring& param : params) {
         if (FileSystemWrapper::Path::is_directory(param)) {
-            PathFunctionIndexerManager::getInstance()->addPath(param, beginOption, frozenOption);
+            directories.push_back(param);
         } else {
             RaiseWarning(L"Nelson:addpath:notADirectory",
                 resolveMessageTemplate(
@@ -128,6 +129,7 @@ Nelson::FunctionsGateway::addpathBuiltin(int nLhs, const ArrayOfVector& argIn)
                     + L" " + param + L"\n");
         }
     }
+    PathFunctionIndexerManager::getInstance()->placePaths(directories, beginOption, frozenOption);
     if (nLhs == 1) {
         retval << ArrayOf::characterArray(previousPaths);
     }

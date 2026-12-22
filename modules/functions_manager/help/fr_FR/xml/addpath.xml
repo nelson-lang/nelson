@@ -51,6 +51,7 @@
     >Il est également possible d&apos;ajouter des listes de noms de répertoires séparés par pathsep.</p>
     <p
     >Les chemins inexistants ne seront pas ajoutés et un avertissement sera émis.</p>
+    <p>Les répertoires gardent l&apos;ordre dans lequel ils sont donnés. Un répertoire déjà présent dans le chemin de recherche est déplacé au début, ou à la fin avec <b>-end</b>.</p>
     <p
     >Les observateurs de fichiers sont désactivés pour les modules internes.</p>
   </description>

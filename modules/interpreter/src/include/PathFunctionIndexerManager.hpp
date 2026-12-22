@@ -76,6 +76,9 @@ private:
     void
     refreshFunctionsMap();
 
+    void
+    updateWatchedPaths();
+
     // Called with m_mutex held; the caller refreshes the functions map.
     bool
     addPathWithoutRefresh(const std::wstring& path, bool begin, bool frozen);
@@ -122,6 +125,9 @@ public:
     // Same as addPath in order, with one functions map refresh; returns how many were added.
     size_t
     addPaths(const wstringVector& paths, bool begin, bool frozen);
+    // Puts these directories first or last, in their order; those already on the path are moved.
+    void
+    placePaths(const wstringVector& paths, bool begin, bool frozen);
     bool
     removePath(const std::wstring& path);
     wstringVector
