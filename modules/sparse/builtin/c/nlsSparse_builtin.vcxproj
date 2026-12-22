@@ -209,6 +209,8 @@
     <ClCompile Include="..\cpp\spconvertBuiltin.cpp" />
     <ClCompile Include="..\cpp\spdiagsBuiltin.cpp" />
     <ClCompile Include="..\cpp\sprankBuiltin.cpp" />
+    <ClCompile Include="..\cpp\dmpermBuiltin.cpp" />
+    <ClCompile Include="..\cpp\SparsityPattern.cpp" />
     <ClCompile Include="..\cpp\sparseBuiltin.cpp" />
     <ClCompile Include="..\cpp\sparsedouble_horzcatBuiltin.cpp" />
     <ClCompile Include="..\cpp\sparsedouble_imagBuiltin.cpp" />
@@ -234,6 +236,8 @@
     <ClInclude Include="..\include\spconvertBuiltin.hpp" />
     <ClInclude Include="..\include\spdiagsBuiltin.hpp" />
     <ClInclude Include="..\include\sprankBuiltin.hpp" />
+    <ClInclude Include="..\include\dmpermBuiltin.hpp" />
+    <ClInclude Include="..\include\SparsityPattern.hpp" />
     <ClInclude Include="..\include\sparseBuiltin.hpp" />
     <ClInclude Include="..\include\sparsedouble_horzcatBuiltin.hpp" />
     <ClInclude Include="..\include\sparsedouble_imagBuiltin.hpp" />

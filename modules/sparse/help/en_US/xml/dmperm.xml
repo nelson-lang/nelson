@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>dmperm</keyword>
+  <short_description>Dulmage-Mendelsohn decomposition.</short_description>
+  <syntax>
+    <syntax_item>p = dmperm(A)</syntax_item>
+    <syntax_item>[p, q, r, s, cc, rr] = dmperm(A)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description>full or sparse matrix, floating-point or logical.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description>with one output, p(j) is the row matched with column j, or 0. Otherwise, row permutation.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>q</param_name>
+      <param_description>column permutation.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>r, s</param_name>
+      <param_description>limits of the blocks: block k is A(p(r(k):r(k+1)-1), q(s(k):s(k+1)-1)).</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>cc, rr</param_name>
+      <param_description>limits of the coarse blocks.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>dmperm</b> permutes the rows and columns of A so that A(p, q) is block upper triangular. Only the position of the nonzero elements is used.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[A = [1 0 1; 0 1 0; 1 0 1];
+[p, q, r, s] = dmperm(A);
+A(p, q)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${sparse}sprank">sprank</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${sparse}symrcm">symrcm</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

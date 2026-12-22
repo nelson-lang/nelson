@@ -9,6 +9,7 @@
 //=============================================================================
 #include "NelsonGateway.hpp"
 #include "IJVBuiltin.hpp"
+#include "dmpermBuiltin.hpp"
 #include "fullBuiltin.hpp"
 #include "nnzBuiltin.hpp"
 #include "nzmaxBuiltin.hpp"
@@ -33,6 +34,7 @@ static const nlsGateway gateway[] = {
     { "spdiags", (ptrBuiltin)Nelson::SparseGateway::spdiagsBuiltin, 2, 4 },
     { "sprank", (ptrBuiltin)Nelson::SparseGateway::sprankBuiltin, 1, 1 },
     { "symrcm", (ptrBuiltin)Nelson::SparseGateway::symrcmBuiltin, 1, 1 },
+    { "dmperm", (ptrBuiltin)Nelson::SparseGateway::dmpermBuiltin, 6, 1 },
     { "IJV", (ptrBuiltin)Nelson::SparseGateway::IJVBuiltin, -1, 1 },
 };
 //=============================================================================
