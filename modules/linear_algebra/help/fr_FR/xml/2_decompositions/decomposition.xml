@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>decomposition</keyword>
+  <short_description>Décomposition d'une matrice pour résoudre plusieurs systèmes linéaires.</short_description>
+  <syntax>
+    <syntax_item>D = decomposition(A)</syntax_item>
+    <syntax_item>D = decomposition(A, type)</syntax_item>
+    <syntax_item>D = decomposition(A, type, 'upper')</syntax_item>
+    <syntax_item>D = decomposition(A, type, 'lower')</syntax_item>
+    <syntax_item>D = decomposition(..., 'CheckCondition', tf)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A</param_name>
+      <param_description>matrice, double ou single.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>type</param_name>
+      <param_description>'auto' (par défaut), 'lu', 'qr', 'chol', 'triangular' ou 'diagonal'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'upper' ou 'lower'</param_name>
+      <param_description>partie de A à utiliser avec 'chol' ou 'triangular'.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>tf</param_name>
+      <param_description>false pour ne pas afficher l'avertissement sur les matrices mal conditionnées.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>D</param_name>
+      <param_description>objet décomposition.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>decomposition</b> factorise A une seule fois. D\b et b/D réutilisent ensuite les facteurs, ce qui est plus rapide que A\b avec de nombreux seconds membres.</p>
+    <p>D', -D, D*c et D/c avec un scalaire c sont pris en charge. <b>isIllConditioned</b> et <b>rcond</b> donnent le conditionnement, et <b>rank</b> le rang d'une décomposition 'qr'.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[A = [4 1; 2 3];
+D = decomposition(A);
+x = D \ [1; 2]
+y = D \ [3; 4]
+D.Type]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${linear_algebra}lu">lu</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}chol">chol</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}qr">qr</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${linear_algebra}linsolve">linsolve</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
