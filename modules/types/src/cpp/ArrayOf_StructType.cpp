@@ -67,6 +67,20 @@ ArrayOf::fieldCount() const
     return static_cast<indexType>(dp->fieldNames().size());
 }
 //=============================================================================
+ArrayOf
+ArrayOf::unsetField()
+{
+    ArrayOf res;
+    res.dp = Data::sharedUnsetField()->copy();
+    return res;
+}
+//=============================================================================
+bool
+ArrayOf::isUnsetField() const
+{
+    return !hasScalarStorage() && dp != nullptr && dp->isUnsetField();
+}
+//=============================================================================
 const ArrayOf*
 ArrayOf::structFieldElement(indexType ordinal, const std::string& fieldName, bool scalarOnly) const
 {
@@ -78,9 +92,14 @@ ArrayOf::structFieldElement(indexType ordinal, const std::string& fieldName, boo
     if (index < 0) {
         return nullptr;
     }
-    return static_cast<const ArrayOf*>(dp->data())
+    const ArrayOf* element = static_cast<const ArrayOf*>(dp->data())
         + ((ordinal - 1) * static_cast<indexType>(dp->fieldNames().size())
             + static_cast<indexType>(index));
+    if (element->isUnsetField()) {
+        static const ArrayOf emptyField;
+        return &emptyField;
+    }
+    return element;
 }
 //=============================================================================
 const ArrayOf*
@@ -234,7 +253,7 @@ ArrayOf::field(const std::string& fieldName) const
         raiseNonExistentField(*this, fieldName);
     }
     const ArrayOf* qp = (const ArrayOf*)dp->data();
-    return qp[ndx];
+    return qp[ndx].isUnsetField() ? ArrayOf() : qp[ndx];
 }
 //=============================================================================
 ArrayOfVector
@@ -258,7 +277,8 @@ ArrayOf::fieldAsList(const std::string& fieldName) const
     ArrayOfVector m;
     m.reserve(static_cast<size_t>(N));
     for (indexType i = 0; i < N; i++) {
-        m.push_back(qp[i * fieldCount + ndx]);
+        const ArrayOf& value = qp[i * fieldCount + ndx];
+        m.push_back(value.isUnsetField() ? ArrayOf() : value);
     }
     return m;
 }
@@ -408,6 +428,12 @@ ArrayOf::insertFieldName(const std::string& fieldName)
             for (indexType j = 0; j < oldFieldCount; j++) {
                 rp[e * fN + j] = qp[e * oldFieldCount + j];
             }
+        }
+    }
+    if (dataClass == NLS_STRUCT_ARRAY && elementCount() > 1) {
+        const ArrayOf unset = ArrayOf::unsetField();
+        for (indexType e = 0; e < elementCount(); e++) {
+            rp[e * fN + oldFieldCount] = unset;
         }
     }
     dp = dp->putData(dataClass, dp->dimensions_, rp, false, names);

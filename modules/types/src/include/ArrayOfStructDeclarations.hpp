@@ -41,6 +41,14 @@ fieldIndexFromList(const std::string& fName, const stringVector& fieldNames) con
  */
 [[nodiscard]] bool
 isField(const std::string& fieldName) const;
+/**
+ * The value stored in a structure field that no code has set: a 0x0 double. Reading the field
+ * gives an ordinary empty array.
+ */
+static ArrayOf
+unsetField();
+[[nodiscard]] bool
+isUnsetField() const;
 //=============================================================================
 // struct array
 //=============================================================================

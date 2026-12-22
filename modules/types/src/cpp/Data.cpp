@@ -56,6 +56,7 @@ Data::~Data() { freeDataBlock(); }
 // The shared empty block is never freed: its owner count is left alone, so default values
 // cost no atomic operation (a racy first use only shifts a count pinned at max / 2).
 static std::atomic<const Data*> immortalEmptyBlock { nullptr };
+static std::atomic<const Data*> unsetFieldBlock { nullptr };
 //=============================================================================
 Data*
 Data::sharedEmptyDouble()
@@ -68,6 +69,24 @@ Data::sharedEmptyDouble()
         return block;
     }();
     return shared;
+}
+//=============================================================================
+Data*
+Data::sharedUnsetField()
+{
+    static Data* shared = [] {
+        auto* block = new Data(NLS_DOUBLE, Dimensions(0, 0), nullptr);
+        block->owners.store(std::numeric_limits<indexType>::max() / 2, std::memory_order_relaxed);
+        unsetFieldBlock.store(block, std::memory_order_release);
+        return block;
+    }();
+    return shared;
+}
+//=============================================================================
+bool
+Data::isUnsetField() const
+{
+    return this == unsetFieldBlock.load(std::memory_order_relaxed);
 }
 //=============================================================================
 Data*

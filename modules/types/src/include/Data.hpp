@@ -94,6 +94,14 @@ private:
      */
     static Data*
     sharedEmptyDouble();
+    /**
+     * Another shared 0x0 real double block: the value of a structure field that no code has
+     * set, such as the other fields of the elements added by s(3).x = 1.
+     */
+    static Data*
+    sharedUnsetField();
+    bool
+    isUnsetField() const;
     Data*
     copy();
     /**

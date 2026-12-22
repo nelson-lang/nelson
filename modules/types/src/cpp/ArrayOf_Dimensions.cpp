@@ -133,6 +133,17 @@ ArrayOf::dimensionLength(int t) const
     return 0;
 }
 //=============================================================================
+// Fields of the elements added to a structure array, until a value is assigned.
+static void
+markUnsetFields(void* data, indexType first, indexType last)
+{
+    auto* elements = static_cast<ArrayOf*>(data);
+    const ArrayOf unset = ArrayOf::unsetField();
+    for (indexType k = first; k < last; ++k) {
+        elements[k] = unset;
+    }
+}
+//=============================================================================
 void
 ArrayOf::resize(Dimensions& a)
 {
@@ -156,6 +167,9 @@ ArrayOf::resize(Dimensions& a)
     }
     const stringVector& fieldNames = dp->fieldNames();
     void* dst_data = allocateArrayOf(dp->dataClass, newSize.elementCount(), fieldNames, true);
+    if (dp->dataClass == NLS_STRUCT_ARRAY) {
+        markUnsetFields(dst_data, 0, newSize.elementCount() * fieldNames.size());
+    }
     if (!isEmpty()) {
         Dimensions curPos(dp->dimensions_.length());
         indexType rowCount = dp->dimensions_[0];
@@ -280,6 +294,10 @@ ArrayOf::vectorResize(indexType max_index)
                 } else {
                     copyElements(0, dstData, 0, currentCount);
                 }
+            }
+            if (dp->dataClass == NLS_STRUCT_ARRAY) {
+                markUnsetFields(
+                    dstData, currentCount * fieldNames.size(), capacity * fieldNames.size());
             }
             dp = dp->putData(dp->dataClass, newDim, dstData, dp->sparse, fieldNames, capacity);
             return;
