@@ -194,6 +194,7 @@
     <ClCompile Include="..\cpp\ModulesHelpers.cpp" />
     <ClCompile Include="..\cpp\ModulesManager.cpp" />
     <ClCompile Include="..\cpp\ReadUserModules.cpp" />
+    <ClCompile Include="..\cpp\SavedSearchPath.cpp" />
     <ClCompile Include="..\cpp\RemoveGateway.cpp" />
     <ClCompile Include="..\cpp\RemoveModule.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
@@ -212,6 +213,7 @@
     <ClInclude Include="..\include\GatewaysManager.hpp" />
     <ClInclude Include="..\include\GetExternalModulesPath.hpp" />
     <ClInclude Include="..\include\ReadUserModules.hpp" />
+    <ClInclude Include="..\include\SavedSearchPath.hpp" />
     <ClInclude Include="..\include\RemoveGateway.hpp" />
     <ClInclude Include="..\include\RemoveModule.hpp" />
     <ClInclude Include="semver\semver.h" />

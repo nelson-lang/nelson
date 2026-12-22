@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>savepath</keyword>
+  <short_description>Save the search path for the next sessions.</short_description>
+  <syntax>
+    <syntax_item>savepath</syntax_item>
+    <syntax_item>savepath(filename)</syntax_item>
+    <syntax_item>status = savepath()</syntax_item>
+    <syntax_item>status = savepath(filename)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>a string: name of the file to write. A relative name is relative to the current folder.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>status</param_name>
+      <param_description>a double: 0 if the search path is saved, 1 if the file cannot be written.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>savepath</b> saves the folders that you added to the search path. Nelson adds them again at the next startup.</p>
+    <p><b>savepath</b> without file name writes the file <b>searchpath.conf</b> in the folder returned by <b>prefdir</b>. This file replaces the one saved before.</p>
+    <p>Only your folders are saved, in their order: the ones placed before the folders of the Nelson modules, then the ones placed after. The folders of the modules are not saved because they depend on the installation. The <b>userpath</b> folder is not saved either, because it has its own setting.</p>
+    <p>Nelson loads the saved folders before it runs the <b>startup.m</b> files. A saved folder that no longer exists is skipped with a warning. If a saved folder contains a file <b>startup.m</b>, this file is executed too.</p>
+    <p>The options <b>--no-user-startup</b> and <b>--no-startup</b> of the executable disable the loading of the saved folders.</p>
+    <p><b>savepath(filename)</b> writes a function file that returns the search path as a string. Nelson does not read this file at startup. Call the function and give its result to <b>path</b> to apply it.</p>
+    <p>When the file cannot be written, <b>savepath</b> displays a warning if <b>status</b> is not requested.</p>
+    <p>To go back to the default search path in the next sessions, call <b>restoredefaultpath</b> and then <b>savepath</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Save the search path in a file and display this file</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[folder = [tempdir(), 'my_functions'];
+mkdir(folder);
+addpath(folder);
+filename = [tempdir(), 'my_saved_path.m'];
+status = savepath(filename)
+rmpath(folder);
+disp(fileread(filename))
+delete(filename);
+rmdir(folder);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Read the search path again from a file</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[previous = path();
+folder = [tempdir(), 'my_functions'];
+mkdir(folder);
+addpath(folder);
+filename = [tempdir(), 'my_saved_path.m'];
+savepath(filename);
+path(previous);
+run_folder = cd(tempdir());
+p = my_saved_path();
+cd(run_folder);
+contains(p, 'my_functions')
+delete(filename);
+rmdir(folder);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${functions_manager}pathdef">pathdef</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}addpath">addpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}rmpath">rmpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}path">path</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}userpath">userpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}restoredefaultpath">restoredefaultpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${engine}startup">startup</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${core}prefdir">prefdir</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -64,6 +64,7 @@
 #include "ComputeNelsonPaths.hpp"
 #include "i18n.hpp"
 #include "PathFunctionIndexerManager.hpp"
+#include "SavedSearchPath.hpp"
 #include "RuntimeDispatch.hpp"
 #ifdef NELSON_WEB_GUI_ENABLED
 #include "MainWebGuiDynamic.hpp"
@@ -302,6 +303,31 @@ restoreDesktopCurrentDirectory()
     }
 }
 //=============================================================================
+// Folders saved by savepath in a previous session; a problem never stops the startup.
+static void
+loadSavedSearchPath(Evaluator* eval)
+{
+    UserSearchPath userSearchPath;
+    const SavedPathStatus status = readSavedSearchPath(userSearchPath);
+    if (status == SavedPathStatus::NotSaved) {
+        return;
+    }
+    Interface* io = eval->getInterface();
+    if (status == SavedPathStatus::Invalid) {
+        io->warningMessage(
+            formatI18nMessage(resolveMessageTemplate(L"Nelson:engine:invalidSavedPath",
+                                  L"The saved search path is ignored, invalid file: %s"),
+                getSavedSearchPathFilename()));
+        return;
+    }
+    for (const auto& folder : applyUserSearchPath(userSearchPath)) {
+        io->warningMessage(
+            formatI18nMessage(resolveMessageTemplate(L"Nelson:engine:missingSavedPathFolder",
+                                  L"Folder of the saved search path not found: %s"),
+                folder));
+    }
+}
+//=============================================================================
 // An error left uncaught by the -e command sets the exit code to 1. A later
 // exit(code) overrides it; dbquit and quit leave it untouched. A command with
 // nothing to run (a comment alone) is not an error: the evaluator records it
@@ -365,6 +391,9 @@ NelsonMainStates(Evaluator* eval, bool haveNoStartup, bool haveNoUserStartup,
                 goto FINISH;
             }
             eval->resetState();
+        }
+        if (!haveNoUserStartup) {
+            loadSavedSearchPath(eval);
         }
         restoreDesktopCurrentDirectory();
         if (!haveNoUserStartup && loadUserModulesSucceeced) {

@@ -21,9 +21,11 @@
 #include "ismacroBuiltin.hpp"
 #include "macroargsBuiltin.hpp"
 #include "pathBuiltin.hpp"
+#include "pathdefBuiltin.hpp"
 #include "rehashBuiltin.hpp"
 #include "restoredefaultpathBuiltin.hpp"
 #include "rmpathBuiltin.hpp"
+#include "savepathBuiltin.hpp"
 #include "userpathBuiltin.hpp"
 #include "whatBuiltin.hpp"
 #include "whichBuiltin.hpp"
@@ -50,6 +52,8 @@ static const nlsGateway gateway[] = {
     { "rmpath", (ptrBuiltin)Nelson::FunctionsGateway::rmpathBuiltin, 1, -1,
         CPP_BUILTIN_WITH_EVALUATOR },
     { "path", (ptrBuiltin)Nelson::FunctionsGateway::pathBuiltin, 1, 2 },
+    { "savepath", (ptrBuiltin)Nelson::FunctionsGateway::savepathBuiltin, 1, 1 },
+    { "pathdef", (ptrBuiltin)Nelson::FunctionsGateway::pathdefBuiltin, 1, 2 },
     { "ismacro", (ptrBuiltin)Nelson::FunctionsGateway::ismacroBuiltin, 1, 1,
         CPP_BUILTIN_WITH_EVALUATOR },
     { "isbuiltin", (ptrBuiltin)Nelson::FunctionsGateway::isbuiltinBuiltin, 1, 1,

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>pathdef</keyword>
+  <short_description>Chemin de recherche enregistré par savepath.</short_description>
+  <syntax>
+    <syntax_item>p = pathdef()</syntax_item>
+    <syntax_item>p = pathdef(first, last)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>first</param_name>
+      <param_description>un tableau de cellules de chaînes : répertoires à placer avant les répertoires des modules.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>last</param_name>
+      <param_description>un tableau de cellules de chaînes : répertoires à placer après les répertoires des modules.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description>un vecteur de caractères : répertoires séparés par <b>pathsep</b>.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>pathdef</b> renvoie le chemin de recherche composé du répertoire <b>userpath</b>, des répertoires enregistrés par <b>savepath</b> et des répertoires des modules de la session courante.</p>
+    <p>Si aucun chemin de recherche n'a été enregistré, le résultat contient seulement le répertoire <b>userpath</b> et les répertoires des modules.</p>
+    <p><b>pathdef</b> ne modifie pas le chemin de recherche. Utilisez <b>path(pathdef())</b> pour revenir au chemin de recherche enregistré.</p>
+    <p><b>pathdef(first, last)</b> utilise les deux listes données à la place des répertoires enregistrés. Les fichiers écrits par <b>savepath(filename)</b> utilisent cette syntaxe.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Nombre de répertoires du chemin de recherche enregistré</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[p = pathdef();
+folders = strsplit(p, pathsep());
+numel(folders)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${functions_manager}savepath">savepath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}path">path</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}addpath">addpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}restoredefaultpath">restoredefaultpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}userpath">userpath</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

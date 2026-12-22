@@ -36,6 +36,9 @@
     <ClCompile Include="..\cpp\ReadUserModules.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\SavedSearchPath.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="semver\semver.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -84,6 +87,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\ReadUserModules.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\SavedSearchPath.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="semver\semver.h">

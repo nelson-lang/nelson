@@ -47,6 +47,9 @@ path]]></example_item_data>
     <see_also_item>
       <link linkend="${functions_manager}addpath">addpath</link>
     </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}savepath">savepath</link>
+    </see_also_item>
   </see_also>
   <history>
     <history_item>

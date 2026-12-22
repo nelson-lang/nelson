@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>savepath</keyword>
+  <short_description>Enregistre le chemin de recherche pour les prochaines sessions.</short_description>
+  <syntax>
+    <syntax_item>savepath</syntax_item>
+    <syntax_item>savepath(filename)</syntax_item>
+    <syntax_item>status = savepath()</syntax_item>
+    <syntax_item>status = savepath(filename)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>filename</param_name>
+      <param_description>une chaîne : nom du fichier à écrire. Un nom relatif est relatif au répertoire courant.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>status</param_name>
+      <param_description>un double : 0 si le chemin de recherche est enregistré, 1 si le fichier ne peut pas être écrit.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>savepath</b> enregistre les répertoires que vous avez ajoutés au chemin de recherche. Nelson les ajoute à nouveau au prochain démarrage.</p>
+    <p><b>savepath</b> sans nom de fichier écrit le fichier <b>searchpath.conf</b> dans le répertoire renvoyé par <b>prefdir</b>. Ce fichier remplace celui enregistré auparavant.</p>
+    <p>Seuls vos répertoires sont enregistrés, dans leur ordre : ceux placés avant les répertoires des modules de Nelson, puis ceux placés après. Les répertoires des modules ne sont pas enregistrés car ils dépendent de l'installation. Le répertoire <b>userpath</b> n'est pas enregistré non plus, car il a son propre réglage.</p>
+    <p>Nelson charge les répertoires enregistrés avant d'exécuter les fichiers <b>startup.m</b>. Un répertoire enregistré qui n'existe plus est ignoré avec un avertissement. Si un répertoire enregistré contient un fichier <b>startup.m</b>, ce fichier est aussi exécuté.</p>
+    <p>Les options <b>--no-user-startup</b> et <b>--no-startup</b> de l'exécutable désactivent le chargement des répertoires enregistrés.</p>
+    <p><b>savepath(filename)</b> écrit un fichier de fonction qui renvoie le chemin de recherche sous forme de chaîne. Nelson ne lit pas ce fichier au démarrage. Appelez la fonction et donnez son résultat à <b>path</b> pour l'appliquer.</p>
+    <p>Quand le fichier ne peut pas être écrit, <b>savepath</b> affiche un avertissement si <b>status</b> n'est pas demandé.</p>
+    <p>Pour revenir au chemin de recherche par défaut dans les prochaines sessions, appelez <b>restoredefaultpath</b> puis <b>savepath</b>.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Enregistrer le chemin de recherche dans un fichier et afficher ce fichier</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[folder = [tempdir(), 'my_functions'];
+mkdir(folder);
+addpath(folder);
+filename = [tempdir(), 'my_saved_path.m'];
+status = savepath(filename)
+rmpath(folder);
+disp(fileread(filename))
+delete(filename);
+rmdir(folder);
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Relire le chemin de recherche depuis un fichier</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[previous = path();
+folder = [tempdir(), 'my_functions'];
+mkdir(folder);
+addpath(folder);
+filename = [tempdir(), 'my_saved_path.m'];
+savepath(filename);
+path(previous);
+run_folder = cd(tempdir());
+p = my_saved_path();
+cd(run_folder);
+contains(p, 'my_functions')
+delete(filename);
+rmdir(folder);
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${functions_manager}pathdef">pathdef</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}addpath">addpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}rmpath">rmpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}path">path</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}userpath">userpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}restoredefaultpath">restoredefaultpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${engine}startup">startup</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${core}prefdir">prefdir</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

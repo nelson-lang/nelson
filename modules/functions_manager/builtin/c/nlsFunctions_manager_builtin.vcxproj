@@ -199,6 +199,8 @@
     <ClCompile Include="..\cpp\rehashBuiltin.cpp" />
     <ClCompile Include="..\cpp\restoredefaultpathBuiltin.cpp" />
     <ClCompile Include="..\cpp\rmpathBuiltin.cpp" />
+    <ClCompile Include="..\cpp\pathdefBuiltin.cpp" />
+    <ClCompile Include="..\cpp\savepathBuiltin.cpp" />
     <ClCompile Include="..\cpp\userpathBuiltin.cpp" />
     <ClCompile Include="..\cpp\whatBuiltin.cpp" />
     <ClCompile Include="..\cpp\whichBuiltin.cpp" />
@@ -256,6 +258,8 @@
     <ClInclude Include="..\include\rehashBuiltin.hpp" />
     <ClInclude Include="..\include\restoredefaultpathBuiltin.hpp" />
     <ClInclude Include="..\include\rmpathBuiltin.hpp" />
+    <ClInclude Include="..\include\pathdefBuiltin.hpp" />
+    <ClInclude Include="..\include\savepathBuiltin.hpp" />
     <ClInclude Include="..\include\userpathBuiltin.hpp" />
     <ClInclude Include="..\include\whatBuiltin.hpp" />
     <ClInclude Include="..\include\whichBuiltin.hpp" />

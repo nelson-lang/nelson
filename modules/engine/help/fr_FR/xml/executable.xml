@@ -89,7 +89,7 @@
     </param_input_item>
     <param_input_item>
       <param_name>--no-user-startup</param_name>
-      <param_description>désactive le script de démarrage utilisateur.</param_description>
+      <param_description>désactive le script de démarrage utilisateur et le chemin de recherche enregistré par <b>savepath</b>.</param_description>
     </param_input_item>
     <param_input_item>
       <param_name>--minimize</param_name>

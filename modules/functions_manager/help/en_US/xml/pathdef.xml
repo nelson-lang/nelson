@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>pathdef</keyword>
+  <short_description>Search path saved by savepath.</short_description>
+  <syntax>
+    <syntax_item>p = pathdef()</syntax_item>
+    <syntax_item>p = pathdef(first, last)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>first</param_name>
+      <param_description>a cell array of character vectors: folders to place before the folders of the modules.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>last</param_name>
+      <param_description>a cell array of character vectors: folders to place after the folders of the modules.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>p</param_name>
+      <param_description>a character vector: folders separated by <b>pathsep</b>.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>pathdef</b> returns the search path made of the <b>userpath</b> folder, the folders saved by <b>savepath</b> and the folders of the modules of the current session.</p>
+    <p>If no search path was saved, the result contains only the <b>userpath</b> folder and the folders of the modules.</p>
+    <p><b>pathdef</b> does not change the search path. Use <b>path(pathdef())</b> to return to the saved search path.</p>
+    <p><b>pathdef(first, last)</b> uses the two given lists instead of the saved folders. The files written by <b>savepath(filename)</b> use this syntax.</p>
+  </description>
+  <used_function />
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Number of folders of the saved search path</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[p = pathdef();
+folders = strsplit(p, pathsep());
+numel(folders)
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${functions_manager}savepath">savepath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}path">path</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}addpath">addpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}restoredefaultpath">restoredefaultpath</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${functions_manager}userpath">userpath</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>
