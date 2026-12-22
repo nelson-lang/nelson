@@ -46,6 +46,12 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - Notebooks (`.nlx`) combining code, results, and text.
 - Gallery of animated demos.
 - Documentation window.
+- `more` displays long output one page at a time in the terminal.
+- `qz`, `ordqz`, `ordschur`, and `ordeig` compute and reorder Schur and generalized Schur decompositions.
+- `decomposition` factorizes a matrix once to solve several linear systems.
+- `dmperm` returns the Dulmage-Mendelsohn decomposition of a matrix.
+- `license` supports the `'test'` and `'checkout'` options.
+- `savepath` saves the folders added to the search path for the next sessions, and `pathdef` returns the saved search path.
 
 #### Data analysis
 
@@ -123,6 +129,20 @@ This release introduces object-oriented programming, packages, a bytecode engine
 #### Language
 
 - A function file on the path always takes precedence over a built-in function with the same name.
+- A variable cleared after a `global` declaration is local again: the next assignment no longer changes the global variable.
+- `clear` in a function called through another function no longer removes the variables of the calling script.
+- `clear` accepts wildcards and package functions (`clear +pkg/name`), and ignores a name that matches nothing.
+- A package function that calls its own name without the package prefix calls the global function, no longer itself.
+- A function file with a syntax error raises an error only when the function is called.
+- Very large `if`, `for`, `while`, `switch`, and `try` blocks no longer run the wrong branch. Code beyond the remaining size limits raises an error.
+- `{` and `[` followed only by new lines before the closing bracket give an empty cell or matrix.
+- `A(i, []) = B` with an empty `B` leaves `A` unchanged instead of raising an error.
+- `fsolve` reaches the requested accuracy, and the optimization functions use `TolX` and `TolFun` set by `optimset`.
+- `system` displays the command output when at most one output is requested.
+- `diary(filename)` starts recording and no longer deletes an existing file.
+- On Windows, `which` returns paths with the `\` separator.
+- `clear global` also removes the link of the current workspace: the next assignment creates a local variable.
+- `isglobal` returns true only for a variable declared global in the current workspace.
 
 #### Performance and numerical computing
 
@@ -140,11 +160,41 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `interp1` and `spline` support unsorted sample points.
 - `ishermitian` supports real and complex sparse matrices.
 - `issymmetric` supports sparse matrices. The tolerance-based syntax `issymmetric(A, tol)` checks the difference between `A(i, j)` and `A(j, i)` in both directions.
+- `eig` with one output returns the correct eigenvalues of complex Hermitian matrices.
+- `x(i)` in a function called from a method of an `@class` folder uses the overloaded `subsref` of `x`, as outside the method.
+- `kron` with complex or integer inputs no longer fails when called from a method of a class that also defines `kron`.
+- `ismethod` supports the classes defined by an `@class` folder and returns `false` for values without methods.
+- `rand` accepts the older `'state'`, `'seed'` and `'twister'` syntaxes, and `randn` the `'state'` and `'seed'` ones, to set, read and restore the generator state. They use the older generators, and `rand` and `randn` then have separate states until `rng('default')` or `rng(seed, generator)` is called.
+- `nelson.unittest.plan` with `'Shuffle'` no longer changes the current random number generator.
+- `exist` finds a file on the path when its extension is given, as in `exist('cos.m')`, and returns 7 for a directory with the `'file'` category.
+- `rem` and `mod` accept sparse arrays.
+- `^` and `.^` accept a sparse exponent with a full base and return a full result. A negative sparse base with a non-integer exponent gives a complex result instead of `NaN`.
+- `isequal`, `isequaln`, and `isequalto` ignore the zeros stored in sparse matrices.
 
 #### File management
 
 - Added support for `save -struct`.
 - `filewrite` is approximately 6 times faster when writing large text files.
+- `sscanf` and `fscanf` stop at the first item that does not match the format: `sscanf('1.2.3', '%d.%d')` returns `[1; 2]`.
+- On Windows, `mfilename` and `nfilename` return full paths with the `\` separator, as returned by `filesep`.
+- `load` reads sparse matrices saved with more allocated elements than stored elements.
+
+#### MEX files
+
+- Fixed sparse matrices passed to MEX functions: `mxGetJc` now includes its last element (the number of nonzero elements), and a returned sparse matrix with fewer elements than its `nzmax` keeps its values. The zeros stored in a returned sparse matrix are kept.
+- `mex` supports `-L`, `-outdir`, `-largeArrayDims`, and `-lmwblas` (BLAS library of Nelson, declared in `blas.h`). `CFLAGS=` no longer raises an error.
+- `mex.h` includes `stdio.h` and `stdlib.h`.
+- `mxGetN` returns the product of all dimensions after the first one, `mxGetClassName` returns `double` or `logical` for sparse matrices, `mxIsClass` recognizes function handles, and `mxGetElementSize` counts both parts of interleaved complex values.
+- MEX functions built with `-R2018a` receive full complex arrays with interleaved values, and `mxGetPr` works on real arrays.
+- `mxGetField` and `mxGetFieldByNumber` return the stored value instead of a copy: changes made in place are kept. They return `NULL` for a field that was never set, including in elements added by an assignment such as `s(3).y = 2`.
+- `mxGetProperty` and `mxSetProperty` support Nelson objects, such as the `identifier` of an `MException`.
+- Function handles, `datetime`, `MException`, and other objects are no longer seen as structures (except objects of old-style classes, which have fields): `mxGetClassID` returns `mxFUNCTION_CLASS`, `mxOBJECT_CLASS`, or `mxOPAQUE_CLASS`.
+- An error in the function called by `mexCallMATLAB` stops the MEX function and keeps its identifier. After `mexSetTrapFlag(1)`, `mexCallMATLAB` returns 1 instead.
+- `mexGetVariable`, `mexGetVariablePtr`, and `mexPutVariable` use the workspace of the calling function for `caller`, and support global variables.
+- Added `mat.h` to read and write `.mat` files from MEX functions (`matOpen`, `matGetVariable`, `matPutVariable`, and others).
+- Added `lapack.h` and `-lmwlapack` to call more than 900 LAPACK functions with 64-bit integers.
+- Added `mexSetTrapFlag`, `mexGet`, `mexSet`, `mexIsGlobal`, `mxIsFromGlobalWS`, `mxCreateSharedDataCopy`, `mxUnshareArray`, and other older functions.
+- An error in the code run by `mexEvalString` is displayed and makes it return 1 instead of stopping the MEX function.
 
 #### Graphics and user interfaces
 
