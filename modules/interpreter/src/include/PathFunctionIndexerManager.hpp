@@ -104,10 +104,16 @@ public:
     bool
     rehashWatchedPathOwningFile(const std::string& functionName);
     bool
+    rehashOwner(const std::string& functionName);
+    bool
     find(const std::string& functionName, std::wstring& filename);
     // Does not load the function; indexed hits do not copy their path.
     bool
     functionFileExists(const std::string& functionName);
+
+    // Reads again the folder that defines this function, package functions included.
+    bool
+    refreshFunction(const std::string& functionName);
     bool
     find(const std::string& functionName, wstringVector& filenames);
 

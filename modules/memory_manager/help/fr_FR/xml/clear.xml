@@ -77,6 +77,8 @@
       <b>clear('-regexp', ...)</b> efface les variables de l&apos;espace de travail courant dont le nom correspond à l&apos;une des expressions régulières données.</p>
     <p>
       <b>clear classes</b> efface les variables classdef vivantes et recharge les définitions classdef depuis le disque lors de la prochaine utilisation.</p>
+    <p><b>clear</b> avec un nom contenant <b>*</b> ou <b>?</b> supprime toutes les variables correspondantes. Un nom qui ne correspond à rien est ignoré.</p>
+    <p><b>clear +pkg/name</b> relit la fonction de package pkg.name depuis le disque au prochain appel.</p>
   </description>
   <used_function />
   <bibliography />

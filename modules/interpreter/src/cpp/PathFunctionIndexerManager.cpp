@@ -470,8 +470,21 @@ PathFunctionIndexerManager::rehashWatchedPathOwningFile(const std::string& funct
         || isEngineSentinelName(functionName)) {
         return false;
     }
+    return rehashOwner(functionName);
+}
+//=============================================================================
+bool
+PathFunctionIndexerManager::refreshFunction(const std::string& functionName)
+{
+    std::lock_guard<std::recursive_mutex> lock(m_mutex);
+    return rehashOwner(functionName);
+}
+//=============================================================================
+bool
+PathFunctionIndexerManager::rehashOwner(const std::string& functionName)
+{
     auto probe = [&functionName](PathFunctionIndexer* indexer) {
-        if (indexer == nullptr || !indexer->isWithWatcher()) {
+        if (indexer == nullptr) {
             return false;
         }
         std::wstring filename;

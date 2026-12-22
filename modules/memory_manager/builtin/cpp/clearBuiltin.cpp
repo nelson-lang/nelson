@@ -9,6 +9,7 @@
 //=============================================================================
 #define FMT_HEADER_ONLY
 #include <fmt/format.h>
+#include <algorithm>
 #include <regex>
 #include <fmt/xchar.h>
 #include "clearBuiltin.hpp"
@@ -34,6 +35,10 @@ static void
 clearByName(Evaluator* eval, const std::string& name);
 static void
 clearByRegexp(Evaluator* eval, const wstringVector& expressions);
+static std::wstring
+wildcardToRegexp(const std::string& name);
+static std::string
+functionNameFromPath(std::string name);
 static bool
 isStringArgument(const ArrayOf& arg);
 static std::wstring
@@ -141,7 +146,10 @@ void
 clearByRegexp(Evaluator* eval, const wstringVector& expressions)
 {
     stringVector names;
-    eval->getContext()->getCurrentScope()->getVariablesList(false, names);
+    Scope* currentScope = eval->getContext()->getCurrentScope();
+    currentScope->getVariablesList(false, names);
+    const stringVector globalNames = currentScope->getGlobalVariableNames();
+    names.insert(names.end(), globalNames.begin(), globalNames.end());
     std::vector<std::wregex> patterns;
     patterns.reserve(expressions.size());
     try {
@@ -201,7 +209,14 @@ void
 clearByName(Evaluator* eval, const std::string& name)
 {
     if (!IsValidVariableName(name)) {
-        Error(L"Nelson:clear:invalidVariableName", L"A valid variable name expected.");
+        if (name.find_first_of("*?") != std::string::npos) {
+            clearByRegexp(eval, { wildcardToRegexp(name) });
+        } else {
+            const std::string functionName = functionNameFromPath(name);
+            PathFunctionIndexerManager::getInstance()->refreshFunction(functionName);
+            FunctionsInMemory::getInstance()->deleteMFunction(functionName);
+        }
+        return;
     }
     Context* ctxt = eval->getContext();
     FunctionDefPtr func = nullptr;
@@ -209,7 +224,8 @@ clearByName(Evaluator* eval, const std::string& name)
         && func->type() == NLS_MACRO_FUNCTION) {
         ClearPersistentVariable(eval, name);
     }
-    if (ctxt->isVariable(name)) {
+    // a link may outlive its global variable: a called function can destroy it
+    if (ctxt->isVariable(name) || ctxt->isVariableGlobal(name)) {
         if (ctxt->isLockedVariable(name)) {
             Warning("Nelson:memory_manager:variableLocked", "variable is locked: %s", name);
         }
@@ -222,5 +238,42 @@ clearByName(Evaluator* eval, const std::string& name)
             FunctionsInMemory::getInstance()->deleteMFunction(name);
         }
     }
+}
+//=============================================================================
+std::wstring
+wildcardToRegexp(const std::string& name)
+{
+    std::wstring expression = L"^";
+    for (wchar_t c : utf8_to_wstring(name)) {
+        if (c == L'*') {
+            expression += L".*";
+        } else if (c == L'?') {
+            expression += L'.';
+        } else {
+            if (std::wstring(L"\\^$.|+()[]{}").find(c) != std::wstring::npos) {
+                expression += L'\\';
+            }
+            expression += c;
+        }
+    }
+    return expression + L"$";
+}
+//=============================================================================
+// '+package/name' designates the function 'package.name'.
+std::string
+functionNameFromPath(std::string name)
+{
+    std::replace(name.begin(), name.end(), '\\', '/');
+    std::string prefix;
+    size_t begin = 0;
+    for (size_t end = name.find('/'); end != std::string::npos; end = name.find('/', begin)) {
+        if (end > begin && name[begin] == '+') {
+            prefix += name.substr(begin + 1, end - begin - 1) + ".";
+        } else {
+            prefix.clear();
+        }
+        begin = end + 1;
+    }
+    return prefix + name.substr(begin);
 }
 //=============================================================================

@@ -47,7 +47,11 @@ ClearAllVariables(Evaluator* eval)
 {
     bool bUnlocked = true;
     stringVector names;
-    eval->getContext()->getCurrentScope()->getVariablesList(true, names);
+    Scope* currentScope = eval->getContext()->getCurrentScope();
+    currentScope->getVariablesList(true, names);
+    // the links to global variables are not in the variables list
+    const stringVector globalNames = currentScope->getGlobalVariableNames();
+    names.insert(names.end(), globalNames.begin(), globalNames.end());
     for (const auto& name : names) {
         // ClearVariable returns true on success: the returned value reflects
         // whether all variables could be removed (e.g. none was locked).

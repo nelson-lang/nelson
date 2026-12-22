@@ -31,7 +31,7 @@ Nelson::MemoryGateway::isglobalBuiltin(Evaluator* eval, int nLhs, const ArrayOfV
         Error(L"Nelson:memory_manager:invalidVariableName",
             L"#%d argument must contain a valid variable name.", (1));
     }
-    bool bIsGlobal = globalScope->isVariable(arg);
+    bool bIsGlobal = ctxt->isVariableGlobal(arg) && globalScope->isVariable(arg);
     ArrayOfVector retval;
     retval << ArrayOf::logicalScalar(bIsGlobal);
     return retval;

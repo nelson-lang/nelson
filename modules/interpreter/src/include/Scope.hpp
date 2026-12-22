@@ -14,6 +14,7 @@
  * A Scope is a combination of a variable hashtable and a function hashtable.
  */
 //=============================================================================
+#include <atomic>
 #include <string>
 #include <vector>
 #include <unordered_set>
@@ -56,7 +57,13 @@ private:
     std::wstring filename;
     std::wstring directory;
     bool isInMacro;
+    // a name declared global in this scope is no longer linked to the global scope
+    bool globalLinkRemoved = false;
+    // set by the first removal in any scope: the common case tests this flag only
+    static std::atomic<bool> anyGlobalLinkRemoved;
     stringVector importList;
+    // changes each time variables of this scope are cleared, not those of a called function
+    size_t variablesClearedEpoch = 0;
 
 public:
     Scope(const Scope& scopeOrigin);
@@ -92,6 +99,29 @@ public:
     deleteGlobalVariablePointer(const std::string& varName);
     bool
     isVariableGlobal(const std::string& varName);
+    // True once 'clear' removed a global link: compiled accesses must then check each name.
+    bool
+    hasRemovedGlobalLink() const
+    {
+        return globalLinkRemoved;
+    }
+    static bool
+    hasAnyRemovedGlobalLink()
+    {
+        return anyGlobalLinkRemoved.load(std::memory_order_relaxed);
+    }
+    stringVector
+    getGlobalVariableNames() const;
+    void
+    notifyVariablesCleared()
+    {
+        ++variablesClearedEpoch;
+    }
+    size_t
+    getVariablesClearedEpoch() const
+    {
+        return variablesClearedEpoch;
+    }
     void
     addPersistentVariablePointer(const std::string& varName);
     void

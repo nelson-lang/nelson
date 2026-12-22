@@ -134,15 +134,26 @@ Scope::addGlobalVariablePointer(const std::string& varName)
 void
 Scope::deleteGlobalVariablePointer(const std::string& varName)
 {
-    globalVars.erase(varName);
+    if (globalVars.erase(varName) != 0) {
+        globalLinkRemoved = true;
+        anyGlobalLinkRemoved = true;
+    }
     VariablesTable::noteVariableAppearance();
 }
+//=============================================================================
+std::atomic<bool> Scope::anyGlobalLinkRemoved { false };
 //=============================================================================
 bool
 Scope::isVariableGlobal(const std::string& varName)
 {
     // checked on every variable lookup: skip hashing the name when nothing is declared
     return !globalVars.empty() && globalVars.find(varName) != globalVars.end();
+}
+//=============================================================================
+stringVector
+Scope::getGlobalVariableNames() const
+{
+    return stringVector(globalVars.begin(), globalVars.end());
 }
 //=============================================================================
 void

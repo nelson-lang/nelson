@@ -78,6 +78,8 @@
       >clear</b> can also delete handle object if a function handle_TYPE_clear is defined.</p>
     <p>
       <b>clear classes</b> removes live classdef variables and reloads classdef definitions from disk on the next use.</p>
+    <p><b>clear</b> with a name containing <b>*</b> or <b>?</b> removes all the matching variables. A name that matches nothing is ignored.</p>
+    <p><b>clear +pkg/name</b> reloads the package function pkg.name from disk on the next call.</p>
   </description>
   <used_function />
   <bibliography />

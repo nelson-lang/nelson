@@ -399,7 +399,15 @@ PathFunctionIndexer::findFuncName(
         return false;
     }
 
-    const std::wstring wFunctionName = utf8_to_wstring(functionName);
+    std::wstring wFunctionName = utf8_to_wstring(functionName);
+    // 'a.b.name' is the file '+a/+b/name'
+    size_t packageStart = 0;
+    for (size_t dot = wFunctionName.find(L'.'); dot != std::wstring::npos;
+        dot = wFunctionName.find(L'.', packageStart)) {
+        wFunctionName[dot] = L'/';
+        wFunctionName.insert(packageStart, 1, L'+');
+        packageStart = dot + 2;
+    }
 
     filename = _path + L"/" + wFunctionName + L"." + getMexExtension();
     if (FileSystemWrapper::Path::is_regular_file(filename)) {

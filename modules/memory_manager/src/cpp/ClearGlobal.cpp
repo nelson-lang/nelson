@@ -19,6 +19,9 @@
 namespace Nelson {
 //=============================================================================
 static void
+removeClearedGlobalLink(Evaluator* eval, const std::string& variable);
+//=============================================================================
+static void
 appendUniqueName(stringVector& names, const std::string& name)
 {
     if (std::find(names.begin(), names.end(), name) == names.end()) {
@@ -114,7 +117,8 @@ ClearGlobalVariable(Evaluator* eval, const std::string& variable)
 {
     Scope* globalScope = eval->getContext()->getGlobalScope();
     callClearHandle(eval, globalScope, variable);
-    bool res = eval->getContext()->getGlobalScope()->deleteVariable(variable);
+    bool res = globalScope->deleteVariable(variable);
+    removeClearedGlobalLink(eval, variable);
     return res;
 }
 //=============================================================================
@@ -128,6 +132,9 @@ ClearAllGlobalVariables(Evaluator* eval)
         if (!eval->getContext()->getGlobalScope()->deleteVariable(name)) {
             bUnlocked = false;
         }
+    }
+    for (const auto& name : eval->getContext()->getCurrentScope()->getGlobalVariableNames()) {
+        removeClearedGlobalLink(eval, name);
     }
     return bUnlocked;
 }
@@ -184,6 +191,20 @@ ClearPersistentVariable(Evaluator* eval, const std::string& variable)
         }
     }
     return res;
+}
+//=============================================================================
+// The current scope loses its link to a destroyed global variable. The calling functions keep
+// theirs: their next assignment creates the global variable again.
+void
+removeClearedGlobalLink(Evaluator* eval, const std::string& variable)
+{
+    Context* context = eval->getContext();
+    Scope* currentScope = context->getCurrentScope();
+    if (currentScope->isVariableGlobal(variable)
+        && !context->getGlobalScope()->isVariable(variable)) {
+        currentScope->deleteGlobalVariablePointer(variable);
+        context->notifyVariablesCleared();
+    }
 }
 //=============================================================================
 } // namespace Nelson
