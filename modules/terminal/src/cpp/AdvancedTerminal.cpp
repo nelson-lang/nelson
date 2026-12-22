@@ -41,6 +41,7 @@
 #endif
 #include "nlsBuildConfig.h"
 #include "AdvancedTerminal.hpp"
+#include "TerminalPager.hpp"
 #include "MainThreadTaskQueue.hpp"
 #include "replxx/include/replxx.hxx"
 #include "AnsiSgr.hpp"
@@ -489,6 +490,7 @@ readRedirectedLine()
 std::wstring
 AdvancedTerminal::getTextLine(const std::wstring& prompt, bool bIsInput)
 {
+    TerminalPagerPause pagerPause;
     atPrompt = true;
     if (!prompt.empty()) {
         this->diary.writeMessage(prompt);
@@ -617,7 +619,7 @@ AdvancedTerminal::outputMessage(const std::string& msg)
         this->diary.writeMessage(msg);
         return;
     }
-    writeStdoutUtf8(msg);
+    writePagedText(msg, writeStdoutUtf8);
     this->diary.writeMessage(msg);
 }
 //=============================================================================
@@ -634,11 +636,11 @@ AdvancedTerminal::outputStyledText(const std::wstring& msg, const TextStyle& sty
     }
     std::string plain = wstring_to_utf8(msg);
     if (!enableVirtualTerminalProcessing(stdout)) {
-        writeStdoutUtf8(plain);
+        writePagedText(plain, writeStdoutUtf8);
         this->diary.writeMessage(msg);
         return false;
     }
-    writeStdoutUtf8(buildAnsiStyledMessage(plain, style));
+    writePagedText(buildAnsiStyledMessage(plain, style), writeStdoutUtf8);
     this->diary.writeMessage(msg);
     return true;
 }
@@ -677,7 +679,9 @@ AdvancedTerminal::outputAnsiText(const std::wstring& msg, bool asError)
         atPrompt = false;
     }
     if (repl) {
-        repl->write(data.c_str(), static_cast<int>(data.size()));
+        writePagedText(data, [this](const std::string& part) {
+            repl->write(part.c_str(), static_cast<int>(part.size()));
+        });
     } else if (enableVirtualTerminalProcessing(stdout)) {
         writeAnsiUtf8(stdout, data);
     } else {
@@ -724,7 +728,7 @@ AdvancedTerminal::warningMessage(const std::string& msg)
     if (_msg.empty() || _msg.back() != '\n') {
         _msg.push_back('\n');
     }
-    writeStdoutUtf8(_msg);
+    writePagedText(_msg, writeStdoutUtf8);
     this->diary.writeMessage(_msg);
 }
 //=============================================================================

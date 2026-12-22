@@ -181,6 +181,7 @@
   <ItemGroup>
     <ClInclude Include="..\..\src\include\AnsiSgr.hpp" />
     <ClInclude Include="..\..\src\include\Diary.hpp" />
+    <ClInclude Include="..\..\src\include\OutputPaging.hpp" />
     <ClInclude Include="..\..\src\include\Interface.hpp" />
     <ClInclude Include="..\..\src\include\nlsStream_manager_exports.h" />
     <ClInclude Include="..\cpp\Fscanf_helpers.hpp" />
@@ -216,6 +217,7 @@
     <ClCompile Include="..\cpp\AnsiSgr.cpp" />
     <ClCompile Include="..\cpp\ArrayOfSerialization.cpp" />
     <ClCompile Include="..\cpp\Diary.cpp" />
+    <ClCompile Include="..\cpp\OutputPaging.cpp" />
     <ClCompile Include="..\cpp\Endian.cpp" />
     <ClCompile Include="..\cpp\FileClose.cpp" />
     <ClCompile Include="..\cpp\FileError.cpp" />

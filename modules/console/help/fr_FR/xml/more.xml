@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>more</keyword>
+  <short_description>Afficher les longues sorties page par page.</short_description>
+  <syntax>
+    <syntax_item>more on</syntax_item>
+    <syntax_item>more off</syntax_item>
+    <syntax_item>more(n)</syntax_item>
+    <syntax_item>more</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description>un entier positif : nombre de lignes par page</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>more on</b> affiche les sorties page par page dans un terminal interactif. La page suit la hauteur du terminal.</p>
+    <p><b>more off</b> affiche les sorties sans interruption. C'est l'état par défaut.</p>
+    <p><b>more(n)</b> active la pagination avec <b>n</b> lignes par page.</p>
+    <p><b>more</b> sans argument passe d'un état à l'autre.</p>
+    <p>Quand une page est pleine, Nelson affiche <b>-- more --</b> et attend une touche :</p>
+    <ul>
+      <li>Entrée : afficher la ligne suivante</li>
+      <li>q : ignorer la sortie jusqu'à la prochaine invite</li>
+      <li>Ctrl+C : ignorer la sortie et interrompre l'exécution</li>
+      <li>toute autre touche : afficher la page suivante</li>
+    </ul>
+    <p>La pagination n'a pas d'effet si l'entrée ou la sortie est redirigée, ni dans l'interface graphique, où la sortie peut défiler. Les messages d'erreur ne sont jamais paginés.</p>
+  </description>
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Afficher un long vecteur par pages de 10 lignes</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[more(10)
+disp((1:30)')
+more off]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${console}terminal_size">terminal_size</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${console}clc">clc</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

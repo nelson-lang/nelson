@@ -26,6 +26,7 @@
 #include <thread>
 #include <chrono>
 #include "BasicTerminal.hpp"
+#include "TerminalPager.hpp"
 #include "Evaluator.hpp"
 #include "RuntimeDispatch.hpp"
 #include "QueueProcessing.hpp"
@@ -59,6 +60,13 @@ enableVirtualTerminalProcessing(FILE* stream)
     (void)stream;
     return true;
 #endif
+}
+//=============================================================================
+static void
+writeStdout(const std::string& text)
+{
+    fmt::print(stdout, "{0}", text);
+    fflush(stdout);
 }
 //=============================================================================
 static std::string
@@ -128,6 +136,7 @@ BasicTerminal::getTextLine(const std::wstring& prompt, bool bIsInput)
 std::string
 BasicTerminal::getTextLine(const std::string& prompt, bool bIsInput)
 {
+    TerminalPagerPause pagerPause;
     currentPrompt = prompt;
     atPrompt = true;
     fprintf(stdout, "%s", prompt.c_str());
@@ -191,8 +200,7 @@ void
 BasicTerminal::outputMessage(const std::string& msg)
 {
     markPromptInterrupted();
-    fmt::print(stdout, "{0}", msg.c_str());
-    fflush(stdout);
+    writePagedText(msg, writeStdout);
     if (promptRedrawPending) {
         promptRedrawNeedsNewline = !StringHelpers::ends_with(msg, "\n");
     }
@@ -226,8 +234,12 @@ BasicTerminal::outputAnsiText(const std::wstring& msg, bool asError)
 
     markPromptInterrupted();
     FILE* stream = asError ? stderr : stdout;
-    fmt::print(stream, "{0}", data.c_str());
-    fflush(stream);
+    if (asError) {
+        fmt::print(stream, "{0}", data.c_str());
+        fflush(stream);
+    } else {
+        writePagedText(data, writeStdout);
+    }
     if (!asError && promptRedrawPending) {
         promptRedrawNeedsNewline = !StringHelpers::ends_with(data, "\n");
     } else if (asError) {
@@ -265,8 +277,7 @@ BasicTerminal::warningMessage(const std::string& msg)
 {
     std::string _msg = msg + "\n";
     markPromptInterrupted();
-    fmt::print(stdout, "{0}", _msg.c_str());
-    fflush(stdout);
+    writePagedText(_msg, writeStdout);
     promptRedrawNeedsNewline = false;
     diary.writeMessage(_msg);
 }

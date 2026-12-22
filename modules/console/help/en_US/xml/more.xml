@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>more</keyword>
+  <short_description>Display long output one page at a time.</short_description>
+  <syntax>
+    <syntax_item>more on</syntax_item>
+    <syntax_item>more off</syntax_item>
+    <syntax_item>more(n)</syntax_item>
+    <syntax_item>more</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>n</param_name>
+      <param_description>a positive integer: number of lines per page</param_description>
+    </param_input_item>
+  </param_input>
+  <description>
+    <p><b>more on</b> displays output one page at a time in an interactive terminal. The page follows the height of the terminal.</p>
+    <p><b>more off</b> displays output without interruption. This is the default.</p>
+    <p><b>more(n)</b> enables paging with <b>n</b> lines per page.</p>
+    <p><b>more</b> without argument switches between the two states.</p>
+    <p>When a page is full, Nelson displays <b>-- more --</b> and waits for a key:</p>
+    <ul>
+      <li>Enter: display the next line</li>
+      <li>q: skip the output until the next prompt</li>
+      <li>Ctrl+C: skip the output and interrupt the execution</li>
+      <li>any other key: display the next page</li>
+    </ul>
+    <p>Paging has no effect when the input or the output is redirected, or in the graphical interface, where the output can be scrolled. Error messages are never paged.</p>
+  </description>
+  <bibliography />
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Display a long vector by pages of 10 lines</example_item_description>
+      <example_item_data
+        runnable="cli"
+      ><![CDATA[more(10)
+disp((1:30)')
+more off]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${console}terminal_size">terminal_size</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${console}clc">clc</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

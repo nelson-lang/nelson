@@ -184,11 +184,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\..\src\include\BasicTerminal.hpp" />
+    <ClInclude Include="..\..\src\include\TerminalPager.hpp" />
     <ClInclude Include="..\include\AdvancedTerminal.hpp" />
     <ClInclude Include="..\..\src\include\nlsTerminal_exports.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\BasicTerminal.cpp" />
+    <ClCompile Include="..\cpp\TerminalPager.cpp" />
     <ClCompile Include="..\cpp\AdvancedTerminal.cpp" />
     <ClCompile Include="..\cpp\dllMain.cpp" />
     <ClCompile Include="..\cpp\replxx\src\conversion.cxx" />

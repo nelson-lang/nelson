@@ -71,6 +71,7 @@ target_link_libraries(${module_library_builtin_name}
   PRIVATE
     ${module_library_name}
     nlsTypes
+    nlsStream_manager
     nlsInterpreter
     nlsI18n
     nlsError_manager
