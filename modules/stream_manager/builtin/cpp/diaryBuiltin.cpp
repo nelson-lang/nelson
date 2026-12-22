@@ -36,6 +36,7 @@ Nelson::StreamGateway::diaryBuiltin(Evaluator* eval, int nLhs, const ArrayOfVect
                 if (!bRes) {
                     Error(L"Nelson:diary:diaryError", L"Error using diary.");
                 }
+                io->diary.setState(true);
             }
         } else {
             Error(L"Nelson:invalidType", L"Wrong type for argument #%d: %s expected.", (1),

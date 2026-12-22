@@ -43,12 +43,13 @@ Diary::SetFilename(const std::wstring& wFilename)
 #endif
     if (fileDiary.good()) {
         fileDiary.close();
-        diaryFilename = wFilename;
+        // a later change of folder must not move the diary
+        diaryFilename
+            = p.is_absolute() ? wFilename : FileSystemWrapper::Path::absolute(p).wstring();
         bRes = true;
     }
-    if (!bState || !previouslyExist) {
-        // remove create diary if state is off
-        // or if diary did not exist before
+    if (!previouslyExist) {
+        // the file is created by the first recorded message
         FileSystemWrapper::Path p(wFilename);
         FileSystemWrapper::Path::remove(p);
     }
