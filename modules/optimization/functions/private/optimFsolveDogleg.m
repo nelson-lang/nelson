@@ -29,14 +29,15 @@ function result = optimFsolveDogleg(fun, x0, opts, ctx)
     return
   end
   for iter = 1:ctx.maxIter
-    if resnorm <= opts.FunctionTolerance
-      stop = struct('kind', 'optimality', 'value', resnorm, ...
+    if norm(g, Inf) <= opts.FunctionTolerance && resnorm <= sqrt(opts.FunctionTolerance)
+      stop = struct('kind', 'optimality', 'value', norm(g, Inf), ...
         'tolerance', opts.FunctionTolerance);
       break
     end
     % Stationary point of the squared residual that is not a root: the
     % gradient vanishes while the residual stays large.
-    if norm(g, Inf) <= max(opts.OptimalityTolerance, sqrt(eps)) * max(1, norm(r))
+    if resnorm > sqrt(opts.FunctionTolerance) && ...
+        norm(g, Inf) <= max(opts.OptimalityTolerance, sqrt(eps)) * max(1, norm(r))
       stop = struct('kind', 'stationary', 'value', norm(g, Inf), ...
         'tolerance', opts.OptimalityTolerance);
       break

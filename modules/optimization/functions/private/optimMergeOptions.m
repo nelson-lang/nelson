@@ -33,6 +33,12 @@ function opts = optimMergeOptions(solver, varargin)
       else
         name = fieldName(fields{i}, opts);
         opts.(name) = validateOption(name, value);
+        % the older names replace the default of their current equivalent
+        if strcmp(name, 'TolFun')
+          opts.FunctionTolerance = opts.TolFun;
+        elseif strcmp(name, 'TolX')
+          opts.StepTolerance = opts.TolX;
+        end
       end
     end
   end
