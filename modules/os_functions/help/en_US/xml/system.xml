@@ -82,6 +82,7 @@
       <b>system</b> sends a string to the operating system for execution. Standard output and standard errors of the shell command are written in the calling shell.</p>
     <p>
       <b>[status, output] = system(command, &apos;-echo&apos;)</b> forces the output to the Command Window, even though it is also being assigned into a variable.</p>
+    <p>With at most one output argument, the output of <b>system(command)</b> is displayed. With <b>[status, output]</b>, it is only returned.</p>
     <p>Callback functions cannot be called until<b>system</b> command is not finished.</p>
     <p
     >Nelson will convert characters to the encoding that your operating system shell accepts (ANSI on Windows by default, UTF-8 on others systems).</p>

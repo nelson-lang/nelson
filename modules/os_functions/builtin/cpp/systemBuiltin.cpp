@@ -75,7 +75,7 @@ Nelson::OsFunctionsGateway::systemBuiltin(Evaluator* eval, int nLhs, const Array
         }
     }
 
-    if (nLhs == 0 && commands.size() == 1) {
+    if (nLhs < 2 && commands.size() == 1 && !outputAsArray) {
         bEcho = true;
     }
 

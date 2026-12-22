@@ -81,6 +81,7 @@
       <b>system</b> envoie une chaîne au système d&apos;exploitation pour exécution. La sortie standard et les erreurs standard de la commande shell sont écrites dans le shell appelant.</p>
     <p>
       <b>[status, output] = system(command, &apos;-echo&apos;)</b> force l&apos;affichage de la sortie dans la fenêtre de commande, même si elle est également assignée à une variable.</p>
+    <p>Avec au plus un argument de sortie, la sortie de <b>system(command)</b> est affichée. Avec <b>[status, output]</b>, elle est seulement renvoyée.</p>
     <p
     >Les fonctions de rappel (callbacks) ne peuvent pas être appelées tant que la commande <b>system</b> n&apos;est pas terminée.</p>
     <p

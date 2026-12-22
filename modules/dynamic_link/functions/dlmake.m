@@ -31,7 +31,7 @@ function [status, message] = dlmake(destinationdir)
     end
     if strcmp(compiler, 'mingw')
       options = '"MinGW Makefiles"';
-      status = unix('mingw32-make --version');
+      [status, ~] = unix('mingw32-make --version');
       if status == 0
         make_name = 'mingw32-make';
       else
