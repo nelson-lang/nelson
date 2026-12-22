@@ -755,6 +755,9 @@ ArrayOf
 MatrixPower(const ArrayOf& A, const ArrayOf& B, bool& needToOverload)
 {
     needToOverload = false;
+    if (B.isSparse() && B.isScalar() && !A.isSparse() && !A.isIntegerType()) {
+        return denseMatrixPower(A, B, needToOverload);
+    }
     if (A.isScalar() && B.isScalar()) {
         return DotPower(A, B, needToOverload);
     }

@@ -28,7 +28,12 @@ Evaluator::powerOperator(const ArrayOfVector& args)
     ArrayOf A(args[0]);
     ArrayOf B(args[1]);
     prepareBinaryPowerOperands(commonType, A, B);
-    applyBinaryOperatorSparseMode(BinaryOperatorSparseMode::BothOperands, commonType, A, B);
+    if (B.isSparse() && !A.isSparse() && !A.isIntegerType()) {
+        // the power of a full base is full
+        B.makeDense();
+    } else {
+        applyBinaryOperatorSparseMode(BinaryOperatorSparseMode::BothOperands, commonType, A, B);
+    }
     res = DotPower(A, B, needToOverload);
 
     if (needToOverload) {

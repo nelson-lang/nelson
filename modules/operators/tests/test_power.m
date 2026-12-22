@@ -92,3 +92,18 @@ R = 2 ^ single(4);
 REF = single(16);
 asserts.isequal(R, REF);
 %=============================================================================
+% sparse exponent with a full base
+R = [2 3; 4 5] .^ sparse([1 2; 0 1]);
+asserts.isequal(R, [2 9; 1 5]);
+asserts.isfalse(issparse(R));
+R = (-2) .^ sparse([0.5 1]);
+asserts.isapprox(R, [sqrt(2) * i, -2], 1e-15);
+%=============================================================================
+% negative sparse base with a non-integer exponent
+R = sparse([-4 0 9]) .^ 0.5;
+asserts.istrue(issparse(R));
+asserts.isapprox(full(R), [2i 0 3], 1e-15);
+R = sparse([-2 0 3]) .^ 2;
+asserts.isequal(R, sparse([4 0 9]));
+asserts.istrue(isreal(R));
+%=============================================================================

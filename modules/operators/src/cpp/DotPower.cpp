@@ -44,6 +44,11 @@ getScalarPowerExponent(const ArrayOf& B)
     return static_cast<const T*>(B.dataPointer())[0];
 }
 //=============================================================================
+void
+cccpower(int n, single* c, const single* a, int stride1, const single* b, int stride2);
+void
+zzzpower(int n, double* c, const double* a, int stride1, const double* b, int stride2);
+//=============================================================================
 template <class T>
 static ArrayOf
 sparseScalarExponentFullPatternPower(NelsonType dataClass, const ArrayOf& A, const ArrayOf& B)
@@ -155,11 +160,12 @@ sparseScalarExponentPower<doublecomplex>(
     }
     auto* sparseResult
         = new NelsonSparseMatrix<doublecomplex>(*getSparseMatrixPointer<doublecomplex>(A));
-    for (signedIndexType k = 0; k < sparseResult->outerSize(); ++k) {
-        for (NelsonSparseMatrix<doublecomplex>::InnerIterator it(*sparseResult, k); it; ++it) {
-            it.valueRef() = std::pow(it.value(), exponent);
-        }
-    }
+    // same kernel as the full arrays
+    sparseResult->makeCompressed();
+    auto* values = reinterpret_cast<double*>(sparseResult->valuePtr());
+    std::vector<double> bases(values, values + 2 * sparseResult->nonZeros());
+    zzzpower(static_cast<int>(sparseResult->nonZeros()), values, bases.data(), 1,
+        reinterpret_cast<const double*>(&exponent), 0);
     return makeSparseOperatorResult<doublecomplex>(dataClass, A.dimensions(), sparseResult);
 }
 //=============================================================================
@@ -179,17 +185,39 @@ sparseScalarExponentPower<singlecomplex>(
     }
     auto* sparseResult
         = new NelsonSparseMatrix<singlecomplex>(*getSparseMatrixPointer<singlecomplex>(A));
-    for (signedIndexType k = 0; k < sparseResult->outerSize(); ++k) {
-        for (NelsonSparseMatrix<singlecomplex>::InnerIterator it(*sparseResult, k); it; ++it) {
-            it.valueRef() = std::pow(it.value(), exponent);
-        }
-    }
+    // same kernel as the full arrays
+    sparseResult->makeCompressed();
+    auto* values = reinterpret_cast<single*>(sparseResult->valuePtr());
+    std::vector<single> bases(values, values + 2 * sparseResult->nonZeros());
+    cccpower(static_cast<int>(sparseResult->nonZeros()), values, bases.data(), 1,
+        reinterpret_cast<const single*>(&exponent), 0);
     return makeSparseOperatorResult<singlecomplex>(dataClass, A.dimensions(), sparseResult);
 }
 //=============================================================================
 template <class T>
 static ArrayOf
 sparseBroadcastPower(NelsonType dataClass, const ArrayOf& A, const ArrayOf& B);
+//=============================================================================
+// True if a negative base has a non-integer exponent: the result is complex.
+template <class T>
+static bool
+isSparsePowerComplex(const ArrayOf& A, const ArrayOf& B)
+{
+    if (!A.isSparse() || A.isPositive()) {
+        return false;
+    }
+    if (B.isScalar()) {
+        const T exponent = getScalarPowerExponent<T>(B);
+        return std::isfinite(exponent) && exponent != std::rint(exponent);
+    }
+    if (!B.isSparse()) {
+        return false;
+    }
+    const auto* exponents = getSparseMatrixPointer<T>(B);
+    const T* values = exponents->valuePtr();
+    return std::any_of(values, values + exponents->nonZeros(),
+        [](T value) { return std::isfinite(value) && value != std::rint(value); });
+}
 //=============================================================================
 static ArrayOf
 sparseDotPower(const ArrayOf& A, const ArrayOf& B, bool& needToOverload)
@@ -210,6 +238,18 @@ sparseDotPower(const ArrayOf& A, const ArrayOf& B, bool& needToOverload)
         }
         needToOverload = true;
         return {};
+    }
+    bool isComplexResult = (A.dataClass() == NLS_DOUBLE && isSparsePowerComplex<double>(A, B))
+        || (A.dataClass() == NLS_SINGLE && isSparsePowerComplex<single>(A, B));
+    if (isComplexResult) {
+        ArrayOf AA = A;
+        ArrayOf BB = B;
+        NelsonType complexClass = A.dataClass() == NLS_DOUBLE ? NLS_DCOMPLEX : NLS_SCOMPLEX;
+        AA.promoteType(complexClass);
+        BB.promoteType(complexClass);
+        ArrayOf res = sparseDotPower(AA, BB, needToOverload);
+        res.demoteIfReal();
+        return res;
     }
     switch (A.dataClass()) {
     case NLS_DOUBLE:

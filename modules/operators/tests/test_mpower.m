@@ -33,3 +33,20 @@ R = 4 ^ eye(3, 3);
 REF = eye(3, 3) * 4;
 asserts.isequal(R, REF)
 %=============================================================================
+% sparse scalar exponent
+R = 2 ^ sparse(3);
+asserts.isequal(R, 8);
+asserts.isfalse(issparse(R));
+R = [1 2; 3 4] ^ sparse(2);
+asserts.isequal(R, [7 10; 15 22]);
+asserts.isfalse(issparse(R));
+R = single(2) ^ sparse(3);
+asserts.isequal(R, single(8));
+asserts.isequal((1 + 2i) ^ sparse(2), -3 + 4i);
+R = sparse(3) ^ sparse(2);
+asserts.isequal(R, sparse(9));
+asserts.istrue(issparse(R));
+R = sparse(-4) ^ 0.5;
+asserts.istrue(issparse(R));
+asserts.isapprox(full(R), 2i, 1e-15);
+%=============================================================================
