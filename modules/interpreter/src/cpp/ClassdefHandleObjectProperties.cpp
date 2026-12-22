@@ -91,9 +91,9 @@ ClassdefHandleObject::setStoredProperty(const std::string& propertyName, const A
 //=============================================================================
 void
 ClassdefHandleObject::copyStoredPropertiesFrom(
-    const ClassdefHandleObject& source, bool copyNonCopyable)
+    const ClassdefHandleObject& source, bool copyNonCopyable, bool clearExisting)
 {
-    if (copyNonCopyable) {
+    if (clearExisting) {
         _properties.clear();
         _weakHandleProperties.clear();
         _dynamicProperties.clear();

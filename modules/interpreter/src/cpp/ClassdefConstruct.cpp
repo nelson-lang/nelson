@@ -317,7 +317,9 @@ shallowCopyScalarHandle(Evaluator* eval, ClassdefHandleObject* source, const std
         copy = new ClassdefHandleObject(className);
         copyValue = ArrayOf::handle(copy);
     }
-    copy->copyStoredPropertiesFrom(*source, false);
+    // Shallow copy: keep the copy's own default-constructed state (so non-copyable
+    // properties stay at their default) and merge only the source's copyable ones.
+    copy->copyStoredPropertiesFrom(*source, false, false);
     return copyValue;
 }
 //=============================================================================

@@ -51,8 +51,11 @@ static ArrayOf
 superCallCopyStoredProperties(const ArrayOf& destination, const ArrayOf& source)
 {
     if (destination.isHandle() && source.isHandle()) {
+        // Merge the base part onto the derived instance: every property default
+        // (the derived class's own and those of every superclass) has already
+        // been seeded, so the base contribution must not clear the rest.
         superCallHandleObject(destination)
-            ->copyStoredPropertiesFrom(*superCallHandleObject(source));
+            ->copyStoredPropertiesFrom(*superCallHandleObject(source), true, false);
         return destination;
     }
     if (destination.isClassType() && source.isClassType()) {

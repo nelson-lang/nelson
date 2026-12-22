@@ -165,8 +165,14 @@ public:
     void
     setStoredProperty(const std::string& propertyName, const ArrayOf& value);
 
+    // Copy the stored, weak-handle and dynamic properties of source into this object.
+    // copyNonCopyable: also copy properties flagged non-copyable (Transient); false skips them.
+    // clearExisting: drop this object's own properties before copying; false merges the source
+    // properties onto the already-initialized ones (used by superclass constructor calls, where
+    // the derived instance has already been seeded with every property default).
     void
-    copyStoredPropertiesFrom(const ClassdefHandleObject& source, bool copyNonCopyable = true);
+    copyStoredPropertiesFrom(const ClassdefHandleObject& source, bool copyNonCopyable = true,
+        bool clearExisting = true);
 
     bool
     hasEvent(const std::string& eventName);
