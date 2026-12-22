@@ -109,7 +109,7 @@ convertToArrayOfFscanf(ArrayOfVector& values, NelsonType classDestination, bool 
 //=============================================================================
 // Matches the literal text between two conversions like fscanf does: a blank
 // matches any run of whitespace, any other character must match the stream.
-// Returns EOF when the stream ends before a character could match, else 0.
+// Returns EOF when the stream ends before a character could match, 0 on a mismatch, else 1.
 static int
 matchLiteralText(FILE* filepointer, const char* text)
 {
@@ -133,7 +133,7 @@ matchLiteralText(FILE* filepointer, const char* text)
             return 0;
         }
     }
-    return feof(filepointer) ? EOF : 0;
+    return feof(filepointer) ? EOF : 1;
 }
 //=============================================================================
 ArrayOf
@@ -173,6 +173,9 @@ FscanF(FILE* filepointer, const std::string& format, const std::string& encoding
                 resf = matchLiteralText(filepointer, np);
                 if (resf == EOF || feof(filepointer)) {
                     bContinue = false;
+                } else if (resf == 0) {
+                    bContinue = false;
+                    break;
                 }
             }
             *dp = sv;
@@ -186,9 +189,11 @@ FscanF(FILE* filepointer, const std::string& format, const std::string& encoding
                     Error(L"Nelson:stream_manager:invalidFormat", L"Invalid format.");
                 } else {
                     if (*(np - 1) == '%') {
-                        resf = fscanf(filepointer, "%%");
-                        if (resf == EOF) {
+                        int percentPos = -1;
+                        resf = fscanf(filepointer, "%%%n", &percentPos);
+                        if (resf == EOF || percentPos < 0) {
                             bContinue = false;
+                            break;
                         }
                         dp += 2;
                     } else {
@@ -204,6 +209,7 @@ FscanF(FILE* filepointer, const std::string& format, const std::string& encoding
                             bool bOK = scanfConsumeSuppressed(filepointer, std::string(dp));
                             if (!bOK) {
                                 bContinue = false;
+                                break;
                             }
                             *np = sv;
                             dp = np;
@@ -340,6 +346,10 @@ FscanF(FILE* filepointer, const std::string& format, const std::string& encoding
                         }
                         *np = sv;
                         dp = np;
+                        if (!bContinue) {
+                            // a failed conversion ends the scan.
+                            break;
+                        }
                     }
                 }
             }

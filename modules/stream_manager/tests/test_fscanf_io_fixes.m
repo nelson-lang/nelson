@@ -46,3 +46,20 @@ fclose(fid);
 rmfile(f);
 asserts.isequal(R, 'hello world');
 %=============================================================================
+% the scan stops at the first item that does not match the format
+contents = {'1.2.3', '1 2 3', '50 7', '50%7', 'x1'};
+formats = {'%d.%d', '%d,%d', '%d%%%d', '%d%%%d', '%*d%c'};
+expected = {[1; 2], 1, 50, [50; 7], []};
+positions = [3, 1, 2, 4, 0];
+for k = 1:numel(contents)
+  filename = [tempname(), '.txt'];
+  filewrite(filename, contents{k});
+  fid = fopen(filename, 'r');
+  R = fscanf(fid, formats{k});
+  position = ftell(fid);
+  fclose(fid);
+  delete(filename);
+  asserts.isequal(R, expected{k});
+  asserts.isequal(position, positions(k));
+end
+%=============================================================================

@@ -240,12 +240,19 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                 fmt = std::string(np);
                 fmt += fmtPosition;
             }
+            // %n is not reached when the literal text does not match.
+            pos = -1;
             resf = fscanf(filepointer, fmt.c_str(), &pos);
             literalConsumed = literalConsumed || pos > 0;
-            pos = 0;
             if (feof(filepointer)) {
                 bContinue = false;
+            } else if (pos < 0) {
+                errorMessage = Nelson::resolveMessageTemplate(
+                    "Nelson:stream_manager:matchingFailureFormat", "Matching failure in format.");
+                bContinue = false;
+                break;
             }
+            pos = 0;
             *dp = sv;
             if (*dp) {
                 np = validateScanFormatSpec(dp + 1);
@@ -256,11 +263,17 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                     goto endLoopWscanf;
                 } else {
                     if (*(np - 1) == '%') {
-                        pos = 0;
+                        pos = -1;
                         resf = fscanf(filepointer, "%%%n", &pos);
                         literalConsumed = literalConsumed || pos > 0;
                         if (resf == EOF) {
                             bContinue = false;
+                        } else if (pos < 0) {
+                            errorMessage = Nelson::resolveMessageTemplate(
+                                "Nelson:stream_manager:matchingFailureFormat",
+                                "Matching failure in format.");
+                            bContinue = false;
+                            break;
                         }
                         dp += 2;
                     } else {
@@ -276,6 +289,12 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                             bool bOK = scanfConsumeSuppressed(filepointer, std::string(dp));
                             if (!bOK) {
                                 bContinue = false;
+                                if (!feof(filepointer)) {
+                                    errorMessage = Nelson::resolveMessageTemplate(
+                                        "Nelson:stream_manager:matchingFailureFormat",
+                                        "Matching failure in format.");
+                                    break;
+                                }
                             }
                             *np = sv;
                             dp = np;
@@ -434,6 +453,10 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                         }
                         *np = sv;
                         dp = np;
+                        if (!errorMessage.empty()) {
+                            // a failed conversion ends the scan.
+                            break;
+                        }
                     }
                 }
             }

@@ -41,3 +41,20 @@ asserts.isequal(R, 0.30000000000000004);
 R = sscanf('0.1', '%f');
 asserts.isequal(R, 0.1);
 %=============================================================================
+% the scan stops at the first item that does not match the format
+[R, count, msg, next] = sscanf('1.2.3', '%d.%d');
+asserts.isequal(R, [1; 2]);
+asserts.isequal(count, 2);
+asserts.isequal(msg, _('Matching failure in format.'));
+asserts.isequal(next, 4);
+asserts.isequal(sscanf('2.0.0.0 (Forge)', '%d.%d'), [2; 0]);
+%=============================================================================
+[R, count, msg, next] = sscanf('1 2 3', '%d,%d');
+asserts.isequal(R, 1);
+asserts.isequal(next, 2);
+asserts.isequal(sscanf('50 7', '%d%%%d'), 50);
+asserts.isequal(sscanf('50%7', '%d%%%d'), [50; 7]);
+asserts.isequal(sscanf('1.5:2:3', '%f:%f'), [1.5; 2]);
+asserts.isequal(sscanf('x1', '%*d%c'), []);
+asserts.isequal(sscanf('3,4', '%d , %d'), [3; 4]);
+%=============================================================================
