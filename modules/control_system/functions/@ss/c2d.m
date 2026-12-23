@@ -89,7 +89,7 @@ function sysd = c2d_zoh(sys, Ts)
   n = size(A, 1);
   if count > 0 && any(outputLead(ny + 1:end) > 0)
     warning('Nelson:control_system:approximateDiscretization', ...
-      _('The discretization is approximate because the internal delays are not multiples of the sample time.'));
+      'The discretization is approximate because the internal delays are not multiples of the sample time.');
   end
   late = find(inputPart > 0).';
   Cd = C;

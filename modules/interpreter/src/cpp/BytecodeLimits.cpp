@@ -23,11 +23,9 @@ static constexpr size_t maxOperand = std::numeric_limits<uint16_t>::max();
 void
 raiseCodeTooLarge()
 {
-    const std::string message = Nelson::resolveMessageTemplate(
-        "Nelson:bytecode:codeTooLarge", "Code block too large: split it into smaller functions.");
-    Error("Nelson:bytecode:codeTooLarge", message);
+    Error("Nelson:bytecode:codeTooLarge", "Code block too large: split it into smaller functions.");
     // Error() returns instead of throwing when no evaluator is registered.
-    throw std::runtime_error(message);
+    throw std::runtime_error("Code block too large: split it into smaller functions.");
 }
 //=============================================================================
 void

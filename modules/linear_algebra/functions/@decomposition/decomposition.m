@@ -73,7 +73,7 @@ classdef decomposition
         warning(level);
         lastwarn(text, id);
         if obj.CheckCondition
-          warning('Nelson:operators:matrixNearlySingular', 'Matrix is singular or close to singular: results may be inaccurate.');
+          warning('Nelson:nearlySingularMatrix', _('Matrix is singular or close to singular: results may be inaccurate.'));
         end
       end
       if obj.ScaleFactor ~= 1

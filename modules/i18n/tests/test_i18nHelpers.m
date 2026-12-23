@@ -113,3 +113,18 @@ asserts.isequal(msg, '');
 asserts.istrue(st2);
 asserts.isequal(msg2, '');
 %=============================================================================
+% a text displayed by a .m file is kept, even when an error has the same template
+root = [tempdir(), 'i18n_dedup_', char(randi([97, 122], 1, 8))];
+mkdir(root);
+filewrite([root, '/shown.m'], 'disp(_(''Same text.''));');
+filewrite([root, '/raised.m'], 'error(''Nelson:a:b'', ''Only an error.'');');
+ui = [root, '/ui.json'];
+errors = [root, '/errors.json'];
+filewrite(ui, '{"Only an error.": "", "Same text.": ""}');
+filewrite(errors, '{"Nelson:a:b": "Only an error.", "Nelson:a:c": "Same text."}');
+i18nHelpers('dedup', ui, errors, root);
+txt = fileread(ui);
+asserts.istrue(contains(txt, 'Same text.'));
+asserts.isfalse(contains(txt, 'Only an error.'));
+rmdir(root, 's');
+%=============================================================================

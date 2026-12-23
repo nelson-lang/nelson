@@ -187,6 +187,12 @@ collectTextKeyedLiterals(const std::wstring& sourceRoot)
             if (readFileContent(it->path(), text)) {
                 scanSourceForTextKeyed(text, texts);
             }
+        } else if (ext == L".m" && !isInTestsDirectory(it->path().wstring())) {
+            // the _('...') strings of the .m files are looked up in the UI catalog only
+            std::string text;
+            if (readFileContent(it->path(), text)) {
+                scanMFileForUiStrings(text, texts);
+            }
         } else if (isWebDesktopSource(it->path().wstring(), ext)) {
             // the web desktop looks its t('...') strings up in the UI catalog only
             std::string text;

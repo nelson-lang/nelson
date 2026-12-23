@@ -150,7 +150,7 @@ function outputPath = getOutputDirectory(params, defaultPath)
     if ischar(params{k}) && strcmp(strtrim(params{k}), '-outdir')
       outputPath = params{k + 1};
       if ~isdir(outputPath)
-        error('Nelson:mex:outputDirectoryNotFound', _('Output directory not found: %s'), outputPath);
+        error('Nelson:mex:outputDirectoryNotFound', 'Output directory not found: %s', outputPath);
       end
       return
     end

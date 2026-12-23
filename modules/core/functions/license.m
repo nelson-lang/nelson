@@ -59,7 +59,7 @@ function [r, msg] = queryFeature(option, feature)
   % Only the modules of this session are features: any other name is not available.
   option = convertStringsToChars(option);
   if ~ischar(option) || ~any(strcmpi(option, {'test', 'checkout'}))
-    error('Nelson:license:unknownOption', _('Option must be ''test'' or ''checkout''.'));
+    error('Nelson:license:unknownOption', 'Option must be ''test'' or ''checkout''.');
   end
   if strcmpi(option, 'test')
     nargoutchk(0, 1);
@@ -68,7 +68,7 @@ function [r, msg] = queryFeature(option, feature)
     feature = convertStringsToChars(feature);
   end
   if nargin < 2 || ~ischar(feature)
-    error('Nelson:license:featureExpected', _('A feature name is expected.'));
+    error('Nelson:license:featureExpected', 'A feature name is expected.');
   end
   r = double(strcmpi(feature, 'nelson') || ismodule(lower(feature)));
   msg = '';

@@ -27,7 +27,7 @@ function varargout = pole(varargin)
   if isa(sys, 'ss')
     if ~isempty(sys.InternalDelay)
       warning('Nelson:control_system:ignoredDelay', ...
-        _('The internal delays are ignored to compute the poles or the zeros.'));
+        'The internal delays are ignored to compute the poles or the zeros.');
       sys = lti.undelayed(sys);
     end
     if ~isempty(sys.E)
