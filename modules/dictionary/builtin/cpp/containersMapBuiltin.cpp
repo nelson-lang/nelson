@@ -273,7 +273,9 @@ inferValueType(const std::vector<ArrayOf>& values)
 std::string
 inferValueType(const ArrayOf& rawValues, const std::vector<ArrayOf>& values)
 {
-    if (rawValues.isDoubleType(true) && !rawValues.isSparse()) {
+    // a single key can hold a whole array: its value type is then 'any'
+    if (rawValues.isDoubleType(true) && !rawValues.isSparse()
+        && (rawValues.isScalar() || values.size() != 1)) {
         return "double";
     }
     return inferValueType(values);

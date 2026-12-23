@@ -57,10 +57,24 @@ classdef pattern
     end
 
     function out = string(obj)
-      out = string(obj.Expression);
+      if isscalar(obj)
+        out = string(obj.Expression);
+        return
+      end
+      out = strings(size(obj));
+      for k = 1:numel(obj)
+        out(k) = string(elementOf(obj, k).Expression);
+      end
     end
 
     function disp(obj)
+      if ~isscalar(obj)
+        fprintf('%s pattern array\n', strjoin(string(size(obj)), 'x'));
+        for k = 1:numel(obj)
+          disp(elementOf(obj, k));
+        end
+        return
+      end
       if isempty(obj.DisplayName)
         fprintf('pattern: %s\n', obj.Expression);
       else
@@ -77,7 +91,19 @@ classdef pattern
         end
         return
       end
-      error('Nelson:string:unsupportedPatternAssignment', 'Unsupported pattern assignment.');
+      if numel(S) ~= 1 || ~strcmp(S(1).type, '()')
+        error('Nelson:string:unsupportedPatternAssignment', 'Unsupported pattern assignment.');
+      end
+      isText = ischar(value) || isstring(value);
+      if (isa(value, 'double') || ischar(value)) && isequal(size(value), [0 0])
+        obj = builtin('subsasgn', obj, S, []);
+      elseif isa(value, 'pattern')
+        obj = assignElements(obj, S, value);
+      elseif isText
+        obj = assignElements(obj, S, pattern(pattern.regexOf(value), ['"', char(value), '"']));
+      else
+        error('Nelson:string:patternConversion', 'Value of type ''%s'' is not convertible to ''pattern''.', class(value));
+      end
     end
 
     function value = subsref(obj, S)
@@ -94,7 +120,29 @@ classdef pattern
         end
         return
       end
-      error('Nelson:string:unsupportedPatternIndexing', 'Unsupported pattern indexing.');
+      if ~strcmp(S(1).type, '()')
+        error('Nelson:string:unsupportedPatternIndexing', 'Unsupported pattern indexing.');
+      end
+      value = builtin('subsref', obj, S(1));
+      if numel(S) > 1
+        value = subsref(value, S(2:end));
+      end
+    end
+  end
+
+  methods (Hidden)
+    function obj = assignElements(obj, S, value)
+      count = numel(obj);
+      obj = builtin('subsasgn', obj, S, value);
+      for k = count + 1:numel(obj)
+        if ~ischar(elementOf(obj, k).Expression)
+          obj = builtin('subsasgn', obj, struct('type', '()', 'subs', {{k}}), pattern()); % added by growth
+        end
+      end
+    end
+
+    function element = elementOf(obj, k)
+      element = builtin('subsref', obj, struct('type', '()', 'subs', {{k}}));
     end
   end
 

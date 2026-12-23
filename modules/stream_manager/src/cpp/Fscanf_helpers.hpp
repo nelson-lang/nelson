@@ -67,6 +67,27 @@ validateScanFormatSpec(char* cp)
     return nullptr;
 }
 //=============================================================================
+// Replaces the escape sequences of a scan format, such as \n or \t, by their character.
+static std::string
+unescapeScanFormat(const std::string& format)
+{
+    static const char* const names = "abfnrtv\\";
+    static const char* const characters = "\a\b\f\n\r\t\v\\";
+    std::string result;
+    result.reserve(format.size());
+    for (size_t k = 0; k < format.size(); ++k) {
+        const char next = (format[k] == '\\' && k + 1 < format.size()) ? format[k + 1] : '\0';
+        const char* found = next != '\0' ? strchr(names, next) : nullptr;
+        if (found == nullptr) {
+            result.push_back(format[k]);
+        } else {
+            result.push_back(characters[found - names]);
+            ++k;
+        }
+    }
+    return result;
+}
+//=============================================================================
 // Reads a '%c' or '%s' conversion into a dynamic string, so long '%s' tokens
 // cannot overflow a fixed stack buffer.
 // 'spec' starts at '%' (for example "%c", "%5c%n", "%s", "%10s%n"). '%c' reads

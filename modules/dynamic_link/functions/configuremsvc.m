@@ -77,7 +77,7 @@ function varargout = configuremsvc()
   end
   names = {};
   values = {};
-  if allCompilerEnvironmentVariablesExist(msvc201X.ENVIRONMENT_VARIABLES)
+  if allCompilerEnvironmentVariablesExist(msvc201X.ENVIRONMENT_VARIABLES) && currentToolsetExists(vsjson.installationPath)
     for k = msvc201X.ENVIRONMENT_VARIABLES(:)'
       names{end + 1} = k{1};
       values{end + 1, 1} = currentCompilerEnvironmentValue(k{1}, getenv(k{1}), vsjson.installationPath);
@@ -104,7 +104,13 @@ function varargout = configuremsvc()
         m = replace(m, current_PATH, '');
       end
       names{end + 1} = k{1};
-      values{end + 1, 1} = m;
+      values{end + 1, 1} = uniqueEnvironmentEntries(m);
+    end
+  end
+  % Remove missing folders from the current session too.
+  for k = 1:length(names)
+    if ~strcmp(names{k}, 'PATH')
+      setenv(names{k}, values{k});
     end
   end
   config = cell2struct(values, names);
@@ -138,6 +144,16 @@ function tf = allCompilerEnvironmentVariablesExist(names)
   end
 end
 %=============================================================================
+function tf = currentToolsetExists(installationPath)
+  % A Visual Studio update removes the toolset folders saved by a previous configuration.
+  toolsets = lower(replace([installationPath, '/VC/Tools/MSVC/'], '/', '\'));
+  tf = true;
+  for name = {'PATH', 'LIB', 'INCLUDE'}
+    entries = lower(replace(uniqueEnvironmentEntries(getenv(name{1})), '/', '\'));
+    tf = tf && contains(entries, toolsets);
+  end
+end
+%=============================================================================
 function value = currentCompilerEnvironmentValue(name, value, installationPath)
   if strcmp(name, 'PATH')
     value = compilerPathEntries(value, installationPath);
@@ -157,11 +173,13 @@ function value = compilerPathEntries(value, installationPath)
       selected = [selected, entry];
     end
   end
-  value = strjoin(uniquePreserveOrder(selected), ';');
+  value = uniqueEnvironmentEntries(strjoin(selected, ';'));
 end
 %=============================================================================
 function value = uniqueEnvironmentEntries(value)
-  value = strjoin(uniquePreserveOrder(strsplit(value, ';')), ';');
+  % Folders that do not exist are dropped.
+  entries = uniquePreserveOrder(strsplit(value, ';'));
+  value = strjoin(entries(cellfun(@isfolder, entries)), ';');
 end
 %=============================================================================
 function entries = uniquePreserveOrder(entries)

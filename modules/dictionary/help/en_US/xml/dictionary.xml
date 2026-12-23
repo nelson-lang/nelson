@@ -54,7 +54,7 @@
     >If a key is repeated, only the last key-value pair for that key is kept.</p>
     <p>Removing an Entry from a Dictionary:</p>
     <p>
-      <b>d(keys) = []</b>: This command removes the entry associated with the specified key from the dictionary.</p>
+      <b>d(keys) = []</b>: This command removes the entry associated with the specified key from the dictionary. Only <b>[]</b> written in the command removes an entry: assigning a variable that holds an empty array raises an error.</p>
     <p />
     <p>Assigning Values to Entries:</p>
     <p>

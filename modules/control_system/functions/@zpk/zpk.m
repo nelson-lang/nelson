@@ -230,11 +230,8 @@ function obj = zpkVariable(obj, value, Ts)
 end
 %=============================================================================
 function obj = zpkStaticGain(obj, value)
-  if ~isscalar(value)
-    error('Nelson:control_system:invalidType', '%s expected.', 'scalar gain');
-  end
-  obj.Z = {zeros(0, 1)};
-  obj.P = {zeros(0, 1)};
+  obj.Z = repmat({zeros(0, 1)}, size(value));
+  obj.P = repmat({zeros(0, 1)}, size(value));
   obj.K = value;
   obj.Variable = 's';
   obj.Ts = 0;
@@ -244,14 +241,17 @@ end
 %=============================================================================
 function obj = zpkFromZPK(obj, z, p, k, Ts)
   lti.validateSampleTime(Ts);
-  if ~isnumeric(k) || ~isscalar(k)
-    error('Nelson:control_system:invalidType', '%s expected.', 'scalar gain');
+  if ~isnumeric(k)
+    error('Nelson:control_system:invalidType', '%s expected.', 'numeric gain');
   end
   obj.Z = z;
   obj.P = p;
   obj.K = k;
+  if ~isequal(size(obj.Z), size(k)) || ~isequal(size(obj.P), size(k))
+    error('Nelson:control_system:zpkSizes', 'Zeros, poles and gains must have the same number of outputs and inputs.');
+  end
   obj.Ts = Ts;
-  isStatic = isempty(obj.ZValue{1}) && isempty(obj.PValue{1});
+  isStatic = all(cellfun('isempty', reshape(obj.Z, 1, []))) && all(cellfun('isempty', reshape(obj.P, 1, [])));
   obj.Internal.IsStatic = isStatic;
   if isStatic && Ts == 0
     obj.Internal.Ts = -2;
@@ -264,24 +264,17 @@ function obj = zpkFromZPK(obj, z, p, k, Ts)
 end
 %=============================================================================
 function obj = ltiToZpk(obj, sysIn)
-  if ~issiso(sysIn)
-    error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
-  end
   tfSys = tf(sysIn);
-  num = tfSys.Numerator{1};
-  den = tfSys.Denominator{1};
-  z = roots(num);
-  p = roots(den);
-  firstNum = num(find(num ~= 0, 1));
-  firstDen = den(find(den ~= 0, 1));
-  if isempty(firstNum)
-    k = 0;
-  else
-    k = firstNum / firstDen;
+  numerators = tfSys.Numerator;
+  denominators = tfSys.Denominator;
+  z = cell(size(numerators));
+  p = cell(size(numerators));
+  k = zeros(size(numerators));
+  for i = 1:numel(numerators)
+    [z{i}, p{i}, k(i)] = zeroPoleGainOf(numerators{i}, denominators{i});
   end
-  k = cleanupNumeric(k);
-  obj.Z = {cleanupNumeric(z(:))};
-  obj.P = {cleanupNumeric(p(:))};
+  obj.Z = z;
+  obj.P = p;
   obj.K = k;
   obj.Ts = tfSys.Ts;
   obj.Variable = tfSys.Variable;
@@ -290,6 +283,18 @@ function obj = ltiToZpk(obj, sysIn)
     obj.Internal.Ts = -2;
   end
   obj = lti.copyModelMetadata(obj, tfSys);
+end
+%=============================================================================
+function [z, p, k] = zeroPoleGainOf(num, den)
+  z = cleanupNumeric(reshape(roots(num), [], 1));
+  p = cleanupNumeric(reshape(roots(den), [], 1));
+  firstNum = num(find(num ~= 0, 1));
+  firstDen = den(find(den ~= 0, 1));
+  if isempty(firstNum)
+    k = 0;
+  else
+    k = cleanupNumeric(firstNum / firstDen);
+  end
 end
 %=============================================================================
 function obj = applyPropertyPairs(obj, args)
@@ -351,8 +356,8 @@ function [num, den] = zpkExpandNumeratorDenominator(obj)
   p = obj.PValue;
   k = obj.KValue;
   if isempty(k)
-    num = {};
-    den = {};
+    num = cell(size(k));
+    den = cell(size(k));
     return
   end
   num = cell(size(z));

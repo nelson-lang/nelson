@@ -9,6 +9,13 @@
 %=============================================================================
 function obj = subsasgn(obj, S, value)
   if strcmp(S(1).type, '()')
+    if isnumeric(value) && isempty(value)
+      if ~builtin('_isEmptySqrBrktLiteral', value)
+        error('Nelson:time:invalidDatetimeAssignment', 'Invalid %s.', 'datetime assignment');
+      end
+      obj = localDeleteDatetimeElements(obj, S(1).subs);
+      return
+    end
     obj = localAssignDatetimeElements(obj, S, value);
     return
   end
@@ -46,6 +53,16 @@ function obj = localAssignDatetimeElements(obj, S, value)
     obj.FoldValue = fold;
   else
     obj.FoldValue = [];
+  end
+end
+%=============================================================================
+function obj = localDeleteDatetimeElements(obj, subs)
+  obj.SerialValue(subs{:}) = [];
+  if ~isempty(obj.TimeMillis)
+    obj.TimeMillis(subs{:}) = [];
+  end
+  if ~isempty(obj.FoldValue)
+    obj.FoldValue(subs{:}) = [];
   end
 end
 %=============================================================================

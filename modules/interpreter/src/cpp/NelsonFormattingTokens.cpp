@@ -23,27 +23,6 @@ namespace {
     //=============================================================================
     thread_local std::vector<FormattingToken>* activeFormattingTokenSink = nullptr;
     //=============================================================================
-    static void
-    computeLineColumn(const std::string& source, size_t offset, int& line, int& column)
-    {
-        line = 0;
-        column = 0;
-        for (size_t k = 0; k < offset && k < source.size(); ++k) {
-            if (source[k] == '\r') {
-                if (k + 1 < offset && k + 1 < source.size() && source[k + 1] == '\n') {
-                    ++k;
-                }
-                ++line;
-                column = 0;
-            } else if (source[k] == '\n') {
-                ++line;
-                column = 0;
-            } else {
-                ++column;
-            }
-        }
-    }
-    //=============================================================================
     static bool
     isFormattingTransposeQuote(const std::string& source, size_t position)
     {
@@ -114,7 +93,6 @@ namespace {
                 token.text = source.substr(lineStart, lineEnd - lineStart);
                 token.isComment = true;
                 token.isBlockComment = true;
-                computeLineColumn(source, token.offset, token.line, token.column);
                 tokens.push_back(token);
                 if (lineEnd >= end) {
                     break;
@@ -127,6 +105,28 @@ namespace {
             }
         }
         return tokens;
+    }
+    //=============================================================================
+    // Tokens are sorted by offset: a single pass over the source places them all.
+    static void
+    setLinesAndColumns(const std::string& source, std::vector<FormattingToken>& tokens)
+    {
+        size_t position = 0;
+        int line = 0;
+        int column = 0;
+        for (FormattingToken& token : tokens) {
+            for (; position < token.offset && position < source.size(); ++position) {
+                const bool isCrLf = source.compare(position, 2, "\r\n") == 0;
+                if (source[position] == '\n' || (source[position] == '\r' && !isCrLf)) {
+                    ++line;
+                    column = 0;
+                } else {
+                    ++column;
+                }
+            }
+            token.line = line;
+            token.column = column;
+        }
     }
     //=============================================================================
 } // namespace
@@ -170,14 +170,19 @@ tokenizeForFormatting(const std::string& source)
     setFormattingTokenSink(nullptr);
     std::sort(tokens.begin(), tokens.end(),
         [](const FormattingToken& a, const FormattingToken& b) { return a.offset < b.offset; });
+    setLinesAndColumns(parseSource, tokens);
+    auto query = metaclassQueries.begin();
     for (FormattingToken& token : tokens) {
         // The trivia after "..." runs over the comment lines that follow it, which are
         // formatted as their own lines: keep only the physical line of the "...".
         if (token.text.compare(0, 3, "...") == 0) {
             token.text = token.text.substr(0, token.text.find_first_of("\r\n"));
         }
-        const bool isMetaclassQuery = std::any_of(metaclassQueries.begin(), metaclassQueries.end(),
-            [&token](const auto& range) { return range.first == token.offset; });
+        while (query != metaclassQueries.end() && query->first < token.offset) {
+            ++query;
+        }
+        const bool isMetaclassQuery
+            = query != metaclassQueries.end() && query->first == token.offset;
         if (isMetaclassQuery && !token.text.empty() && token.text[0] == 'Q') {
             token.text[0] = '?';
         }

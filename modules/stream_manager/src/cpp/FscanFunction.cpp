@@ -137,9 +137,10 @@ matchLiteralText(FILE* filepointer, const char* text)
 }
 //=============================================================================
 ArrayOf
-FscanF(FILE* filepointer, const std::string& format, const std::string& encoding, double m,
+FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encoding, double m,
     double n, bool haveThirdArgument, indexType& count, bool asSscanf)
 {
+    const std::string format = unescapeScanFormat(rawFormat);
     enum OutputType outType = AS_NONE;
     ArrayOfVector values;
     bool bContinue = true;

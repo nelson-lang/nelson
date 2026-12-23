@@ -10,6 +10,8 @@
 #include "NelsonGateway.hpp"
 #include "OverloadName.hpp"
 #include "iskeywordBuiltin.hpp"
+#include "isEmptySqrBrktLiteralBuiltin.hpp"
+#include "isComputedEmptyBuiltin.hpp"
 #include "max_recursion_depthBuiltin.hpp"
 #include "parsefileBuiltin.hpp"
 #include "parsestringBuiltin.hpp"
@@ -44,6 +46,10 @@ static const nlsGateway gateway[] = {
     { "max_recursion_depth", (ptrBuiltin)Nelson::InterpreterGateway::max_recursion_depthBuiltin, 1,
         1, CPP_BUILTIN_WITH_EVALUATOR },
     { "iskeyword", (ptrBuiltin)Nelson::InterpreterGateway::iskeywordBuiltin, 1, 1 },
+    { "_isEmptySqrBrktLiteral",
+        (ptrBuiltin)Nelson::InterpreterGateway::isEmptySqrBrktLiteralBuiltin, 1, 1 },
+    { "nelson.interpreter.internal.isComputedEmpty",
+        (ptrBuiltin)Nelson::InterpreterGateway::isComputedEmptyBuiltin, 1, 1 },
     { "__code_analyzer__", (ptrBuiltin)Nelson::InterpreterGateway::codeAnalyzerBuiltin, 1, 1,
         CPP_BUILTIN_WITH_EVALUATOR },
     { "smartindent", (ptrBuiltin)Nelson::InterpreterGateway::smartindentBuiltin, 0, -1 },

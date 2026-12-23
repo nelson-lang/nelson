@@ -9,6 +9,7 @@
   </syntax>
   <description>
     <p><b>pattern</b> Text pattern object.</p>
+    <p>Patterns can be stored in an array: <b>p(i)</b> reads elements, <b>p(i) = value</b> replaces them with a pattern or with text, and <b>p(i) = []</b> removes them.</p>
   </description>
   <used_function />
   <bibliography />

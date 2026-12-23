@@ -329,6 +329,7 @@
     <ClCompile Include="..\cpp\EvaluatorCLI.cpp" />
     <ClCompile Include="..\cpp\EvaluatorDebugBreakpoints.cpp" />
     <ClCompile Include="..\cpp\EventQueue.cpp" />
+    <ClCompile Include="..\cpp\LiteralEmptyValue.cpp" />
     <ClCompile Include="..\cpp\FileFunction.cpp" />
     <ClCompile Include="..\cpp\FileParser.cpp" />
     <ClCompile Include="..\cpp\FunctionDef.cpp" />
@@ -562,6 +563,7 @@
     <ClInclude Include="..\include\StackEntry.hpp" />
     <ClInclude Include="..\include\EventCallback.hpp" />
     <ClInclude Include="..\include\EventQueue.hpp" />
+    <ClInclude Include="..\include\LiteralEmptyValue.hpp" />
     <ClInclude Include="..\include\MainThreadTaskQueue.hpp" />
     <ClInclude Include="..\include\VariablesTable.hpp" />
     <ClInclude Include="..\include\VMCallFrame.hpp" />

@@ -163,13 +163,13 @@ classdef calendarDuration
 
     function obj = subsasgn(obj, S, value)
       if strcmp(S(1).type, '()') && isscalar(S)
-        if isnumeric(value) && isempty(value)
-          obj.MonthsValue(S(1).subs{:}) = [];
-          obj.DaysValue(S(1).subs{:}) = [];
-          obj.SecondsValue(S(1).subs{:}) = [];
-          return
-        end
         if ~isa(value, 'calendarDuration')
+          if isnumeric(value) && isempty(value) && builtin('_isEmptySqrBrktLiteral', value)
+            obj.MonthsValue(S(1).subs{:}) = [];
+            obj.DaysValue(S(1).subs{:}) = [];
+            obj.SecondsValue(S(1).subs{:}) = [];
+            return
+          end
           value = calendarDuration(value);
         end
         obj.MonthsValue(S(1).subs{:}) = calendarDuration.rawMonths(value);

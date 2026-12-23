@@ -10,6 +10,8 @@
 #include "MExceptionBuiltin.hpp"
 #include "MException.hpp"
 #include "Error.hpp"
+#include "LiteralEmptyValue.hpp"
+#include "characters_encoding.hpp"
 #include "ErrorID.hpp"
 #include "i18n.hpp"
 #include "NelsonException.hpp"
@@ -133,6 +135,40 @@ formatMessage(Evaluator* eval, const ArrayOfVector& argIn)
         Error(L"Nelson:MException:formatFailed", errorMessage);
     }
     return ArrayOf::characterArray(result);
+}
+//=============================================================================
+ArrayOfVector
+parenthesisIndices(const ArrayOf& subscripts)
+{
+    ArrayOfVector types = field(subscripts, "type").isRowVectorCharacterArray()
+        ? ArrayOfVector(field(subscripts, "type"))
+        : ArrayOfVector();
+    if (subscripts.elementCount() != 1 || types.empty() || types[0].asUtf8String() != "()") {
+        Error(
+            L"Nelson:MException:readOnlyProperty", L"Cannot set read-only property of MException.");
+    }
+    ArrayOf subs = field(subscripts, "subs");
+    if (!subs.isCell()) {
+        Error(L"Nelson:MException:invalidValue", L"%s expected.", L"cell array of subscripts");
+    }
+    const auto* elements = static_cast<const ArrayOf*>(subs.dataPointer());
+    ArrayOfVector indices;
+    for (indexType k = 0; k < subs.elementCount(); ++k) {
+        indices.push_back(elements[k]);
+    }
+    return indices;
+}
+//=============================================================================
+void
+checkNoMissingElement(ArrayOf& exceptions)
+{
+    // an assignment past the end leaves elements without identifier
+    for (const ArrayOf& identifier : exceptions.fieldAsList("identifier")) {
+        if (!identifier.isCharacterArray()) {
+            Error(L"Nelson:MException:missingElement",
+                L"An MException array cannot have elements without a value.");
+        }
+    }
 }
 //=============================================================================
 } // namespace
@@ -298,8 +334,30 @@ Nelson::ErrorManagerGateway::MException_subsasgnBuiltin(int nLhs, const ArrayOfV
 {
     nargincheck(argIn, 3, 3);
     nargoutcheck(nLhs, 0, 1);
-    checkScalarMException(argIn[0]);
-    Error(L"Nelson:MException:readOnlyProperty", L"Cannot set read-only property of MException.");
-    return {};
+    ArrayOfVector indices = parenthesisIndices(argIn[1]);
+    ArrayOf result(argIn[0]);
+    ArrayOf value(argIn[2]);
+    const bool isDeletion = value.dataClass() == NLS_DOUBLE && value.isEmpty(true)
+        && emptyValueOrigin(value) != EmptyValueOrigin::Computed;
+    if (isDeletion) {
+        if (indices.size() == 1) {
+            result.deleteVectorSubset(indices[0]);
+        } else {
+            result.deleteNDimSubset(indices);
+        }
+        return result;
+    }
+    if (!isMExceptionArray(value) || !isMExceptionArray(result)) {
+        Error(L"Nelson:MException:invalidConversion",
+            L"Value of type '%s' is not convertible to 'MException'.",
+            utf8_to_wstring(ClassName(value)));
+    }
+    if (indices.size() == 1) {
+        result.setVectorSubset(indices[0], value);
+    } else {
+        result.setNDimSubset(indices, value);
+    }
+    checkNoMissingElement(result);
+    return result;
 }
 //=============================================================================

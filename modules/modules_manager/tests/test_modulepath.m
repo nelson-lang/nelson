@@ -33,7 +33,7 @@ p = modulepath('nelson', 'builtin');
 if (strcmp(getenv('NELSON_PORTABLE_TEST_RUN'), '1') || iswasm())
   asserts.istrue(isdir(p));
 else
-  ref = fileparts(which('clear'));
+  ref = strrep(fileparts(which('clear')), '\', '/');
   asserts.isequal(p, ref);
 end
 %=============================================================================

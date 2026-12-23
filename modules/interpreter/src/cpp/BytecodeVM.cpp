@@ -23,6 +23,7 @@
 #include "AnonymousMacroFunctionDef.hpp"
 #include "BuiltInFunctionDef.hpp"
 #include "BytecodeVM.hpp"
+#include "LiteralEmptyValue.hpp"
 #include "BytecodeVMFrame.hpp"
 #include "BytecodeVMInternal.hpp"
 #include "BytecodeVMRange.hpp"
@@ -2471,11 +2472,16 @@ namespace bcvm_detail {
     }
     //=============================================================================
     bool
-    tryAssignStringScalarNDimDirect(
-        ArrayOf& base, const ArrayOfVector& indices, const ArrayOf& value)
+    tryAssignStringScalarNDimDirect(ArrayOf& base, const ArrayOfVector& indices, ArrayOf& value)
     {
-        if (!base.isStringArray() || base.isSparse() || !isStringScalarDirectAssignmentValue(value)
-            || indices.empty()) {
+        if (!base.isStringArray() || base.isSparse() || indices.empty()) {
+            return false;
+        }
+        if (value.dataClass() == NLS_CHAR && value.isEmpty()) {
+            // '' assigned to elements of a string array is the text ""
+            value = ArrayOf::stringArray(std::string());
+        }
+        if (!isStringScalarDirectAssignmentValue(value)) {
             return false;
         }
         if (indices.size() == 1) {
@@ -3906,13 +3912,27 @@ namespace bcvm_detail {
         return true;
     }
     //=============================================================================
+    void
+    checkLiteralEmptyDeletion(
+        const ArrayOf& base, const ArrayOfVector& indices, const ArrayOf& value);
+    void
+    markEmptyValueAsNotDeletion(const ArrayOf& base, ArrayOf& value);
+    void
+    convertLiteralEmptyText(const ArrayOf& base, ArrayOf& value);
+    void
+    assignVectorSubset(ArrayOf& base, ArrayOf& index, ArrayOf& value, uint8_t flags);
+    void
+    assignNDimSubset(ArrayOf& base, ArrayOfVector& indices, ArrayOf& value, uint8_t flags);
+    //=============================================================================
     ArrayOf
-    assignParensToValue(Evaluator* eval, ArrayOf base, ArrayOfVector indices, ArrayOf value)
+    assignParensToValue(
+        Evaluator* eval, ArrayOf base, ArrayOfVector indices, ArrayOf value, uint8_t flags = 0)
     {
         if (indices.empty()) {
             Error(L"Nelson:interpreter:indexExpressionExpected", L"Index expression expected.");
         }
         if (base.isClassType() || base.isHandle()) {
+            markEmptyValue(base, value, flags);
             stringVector subtypes;
             ArrayOfVector subsindices;
             subtypes.push_back("()");
@@ -3949,10 +3969,10 @@ namespace bcvm_detail {
         try {
             if (indices.size() == 1) {
                 if (!assignStructVectorSubset(base, indices[0], value)) {
-                    base.setVectorSubset(indices[0], value);
+                    assignVectorSubset(base, indices[0], value, flags);
                 }
             } else if (!tryAssignRowColonSlice(base, indices, value)) {
-                base.setNDimSubset(indices, value);
+                assignNDimSubset(base, indices, value, flags);
             }
         } catch (const NelsonException&) {
             // a device value into a plain array: the value class assigns
@@ -4056,6 +4076,7 @@ namespace bcvm_detail {
     {
         // numel(base) == 1: identical to a single-target `s.field = value`.
         if (values.size() == 1) {
+            markEmptyValue(base, values[0], 0);
             return assignDotToValue(eval, base, field, values[0]);
         }
         if (base.isClassType() || base.isHandle() || base.isGraphicsObject()) {
@@ -8906,6 +8927,7 @@ namespace bcvm_detail {
                             return;
                         }
                         if (base.isClassType() || base.isHandle()) {
+                            markEmptyValue(base, value, ins.flags);
                             stringVector subtypes;
                             ArrayOfVector subsindices;
                             subtypes.push_back("()");
@@ -8929,9 +8951,9 @@ namespace bcvm_detail {
                                     expandClassdefAssignmentBaseWithDefaults(
                                         eval, base, indices, value);
                                     if (indices.size() == 1) {
-                                        base.setVectorSubset(indices[0], value);
+                                        assignVectorSubset(base, indices[0], value, ins.flags);
                                     } else if (!tryAssignRowColonSlice(base, indices, value)) {
-                                        base.setNDimSubset(indices, value);
+                                        assignNDimSubset(base, indices, value, ins.flags);
                                     }
                                     markRuntimeAssigned(frame, ins.A);
                                     return;
@@ -8951,9 +8973,9 @@ namespace bcvm_detail {
                                     expandClassdefAssignmentBaseWithDefaults(
                                         eval, base, indices, value);
                                     if (indices.size() == 1) {
-                                        base.setVectorSubset(indices[0], value);
+                                        assignVectorSubset(base, indices[0], value, ins.flags);
                                     } else if (!tryAssignRowColonSlice(base, indices, value)) {
-                                        base.setNDimSubset(indices, value);
+                                        assignNDimSubset(base, indices, value, ins.flags);
                                     }
                                     markRuntimeAssigned(frame, ins.A);
                                     return;
@@ -8983,9 +9005,9 @@ namespace bcvm_detail {
                         expandClassdefAssignmentBaseWithDefaults(eval, base, indices, value);
                         try {
                             if (indices.size() == 1) {
-                                base.setVectorSubset(indices[0], value);
+                                assignVectorSubset(base, indices[0], value, ins.flags);
                             } else if (!tryAssignRowColonSlice(base, indices, value)) {
-                                base.setNDimSubset(indices, value);
+                                assignNDimSubset(base, indices, value, ins.flags);
                             }
                         } catch (const NelsonException&) {
                             // a device value into a plain array: the value class assigns
@@ -9282,7 +9304,9 @@ namespace bcvm_detail {
                         }
                         ArrayOf& base = frame.locals[ins.A];
                         if (!tryAssignStructScalarFieldDirect(base, field, *valuePtr)) {
-                            assignDotValueGeneric(eval, base, field, *valuePtr);
+                            ArrayOf assignedValue = *valuePtr;
+                            markEmptyValue(base, assignedValue, 0);
+                            assignDotValueGeneric(eval, base, field, assignedValue);
                         }
                         markRuntimeAssigned(frame, ins.A);
                     });
@@ -9354,7 +9378,9 @@ namespace bcvm_detail {
                         if (!tryAssignNestedStructScalarFieldDirect(
                                 base, parentField, childField, *valuePtr)) {
                             ArrayOf parent = readDotValueForAssign(eval, base, parentField);
-                            assignDotValueGeneric(eval, parent, childField, *valuePtr);
+                            ArrayOf assignedValue = *valuePtr;
+                            markEmptyValue(parent, assignedValue, 0);
+                            assignDotValueGeneric(eval, parent, childField, assignedValue);
                             assignDotValueGeneric(eval, base, parentField, parent);
                         }
                         markRuntimeAssigned(frame, ins.A);
@@ -9380,6 +9406,7 @@ namespace bcvm_detail {
                             return;
                         }
                         if (base.isClassType()) {
+                            markEmptyValue(base, value, ins.flags);
                             stringVector subtypes;
                             ArrayOfVector subsindices;
                             subtypes.push_back(".");
@@ -9415,6 +9442,7 @@ namespace bcvm_detail {
                         ArrayOf fieldValue = pop();
                         ArrayOf value = pop();
                         ArrayOf& base = frame.locals[ins.A];
+                        markEmptyValue(base, value, ins.flags);
                         if (isIndexingOperationValue(fieldValue)) {
                             base = applyIndexingOperationWrite(eval, base, fieldValue, 0, value);
                             markRuntimeAssigned(frame, ins.A);
@@ -9524,6 +9552,7 @@ namespace bcvm_detail {
                                 L"Index expression expected.");
                         }
                         if (base.isClassType() || base.isHandle()) {
+                            markEmptyValue(base, value, ins.flags);
                             stringVector subtypes;
                             ArrayOfVector subsindices;
                             subtypes.push_back("()");
@@ -9549,13 +9578,13 @@ namespace bcvm_detail {
                                         eval, base, indices, value);
                                     if (indices.size() == 1) {
                                         if (!assignStructVectorSubset(base, indices[0], value)) {
-                                            base.setVectorSubset(indices[0], value);
+                                            assignVectorSubset(base, indices[0], value, ins.flags);
                                         }
                                     } else if (tryAssignRowColonSlice(base, indices, value)) {
                                         stack.push_back(base);
                                         return;
                                     } else {
-                                        base.setNDimSubset(indices, value);
+                                        assignNDimSubset(base, indices, value, ins.flags);
                                     }
                                     stack.push_back(base);
                                     return;
@@ -9577,13 +9606,13 @@ namespace bcvm_detail {
                                         eval, base, indices, value);
                                     if (indices.size() == 1) {
                                         if (!assignStructVectorSubset(base, indices[0], value)) {
-                                            base.setVectorSubset(indices[0], value);
+                                            assignVectorSubset(base, indices[0], value, ins.flags);
                                         }
                                     } else if (tryAssignRowColonSlice(base, indices, value)) {
                                         stack.push_back(base);
                                         return;
                                     } else {
-                                        base.setNDimSubset(indices, value);
+                                        assignNDimSubset(base, indices, value, ins.flags);
                                     }
                                     stack.push_back(base);
                                     return;
@@ -9618,13 +9647,13 @@ namespace bcvm_detail {
                         try {
                             if (indices.size() == 1) {
                                 if (!assignStructVectorSubset(base, indices[0], value)) {
-                                    base.setVectorSubset(indices[0], value);
+                                    assignVectorSubset(base, indices[0], value, ins.flags);
                                 }
                             } else if (tryAssignRowColonSlice(base, indices, value)) {
                                 stack.push_back(base);
                                 return;
                             } else {
-                                base.setNDimSubset(indices, value);
+                                assignNDimSubset(base, indices, value, ins.flags);
                             }
                         } catch (const NelsonException&) {
                             // a device value into a plain array: the value class assigns
@@ -9727,6 +9756,7 @@ namespace bcvm_detail {
                         ArrayOf base = pop();
                         const auto& field = std::get<std::string>(chunk.constants.get(ins.A));
                         bool isBraceIndex = (ins.flags & INST_FLAG_INDEX_ONLY) != 0;
+                        markEmptyValue(base, value, ins.flags);
                         if (base.isClassType() || base.isHandle()) {
                             std::string currentClass
                                 = base.isHandle() ? base.handleCategory() : base.classType();
@@ -9753,7 +9783,7 @@ namespace bcvm_detail {
                         }
                         ArrayOf assignedParent = isBraceIndex
                             ? assignBracesToValue(eval, parentBase, indices, value)
-                            : assignParensToValue(eval, parentBase, indices, value);
+                            : assignParensToValue(eval, parentBase, indices, value, ins.flags);
                         stack.push_back(assignDotToValue(eval, base, field, assignedParent));
                     });
                 } break;
@@ -9763,6 +9793,7 @@ namespace bcvm_detail {
                         ArrayOf fieldValue = pop();
                         ArrayOf value = pop();
                         ArrayOf base = pop();
+                        markEmptyValue(base, value, ins.flags);
                         stack.push_back(assignTableDynamicDotIndex(eval, base, fieldValue, indices,
                             value, (ins.flags & INST_FLAG_INDEX_ONLY) != 0));
                     });
@@ -9839,6 +9870,7 @@ namespace bcvm_detail {
                             return;
                         }
                         if (base.isClassType()) {
+                            markEmptyValue(base, value, ins.flags);
                             stringVector subtypes;
                             ArrayOfVector subsindices;
                             subtypes.push_back(".");
@@ -9868,6 +9900,7 @@ namespace bcvm_detail {
                         ArrayOf fieldValue = pop();
                         ArrayOf value = pop();
                         ArrayOf base = pop();
+                        markEmptyValue(base, value, ins.flags);
                         if (isIndexingOperationValue(fieldValue)) {
                             stack.push_back(
                                 applyIndexingOperationWrite(eval, base, fieldValue, 0, value));
@@ -10358,6 +10391,74 @@ namespace bcvm_detail {
         dropCallerScopeVariablesBeforeFrame(eval, chunk, frame);
         frameGuard.release();
         return output;
+    }
+    //=============================================================================
+    void
+    checkLiteralEmptyDeletion(
+        const ArrayOf& base, const ArrayOfVector& indices, const ArrayOf& value)
+    {
+        // '' assigned to a string array is a value; an empty array has nothing to delete
+        if (base.isEmpty() || (base.isStringArray() && !value.isEmpty())) {
+            return;
+        }
+        const auto nonColonCount = std::count_if(indices.begin(), indices.end(),
+            [](const ArrayOf& index) { return !isColonIndex(index); });
+        if (nonColonCount > 1) {
+            Error(L"Nelson:types:invalidIndex:statementACanOnlyContainOne",
+                L"Statement A(...) = [] can only contain one non-colon index.");
+        }
+    }
+    //=============================================================================
+    // Only a literal [] deletes. Another 0x0 value that would delete gets the shape 1x0:
+    // it is then checked as a value and fits only a selection without elements.
+    void
+    markEmptyValueAsNotDeletion(const ArrayOf& base, ArrayOf& value)
+    {
+        if (!value.isEmpty(true) || base.isEmpty(true)) {
+            return;
+        }
+        const bool deletes = value.isDoubleClass() || value.dataClass() == NLS_DCOMPLEX
+            || (base.dataClass() == NLS_CHAR && value.dataClass() == NLS_CHAR);
+        if (!deletes) {
+            return;
+        }
+        Dimensions emptyRow(1, 0);
+        value.reshape(emptyRow);
+    }
+    //=============================================================================
+    // A(...) = '' written in the statement deletes like A(...) = [].
+    void
+    convertLiteralEmptyText(const ArrayOf& base, ArrayOf& value)
+    {
+        if (value.dataClass() == NLS_CHAR && value.isEmpty(true) && base.dataClass() != NLS_CHAR) {
+            value = ArrayOf::empty();
+        }
+    }
+    //=============================================================================
+    void
+    assignVectorSubset(ArrayOf& base, ArrayOf& index, ArrayOf& value, uint8_t flags)
+    {
+        if ((flags & INST_FLAG_LITERAL_EMPTY) == 0) {
+            markEmptyValueAsNotDeletion(base, value);
+            if (value.isEmpty() && base.isEmpty() && isColonIndex(index)) {
+                return;
+            }
+        } else {
+            convertLiteralEmptyText(base, value);
+        }
+        base.setVectorSubset(index, value);
+    }
+    //=============================================================================
+    void
+    assignNDimSubset(ArrayOf& base, ArrayOfVector& indices, ArrayOf& value, uint8_t flags)
+    {
+        if ((flags & INST_FLAG_LITERAL_EMPTY) != 0) {
+            convertLiteralEmptyText(base, value);
+            checkLiteralEmptyDeletion(base, indices, value);
+        } else {
+            markEmptyValueAsNotDeletion(base, value);
+        }
+        base.setNDimSubset(indices, value);
     }
     //=============================================================================
 } // namespace bcvm_detail

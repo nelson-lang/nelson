@@ -810,6 +810,10 @@ classdef Map < handle
           return
         end
       end
+      if isempty(value)
+        error('Nelson:containersMap:valueTypeMismatch', ...
+          'Specified value type does not match the type expected for this container.');
+      end
       if isa(value, typeName)
         return
       end

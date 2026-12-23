@@ -45,7 +45,7 @@
     <p>
       Quand les clés sont fournies sous forme de tableaux logical, int8, uint8, int16 ou uint16, le type de clé déduit est <b>double</b>.</p>
     <p>
-      Les valeurs sont lues avec l'indexation par parenthèses, par exemple <b>m('name')</b>. L'affectation <b>m(key) = value</b> insère une nouvelle entrée ou remplace une valeur existante. La méthode <b>remove</b> supprime des entrées.</p>
+      Les valeurs sont lues avec l'indexation par parenthèses, par exemple <b>m('name')</b>. L'affectation <b>m(key) = value</b> insère une nouvelle entrée ou remplace une valeur existante. La méthode <b>remove</b> supprime des entrées. Une valeur vide n'est acceptée que si le type de valeur est <b>any</b>, ou <b>char</b> pour un texte vide.</p>
     <p>
       Les méthodes <b>keys</b> et <b>values</b> retournent des tableaux de cellules. La méthode <b>isKey</b> vérifie la présence de clés et accepte une clé scalaire ou un tableau de cellules de clés.</p>
   </description>

@@ -140,6 +140,17 @@ classdef OptimizationVariable
       c = toExpression(a) == b;
     end
 
+    function obj = subsasgn(obj, s, value)
+      if ~strcmp(s(1).type, '.')
+        error('Nelson:OptimizationVariable:cannotAssign', 'Illegal assignment into an OptimizationVariable.');
+      end
+      name = s(1).subs;
+      if numel(s) > 1
+        value = subsasgn(obj.(name), s(2:end), value);
+      end
+      obj.(name) = value;
+    end
+
     function value = subsref(obj, s)
       if strcmp(s(1).type, '.')
         value = builtin('subsref', obj, s);

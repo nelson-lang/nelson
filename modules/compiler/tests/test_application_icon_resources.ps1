@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 param([Parameter(Mandatory)][string]$Executable, [Parameter(Mandatory)][string]$OutputDirectory)
 $ErrorActionPreference = 'Stop'
+# Add-Type rejects LIB folders that no longer exist, and does not need LIB here.
+Remove-Item -LiteralPath Env:LIB -ErrorAction SilentlyContinue
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;

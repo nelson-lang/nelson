@@ -253,7 +253,9 @@ Evaluator::bytecodeAssignClass(const ArrayOf& r, const stringVector& subtypes,
             if (nativeMap != nullptr && object != nullptr
                 && object->getProperty("KeyTypeValue").asUtf8String() == "char") {
                 const std::string valueType = object->getProperty("ValueTypeValue").asUtf8String();
-                if (valueType == "any" || ClassName(value) == valueType) {
+                // an empty value is refused by a typed map, except empty text
+                const bool isStorable = !value.isEmpty() || valueType == "char";
+                if (valueType == "any" || (isStorable && ClassName(value) == valueType)) {
                     nativeMap->set(key, value);
                     haveFunction = true;
                     return r;

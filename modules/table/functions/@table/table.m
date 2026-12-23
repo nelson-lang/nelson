@@ -2007,7 +2007,7 @@ classdef table < tabular
           _('Assign to the ''%s'' property of a table using dot subscripting via .Properties.%s.'), field, field);
       end
       nRows = tableHeight(obj, st);
-      if isempty(value) && isequal(size(value), [0 0])
+      if isempty(value) && isequal(size(value), [0 0]) && ~nelson.interpreter.internal.isComputedEmpty(value)
         idx = find(strcmp(st.Properties.VariableNames, field));
         if isempty(idx)
           error('Nelson:table:unrecognizedVariable', _('Unrecognized table variable name ''%s''.'), field);
@@ -2085,8 +2085,8 @@ classdef table < tabular
           '%s indexing requires row and variable subscripts.', 'Parentheses');
       end
       nRows = tableHeight(obj, st);
-      isDeletion = isa(value, 'double') && ~issparse(value) && isreal(value) && isequal(size(value), ...
-        [0 0]); % only [] deletes
+      isDeletion = isa(value, 'double') && ~issparse(value) && isreal(value) ...
+        && isequal(size(value), [0 0]) && ~nelson.interpreter.internal.isComputedEmpty(value); % only [] deletes
       [rows, newRowNames] = tableResolveRows(st, sasgn(1).subs{1}, nRows, ~isDeletion);
       varSub = sasgn(1).subs{2};
       if isDeletion

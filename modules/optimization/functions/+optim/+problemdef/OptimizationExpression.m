@@ -136,6 +136,55 @@ classdef OptimizationExpression
       builtin('disp', obj.Display)
     end
 
+    function obj = subsasgn(obj, s, value)
+      if strcmp(s(1).type, '.')
+        name = s(1).subs;
+        if numel(s) > 1
+          value = subsasgn(obj.(name), s(2:end), value);
+        end
+        obj.(name) = value;
+        return
+      end
+      isDeletion = numel(s) == 1 && strcmp(s(1).type, '()') && isa(value, 'double') && isequal(size(value), [0 0]) ...
+          && ~nelson.interpreter.internal.isComputedEmpty(value);
+      if isDeletion
+        obj = removeElements(obj, s(1).subs);
+      elseif isempty(value)
+        error('Nelson:OptimizationExpression:invalidAssignment', ...
+          'An empty value cannot be assigned to elements of an OptimizationExpression.');
+      else
+        obj = builtin('subsasgn', obj, s, value);
+      end
+    end
+
+    function obj = removeElements(obj, subs, dims)
+      % dims: size of the constraint that uses this expression, a scalar side is repeated
+      if nargin < 3
+        dims = [1 1];
+      end
+      base = obj;
+      evalFcn = @(values) deleteElements(evaluate(base, values), subs, dims);
+      if ~isempty(sizeOf(base))
+        deleteElements(ones(sizeOf(base)), subs, dims); % an invalid subscript is reported now
+      end
+      obj.EvalFcn = evalFcn;
+      obj.Display = [base.Display, subscriptText(subs), ' = []'];
+    end
+
+    function dims = sizeOf(obj)
+      % [] when the expression cannot be evaluated at the trial point
+      values = struct();
+      names = fieldnames(obj.VarMap);
+      for k = 1:numel(names)
+        values.(names{k}) = ones(obj.VarMap.(names{k}));
+      end
+      try
+        dims = size(evaluate(obj, values));
+      catch
+        dims = [];
+      end
+    end
+
     function value = subsref(obj, s)
       if strcmp(s(1).type, '.')
         value = builtin('subsref', obj, s);
@@ -237,6 +286,13 @@ end
 %=============================================================================
 function value = indexValue(data, subs)
   value = data(subs{:});
+end
+%=============================================================================
+function data = deleteElements(data, subs, dims)
+  if isscalar(data) && prod(dims) > 1
+    data = repmat(data, dims);
+  end
+  data(subs{:}) = [];
 end
 %=============================================================================
 function txt = subscriptText(subs)

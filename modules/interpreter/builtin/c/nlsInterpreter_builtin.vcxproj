@@ -201,6 +201,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\cpp\iskeywordBuiltin.cpp" />
+    <ClCompile Include="..\cpp\isEmptySqrBrktLiteralBuiltin.cpp" />
+    <ClCompile Include="..\cpp\isComputedEmptyBuiltin.cpp" />
     <ClCompile Include="..\cpp\codeAnalyzerBuiltin.cpp" />
     <ClCompile Include="..\cpp\bytecodeArtifactBuiltin.cpp" />
     <ClCompile Include="..\cpp\applicationEnvironmentBuiltin.cpp" />
@@ -223,6 +225,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\iskeywordBuiltin.hpp" />
+    <ClInclude Include="..\include\isEmptySqrBrktLiteralBuiltin.hpp" />
+    <ClInclude Include="..\include\isComputedEmptyBuiltin.hpp" />
     <ClInclude Include="..\include\codeAnalyzerBuiltin.hpp" />
     <ClInclude Include="..\include\bytecodeArtifactBuiltin.hpp" />
     <ClInclude Include="..\include\applicationEnvironmentBuiltin.hpp" />

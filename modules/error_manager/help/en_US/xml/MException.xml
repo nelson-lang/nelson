@@ -60,6 +60,7 @@
     <p><b>addCorrection</b> returns a new MException object with a correction object. Nelson correction objects are in the <b>nelson.lang.correction</b> package.</p>
     <p><b>getReport</b> returns a formatted exception report.</p>
     <p><b>MException.last</b> returns the last uncaught exception recorded by the evaluator. <b>MException.last(&apos;reset&apos;)</b> clears it.</p>
+    <p>MException objects can be stored in an array: <b>ME(i) = value</b> replaces elements with an MException object, and <b>ME(i) = []</b> removes them.</p>
   </description>
   <used_function />
   <bibliography />

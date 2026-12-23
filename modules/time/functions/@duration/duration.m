@@ -115,6 +115,10 @@ classdef duration
     function obj = subsasgn(obj, S, value)
       if strcmp(S(1).type, '()')
         if ~isa(value, 'duration')
+          if isnumeric(value) && isempty(value) && builtin('_isEmptySqrBrktLiteral', value)
+            obj.SecondsValue(S(1).subs{:}) = [];
+            return
+          end
           value = duration(value);
         end
         obj.SecondsValue(S(1).subs{:}) = value.SecondsValue;

@@ -45,7 +45,7 @@
     <p>
       When keys are provided as logical, int8, uint8, int16, or uint16 arrays, the inferred key type is <b>double</b>.</p>
     <p>
-      Values are accessed with parenthesis indexing, for example <b>m('name')</b>. Assigning <b>m(key) = value</b> inserts a new entry or replaces an existing value. The <b>remove</b> method deletes entries.</p>
+      Values are accessed with parenthesis indexing, for example <b>m('name')</b>. Assigning <b>m(key) = value</b> inserts a new entry or replaces an existing value. The <b>remove</b> method deletes entries. An empty value is accepted only when the value type is <b>any</b>, or <b>char</b> for empty text.</p>
     <p>
       The <b>keys</b> and <b>values</b> methods return cell arrays. The <b>isKey</b> method checks whether keys are present and accepts a scalar key or a cell array of keys.</p>
   </description>

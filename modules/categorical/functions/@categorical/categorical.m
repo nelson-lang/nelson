@@ -171,6 +171,9 @@ classdef categorical
         error('Nelson:categorical:invalidAssignment', 'Invalid categorical assignment.');
       end
       if isnumeric(value) && isempty(value)
+        if ~builtin('_isEmptySqrBrktLiteral', value)
+          error('Nelson:categorical:invalidAssignment', 'Invalid categorical assignment.');
+        end
         obj.codes(S(1).subs{:}) = [];
         return
       end

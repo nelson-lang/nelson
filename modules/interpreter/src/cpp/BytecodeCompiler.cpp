@@ -2004,8 +2004,8 @@ namespace {
                     return false;
                 }
                 compileExpr(rhs);
-                emit(
-                    OpCode::ASGN_DOT, 0, baseSlot.index, chunk_.constants.addName(sub->down->text));
+                emit(OpCode::ASGN_DOT, literalEmptyFlag(rhs), baseSlot.index,
+                    chunk_.constants.addName(sub->down->text));
                 pop();
                 slots_.markAssigned(lhs->text);
                 if (printIt) {
@@ -2019,7 +2019,7 @@ namespace {
                 }
                 compileExpr(rhs);
                 compileExpr(sub->down);
-                emit(OpCode::ASGN_DOTDYN, 0, baseSlot.index);
+                emit(OpCode::ASGN_DOTDYN, literalEmptyFlag(rhs), baseSlot.index);
                 pop(2);
                 slots_.markAssigned(lhs->text);
                 if (printIt) {
@@ -2155,7 +2155,7 @@ namespace {
                     uint16_t nargs = 0;
                     compileAssignmentIndexArgs(lhs->down->down, slot->index, nargs);
                     emit(lhs->down->opNum == OP_PARENS ? OpCode::ASGN_PARENS : OpCode::ASGN_BRACES,
-                        0, slot->index, nargs);
+                        literalEmptyFlag(rhs), slot->index, nargs);
                     pop(static_cast<uint16_t>(nargs + 1));
                     slots_.markAssigned(lhs->text);
                     if (printIt) {
@@ -2178,7 +2178,7 @@ namespace {
                 }
                 push();
                 compileExpr(rhs);
-                compileStackValueAssign(lhs->down);
+                compileStackValueAssign(lhs->down, literalEmptyFlag(rhs));
                 if (slot.has_value() && slot->kind != SlotKind::Global) {
                     emit(OpCode::ASSIGN, printIt ? INST_FLAG_PRINT : 0, slot->index);
                     slots_.markAssigned(lhs->text);
@@ -2234,8 +2234,8 @@ namespace {
                 compileExpr(rhs);
                 uint16_t nargs = 0;
                 compileAssignmentIndexArgs(lhs->down->down, slot->index, nargs);
-                emit(lhs->down->opNum == OP_PARENS ? OpCode::ASGN_PARENS : OpCode::ASGN_BRACES, 0,
-                    slot->index, nargs);
+                emit(lhs->down->opNum == OP_PARENS ? OpCode::ASGN_PARENS : OpCode::ASGN_BRACES,
+                    literalEmptyFlag(rhs), slot->index, nargs);
                 pop(static_cast<uint16_t>(nargs + 1));
                 slots_.markAssigned(lhs->text);
                 if (printIt) {
@@ -2253,7 +2253,7 @@ namespace {
             emit(OpCode::LOAD_LOCAL, INST_FLAG_ALLOW_UNDEFINED, slot->index);
             push();
             compileExpr(rhs);
-            compileStackValueAssign(lhs->down);
+            compileStackValueAssign(lhs->down, literalEmptyFlag(rhs));
             emit(OpCode::ASSIGN, printIt ? INST_FLAG_PRINT : 0, slot->index);
             pop();
             slots_.markAssigned(lhs->text);
@@ -2302,6 +2302,7 @@ namespace {
             if (sub == nullptr) {
                 unsupported(lhs, "chained indexed assignment final");
             }
+            const uint8_t valueFlag = valueTempSlot == nullptr ? literalEmptyFlag(lhs->right) : 0;
 
             // the dedicated indexed-field opcode also creates the array from an
             // undefined base (and seeds the slot from the calling workspace),
@@ -2362,7 +2363,7 @@ namespace {
                 const uint16_t entryDepth = stackDepth_;
                 uint32_t tableGuard = emit(OpCode::JUMP_IF_NOT_TABLE);
                 emitChainedAssignValue(lhs, valueTempSlot);
-                compileStackDotChainValueAssign(parents[0], sub, false);
+                compileStackDotChainValueAssign(parents[0], sub, valueFlag, false);
                 tableJumpEnd = emit(OpCode::JUMP);
                 patch(tableGuard, static_cast<uint32_t>(chunk_.code.size()));
                 stackDepth_ = entryDepth;
@@ -2379,9 +2380,9 @@ namespace {
 
             emitChainedAssignValue(lhs, valueTempSlot);
             if (isDotParentFinalIndexUsingEnd(parents, sub)) {
-                compileStackDotChainValueAssign(parents[0], sub);
+                compileStackDotChainValueAssign(parents[0], sub, valueFlag);
             } else {
-                compileStackValueAssign(sub);
+                compileStackValueAssign(sub, valueFlag);
 
                 for (auto it = parents.rbegin(); it != parents.rend(); ++it) {
                     compileStackValueAssign(*it);
@@ -2419,8 +2420,30 @@ namespace {
             }
         }
 
+        // INST_FLAG_LITERAL_EMPTY when the right-hand side is written [], [[]] or '', else 0.
+        uint8_t
+        literalEmptyFlag(AbstractSyntaxTreePtr rhs)
+        {
+            AbstractSyntaxTreePtr node = simpleSingleNode(rhs);
+            while (node != nullptr && node->type == non_terminal && node->opNum == OP_BRACKETS
+                && node->down != nullptr) {
+                AbstractSyntaxTreePtr row = node->down;
+                if (row->right != nullptr || row->down == nullptr || row->down->right != nullptr) {
+                    return 0;
+                }
+                node = simpleSingleNode(row->down);
+            }
+            if (node == nullptr) {
+                return 0;
+            }
+            const bool isEmptyMatrix = node->type == non_terminal
+                && (node->opNum == OP_EMPTY || node->opNum == OP_BRACKETS);
+            const bool isEmptyText = node->type == const_character_array_node && node->text.empty();
+            return isEmptyMatrix || isEmptyText ? INST_FLAG_LITERAL_EMPTY : 0;
+        }
+
         void
-        compileStackValueAssign(AbstractSyntaxTreePtr sub)
+        compileStackValueAssign(AbstractSyntaxTreePtr sub, uint8_t valueFlag = 0)
         {
             uint16_t nargs = 0;
             switch (sub->opNum) {
@@ -2435,7 +2458,7 @@ namespace {
                 }
                 emit(
                     sub->opNum == OP_PARENS ? OpCode::ASGN_PARENS_VALUE : OpCode::ASGN_BRACES_VALUE,
-                    0, 0, nargs);
+                    valueFlag, 0, nargs);
                 pop(static_cast<uint16_t>(nargs + 1));
                 return;
             }
@@ -2443,12 +2466,13 @@ namespace {
                 if (sub->down == nullptr) {
                     unsupported(sub, "dot assignment");
                 }
-                emit(OpCode::ASGN_DOT_VALUE, 0, 0, chunk_.constants.addName(sub->down->text));
+                emit(OpCode::ASGN_DOT_VALUE, valueFlag, 0,
+                    chunk_.constants.addName(sub->down->text));
                 pop();
                 return;
             case OP_DOTDYN:
                 compileExpr(sub->down);
-                emit(OpCode::ASGN_DOTDYN_VALUE);
+                emit(OpCode::ASGN_DOTDYN_VALUE, valueFlag);
                 pop(2);
                 return;
             default:
@@ -2460,8 +2484,8 @@ namespace {
         // below the value and the indices. A dynamic field (never with
         // hasParentValue) pushes the field name or number above the value.
         void
-        compileStackDotChainValueAssign(
-            AbstractSyntaxTreePtr parent, AbstractSyntaxTreePtr sub, bool hasParentValue = true)
+        compileStackDotChainValueAssign(AbstractSyntaxTreePtr parent, AbstractSyntaxTreePtr sub,
+            uint8_t valueFlag, bool hasParentValue = true)
         {
             const bool isDynamic = parent != nullptr && parent->opNum == OP_DOTDYN;
             if (parent == nullptr || (parent->opNum != OP_DOT && !isDynamic)
@@ -2482,6 +2506,7 @@ namespace {
             }
             uint8_t flags = sub->opNum == OP_BRACES ? INST_FLAG_INDEX_ONLY : 0;
             if (isDynamic) {
+                flags |= valueFlag;
                 emit(OpCode::ASGN_DOTDYN_CHAIN_VALUE, flags, 0, nargs);
                 pop(static_cast<uint16_t>(nargs + 2));
                 return;
@@ -2489,6 +2514,7 @@ namespace {
             if (!hasParentValue) {
                 flags |= INST_FLAG_NO_PARENT_VALUE;
             }
+            flags |= valueFlag;
             emit(OpCode::ASGN_DOT_CHAIN_VALUE, flags, chunk_.constants.addName(parent->down->text),
                 nargs);
             pop(static_cast<uint16_t>(hasParentValue ? nargs + 2 : nargs + 1));
@@ -3637,6 +3663,10 @@ namespace {
             if (value == nullptr || value->right != nullptr
                 || (value->type != const_string_node
                     && value->type != const_character_array_node)) {
+                return false;
+            }
+            // a written '' is a deletion: the generic instruction handles it
+            if (value->type == const_character_array_node && value->text.empty()) {
                 return false;
             }
             uint16_t ordinal = 0;

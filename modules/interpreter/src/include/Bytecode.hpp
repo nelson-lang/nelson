@@ -355,6 +355,9 @@ constexpr uint8_t INST_FLAG_PREFER_DOTTED = 0x40;
 constexpr uint8_t INST_FLAG_SUPER_CONSTRUCTOR = 0x01;
 // ASGN_DOT_CHAIN_VALUE only: the value of the field is not on the stack.
 constexpr uint8_t INST_FLAG_NO_PARENT_VALUE = 0x01;
+// Assignment opcodes with an index or a field: the value is a literal [] or '',
+// so the statement deletes elements.
+constexpr uint8_t INST_FLAG_LITERAL_EMPTY = 0x02;
 //=============================================================================
 // JUMP_IF_NARGIN_CMP comparison ids (whole flags byte)
 constexpr uint8_t NARGIN_CMP_LT = 0;

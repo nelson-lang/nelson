@@ -16,7 +16,11 @@ function varargout = subsasgn(varargin)
       currentValue = subsref(obj, s(1));
       value = subsasgn(currentValue, s(2:end), value);
     end
-    obj = assignSubsystem(obj, s(1).subs, value);
+    if length(s) == 1 && lti.isDeletionValue(value)
+      obj = deleteSubsystem(obj, s(1).subs);
+    else
+      obj = assignSubsystem(obj, s(1).subs, value);
+    end
     varargout{1} = obj;
     return
   end
@@ -61,6 +65,15 @@ function varargout = subsasgn(varargin)
       obj = subscriptSet(obj, name, value);
   end
   varargout{1} = obj;
+end
+%=============================================================================
+function obj = deleteSubsystem(obj, subs)
+  [outputs, inputs] = lti.remainingChannels(obj, subs);
+  numerator = obj.Numerator;
+  denominator = obj.Denominator;
+  obj.Numerator = numerator(outputs, inputs);
+  obj.Denominator = denominator(outputs, inputs);
+  obj = lti.keepChannelMetadata(obj, outputs, inputs);
 end
 %=============================================================================
 function obj = assignSubsystem(obj, indices, value)

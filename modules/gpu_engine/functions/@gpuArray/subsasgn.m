@@ -15,11 +15,11 @@ function a = subsasgn(a, s, b)
     % a host array receiving device values becomes a device array
     a = gpuArray(a);
   end
+  isEmptyValue = isnumeric(b) && ~isgpuarray(b) && isequal(size(b), [0 0]);
+  isDeletion = isEmptyValue && isa(b, 'double') && ~nelson.interpreter.internal.isComputedEmpty(b);
   if issparse(a) || issparse(b)
     % the assignment changes the pattern: done on the host, the result goes back to the device
-    t = s(1);
-    t.subs = cellfun(@gather, t.subs, 'UniformOutput', false);
-    a = gpuArray(subsasgn(gather(a), t, gather(b)));
+    a = gpuArray(assignOnHost(gather(a), s(1).subs, gather(b), isDeletion));
     return
   end
   subs = s(1).subs;
@@ -39,7 +39,7 @@ function a = subsasgn(a, s, b)
     end
   end
   % deletion and growth change the shape: the host applies its rules, the result comes back
-  reshaping = isnumeric(b) && ~isgpuarray(b) && isequal(size(b), [0 0]);
+  reshaping = isEmptyValue;
   for k = 1:n
     if ischar(subs{k}) && isequal(subs{k}, ':')
       subs{k} = (1:__gpuArray_end__(a, k, n))';
@@ -52,16 +52,18 @@ function a = subsasgn(a, s, b)
     end
   end
   if reshaping
-    x = gather(a);
-    for k = 1:n
-      if isgpuarray(original{k})
-        original{k} = gather(original{k});
-      end
-    end
-    x(original{:}) = gather(b);
-    a = gpuArray(x);
+    a = gpuArray(assignOnHost(gather(a), original, gather(b), isDeletion));
     return
   end
   a = __gpuArray_asgn__(a, b, subs{:});
+end
+%=============================================================================
+function x = assignOnHost(x, subs, value, isDeletion)
+  subs = cellfun(@gather, subs, 'UniformOutput', false);
+  if isDeletion
+    x(subs{:}) = [];
+  else
+    x(subs{:}) = value;
+  end
 end
 %=============================================================================

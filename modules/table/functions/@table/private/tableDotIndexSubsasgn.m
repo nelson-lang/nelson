@@ -35,9 +35,24 @@ function obj = tableDotIndexSubsasgn(obj, sasgn, value)
   else
     column = tableDefaultColumn(value(1), nRows);
   end
+  isEmptyValue = isempty(value) && strcmp(sasgn(2).type, '()') && isa(value, 'double') && isequal(size(value), [0 0]);
+  if isEmptyValue && nelson.interpreter.internal.isComputedEmpty(value)
+    value = zeros(1, 0); % only a literal [] deletes
+  end
   column = subsasgn(column, sasgn(2), value);
-  if size(column, 1) <= nRows
+  if isEmptyValue && size(column, 1) ~= nRows
+    error('Nelson:table:deletionChangesHeight', ...
+      'Deleting elements of a table variable must keep the number of rows of the table.');
+  end
+  if size(column, 1) <= nRows && ~(isEmptyValue && isVariable)
     obj = subsasgn(obj, sasgn(1), column);
+    return
+  end
+  if isEmptyValue && isVariable
+    % the variable can lose columns
+    st.data.(field) = column;
+    st.Properties.VariableTypes = string([]);
+    obj = table.fromStruct(st);
     return
   end
   if isempty(names)

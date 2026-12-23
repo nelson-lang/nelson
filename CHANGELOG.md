@@ -127,6 +127,11 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - The `end` keyword is required to close blocks.
 - A function file must have the same name as its main function. A mismatch now raises an error.
 - `isapprox` now performs element-wise comparisons and accepts a tolerance level or the `AbsoluteTolerance` and `RelativeTolerance` options. The previous behavior is available through `isapproxnorm`.
+- `A(i, :) = B` and `A(i) = B` delete elements only when the right side is written `[]` or `''`. An empty variable raises an error instead of deleting. The same rule applies to `duration`, `calendarDuration`, `categorical`, `dictionary`, `table`, `timetable`, and `gpuArray`.
+- `A(i) = ''` deletes elements of numeric, cell, structure, object, and `MException` arrays. In a string array, it stores the empty text; `A(1, :) = ''` no longer crashes.
+- `A(i) = []` removes inputs and outputs of `tf`, `ss`, and `zpk` models, and elements of optimization expressions, optimization constraints, and arrays of `pattern` and `MException`.
+- `zpk` supports models with several inputs and outputs.
+- `containers.Map` raises an error when an empty value is assigned to a map whose value type is numeric, logical, or char (empty text is still accepted for char).
 
 #### Language
 
@@ -139,7 +144,7 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - Very large `if`, `for`, `while`, `switch`, and `try` blocks no longer run the wrong branch. Code beyond the remaining size limits raises an error.
 - A script can add a package to the path and call it at once, even when a function has the name of the package.
 - `{` and `[` followed only by new lines before the closing bracket give an empty cell or matrix.
-- `A(i, []) = B` with an empty `B` leaves `A` unchanged instead of raising an error.
+- `A(i, []) = B` with an empty variable `B` leaves `A` unchanged instead of raising an error. `A(i, []) = []` still raises an error.
 - `clear global` also removes the link of the current workspace: the next assignment creates a local variable.
 - `isglobal` returns true only for a variable declared global in the current workspace.
 - `x(i)` in a function called from a method of an `@class` folder uses the overloaded `subsref` of `x`, as outside the method.
@@ -154,6 +159,7 @@ This release introduces object-oriented programming, packages, a bytecode engine
 
 #### Performance and numerical computing
 
+- The time to read `.m` code grows linearly with its size: long scripts, long matrices, and code with many variables are read much faster. Formatting a long file with `nelson-format` or `smartindent` is linear too.
 - Improved performance of linear algebra operations (`\`, `/`, `lu`, `det`, and `chol`).
 - More consistent handling of `NaN`, `Inf`, and edge cases in linear algebra operations.
 - Consistent results across platforms for small matrices.

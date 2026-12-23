@@ -97,6 +97,9 @@
     <ClCompile Include="..\cpp\EventQueue.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\cpp\LiteralEmptyValue.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\cpp\MainThreadTaskQueue.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -659,6 +662,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\EventQueue.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\LiteralEmptyValue.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\MainThreadTaskQueue.hpp">

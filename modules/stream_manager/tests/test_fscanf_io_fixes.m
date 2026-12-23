@@ -63,3 +63,19 @@ for k = 1:numel(contents)
   asserts.isequal(position, positions(k));
 end
 %=============================================================================
+% escape sequences written in the format
+newLine = char(10);
+tab = char(9);
+contents = {['1,2.5', newLine, '3,4.5', newLine], ['1', tab, '2', tab], '1 2 3', ['a1', newLine, 'a2'], '1\n2\n', ['1', newLine, newLine, '2']};
+formats = {'%d,%f\n', '%d\t', '%d\t', 'a%d\n', '%d\\n', '%d\r\n'};
+expected = {[1; 2.5; 3; 4.5], [1; 2], [1; 2; 3], [1; 2], [1; 2], [1; 2]};
+for k = 1:numel(contents)
+  filename = [tempname(), '.txt'];
+  filewrite(filename, contents{k});
+  fid = fopen(filename, 'r');
+  R = fscanf(fid, formats{k});
+  fclose(fid);
+  delete(filename);
+  asserts.isequal(R, expected{k});
+end
+%=============================================================================

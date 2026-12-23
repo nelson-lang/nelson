@@ -54,7 +54,8 @@ for s = [1, 2, m, m + 1]
   eval(code);
   asserts.isequal(r, (s + 1) * (s <= m));
 end
-code = ['if s == 0', nl, 'r = 0;', nl, sprintf('elseif s == %d\n r = %d;\n', [1:m; 2:m + 1]), 'else', nl, 'r = -1;', nl, 'end'];
+code = ['if s == 0', nl, 'r = 0;', nl, sprintf('elseif s == %d\n r = %d;\n', [1:m; 2:m + 1]), ...
+  'else', nl, 'r = -1;', nl, 'end'];
 for s = [0, 1, m, m + 1]
   eval(code);
   if s == 0
@@ -78,15 +79,18 @@ asserts.isequal(r, string(repmat('it''''s "', 1, n)));
 directory = tempname();
 mkdir(directory);
 cleaner = onCleanup(@() rmdir(directory, 's'));
-code = ['function r = long_code_file(x)', nl, '%{', nl, repmat(['function comment', nl], 1, n), '%}', nl, ...
-  repmat(['x = x + 1;', nl], 1, n), 'r = add(x);', nl, 'end', nl, 'function r = add(x)', nl, 'r = x + 1;', nl, 'end', nl];
+code = ['function r = long_code_file(x)', nl, '%{', nl, repmat(['function comment', nl], 1, n), ...
+  '%}', nl, ...
+  repmat(['x = x + 1;', nl], 1, n), 'r = add(x);', nl, 'end', nl, ...
+  'function r = add(x)', nl, 'r = x + 1;', nl, 'end', nl];
 filewrite([directory, '/long_code_file.m'], code);
 r = evalInFolder(directory, 'long_code_file(1)');
 asserts.isequal(r, n + 2);
 %=============================================================================
 % command words followed by more code
 here = pwd();
-eval(['cd', nl, 'x = 1;']);
+txt = evalc(['cd', nl, 'x = 1;']);
+asserts.isfalse(isempty(txt));
 asserts.isequal(x, 1);
 eval(['dir = 3;', nl, 'dir = dir + 1;', nl, 'ls = dir (1) + 1;', nl, 'x = 2;']);
 asserts.isequal([dir, ls, x], [4, 5, 2]);

@@ -53,6 +53,8 @@ if ($Mode -eq 'bitmap') {
     } finally { $bitmap.Dispose() }
     exit 0
 }
+# Add-Type rejects LIB folders that no longer exist, and does not need LIB here.
+Remove-Item -LiteralPath Env:LIB -ErrorAction SilentlyContinue
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;

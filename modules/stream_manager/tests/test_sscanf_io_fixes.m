@@ -58,3 +58,13 @@ asserts.isequal(sscanf('1.5:2:3', '%f:%f'), [1.5; 2]);
 asserts.isequal(sscanf('x1', '%*d%c'), []);
 asserts.isequal(sscanf('3,4', '%d , %d'), [3; 4]);
 %=============================================================================
+% escape sequences written in the format
+newLine = char(10);
+tab = char(9);
+contents = {['1,2.5', newLine, '3,4.5', newLine], ['1', tab, '2', tab], '1 2 3', ['a1', newLine, 'a2'], '1\n2\n', ['1', newLine, newLine, '2']};
+formats = {'%d,%f\n', '%d\t', '%d\t', 'a%d\n', '%d\\n', '%d\r\n'};
+expected = {[1; 2.5; 3; 4.5], [1; 2], [1; 2; 3], [1; 2], [1; 2], [1; 2]};
+for k = 1:numel(contents)
+  asserts.isequal(sscanf(contents{k}, formats{k}), expected{k});
+end
+%=============================================================================

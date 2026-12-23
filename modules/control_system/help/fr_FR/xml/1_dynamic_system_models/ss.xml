@@ -49,6 +49,7 @@
   <description>
     <p
     >Crée un modèle d&apos;état continu à partir des matrices A, B, C et D, acceptant des matrices réelles ou complexes.</p>
+    <p><b>sys(:, j) = []</b> retire les entrées <b>j</b> et <b>sys(i, :) = []</b> retire les sorties <b>i</b>. Un indice est un nombre, un tableau logique ou un nom de voie. Le membre de droite doit être écrit <b>[]</b> : une variable vide provoque une erreur.</p>
   </description>
   <examples>
     <example_item>

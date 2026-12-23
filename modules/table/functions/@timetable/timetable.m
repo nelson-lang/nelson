@@ -673,8 +673,8 @@ classdef timetable < tabular
       if length(sasgn(1).subs) ~= 2
         error('Nelson:timetable:invalidSubscript', '%s indexing requires row and variable subscripts.', 'Parentheses');
       end
-      isDeletion = isa(value, 'double') && ~issparse(value) && isreal(value) && isequal(size(value), ...
-        [0 0]); % only [] deletes
+      isDeletion = isa(value, 'double') && ~issparse(value) && isreal(value) ...
+        && isequal(size(value), [0 0]) && ~nelson.interpreter.internal.isComputedEmpty(value); % only [] deletes
       [rows, newTimes] = timetableResolveRows(obj.Properties.RowTimes, sasgn(1).subs{1}, ~isDeletion);
       vars = sasgn(1).subs{2};
       if isDeletion

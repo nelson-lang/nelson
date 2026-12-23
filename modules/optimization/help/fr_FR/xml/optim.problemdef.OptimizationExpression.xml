@@ -27,6 +27,7 @@
   <description>
     <p>optim.problemdef.OptimizationExpression représente des expressions arithmétiques construites à partir de variables d&apos;optimisation.</p>
     <p>Les expressions peuvent servir d&apos;objectifs ou de parties de contraintes dans un modèle problem-based.</p>
+    <p><b>expr(i) = []</b> supprime des éléments d'une expression. Le membre de droite doit être écrit <b>[]</b> : une variable vide provoque une erreur.</p>
   </description>
   <used_function>
     <used_function_item>optimexpr</used_function_item>

@@ -111,3 +111,18 @@ assert_isequal(gather([r; c]), complex(single([3; 4; 1; 2])));
 assert_isequal(gather(cat(3, r, c)), cat(3, complex(single([3; 4])), complex(single([1; 2]))));
 assert_isequal(gather([gpuArray(single([1 2])), gpuArray(single(1i))]), single([1 2 1i]));
 %=============================================================================
+% only a literal [] deletes
+F = A;
+F(:, 2) = [];
+assert_isequal(gather(F), a(:, [1 3 4]));
+e = [];
+F = A;
+isError = false;
+try
+  F(:, 2) = e;
+catch
+  isError = true;
+end
+assert_istrue(isError);
+assert_isequal(gather(F), a);
+%=============================================================================

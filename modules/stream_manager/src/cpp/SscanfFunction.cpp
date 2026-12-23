@@ -585,8 +585,8 @@ SscanF(const std::wstring& content, const std::wstring& format, double m, double
     }
     std::string _errorMessage;
     indexType initialFilePos = NLSFTELL(fp);
-    ArrayOf value = fscanfInternal(
-        fp, wstring_to_utf8(format), m, n, haveThirdArgument, count, _errorMessage);
+    ArrayOf value = fscanfInternal(fp, unescapeScanFormat(wstring_to_utf8(format)), m, n,
+        haveThirdArgument, count, _errorMessage);
     indexType latestFilePos = NLSFTELL(fp);
 
     if (withNextIndex) {

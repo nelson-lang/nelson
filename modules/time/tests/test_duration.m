@@ -56,3 +56,7 @@ assert_isequal(class(mod(minutes(90), minutes(60))), 'duration');
 assert_checkerror('mod(minutes(90), 5)', sprintf(_('%s of a duration requires both arguments to be durations.'), ...
   'mod'));
 %=============================================================================
+d = seconds(1:4);
+d(2) = [];
+asserts.isequal(seconds(d), [1 3 4]);
+%=============================================================================

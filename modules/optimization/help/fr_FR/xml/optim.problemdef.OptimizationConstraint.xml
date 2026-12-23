@@ -27,6 +27,7 @@
   <description>
     <p>optim.problemdef.OptimizationConstraint représente des contraintes construites à partir de variables et d&apos;expressions d&apos;optimisation.</p>
     <p>Les contraintes sont attachées à un OptimizationProblem via sa propriété Constraints.</p>
+    <p><b>constr(i) = []</b> supprime des éléments d'une contrainte. Le membre de droite doit être écrit <b>[]</b> : une variable vide provoque une erreur.</p>
   </description>
   <used_function>
     <used_function_item>optimvar</used_function_item>

@@ -293,7 +293,9 @@ trimRight(const std::string& text)
 static void
 trimRightInPlace(std::string& text)
 {
-    text = trimRight(text);
+    while (!text.empty() && (text.back() == ' ' || text.back() == '\t')) {
+        text.pop_back();
+    }
 }
 //=============================================================================
 static LineKind

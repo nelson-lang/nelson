@@ -16,6 +16,10 @@ function varargout = subsasgn(varargin)
       'Illegal indexing structure argument: type %s expected.', "'.' or '()'");
   end
   if strcmp(s(1).type, '()')
+    if length(s) == 1 && lti.isDeletionValue(value)
+      varargout{1} = deleteSubsystem(obj, s(1).subs);
+      return
+    end
     error('Nelson:control_system:invalidSubscript:notAValidIndexingExpression', 'Not a valid indexing expression');
   end
   if ~strcmp(s(1).type, '.')
@@ -51,5 +55,16 @@ function varargout = subsasgn(varargin)
       obj = subscriptSet(obj, name, value);
   end
   varargout{1} = obj;
+end
+%=============================================================================
+function obj = deleteSubsystem(obj, subs)
+  [outputs, inputs] = lti.remainingChannels(obj, subs);
+  z = obj.Z;
+  p = obj.P;
+  k = obj.K;
+  obj.Z = z(outputs, inputs);
+  obj.P = p(outputs, inputs);
+  obj.K = k(outputs, inputs);
+  obj = lti.keepChannelMetadata(obj, outputs, inputs);
 end
 %=============================================================================

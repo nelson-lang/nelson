@@ -2469,27 +2469,6 @@ trimFormattingTokenEnd(const std::string& text, size_t start, size_t end)
 }
 //=============================================================================
 static void
-computeFormattingLineColumn(const std::string& source, size_t offset, int& line, int& column)
-{
-    line = 0;
-    column = 0;
-    for (size_t k = 0; k < offset && k < source.size(); ++k) {
-        if (source[k] == '\r') {
-            if (k + 1 < offset && k + 1 < source.size() && source[k + 1] == '\n') {
-                ++k;
-            }
-            ++line;
-            column = 0;
-        } else if (source[k] == '\n') {
-            ++line;
-            column = 0;
-        } else {
-            ++column;
-        }
-    }
-}
-//=============================================================================
-static void
 appendFormattingToken(
     LexerContext& lexerContext, int tokenType, const char* startPtr, const char* endPtr)
 {
@@ -2517,7 +2496,6 @@ appendFormattingToken(
         separator.type = text[start] == ';' ? ENDQSTMNT : ',';
         separator.offset = start;
         separator.text = text.substr(start, 1);
-        computeFormattingLineColumn(text, separator.offset, separator.line, separator.column);
         formattingTokenSink->push_back(separator);
         start = skipFormattingTrivia(text, start + 1, end);
     }
@@ -2529,8 +2507,6 @@ appendFormattingToken(
     token.type = tokenType;
     token.offset = start;
     token.text = lexerContext.textbufferStorage.substr(start, end - start);
-    computeFormattingLineColumn(
-        lexerContext.textbufferStorage, token.offset, token.line, token.column);
     formattingTokenSink->push_back(token);
 }
 //=============================================================================

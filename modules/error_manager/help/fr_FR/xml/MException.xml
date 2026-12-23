@@ -60,6 +60,7 @@
     <p><b>addCorrection</b> renvoie un nouvel objet MException avec un objet de correction. Les objets de correction Nelson sont dans le paquet <b>nelson.lang.correction</b>.</p>
     <p><b>getReport</b> renvoie un rapport formate de l&apos;exception.</p>
     <p><b>MException.last</b> renvoie la dernière exception non interceptée enregistrée par l&apos;évaluateur. <b>MException.last(&apos;reset&apos;)</b> l&apos;efface.</p>
+    <p>Les objets MException peuvent être rangés dans un tableau : <b>ME(i) = value</b> remplace des éléments par un objet MException, et <b>ME(i) = []</b> les supprime.</p>
   </description>
   <used_function />
   <bibliography />

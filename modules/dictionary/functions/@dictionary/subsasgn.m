@@ -14,7 +14,7 @@ function obj = subsasgn(obj, s, val)
   % (unconfigured, remove via [], brace, count mismatch) falls through below.
   if numel(s) == 1 && strcmp(s(1).type, '()') && numel(s(1).subs) == 1
     kt = obj.keyType;
-    if ~isempty(kt) && ~(isa(val, 'double') && isequal(size(val), [0 0]))
+    if ~isempty(kt) && ~isempty(val)
       key = s(1).subs{1};
       if strcmp(kt, 'string') && ischar(key)
         key = string(key);
@@ -90,7 +90,12 @@ function obj = dictionaryParenAssign(obj, s, val)
       'Too many input arguments. To insert multiple entries, utilize an array of keys instead.');
   end
   key = dictionaryIndexKey(s);
+  isRemoval = isa(val, 'double') && isequal(size(val), [0 0]) && ~nelson.interpreter.internal.isComputedEmpty(val);
   if (~isConfigured(obj))
+    if isRemoval
+      error('Nelson:dictionary:removeFromUnconfigured', ...
+        'Entries cannot be removed from a dictionary without key and value types.');
+    end
     key = dictionaryKeyForUnconfiguredDictionary(key);
     if ischar(val)
       val = string(val);
@@ -108,10 +113,10 @@ function obj = dictionaryParenAssign(obj, s, val)
   else
     nbValues = numel(val);
   end
-  if (numel(key) ~= nbValues && nbValues ~= 1 && nbValues ~= 0)
+  if (numel(key) ~= nbValues && nbValues ~= 1 && ~isRemoval)
     error('Nelson:dictionary:keyValueCountMismatch', 'The number of keys and values must match.');
   end
-  if (isa(val, 'double') && isequal(size(val), [0 0]))
+  if isRemoval
     obj = dictionaryRemoveKeys(obj, key);
     return
   end
