@@ -15,7 +15,7 @@ function a = subsasgn(a, s, b)
     % a host array receiving device values becomes a device array
     a = gpuArray(a);
   end
-  isEmptyValue = isnumeric(b) && ~isgpuarray(b) && isequal(size(b), [0 0]);
+  isEmptyValue = ~isgpuarray(b) && isequal(size(b), [0 0]);
   isDeletion = isEmptyValue && isa(b, 'double') && ~nelson.interpreter.internal.isComputedEmpty(b);
   if issparse(a) || issparse(b)
     % the assignment changes the pattern: done on the host, the result goes back to the device

@@ -112,6 +112,7 @@ assert_isequal(gather(cat(3, r, c)), cat(3, complex(single([3; 4])), complex(sin
 assert_isequal(gather([gpuArray(single([1 2])), gpuArray(single(1i))]), single([1 2 1i]));
 %=============================================================================
 % only a literal [] deletes
+a = gather(A);
 F = A;
 F(:, 2) = [];
 assert_isequal(gather(F), a(:, [1 3 4]));
@@ -125,4 +126,18 @@ catch
 end
 assert_istrue(isError);
 assert_isequal(gather(F), a);
+%=============================================================================
+% '' written in the statement deletes too, a variable does not
+F = A;
+F(:, 2) = '';
+assert_isequal(gather(F), a(:, [1 3 4]));
+F = gpuArray(single([1 2 3]));
+F(2) = '';
+assert_istrue(isgpuarray(F));
+assert_isequal(gather(F), single([1 3]));
+msg = _('Size mismatch in assignment A(I1,I2,...,In) = B.');
+assert_checkerror('e = ''''; F(2) = e;', msg);
+assert_checkerror('F(2) = single([]);', msg);
+assert_checkerror('F(2) = {};', msg);
+assert_isequal(gather(F), single([1 3]));
 %=============================================================================

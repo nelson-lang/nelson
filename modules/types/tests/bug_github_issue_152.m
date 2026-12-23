@@ -129,10 +129,10 @@ A = [];
 asserts.checkerror('A(1:3,'':'',1) = (1:4)'';', _('Size mismatch in assignment A(I1,I2,...,In) = B.'));
 %=============================================================================
 A = 1:3;
-asserts.checkerror('A(2) = single([])', _('Empty matrix of type double expected.'));
+asserts.checkerror('A(2) = single([])', _('Size mismatch in assignment A(I1,I2,...,In) = B.'));
 %=============================================================================
 A = 1:3;
-asserts.checkerror('A(2, 1) = single([])', _('Empty matrix of type double expected.'));
+asserts.checkerror('A(2, 1) = single([])', _('Size mismatch in assignment A(I1,I2,...,In) = B.'));
 %=============================================================================
 A = [];
 A(false) = zeros(3, 0);

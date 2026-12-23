@@ -2007,7 +2007,9 @@ classdef table < tabular
           _('Assign to the ''%s'' property of a table using dot subscripting via .Properties.%s.'), field, field);
       end
       nRows = tableHeight(obj, st);
-      if isempty(value) && isequal(size(value), [0 0]) && ~nelson.interpreter.internal.isComputedEmpty(value)
+      isDeletion = isa(value, 'double') && ~issparse(value) && isreal(value) ...
+        && isequal(size(value), [0 0]) && ~nelson.interpreter.internal.isComputedEmpty(value); % only [] deletes
+      if isDeletion
         idx = find(strcmp(st.Properties.VariableNames, field));
         if isempty(idx)
           error('Nelson:table:unrecognizedVariable', _('Unrecognized table variable name ''%s''.'), field);
@@ -2021,10 +2023,6 @@ classdef table < tabular
         if nRows == 0
           nRows = size(value, 1);
         end
-      end
-      if any(strcmp(st.Properties.VariableNames, field)) && ~isequal(size(value), size(st.data.(field)))
-        error('Nelson:table:dimagree:valueAssignmentSizeExistingValue', ...
-          'Value assignment must be same size as existing value.');
       end
       if size(value, 1) ~= nRows
         error('Nelson:table:dimagree:valueAssignmentNumberRowsTable', ...
@@ -2046,9 +2044,13 @@ classdef table < tabular
       nRows = tableHeight(obj, st);
       [rows, newRowNames] = tableResolveRows(st, sasgn(1).subs{1}, nRows, true);
       varSub = sasgn(1).subs{2};
-      if isempty(value) && isequal(size(value), [0 0])
-        error('Nelson:table:invalidAssignment', ...
-          'To delete rows or variables by assigning [], use () subscripting instead of {}.');
+      if isequal(size(value), [0 0])
+        if isa(value, 'double') && ~nelson.interpreter.internal.isComputedEmpty(value)
+          error('Nelson:table:invalidAssignment', ...
+            'To delete rows or variables by assigning [], use () subscripting instead of {}.');
+        end
+        error('Nelson:table:dimagree:valueAssignmentSizeExistingValue', ...
+          'Value assignment must be same size as existing value.');
       end
       if isnumeric(varSub) && any(varSub(:) > length(st.Properties.VariableNames))
         varSub = tableNumberedNewVariables(st.Properties.VariableNames, varSub);

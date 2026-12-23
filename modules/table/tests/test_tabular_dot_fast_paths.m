@@ -24,7 +24,7 @@ function test_tabular_dot_fast_paths()
   checkAssign(T, 'Var2', ["a"; "b"; "c"]);
   checkAssign(T, 'Var2', {1; 'b'; [1 2]});
   [~, identifier] = tryCall(@() dotAssign(T, 'Var1', []));
-  assert_isequal(identifier, 'Nelson:table:dimagree:valueAssignmentSizeExistingValue');
+  assert_isequal(identifier, 'Nelson:table:dimagree:valueAssignmentNumberRowsTable');
   checkAssign(T, 'NewVar', [7; 8; 9]);
   checkAssign(T, 'Var1', [1 2; 3 4; 5 6]);
   checkAssign(T, 'Var1', [1; 2]);
@@ -88,7 +88,7 @@ function test_tabular_dot_fast_paths()
   checkAssign(TT, 'Var2', single([7; 8; 9]));
   checkAssign(TT, 'Var2', {1; 2; 3});
   [~, identifier] = tryCall(@() dotAssign(TT, 'Var1', []));
-  assert_isequal(identifier, 'Nelson:table:dimagree:valueAssignmentSizeExistingValue');
+  assert_isequal(identifier, 'Nelson:table:dimagree:valueAssignmentNumberRowsTable');
   checkAssign(TT, 'NewVar', [7; 8; 9]);
   checkAssign(TT, 'Time', seconds([4; 5; 6]));
   checkAssign(TT, 'Var1', [1; 2]);

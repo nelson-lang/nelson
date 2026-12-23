@@ -53,6 +53,7 @@
     <p>- Notation par point (T.varname) pour extraire une seule variable.</p>
     <p>- Accolades (T{rows, vars}) pour extraire un tableau à partir de lignes et de variables spécifiques.</p>
     <p>- Parenthèses (T(rows, vars)) pour retourner un sous-ensemble de la table.</p>
+    <p><b>T.varname = value</b> remplace ou crée une variable : <b>value</b> doit avoir une ligne par ligne de la table, et un nombre quelconque de colonnes. <b>T.varname = []</b> supprime la variable ; une autre valeur vide, comme <b>''</b>, ne la supprime pas.</p>
     <p />
     <p><b>T = table(var1, ..., varN)</b> crée une table à partir des variables d'entrée spécifiées <b>var1,...,varN</b>.</p>
     <p>Les variables peuvent varier en taille et en type de données, mais elles doivent toutes avoir le même nombre de lignes.</p>

@@ -131,7 +131,7 @@ asserts.isequal(A, int8([1 3]));
 % a variable that contains '' does not delete
 e = '';
 A = [1 2 3];
-asserts.checkerror('A(2) = e;', _('Empty matrix of type double expected.'));
+asserts.checkerror('A(2) = e;', _('Size mismatch in assignment A(I1,I2,...,In) = B.'));
 asserts.isequal(A, [1 2 3]);
 %-----------------------------------------------------------------------------
 % '' is a text for a string array

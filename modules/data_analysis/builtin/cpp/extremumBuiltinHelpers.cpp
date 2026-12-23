@@ -173,7 +173,14 @@ binaryBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn,
     ArrayOfVector args;
     args << argIn[0];
     args << argIn[1];
-    if (FindCommonType(args, commonType, isSparse, isComplex, commonTypeName)) {
+    bool haveCommonType = FindCommonType(args, commonType, isSparse, isComplex, commonTypeName);
+    // text or cell compared with an object: the method of the object converts it
+    if ((argIn[0].isStringArray() || argIn[0].isCell()) && argIn[1].isClassType()) {
+        commonType = argIn[1].dataClass();
+        commonTypeName = argIn[1].classType();
+        haveCommonType = true;
+    }
+    if (haveCommonType) {
         bool overloadWasFound = false;
         ArrayOfVector res = callOverloadedFunction(eval,
             NelsonConfiguration::getInstance()->getOverloadLevelCompatibility(), argIn,

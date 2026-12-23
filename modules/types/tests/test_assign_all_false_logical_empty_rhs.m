@@ -58,7 +58,7 @@ asserts.isequal(d, [0.3 0.7 1.5]);
 % a genuine deletion through a non-empty selection with a non-double empty
 % right-hand side must still be rejected (regression guard).
 y = single([0.3 0.7 1.5]);
-asserts.checkerror('y(2) = single([])', _('Empty matrix of type double expected.'));
+asserts.checkerror('y(2) = single([])', _('Size mismatch in assignment A(I1,I2,...,In) = B.'));
 %=============================================================================
 % same behavior with a two-subscript index whose logical subscript is
 % all-false: the whole selection is empty, so it is a no-op for any class.

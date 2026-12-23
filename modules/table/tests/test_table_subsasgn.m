@@ -17,8 +17,8 @@ T = table(name, age, Employed, 'RowNames', {'A'; 'B'; 'C'});
 T.name = [1; 2; 3];
 asserts.isequal(T.name, [1; 2; 3]);
 %=============================================================================
-asserts.checkerror('T.name = [1, 2, 3];', _('Value assignment must be same size as existing value.'));
-asserts.checkerror('T.name = [1; 2; 3; 4];', _('Value assignment must be same size as existing value.'));
+asserts.checkerror('T.name = [1, 2, 3];', _('Value assignment must have the same number of rows as the table.'));
+asserts.checkerror('T.name = [1; 2; 3; 4];', _('Value assignment must have the same number of rows as the table.'));
 %=============================================================================
 name = {'Harry'; 'Mark'; 'Steven'};
 age = [23; 54; 13];
@@ -168,3 +168,33 @@ InsectSpecies = {'bug 1'; 'bug 2'; 'bug 3'; 'bug 4'; 'bug 5'};
 T.Properties.RowNames = InsectSpecies;
 %=============================================================================
 
+%=============================================================================
+% only [] deletes a variable, the other empty values must fit the height
+msg = _('Value assignment must have the same number of rows as the table.');
+text = ["a"; "b"; "c"];
+names = {'Var1', 'S'};
+for A = {table([1; 2; 3], text, 'VariableNames', names), timetable(seconds([1; 2; 3]), [1; 2; 3], text, 'VariableNames', names)}
+  T = A{1};
+  for value = {'', {}, "", single([]), strings(0, 0), zeros(0, 3)}
+    v = value{1};
+    asserts.checkerror('T.Var1 = v;', msg);
+    asserts.checkerror('T.New = v;', msg);
+  end
+  asserts.checkerror('T.Var1 = '''';', msg);
+  asserts.checkerror('T.(1) = '''';', msg);
+  T.S(2) = '';
+  asserts.isequal(T.S, ["a"; ""; "c"]);
+  asserts.checkerror('T.Var1(2) = '''';', _('Size mismatch in assignment A(I1,I2,...,In) = B.'));
+  asserts.checkerror('T{2, ''S''} = '''';', _('Value assignment must be same size as existing value.'));
+  asserts.checkerror('T{2, ''S''} = [];', _('To delete rows or variables by assigning [], use () subscripting instead of {}.'));
+  % a new width is allowed
+  T.Var1 = [1 2; 3 4; 5 6];
+  asserts.isequal(T.Var1, [1 2; 3 4; 5 6]);
+  T.Var1 = zeros(3, 0);
+  asserts.isequal(size(T.Var1), [3 0]);
+end
+T = table;
+T.A = '';
+asserts.isequal(size(T), [0 1]);
+asserts.isequal(class(T.A), 'char');
+%=============================================================================

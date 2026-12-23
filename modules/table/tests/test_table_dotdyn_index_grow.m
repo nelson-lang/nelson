@@ -102,5 +102,5 @@ assert_checkerror('T.(0)(1) = 1;', _('A variable index must be a real positive i
   'Nelson:table:illegalVarIndex');
 assert_checkerror('T.({1})(1) = 1;', _('A table variable name must be a string scalar or a character vector.'), ...
   'Nelson:table:illegalVarSubscript');
-assert_checkerror('T.A = [1; 2; 3];', _('Value assignment must be same size as existing value.'));
+assert_checkerror('T.A = [1; 2; 3];', _('Value assignment must have the same number of rows as the table.'));
 %=============================================================================

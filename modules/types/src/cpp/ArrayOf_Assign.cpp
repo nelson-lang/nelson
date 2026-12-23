@@ -581,6 +581,15 @@ setNDimSubsetDispatchReal(indexType colonIndex, T* srcptr, const T* destptr,
     }
 }
 //=============================================================================
+// '' assigned to elements of a string array is the text ""
+static void
+convertEmptyTextToString(const ArrayOf& destination, ArrayOf& value)
+{
+    if (value.dataClass() == NLS_CHAR && value.isEmpty() && destination.isStringArray()) {
+        value = ArrayOf::stringArray(std::string());
+    }
+}
+//=============================================================================
 /**
  * Take the contents of data, and insert this data.
  * Logical indices must be converted into integer lists before they can be used.
@@ -590,11 +599,10 @@ ArrayOf::setNDimSubset(ArrayOfVector& index, ArrayOf& rightData)
 {
     materializeScalar();
     constIndexPtr* indx = nullptr;
+    convertEmptyTextToString(*this, rightData);
     bool isStringScalarAssignment = isStringArray() && isStringScalarAssignmentValue(rightData);
-    bool isStringEmptyAssign
-        = (dataClass() == NLS_STRING_ARRAY) && (rightData.dataClass() == NLS_CHAR);
 
-    if (rightData.isEmpty() && !isStringEmptyAssign) {
+    if (rightData.isEmpty()) {
         // A subscript that is an all-false logical mask selects zero elements,
         // so the whole selection is empty and an empty right-hand side is a
         // no-op regardless of its class (e.g. single([]) must not be rejected
@@ -637,8 +645,8 @@ ArrayOf::setNDimSubset(ArrayOfVector& index, ArrayOf& rightData)
             = (rightData.dataClass() == NLS_DOUBLE || rightData.dataClass() == NLS_DCOMPLEX)
             || (dataClass() == NLS_CHAR && rightData.dataClass() == NLS_CHAR);
         if (!deleteAllowed) {
-            Error(L"Nelson:types:emptyDoubleMatrixExpected",
-                L"Empty matrix of type double expected.");
+            Error(L"Nelson:dimagree:sizeMismatchAssignmentAI1I2",
+                L"Size mismatch in assignment A(I1,I2,...,In) = B.");
         }
         deleteNDimSubset(index);
         return;
@@ -1125,6 +1133,7 @@ ArrayOf::setVectorSubset(ArrayOf& index, ArrayOf& rightData)
         return;
     }
     materializeScalar();
+    convertEmptyTextToString(*this, rightData);
     // an empty right-hand side is a delete in disguise
     if (rightData.isEmpty()) {
         bool isIndexAllFalse = false;
@@ -1147,8 +1156,8 @@ ArrayOf::setVectorSubset(ArrayOf& index, ArrayOf& rightData)
             = (rightData.dataClass() == NLS_DOUBLE || rightData.dataClass() == NLS_DCOMPLEX)
             || (dataClass() == NLS_CHAR && rightData.dataClass() == NLS_CHAR);
         if (!deleteAllowed) {
-            Error(L"Nelson:types:emptyDoubleMatrixExpected",
-                L"Empty matrix of type double expected.");
+            Error(L"Nelson:dimagree:sizeMismatchAssignmentAI1I2",
+                L"Size mismatch in assignment A(I1,I2,...,In) = B.");
         }
         deleteVectorSubset(index);
         return;

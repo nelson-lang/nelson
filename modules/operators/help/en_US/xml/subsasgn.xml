@@ -33,6 +33,7 @@
   <description>
     <p>
       <b>B = subsasgn(A, S, B)</b> assigns a value to an element of a cell or matrix.</p>
+    <p><b>S</b> can have several indexing steps, as in <b>A.name(2) = B</b>. An empty value <b>[]</b> or <b>''</b> with a last step <b>()</b> deletes elements.</p>
   </description>
   <used_function />
   <bibliography />

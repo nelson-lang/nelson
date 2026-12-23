@@ -271,7 +271,7 @@ classdef dictionary
           value = valueInput(i);
         end
         if ~isa(value, valueTypeName)
-          value = convertDataType(valueTypeName, value);
+          value = convertDataType(valueTypeName, value, true);
         end
         convValues{i} = value;
       end
@@ -355,7 +355,7 @@ classdef dictionary
           value = value(i);
         end
         if ~isa(value, valueTypeName)
-          value = convertDataType(valueTypeName, value);
+          value = convertDataType(valueTypeName, value, true);
         end
         allValues{i} = value;
       end

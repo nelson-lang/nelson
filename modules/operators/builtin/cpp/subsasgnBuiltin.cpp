@@ -7,11 +7,15 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#include <algorithm>
 #include "subsasgnBuiltin.hpp"
 #include "InputOutputArgumentsCheckers.hpp"
 #include "ErrorID.hpp"
 //=============================================================================
 using namespace Nelson;
+//=============================================================================
+static ArrayOfVector
+assignChained(Evaluator* eval, int nLhs, const ArrayOfVector& argIn);
 //=============================================================================
 ArrayOfVector
 Nelson::OperatorsGateway::subsasgnBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
@@ -42,7 +46,13 @@ Nelson::OperatorsGateway::subsasgnBuiltin(Evaluator* eval, int nLhs, const Array
     ArrayOf B = argIn[2];
 
     if (typeFields.size() > 1) {
-        Error("Nelson:operators:indexChainingNotSupported", "No support for index chaining.");
+        return assignChained(eval, nLhs, argIn);
+    }
+    // '' deletes like [], except where it is a value
+    if (typeFields.size() == 1 && B.dataClass() == NLS_CHAR && B.isEmpty(true) && !A.isStringArray()
+        && !A.isHandle() && (!A.isClassType() || A.classType() == "MException")
+        && typeFields[0].asUtf8String() == "()") {
+        B = ArrayOf::emptyConstructor();
     }
 
     // builtin('subsasgn', obj, S, val) on a classdef/handle object with a '.' step
@@ -125,6 +135,27 @@ Nelson::OperatorsGateway::subsasgnBuiltin(Evaluator* eval, int nLhs, const Array
         }
     }
     retval.push_back(A);
+    return retval;
+}
+//=============================================================================
+ArrayOfVector
+assignChained(Evaluator* eval, int nLhs, const ArrayOfVector& argIn)
+{
+    FunctionDef* funcDef = nullptr;
+    const std::string name = "nelson.operators.internal.assignChained";
+    if (!eval->getContext()->lookupFunction(name, funcDef)) {
+        Error("Nelson:operators:functionNotAvailable", "function '%s' not available.", name);
+    }
+    const bool savedWithOverload = eval->withOverload;
+    eval->withOverload = false;
+    ArrayOfVector retval;
+    try {
+        retval = funcDef->evaluateFunction(eval, argIn, std::max(nLhs, 1));
+    } catch (const NelsonException&) {
+        eval->withOverload = savedWithOverload;
+        throw;
+    }
+    eval->withOverload = savedWithOverload;
     return retval;
 }
 //=============================================================================

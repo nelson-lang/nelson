@@ -22,9 +22,10 @@ computedEmpty();
 void
 replaceByMarkedEmptyValue(const ArrayOf& base, ArrayOf& value, uint8_t instructionFlags)
 {
-    // '' written in the statement also deletes elements of an MException array
+    // '' written in the statement also deletes elements of an MException array and of a gpuArray
     if (value.dataClass() == NLS_CHAR && (instructionFlags & INST_FLAG_LITERAL_EMPTY) != 0
-        && base.isClassType() && base.classType() == "MException") {
+        && (base.isClassType() ? base.classType() == "MException"
+                               : base.isHandle() && base.handleCategory() == "gpuArray")) {
         value = literalEmpty();
         return;
     }

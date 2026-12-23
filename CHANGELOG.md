@@ -147,6 +147,7 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `clear global` also removes the link of the current workspace: the next assignment creates a local variable.
 - `isglobal` returns true only for a variable declared global in the current workspace.
 - `ismethod` supports the classes defined by an `@class` folder and returns `false` for values without methods.
+- `subsasgn` accepts several indexing steps, as in `subsasgn(A, substruct('.', 'x', '()', {2}), 5)`.
 - `T.Var = value` accepts a value with another number of columns than the existing table variable.
 
 #### Environment

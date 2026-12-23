@@ -182,28 +182,28 @@ classdef duration
     end
 
     function [tf, loc] = ismember(a, b, varargin)
-      leftSeconds = double(a);
-      rightSeconds = double(b);
+      leftSeconds = duration.comparedSeconds(a);
+      rightSeconds = duration.comparedSeconds(b);
       [tf, loc] = ismember(leftSeconds, rightSeconds, varargin{:});
     end
 
     function [C, ia, ib] = intersect(a, b, varargin)
-      leftSeconds = double(a);
-      rightSeconds = double(b);
+      leftSeconds = duration.comparedSeconds(a);
+      rightSeconds = duration.comparedSeconds(b);
       [values, ia, ib] = intersect(leftSeconds, rightSeconds, varargin{:});
       C = duration.fromSeconds(values, duration.formatOf(a, b));
     end
 
     function [C, ia, ib] = union(a, b, varargin)
-      leftSeconds = double(a);
-      rightSeconds = double(b);
+      leftSeconds = duration.comparedSeconds(a);
+      rightSeconds = duration.comparedSeconds(b);
       [values, ia, ib] = union(leftSeconds, rightSeconds, varargin{:});
       C = duration.fromSeconds(values, duration.formatOf(a, b));
     end
 
     function [C, ia] = setdiff(a, b, varargin)
-      leftSeconds = double(a);
-      rightSeconds = double(b);
+      leftSeconds = duration.comparedSeconds(a);
+      rightSeconds = duration.comparedSeconds(b);
       [values, ia] = setdiff(leftSeconds, rightSeconds, varargin{:});
       C = duration.fromSeconds(values, duration.formatOf(a, b));
     end
@@ -212,8 +212,8 @@ classdef duration
       tf = true;
       for k = 1:numel(varargin)
         other = varargin{k};
-        if ~isa(other, 'duration') || ~isequal(size(obj), size(other)) ...
-            || ~isequal(double(obj), double(other))
+        [left, right, isComparable] = duration.equalityOperands(obj, other);
+        if ~isComparable || ~isequal(left, right)
           tf = false;
           return
         end
@@ -228,8 +228,8 @@ classdef duration
       tf = true;
       for k = 1:numel(varargin)
         other = varargin{k};
-        if ~isa(other, 'duration') || ~isequal(size(obj), size(other)) ...
-            || ~isequaln(double(obj), double(other))
+        [left, right, isComparable] = duration.equalityOperands(obj, other);
+        if ~isComparable || ~isequaln(left, right)
           tf = false;
           return
         end
@@ -291,28 +291,20 @@ classdef duration
     end
 
     function out = mod(a, b)
-      if ~isa(a, 'duration') || ~isa(b, 'duration')
-        error('Nelson:time:modDurationRequiresBothArguments', ...
-          '%s of a duration requires both arguments to be durations.', 'mod');
-      end
-      [av, bv] = duration.expandPair(a.SecondsValue, b.SecondsValue);
-      out = duration.fromSeconds(mod(av, bv), a.FormatValue);
+      [av, bv] = duration.compareInputs(a, b);
+      out = duration.fromSeconds(mod(av, bv), duration.formatOf(a, b));
     end
 
     function out = rem(a, b)
-      if ~isa(a, 'duration') || ~isa(b, 'duration')
-        error('Nelson:time:remDurationRequiresBothArguments', ...
-          '%s of a duration requires both arguments to be durations.', 'rem');
-      end
-      [av, bv] = duration.expandPair(a.SecondsValue, b.SecondsValue);
-      out = duration.fromSeconds(rem(av, bv), a.FormatValue);
+      [av, bv] = duration.compareInputs(a, b);
+      out = duration.fromSeconds(rem(av, bv), duration.formatOf(a, b));
     end
 
     function [out, idx] = min(a, b, varargin)
       idx = [];
-      if nargin >= 2 && isa(b, 'duration')
-        [av, bv] = duration.expandPair(a.SecondsValue, b.SecondsValue);
-        out = duration.fromSeconds(min(av, bv), a.FormatValue);
+      if nargin >= 2 && ~(isnumeric(b) && isempty(b))
+        [av, bv] = duration.compareInputs(a, b);
+        out = duration.fromSeconds(min(av, bv), duration.formatOf(a, b));
       elseif nargin == 1
         [v, idx] = min(a.SecondsValue);
         out = duration.fromSeconds(v, a.FormatValue);
@@ -324,9 +316,9 @@ classdef duration
 
     function [out, idx] = max(a, b, varargin)
       idx = [];
-      if nargin >= 2 && isa(b, 'duration')
-        [av, bv] = duration.expandPair(a.SecondsValue, b.SecondsValue);
-        out = duration.fromSeconds(max(av, bv), a.FormatValue);
+      if nargin >= 2 && ~(isnumeric(b) && isempty(b))
+        [av, bv] = duration.compareInputs(a, b);
+        out = duration.fromSeconds(max(av, bv), duration.formatOf(a, b));
       elseif nargin == 1
         [v, idx] = max(a.SecondsValue);
         out = duration.fromSeconds(v, a.FormatValue);
@@ -433,13 +425,16 @@ classdef duration
     function out = colon(a, b, c)
       if nargin == 2
         first = a;
-        step = seconds(1);
+        step = days(1);
         last = b;
       else
         first = a;
         step = b;
         last = c;
       end
+      first = duration.fromText(first);
+      step = duration.fromText(step);
+      last = duration.fromText(last);
       if ~isa(first, 'duration') || ~isa(step, 'duration') || ~isa(last, 'duration')
         error('Nelson:time:durationColonOperandsExpected', '%s colon operands expected.', 'Duration');
       end
@@ -561,6 +556,12 @@ classdef duration
           % Numbers are a count of fixed-length 24-hour days.
           values{k} = double(v) .* 86400;
           continue
+        elseif isstring(v) || iscellstr(v)
+          % every text must be valid here
+          v = string(v);
+          v(ismissing(v)) = "";
+          values{k} = cellfun(@(x) duration.parseOne(x, ''), cellstr(v));
+          continue
         elseif isnumeric(v)
           error('Nelson:time:invalidDurationInputArgument', 'Invalid %s.', 'duration input argument');
         else
@@ -578,7 +579,7 @@ classdef duration
       k = 1;
       while k <= numel(values)
         if duration.isTextScalar(values{k})
-          name = char(values{k});
+          name = values{k};
           if strcmpi(name, 'InputFormat')
             if k == numel(values)
               error('Nelson:time:missingValueNameValueArgument', 'Missing value for name-value argument.');
@@ -617,10 +618,6 @@ classdef duration
     end
 
     function value = secondsFromNumericMatrix(x)
-      if isempty(x)
-        value = zeros(size(x));
-        return
-      end
       if ismatrix(x) && size(x, 2) == 3
         value = double(x(:, 1)) .* 3600 + double(x(:, 2)) .* 60 + double(x(:, 3));
         return
@@ -631,23 +628,39 @@ classdef duration
     function values = parseTextArray(text, inputFormat)
       if ischar(text)
         rows = cellstr(text);
-        outSize = [size(text, 1), 1];
+        outSize = [numel(rows), 1];
       elseif isstring(text)
         outSize = size(text);
+        text(ismissing(text)) = "";
         rows = cellstr(text(:));
       else
         outSize = size(text);
         rows = text(:);
       end
-      values = zeros(numel(rows), 1);
+      values = NaN(numel(rows), 1);
+      failure = [];
+      hasValue = false;
       for k = 1:numel(rows)
-        values(k) = duration.parseOne(rows{k}, inputFormat);
+        try
+          values(k) = duration.parseOne(rows{k}, inputFormat);
+          hasValue = hasValue || isfinite(values(k));
+        catch exception
+          failure = exception;
+        end
+      end
+      % an invalid text gives NaN when another element is valid
+      if ~isempty(failure) && ~hasValue
+        rethrow(failure);
       end
       values = reshape(values, outSize);
     end
 
     function value = parseOne(text, inputFormat)
       text = strtrim(char(text));
+      if isempty(text) || any(strcmpi(text, {'NaN', 'Inf', '-Inf'}))
+        value = str2double(text); % NaN for an empty text
+        return
+      end
       if isempty(inputFormat)
         parts = duration.splitDurationText(text);
         if numel(parts) == 3
@@ -763,11 +776,31 @@ classdef duration
       [a, b] = duration.expandPair(a, b);
     end
 
+    function x = fromText(x)
+      if (ischar(x) && size(x, 1) <= 1) || isstring(x) || iscellstr(x)
+        x = duration(x);
+      end
+    end
+
+    function [left, right, isComparable] = equalityOperands(a, b)
+      a = duration.fromText(a);
+      b = duration.fromText(b);
+      isValid = @(x) isa(x, 'duration') || isa(x, 'double');
+      isComparable = isValid(a) && isValid(b) && isequal(size(a), size(b));
+      left = [];
+      right = [];
+      if isComparable
+        left = duration.comparedSeconds(a);
+        right = duration.comparedSeconds(b);
+      end
+    end
+
     function value = comparedSeconds(x)
+      x = duration.fromText(x);
       if isa(x, 'duration')
         value = x.SecondsValue;
-      elseif (isnumeric(x) || islogical(x)) && isreal(x)
-        value = double(x) .* 86400;
+      elseif (isa(x, 'double') || islogical(x)) && isreal(x)
+        value = full(double(x)) .* 86400;
       else
         error('Nelson:time:durationOperandsExpected', '%s operands expected.', 'Duration');
       end

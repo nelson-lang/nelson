@@ -19,7 +19,7 @@ function obj = subsasgn(obj, s, val)
       if strcmp(kt, 'string') && ischar(key)
         key = string(key);
       end
-      if ischar(val)
+      if ischar(val) && any(strcmp(obj.valueType, {'string', 'duration', 'datetime', 'calendarDuration'}))
         val = string(val);
       end
       nK = numel(key);
@@ -41,7 +41,7 @@ function obj = subsasgn(obj, s, val)
             vv = val(k);
           end
           if ~isa(vv, vt)
-            vv = convertDataType(vt, vv);
+            vv = convertDataType(vt, vv, true);
           end
           vc{k} = vv;
         end
@@ -104,15 +104,12 @@ function obj = dictionaryParenAssign(obj, s, val)
     obj.valueType = class(val);
   else
     key = dictionaryKeyForType(key, obj.keyType);
-    if ischar(val)
+    % a text is one value for these types, and a list of characters for the others
+    if ischar(val) && any(strcmp(obj.valueType, {'string', 'duration', 'datetime', 'calendarDuration'}))
       val = string(val);
     end
   end
-  if ischar(val)
-    nbValues = numel(string(val));
-  else
-    nbValues = numel(val);
-  end
+  nbValues = numel(val);
   if (numel(key) ~= nbValues && nbValues ~= 1 && ~isRemoval)
     error('Nelson:dictionary:keyValueCountMismatch', 'The number of keys and values must match.');
   end

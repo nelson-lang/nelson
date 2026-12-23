@@ -17,5 +17,5 @@ asserts.isfalse(hours(1) > 0.5);
 asserts.istrue(hours(13) > 0.5);
 asserts.istrue(days(2) == 2);
 asserts.istrue(hours(24) <= 1);
-asserts.checkerror('seconds(1) > ''a''', 'Duration operands expected.', 'Nelson:time:durationOperandsExpected');
+asserts.checkerror('seconds(1) > ''a''', sprintf(_('Failed to convert text to %s.'), 'duration'), 'Nelson:time:failedConvertTextDuration');
 %=============================================================================
