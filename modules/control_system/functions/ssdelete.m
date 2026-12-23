@@ -11,6 +11,10 @@ function model = ssdelete(varargin)
   % ssselect Extract subsystem from larger system.
   % sysOut = ssdelete(sysIn, INPUTS, OUTPUTS)
   % sysOut = ssdelete(sysIn, INPUTS, OUTPUTS, STATES)
+  if lti.isModelArray(varargin{:})
+    model = lti.mapModels(@ssdelete, varargin{:});
+    return
+  end
   narginchk(3, 4);
   nargoutchk(0, 1);
 

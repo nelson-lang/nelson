@@ -105,7 +105,8 @@ asserts.isequal(size(R), [2 1]);
 R = zpk([tf(1, [1 1]), tf([1 1], [1 3])]);
 asserts.isequal(R.P, {-1, -3});
 asserts.isequal(R.K, [1 1]);
-asserts.checkerror('zpk({[], []}, {-1}, [1 2])', _('Zeros, poles and gains must have the same number of outputs and inputs.'));
+asserts.isequal(zpk({[], []}, {-1}, [1 2]).P, {-1, -1});
+asserts.checkerror('zpk({[], [], []}, {-1}, [1 2])', _('Zeros, poles and gains must have the same number of outputs and inputs.'));
 %=============================================================================
 function tf = assignmentFails(sys, value)
   tf = false;

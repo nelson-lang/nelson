@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>pade</keyword>
+  <short_description>Rational approximation of time delays.</short_description>
+  <syntax>
+    <syntax_item>[num, den] = pade(T, N)</syntax_item>
+    <syntax_item>[A, B, C, D] = pade(T, N)</syntax_item>
+    <syntax_item>sysx = pade(sys, N)</syntax_item>
+    <syntax_item>sysx = pade(sys, NU, NY, NINT)</syntax_item>
+    <syntax_item>pade(T, N)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>T</param_name>
+      <param_description>delay.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>N</param_name>
+      <param_description>order of the approximation.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description>continuous-time model with delays.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>NU, NY, NINT</param_name>
+      <param_description>orders for the input, output, and channel or internal delays.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>num, den</param_name>
+      <param_description>coefficients of the approximation.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>A, B, C, D</param_name>
+      <param_description>state-space matrices of the approximation.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>sysx</param_name>
+      <param_description>model without delays.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>pade</b> replaces the delay <b>exp(-T*s)</b> with a rational function of order <b>N</b>. A higher order is accurate at higher frequencies, but a very high order gives badly scaled coefficients.</p>
+    <p>Without output arguments, the step response and the phase of the approximation are plotted.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[[num, den] = pade(0.1, 3)
+sysx = pade(tf(1, [1 1], 'InputDelay', 0.5), 2)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}padecoef">padecoef</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}absorbDelay">absorbDelay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}hasdelay">hasdelay</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

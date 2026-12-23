@@ -9,6 +9,10 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = damp(varargin)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @damp, varargin);
+    return
+  end
   narginchk(1, 1);
   nargoutchk(0, 4);
   sys = varargin{1};

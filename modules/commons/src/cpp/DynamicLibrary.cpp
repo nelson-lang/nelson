@@ -111,14 +111,17 @@ get_dynamic_library_error()
     if (errorMessageID == 0) {
         return {};
     }
-    LPSTR messageBuffer = nullptr;
-    size_t size = FormatMessageA(
+    LPWSTR messageBuffer = nullptr;
+    size_t size = FormatMessageW(
         FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
         nullptr, errorMessageID, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-        reinterpret_cast<LPSTR>(&messageBuffer), 0, nullptr);
-    std::string message(messageBuffer, size);
+        reinterpret_cast<LPWSTR>(&messageBuffer), 0, nullptr);
+    if (messageBuffer == nullptr) {
+        return "Error code " + std::to_string(errorMessageID);
+    }
+    std::wstring message(messageBuffer, size);
     LocalFree(messageBuffer);
-    return message;
+    return wstring_to_utf8(message);
 #else
     std::string res;
     const char* errmsg = dlerror();

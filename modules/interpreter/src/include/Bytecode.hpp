@@ -358,6 +358,14 @@ constexpr uint8_t INST_FLAG_NO_PARENT_VALUE = 0x01;
 // Assignment opcodes with an index or a field: the value is a literal [] or '',
 // so the statement deletes elements.
 constexpr uint8_t INST_FLAG_LITERAL_EMPTY = 0x02;
+// Reads with (): the value read is itself indexed with () or {}.
+constexpr uint8_t INST_FLAG_VALUE_INDEXED = 0x10;
+// CALL_CLASSDEF_MEMBER only: the number of outputs is on the stack, above the arguments.
+constexpr uint8_t INST_FLAG_OUTPUT_SPEC = 0x20;
+// EXPAND_COMMA_LIST_DYNAMIC only: the number of outputs is below the values.
+constexpr uint8_t INST_FLAG_SPEC_BELOW = 0x01;
+// SUBIDX_DOT only: value of C when the number of outputs is on the stack, below the object.
+constexpr uint16_t OUTPUT_COUNT_ON_STACK = 0xFFFF;
 //=============================================================================
 // JUMP_IF_NARGIN_CMP comparison ids (whole flags byte)
 constexpr uint8_t NARGIN_CMP_LT = 0;

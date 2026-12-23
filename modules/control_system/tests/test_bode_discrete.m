@@ -18,8 +18,8 @@ bode(H)
 %=============================================================================
 [mag, phase, wout] = bode(H);
 asserts.isequal(size(mag), [1 1 1000]);
-asserts.isapprox(mag(1), -2.1829, 1e-4);
-asserts.isapprox(mag(end), 2.0864, 1e-4);
+asserts.isapprox(20 * log10(mag(1)), -2.1829, 1e-4);
+asserts.isapprox(20 * log10(mag(end)), 2.0864, 1e-4);
 asserts.isequal(size(phase), [1 1 1000]);
 asserts.isapprox(phase(1), -0.0400, 1e-3);
 asserts.isapprox(phase(end), -15.0717, 1e-4);

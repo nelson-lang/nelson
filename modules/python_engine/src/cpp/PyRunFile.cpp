@@ -27,6 +27,9 @@
 //=============================================================================
 namespace Nelson {
 //=============================================================================
+static std::wstring
+toPythonLiteral(const std::wstring& text);
+//=============================================================================
 static void
 passArguments(Interface* io, bool haveEventsLoop, const std::wstring& filename,
     const wstringVector& arguments)
@@ -35,17 +38,13 @@ passArguments(Interface* io, bool haveEventsLoop, const std::wstring& filename,
     commands.push_back(L"import sys;");
     std::wstring command = L"sys.argv = [";
 
-    command += L"'";
-    command += filename;
-    command += L"'";
+    command += toPythonLiteral(filename);
     if (!arguments.empty()) {
         command += L", ";
     }
 
     for (size_t i = 0; i < arguments.size(); ++i) {
-        command += L"'";
-        command += arguments[i];
-        command += L"'";
+        command += toPythonLiteral(arguments[i]);
         if (i < arguments.size() - 1) {
             command += L", ";
         }
@@ -154,6 +153,26 @@ PyRunFile(Interface* io, bool haveEventsLoop, const std::wstring& filename,
     }
 
     return retval;
+}
+//=============================================================================
+std::wstring
+toPythonLiteral(const std::wstring& text)
+{
+    std::wstring literal = L"'";
+    for (const wchar_t c : text) {
+        if (c == L'\n') {
+            literal += L"\\n";
+        } else if (c == L'\r') {
+            literal += L"\\r";
+        } else {
+            if (c == L'\\' || c == L'\'') {
+                literal += L'\\';
+            }
+            literal += c;
+        }
+    }
+    literal += L"'";
+    return literal;
 }
 //=============================================================================
 } // namespace Nelson

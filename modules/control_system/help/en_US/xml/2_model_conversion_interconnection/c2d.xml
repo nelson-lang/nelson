@@ -10,6 +10,7 @@
     <syntax_item>sysd = c2d(sysc, Ts)</syntax_item>
     <syntax_item>sysd = c2d(sysc, Ts, method)</syntax_item>
     <syntax_item>sysd = c2d(sysc, Ts, &apos;prewarp&apos;, w0)</syntax_item>
+    <syntax_item>sysd = c2d(sysc, Ts, opts)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -33,12 +34,16 @@
     <param_input_item>
       <param_name>method</param_name>
       <param_description
-      >Discretization method: &apos;zoh&apos;, &apos;tustin&apos;, &apos;prewarp&apos;
+      >Discretization method: &apos;zoh&apos;, &apos;foh&apos;, &apos;impulse&apos;, &apos;tustin&apos;, &apos;prewarp&apos;, &apos;matched&apos;, &apos;least-squares&apos;
       </param_description>
     </param_input_item>
     <param_input_item>
       <param_name>w0</param_name>
       <param_description>prewarp frequency.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>opts</param_name>
+      <param_description>options created by c2dOptions.</param_description>
     </param_input_item>
   </param_input>
   <param_output>
@@ -58,6 +63,8 @@
   <description>
     <p>The function <b>sysd = c2d(sysc, Ts)</b> discretizes the continuous-time dynamic system model <b>sysc</b> using a zero-order hold on the inputs with a sample time of <b>Ts</b>.</p>
     <p>For instance, you can use <b>sysd = c2d(sysc, Ts, method)</b> to explicitly specify the discretization method.</p>
+    <p><b>'zoh'</b> assumes that the inputs are constant between two samples, and <b>'foh'</b> that they are linear. <b>'impulse'</b> keeps the impulse response at the sample times. <b>'matched'</b> maps the poles and zeros of a model with one input and one output.</p>
+    <p><b>'least-squares'</b> finds a stable model with a close frequency response. Use <b>c2dOptions</b> for the other settings.</p>
   </description>
   <examples>
     <example_item>
@@ -76,6 +83,9 @@ sysd = c2d(sys, Ts, 'zoh')
     </example_item>
   </examples>
   <see_also>
+    <see_also_item>
+      <link linkend="${control_system}c2dOptions">c2dOptions</link>
+    </see_also_item>
     <see_also_item>
       <link linkend="${control_system}d2c">d2c</link>
     </see_also_item>

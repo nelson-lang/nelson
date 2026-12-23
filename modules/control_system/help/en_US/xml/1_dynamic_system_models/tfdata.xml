@@ -7,6 +7,7 @@
   <syntax>
     <syntax_item>[numerator, denominator] = tfdata(sys)</syntax_item>
     <syntax_item>[numerator, denominator, Ts] = tfdata(sys)</syntax_item>
+    <syntax_item>[numerator, denominator] = tfdata(sys, 'v')</syntax_item>
     <syntax_item>sys = tf(numerator, denominator)</syntax_item>
     <syntax_item>sys = tf(numerator, denominator, Ts)</syntax_item>
   </syntax>
@@ -20,12 +21,12 @@
     <param_output_item>
       <param_name>numerator</param_name>
       <param_description
-      >polynomial coefficients: a row vector or as a cell array of row vectors.</param_description>
+      >cell array of row vectors, one per channel, or a row vector with <b>'v'</b> and one input and one output.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>denominator</param_name>
       <param_description
-      >polynomial coefficients: a row vector or as a cell array of row vectors.</param_description>
+      >cell array of row vectors, one per channel, or a row vector with <b>'v'</b> and one input and one output.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>Ts</param_name>
@@ -36,6 +37,7 @@
   <description>
     <p>The function <b>tfdata(sys)</b> retrieves the matrix data <b>numerator</b>,<b>denominator</b> from the transfer function model (LTI array) represented by <b>sys</b>.</p>
     <p>If <b>sys</b> is initially in the form of a state-space model (LTI array), it is automatically converted to the transfer function representation before extracting the matrix data.</p>
+    <p>The coefficients are cell arrays, with one row per output and one column per input. <b>tfdata(sys, 'v')</b> returns row vectors for a model with one input and one output.</p>
   </description>
   <examples>
     <example_item>
@@ -46,12 +48,16 @@
       ><![CDATA[numerator = 10;
 denominator = [20, 33, 44];
 sys = tf(numerator, denominator)
-[num, den] = tfdata(sys)]]></example_item_data>
+[num, den] = tfdata(sys)
+[num, den] = tfdata(sys, 'v')]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
     <see_also_item>
       <link linkend="${control_system}tf">tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}zpkdata">zpkdata</link>
     </see_also_item>
   </see_also>
   <history>

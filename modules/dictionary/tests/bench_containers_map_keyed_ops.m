@@ -27,7 +27,7 @@ for i = 1:N
   m(key) = i;
 end
 t_insert = toc();
-asserts.isequal(m.Count, N);
+asserts.isequal(m.Count, uint64(N));
 fprintf('  keyed insert:    %0.1f ns/op (total %0.1f ms)\n', t_insert / N * 1e9, t_insert * 1000);
 %=============================================================================
 tic();
@@ -36,7 +36,7 @@ for i = 1:N
   m(key) = i + 1;
 end
 t_overwrite = toc();
-asserts.isequal(m.Count, N);
+asserts.isequal(m.Count, uint64(N));
 fprintf('  keyed overwrite: %0.1f ns/op\n', t_overwrite / N * 1e9);
 %=============================================================================
 acc = 0;
@@ -60,9 +60,9 @@ m2('alpha') = 1;
 m2('beta') = [1 2 3];
 m2('alpha') = 'text';
 asserts.isequal(m2('alpha'), 'text');
-asserts.isequal(m2.Count, 2);
+asserts.isequal(m2.Count, uint64(2));
 remove(m2, 'beta');
-asserts.isequal(m2.Count, 1);
+asserts.isequal(m2.Count, uint64(1));
 asserts.istrue(~isKey(m2, 'beta'));
 ok = false;
 try

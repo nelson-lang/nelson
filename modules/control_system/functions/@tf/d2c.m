@@ -1,5 +1,4 @@
 %=============================================================================
-% Copyright (c) 2017 September Daniel Mårtensson (Swedish Embedded Control Systems Toolbox)
 % Copyright (c) 2023-present Allan CORNET (Nelson)
 %=============================================================================
 % This file is part of Nelson.
@@ -12,6 +11,10 @@ function varargout = d2c(varargin)
   % sysc = d2c(sysd)
   % sysc = d2c(sysd, method)
   % sysc = d2c(sysd, 'prewarp', w0)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @d2c, varargin);
+    return
+  end
 
   narginchk(1, 3);
   nargoutchk(0, 1);
@@ -20,45 +23,32 @@ function varargout = d2c(varargin)
   if ~isdt(sys)
     error('Nelson:control_system:invalidType', '%s expected.', 'Discrete model');
   end
-  if ~issiso(sys)
-    error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
-  end
-
-  variable = 's';
-  sys = ss(sys);
-
-  w0 = 0;
-  method = 'Z';
-
-  if nargin > 1
-    method = toupper(convertStringsToChars(varargin{2}));
-    if ~contains(method(1), {'Z', 'P', 'T'})
-      error('Nelson:control_system:wrongValue', 'Wrong value for argument #%d: %s expected.', 3, 'valid method');
+  method = lti.conversionMethod(varargin, false);
+  Ts = abs(sys.Ts);
+  if method == 'M'
+    if ~issiso(sys)
+      error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
     end
-    method = method(1);
-  end
-  if nargin > 2
-    if ~strcmp(method, 'P')
-      error('Nelson:control_system:prewarpMethodExpected', ...
-        'Wrong value for #%d argument: ''prewarp'' method expected.', 2);
-    end
-    w0 = varargin{3};
-    mustBeNumeric(w0, 3);
-    if ~isscalar(w0)
-      error('Nelson:control_system:wrongSize', 'Wrong size for argument #%d: %s expected.', 3, 'scalar');
-    end
-    mustBePositive(w0, 3);
-    mustBeFinite(w0, 3);
-  end
-
-  if nargin == 3
-    sysa = d2c(sys, method, w0);
+    terms = channelTerms(tf(d2c(zpk(lti.undelayed(sys)), 'matched')));
   else
-    sysa = d2c(sys, method);
+    if any(strcmp(sys.VariableValue, {'z^-1', 'q^-1'}))
+      sys.Variable = 'z';
+    end
+    terms = channelTerms(sys);
+    for k = 1:numel(terms)
+      channel = tf(d2c(ss(tf(terms{k}{1}, terms{k}{2}, sys.TsValue)), varargin{2:end}));
+      terms{k} = {channel.Numerator{1}, channel.Denominator{1}};
+    end
   end
-
-  sysa = tf(sysa);
-  sysa.Variable = variable;
-
-  varargout{1} = sysa;
+  sysc = lti.copyModelMetadata(tf.fromTerms(terms, 0), sys);
+  sysc.TsValue = 0;
+  sysc.VariableValue = 's';
+  sysc.InputDelayValue = 0;
+  sysc.OutputDelayValue = 0;
+  sysc.IODelayValue = 0;
+  sysc.InputDelay = sys.InputDelay * Ts;
+  sysc.OutputDelay = sys.OutputDelay * Ts;
+  sysc.IODelay = sys.IODelay * Ts;
+  varargout{1} = sysc;
 end
+%=============================================================================

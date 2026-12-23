@@ -9,11 +9,11 @@
 %=============================================================================
 function Ts = resolveSampleTime(left, right)
   lti.checkSampleTimeCompatibility(left, right);
-  if isstatic(left)
+  if isNeutral(left)
     Ts = right.Ts;
     return
   end
-  if isstatic(right)
+  if isNeutral(right)
     Ts = left.Ts;
     return
   end
@@ -26,5 +26,10 @@ function Ts = resolveSampleTime(left, right)
     return
   end
   Ts = left.Ts;
+end
+%=============================================================================
+function res = isNeutral(sys)
+  % a gain without sample time takes the one of the other model
+  res = sys.TsValue == 0 && isstatic(sys);
 end
 %=============================================================================

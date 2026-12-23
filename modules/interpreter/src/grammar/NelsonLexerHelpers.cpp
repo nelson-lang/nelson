@@ -841,6 +841,29 @@ convertIdentifierToNamedArgument(LexerContext& lexerContext, const char* ident, 
     return true;
 }
 //=============================================================================
+// Single quotes group the text of a command argument and are removed: cd 'a b'
+static void
+appendQuotedCommandText(LexerContext& lexerContext, std::string& text)
+{
+    discardChar(lexerContext);
+    while (true) {
+        const char currentValue = static_cast<char>(currentChar(lexerContext));
+        if (currentValue == '\0' || currentValue == '\n' || currentValue == '\r') {
+            LexerException(lexerContext,
+                Nelson::resolveMessageTemplate("Nelson:interpreter:unterminatedCharacterArray",
+                    "unterminated character array"));
+        }
+        discardChar(lexerContext);
+        if (currentValue == '\'') {
+            if (currentChar(lexerContext) != '\'') {
+                return;
+            }
+            discardChar(lexerContext);
+        }
+        text.push_back(currentValue);
+    }
+}
+//=============================================================================
 void
 lexUntermCharacterArray(LexerContext& lexerContext)
 {
@@ -879,6 +902,10 @@ lexUntermCharacterArray(LexerContext& lexerContext)
         const char currentValue = static_cast<char>(currentChar(lexerContext));
         if (currentValue == '\0' || currentValue == '\n' || currentValue == '\r') {
             break;
+        }
+        if (bracketDepth == 0 && currentValue == '\'') {
+            appendQuotedCommandText(lexerContext, stringval);
+            continue;
         }
         if (bracketDepth == 0
             && (currentValue == ' ' || currentValue == ',' || currentValue == ';'

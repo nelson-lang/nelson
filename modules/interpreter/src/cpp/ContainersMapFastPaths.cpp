@@ -58,7 +58,7 @@ tryContainersMapCount(const ArrayOf& r, ArrayOfVector& result)
     if (nativeMap == nullptr) {
         return false;
     }
-    result.push_back(ArrayOf::doubleScalar(static_cast<double>(nativeMap->count())));
+    result.push_back(ArrayOf::uint64Scalar(static_cast<uint64>(nativeMap->count())));
     return true;
 }
 //=============================================================================

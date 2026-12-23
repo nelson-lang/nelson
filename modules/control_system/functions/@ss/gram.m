@@ -11,12 +11,21 @@
 function varargout = gram(varargin)
   % Wc = gram(sys, 'c')
   % Wc = gram(sys, 'o')
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @gram, varargin);
+    return
+  end
   narginchk(2, 2);
   nargoutchk(0, 1);
   option = varargin{2};
   option = tolower(convertStringsToChars(option));
 
   sys = varargin{1};
+  if ~isempty(sys.InternalDelay)
+    error('Nelson:control_system:internalDelayNotSupported', ...
+      'This operation is not supported for models with internal delays.');
+  end
+  sys = explicitForm(sys);
 
   % Get sample time
   sampleTime = sys.Ts;

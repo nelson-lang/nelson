@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>stack</keyword>
+  <short_description>Array of models.</short_description>
+  <syntax>
+    <syntax_item>sysa = stack(dim, sys1, sys2, ...)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>dim</param_name>
+      <param_description>dimension of the array along which the models are placed.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>sys1, sys2, ...</param_name>
+      <param_description>models with the same number of inputs and outputs and the same sample time.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>sysa</param_name>
+      <param_description>array of models.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>stack</b> puts models in an array. <b>sysa(:, :, k)</b> selects the model <b>k</b>, and <b>sysa(:, :, k) = sys</b> replaces it.</p>
+    <p>Operations such as <b>+</b>, <b>*</b>, <b>feedback</b>, or <b>c2d</b>, and functions such as <b>pole</b> or <b>dcgain</b>, are applied to each model. The results are placed after the second dimension.</p>
+    <p><b>reshape</b> and <b>permute</b> change the dimensions of the array. <b>sysa.SamplingGrid</b> stores the parameter values of each model in a structure.</p>
+    <p>Plot functions such as <b>bode</b> open one figure for each model. With output arguments, they need a single model.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[sysa = stack(1, tf(1, [1 1]), tf(1, [1 2]), tf(1, [1 3]));
+size(sysa)
+dcgain(sysa)
+sysa(:, :, 2)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}repsys">repsys</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}nmodels">nmodels</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tf">tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}zpk">zpk</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

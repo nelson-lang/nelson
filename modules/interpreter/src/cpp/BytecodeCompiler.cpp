@@ -512,6 +512,31 @@ namespace {
             return levels >= 2;
         }
 
+        // x(i)(j) and x(i){j}
+        static bool
+        isValueIndexed(AbstractSyntaxTreePtr sub)
+        {
+            return sub->opNum == OP_PARENS && sub->right != nullptr
+                && (sub->right->opNum == OP_PARENS || sub->right->opNum == OP_BRACES);
+        }
+
+        // x.keys{i}, x.values{i} and x.keys.name: refused when x is a containers.Map
+        static bool
+        isMapContentIndexed(AbstractSyntaxTreePtr sub)
+        {
+            return sub->opNum == OP_DOT && sub->right != nullptr
+                && (sub->right->opNum == OP_BRACES || sub->right->opNum == OP_DOT)
+                && sub->down != nullptr && sub->down->type == id_node
+                && (sub->down->text == "keys" || sub->down->text == "values");
+        }
+
+        void
+        emitChainBegin(AbstractSyntaxTreePtr sub, uint16_t localIndex)
+        {
+            emit(OpCode::CHAIN_BEGIN, isValueIndexed(sub) ? INST_FLAG_VALUE_INDEXED : 0, localIndex,
+                0);
+        }
+
         static bool
         indexArgContainsEnd(AbstractSyntaxTreePtr node)
         {
@@ -2818,7 +2843,53 @@ namespace {
                     push();
                 }
             };
-            if (commaListToCommaListTarget) {
+            std::string dottedCallee;
+            AbstractSyntaxTreePtr dottedCallArguments = nullptr;
+            const bool isDottedCallToCommaList = singleCommaListTarget && !indexedCommaListSource
+                && callee->down != nullptr && callee->down->opNum == OP_DOT
+                && (collectDottedCall(callee, dottedCallee, dottedCallArguments)
+                    || (dottedCallArguments != nullptr
+                        && deferClassdefMemberToRuntime(
+                            dottedCallee.substr(0, dottedCallee.rfind('.')))))
+                && !hasNonNullRight(dottedCallArguments)
+                && !containsAllIndex(dottedCallArguments->down)
+                && !containsEndKeywordThisLevel(dottedCallArguments->down);
+            if (isDottedCallToCommaList) {
+                // `[c{1:n}] = pkg.fn(args)` and `[c{1:n}] = Class.method(args)`
+                uint16_t nargs = 0;
+                for (AbstractSyntaxTreePtr arg = dottedCallArguments->down; arg != nullptr;
+                    arg = arg->right) {
+                    compileCallArgument(arg);
+                    ++nargs;
+                }
+                emitCommaListTargetCountSpec();
+                if (isKnownDottedFunction(dottedCallee)) {
+                    emit(OpCode::CALL_NAMED_DYNAMIC, 0, nameIndex(dottedCallee), nargs, 0);
+                } else {
+                    emit(OpCode::CALL_CLASSDEF_MEMBER, INST_FLAG_INDEX_ONLY | INST_FLAG_OUTPUT_SPEC,
+                        chunk_.constants.addName(dottedCallee), nargs, 0);
+                }
+                pop(static_cast<uint16_t>(nargs + 1));
+                for (uint16_t k = 0; k < DYNAMIC_OUTPUT_STACK_RESERVE; ++k) {
+                    push();
+                }
+                dynamicCommaListAssign = true;
+            } else if (commaListToCommaListTarget && chainEndsWithDotCall(callee->down)) {
+                // `[c{1:n}] = object.method(args)`: the call needs the number of outputs
+                emitCommaListTargetCountSpec();
+                compileNamedCallOrIndex(callee, 1, false, true);
+                Instruction& call = chunk_.code.back();
+                if (call.op == OpCode::SUBIDX_DOT && call.C == 1
+                    && (call.flags & INST_FLAG_LIST) != 0) {
+                    call.C = OUTPUT_COUNT_ON_STACK;
+                }
+                emit(OpCode::EXPAND_COMMA_LIST_DYNAMIC, INST_FLAG_SPEC_BELOW, 0);
+                pop(2);
+                for (uint16_t k = 0; k < DYNAMIC_OUTPUT_STACK_RESERVE; ++k) {
+                    push();
+                }
+                dynamicCommaListAssign = true;
+            } else if (commaListToCommaListTarget) {
                 // Produce the RHS as a comma-list sentinel, expand it to the runtime number of
                 // targets (error if it yields fewer values), then distribute the values with the
                 // multi-value assignment tail of the function-call form.
@@ -3393,6 +3464,11 @@ namespace {
                 uint8_t flags = 0;
                 if (sub->opNum == OP_PARENS && sub->right != nullptr) {
                     flags |= INST_FLAG_INDEX_ONLY;
+                    if (isValueIndexed(sub)) {
+                        flags |= INST_FLAG_VALUE_INDEXED;
+                    }
+                } else if (isMapContentIndexed(sub)) {
+                    flags |= INST_FLAG_VALUE_INDEXED;
                 }
                 if (sub->opNum == OP_DOT && sub->right != nullptr && sub->right->opNum == OP_PARENS
                     && !dotParensIndexUsesEnd(sub)) {
@@ -3736,6 +3812,11 @@ namespace {
                 }
                 if (sub->opNum == OP_PARENS && sub->right != nullptr) {
                     flags |= INST_FLAG_INDEX_ONLY;
+                    if (isValueIndexed(sub)) {
+                        flags |= INST_FLAG_VALUE_INDEXED;
+                    }
+                } else if (isMapContentIndexed(sub)) {
+                    flags |= INST_FLAG_VALUE_INDEXED;
                 }
                 if (sub->opNum == OP_DOT && sub->right != nullptr && sub->right->opNum == OP_PARENS
                     && !dotParensIndexUsesEnd(sub)) {
@@ -3749,6 +3830,9 @@ namespace {
                             variablesKnownAtCompile() ? std::string() : sub->down->text);
                         ++nargs;
                         arg = arg->right;
+                    }
+                    if (isValueIndexed(sub->right)) {
+                        flags |= INST_FLAG_VALUE_INDEXED;
                     }
                     uint16_t requestedOutputs
                         = (flags & INST_FLAG_LIST) != 0 ? static_cast<uint16_t>(nout) : 1;
@@ -3801,6 +3885,9 @@ namespace {
             uint16_t requestedOutputs
                 = hasTail ? static_cast<uint16_t>(1) : static_cast<uint16_t>(nout);
             uint8_t flags = extraFlags;
+            if (op == OpCode::CALL_CLASSDEF_MEMBER && isValueIndexed(callSub)) {
+                flags |= INST_FLAG_VALUE_INDEXED;
+            }
             if (!hasTail && outputOptional) {
                 flags |= INST_FLAG_PRINT;
             }
@@ -3964,6 +4051,7 @@ namespace {
                 : containsDirectEndKeyword(sub->down);
             if (definitelyLocal && sub->opNum == OP_DOT && sub->down != nullptr
                 && sub->down->type == id_node && !commaList && nout <= 1
+                && !isMapContentIndexed(sub)
                 && (sub->right == nullptr || sub->right->opNum == OP_DOT
                     || sub->right->opNum == OP_DOTDYN)) {
                 emit(OpCode::LOAD_LOCAL_DOT, 0, slot->index,
@@ -3976,7 +4064,8 @@ namespace {
             }
             if (definitelyLocal && sub->opNum == OP_PARENS && !commaList && !outputOptional
                 && nout <= 1 && sub->down != nullptr && sub->down->right == nullptr
-                && !containsEndKeyword(sub)) {
+                && !containsEndKeyword(sub)
+                && (!isValueIndexed(sub) || chainIsCollectCapable(sub))) {
                 uint16_t indexSlot = 0;
                 uint16_t offsetSlot = 0;
                 double offset = 0.;
@@ -3986,7 +4075,7 @@ namespace {
                     const bool collectChain
                         = sub->right != nullptr && nout <= 1 && chainIsCollectCapable(sub);
                     if (collectChain) {
-                        emit(OpCode::CHAIN_BEGIN, 0, slot->index, 0);
+                        emitChainBegin(sub, slot->index);
                     }
                     if (offset == 0.) {
                         emit(OpCode::LOAD_PARENS_LOCAL, loadFlags, slot->index, indexSlot);
@@ -4007,7 +4096,7 @@ namespace {
                     const bool collectChain
                         = sub->right != nullptr && nout <= 1 && chainIsCollectCapable(sub);
                     if (collectChain) {
-                        emit(OpCode::CHAIN_BEGIN, 0, slot->index, 0);
+                        emitChainBegin(sub, slot->index);
                     }
                     emit(OpCode::LOAD_PARENS_LOCAL_MINUS_LOCAL, loadFlags, slot->index, indexSlot,
                         offsetSlot);
@@ -4029,7 +4118,7 @@ namespace {
                 if (rowSlot.has_value() && colSlot.has_value()) {
                     const bool collectChain = sub->right != nullptr && chainIsCollectCapable(sub);
                     if (collectChain) {
-                        emit(OpCode::CHAIN_BEGIN, 0, slot->index, 0);
+                        emitChainBegin(sub, slot->index);
                     }
                     emit(OpCode::LOAD_PARENS2_LOCAL, nout == 0 ? INST_FLAG_QUIET : 0, slot->index,
                         rowSlot->index, colSlot->index);
@@ -4091,7 +4180,8 @@ namespace {
                 && !containsAllIndex(sub->down)
                 && (!endForcesVariableIndex || allowsDirectEndAsFunctionArgument(ident->text))) {
                 uint16_t nargs = compileNamedCallArguments(ident->text, sub->down);
-                emit(OpCode::CALL_NAMED, 0, nameIndex(ident->text), nargs, 1);
+                emit(OpCode::CALL_NAMED, isValueIndexed(sub) ? INST_FLAG_VALUE_INDEXED : 0,
+                    nameIndex(ident->text), nargs, 1);
                 pop(nargs);
                 push();
                 sub = sub->right;

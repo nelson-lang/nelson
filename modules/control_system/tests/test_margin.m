@@ -52,8 +52,8 @@ asserts.isapprox(Wcp, 0.4457178213, 1e-2);
 % Frequency-response data form margin(mag, phase, w).
 H = tf(1, [1 3 2 0]);
 w = logspace(-2, 2, 2000);
-[mag_db, phase_deg] = bode(H, w);
-mag = 10 .^ (squeeze(mag_db) / 20);
+[mag, phase_deg] = bode(H, w);
+mag = squeeze(mag);
 phase_deg = squeeze(phase_deg);
 [Gm, Pm, Wcg, Wcp] = margin(mag, phase_deg, w);
 asserts.isapprox(Gm, 6, 1e-2);

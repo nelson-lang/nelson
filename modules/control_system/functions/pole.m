@@ -11,6 +11,10 @@
 function varargout = pole(varargin)
   % Generates poles from transfer functions or state space models
   % p = pole(sys)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @pole, varargin);
+    return
+  end
 
   narginchk(1, 1);
   nargoutchk(0, 1);
@@ -21,18 +25,26 @@ function varargout = pole(varargin)
   end
 
   if isa(sys, 'ss')
-    p = eig(sys.A); % Eigenvalues
-  elseif isa(sys, 'tf')
-    if ~issiso(sys)
-      error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
+    if ~isempty(sys.InternalDelay)
+      warning('Nelson:control_system:ignoredDelay', ...
+        _('The internal delays are ignored to compute the poles or the zeros.'));
+      sys = lti.undelayed(sys);
     end
-    denominators = sys.Denominator;
-    denominator = denominators{1};
-    p = roots(denominator);
+    if ~isempty(sys.E)
+      [~, sys] = isproper(sys);
+    end
+    if isempty(sys.E)
+      p = eig(sys.A);
+    else
+      p = eig(sys.A, sys.E);
+      p = p(isfinite(p));
+    end
   elseif isa(sys, 'zpk')
-    p = pole(zpk2tf(sys));
+    poles = sys.P;
+    p = vertcat(poles{:});
   else
-    error('Nelson:control_system:invalidType', '%s expected.', 'LTI model');
+    poles = cellfun(@(den) roots(den), sys.Denominator, 'UniformOutput', false);
+    p = vertcat(poles{:});
   end
   varargout{1} = p;
 end

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>allmargin</keyword>
+  <short_description>Marges de gain, de phase et de retard.</short_description>
+  <syntax>
+    <syntax_item>S = allmargin(L)</syntax_item>
+    <syntax_item>S = allmargin(mag, phase, w)</syntax_item>
+    <syntax_item>S = allmargin(mag, phase, w, Ts)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>L</param_name>
+      <param_description>modèle en boucle ouverte.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>mag, phase, w</param_name>
+      <param_description>gain (valeur absolue), phase en degrés et pulsations de la réponse en boucle ouverte.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Ts</param_name>
+      <param_description>période d'échantillonnage.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>S</param_name>
+      <param_description>structure contenant toutes les marges.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>S</b> a les champs <b>GainMargin</b>, <b>GMFrequency</b>, <b>PhaseMargin</b>, <b>PMFrequency</b>, <b>DelayMargin</b>, <b>DMFrequency</b> et <b>Stable</b>. <b>Stable</b> vaut 1 quand la boucle fermée par un retour négatif unitaire est stable, 0 quand elle ne l'est pas, et <b>NaN</b> quand ce n'est pas connu.</p>
+    <p>Les marges de gain sont des valeurs absolues, les marges de phase sont en degrés, et les marges de retard sont dans l'unité de temps du modèle, ou en nombre d'échantillons en temps discret.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[S = allmargin(tf(4, [1 3 3 1]))]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}margin">margin</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}bode">bode</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}isstable">isstable</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

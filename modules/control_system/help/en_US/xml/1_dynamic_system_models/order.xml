@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>order</keyword>
+  <short_description>Number of states of a model.</short_description>
+  <syntax>
+    <syntax_item>n = order(sys)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description>a LTI model.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>n</param_name>
+      <param_description>number of states.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>order(sys)</b> returns the number of states of the model <b>sys</b>. For a <b>tf</b> or <b>zpk</b> model, it is the number of states after conversion with <b>ss</b>.</p>
+    <p>Time delays are not counted.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[sys = tf(1, [1 2 3]);
+n = order(sys)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}minreal">minreal</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

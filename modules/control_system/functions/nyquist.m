@@ -12,6 +12,10 @@ function varargout = nyquist(varargin)
   % nyquist(sys)
   % nyquist(sys, w)
   % [re, im, w] = nyquist(...)
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@nyquist, nargout, varargin);
+    return
+  end
 
   narginchk(1, 2);
   nargoutchk(0, 3);
@@ -21,7 +25,8 @@ function varargout = nyquist(varargin)
     error('Nelson:control_system:invalidType', '%s expected.', 'LTI model');
   end
 
-  sys = tf(sys);
+  model = sys;
+  sys = tf(lti.undelayed(sys));
   if ~issiso(sys)
     error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
   end
@@ -52,7 +57,7 @@ function varargout = nyquist(varargin)
     zeroPole = [roots(numerator(:)); roots(denominator(:))];
     if isdt(sys)
       zeroPoleIndex = find(abs(zeroPole - 1.0) > norm(zeroPole) * eps & abs(zeroPole) > norm(zeroPole) * eps);
-      zeroPole = zp(zeroPoleIndex);
+      zeroPole = zeroPole(zeroPoleIndex);
       zeroPole = min(abs(log(zeroPole) / (2 * pi * sys.Ts)));
       wmin = floor(log10(zeroPole));
       wmax = log10(1 / (2 * sys.Ts)); % Nyquist
@@ -90,15 +95,17 @@ function varargout = nyquist(varargin)
   % Evaluate transfer function
   H = zeros(1, L);
   h = Ts;
-  delay = 0;
   if (Ts > 0) % Discrete model
     for k = 1:L
-      H(k) = (numerator * fliplr((exp(1i * w(k) * h)) .^ (0:N - 1)).') / (denominator * fliplr((exp(1i * w(k) * h)) .^ (0:N - 1)).') * exp(-delay * exp(1i * w(k) * h));
+      H(k) = (numerator * fliplr((exp(1i * w(k) * h)) .^ (0:N - 1)).') / (denominator * fliplr((exp(1i * w(k) * h)) .^ (0:N - 1)).');
     end
   else
     for k = 1:L
-      H(k) = (numerator * fliplr((1i * w(k)) .^ (0:N - 1)).') / (denominator * fliplr((1i * w(k)) .^ (0:N - 1)).') * exp(-delay * 1i * w(k));
+      H(k) = (numerator * fliplr((1i * w(k)) .^ (0:N - 1)).') / (denominator * fliplr((1i * w(k)) .^ (0:N - 1)).');
     end
+  end
+  if ltiHasDelay(model)
+    H = ltiDelayedResponse(model, w);
   end
   if nargout == 0
     nyquistplot(H, i, j)

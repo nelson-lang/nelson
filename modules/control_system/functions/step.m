@@ -13,6 +13,10 @@ function varargout = step(varargin)
   % [y, t, x] = step(sys, t)
   % [y, t, x] = step(sys, tFinal)
   % [y, t, x] = step(sys, [t0,tFinal]))
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@step, nargout, varargin);
+    return
+  end
 
   narginchk(1, 2);
   nargoutchk(0, 3);

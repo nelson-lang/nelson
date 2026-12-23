@@ -8,6 +8,6 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function res = islti(sys)
-  res = isa(sys, 'tf') || isa(sys, 'ss') || isa(sys, 'zpk');
+  res = isa(sys, 'tf') || isa(sys, 'ss') || isa(sys, 'zpk') || isa(sys, 'frd');
 end
 %=============================================================================

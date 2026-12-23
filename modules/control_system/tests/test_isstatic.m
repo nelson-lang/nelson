@@ -14,13 +14,14 @@ S = tf(3);
 asserts.istrue(isstatic(S));
 asserts.isequal(S.Ts, 0);
 S.Ts = 0.5;
-asserts.isfalse(isstatic(S));
+asserts.istrue(isstatic(S));
 %=============================================================================
 S = tf(3, 2);
 asserts.istrue(isstatic(S));
 asserts.isequal(S.Ts, 0);
 S.Numerator = [1 2];
-asserts.istrue(isstatic(S));
+asserts.isequal(S.Denominator, {[0 2]});
+asserts.isfalse(isstatic(S));
 S.Ts = -1;
 asserts.isfalse(isstatic(S));
 %=============================================================================

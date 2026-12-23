@@ -17,94 +17,139 @@ classdef ss < lti
     E = []
     Offsets = []
     Scaled = false
-    StateName = {}
-    StatePath = {}
-    StateUnit = {}
-    InternalDelay = []
-    InputDelay = 0
-    OutputDelay = 0
-    InputName = {}
-    InputUnit = {}
-    InputGroup = []
-    OutputName = {}
-    OutputUnit = {}
-    OutputGroup = []
-    Notes = []
-    UserData = []
-    SamplingGrid = []
   end
 
   properties (Dependent)
-    Name
-    Ts
-    TimeUnit
+    StateName
+    StatePath
+    StateUnit
+    InternalDelay
+  end
+
+  properties (Hidden, Dependent)
+    IODelay
   end
 
   properties (Hidden)
-    NameValue = ''
-    TsValue = 0
-    TimeUnitValue = 'seconds'
-    Internal = []
+    StateNameValue = {}
+    StatePathValue = {}
+    StateUnitValue = {}
+    InternalDelayValue = zeros(0, 1)
+    DelayForm = []
   end
 
   methods
     function obj = ss(varargin)
       nargoutchk(0, 1);
-      obj.Internal.Version = 1;
-      obj.Internal.Ts = 0;
-      obj.Internal.IsStatic = false;
       if nargin == 0
         return
       end
       [dataArgs, propertyArgs] = splitConstructorArguments(varargin);
+      if lti.isModelArray(dataArgs{:})
+        obj = lti.mapModels(@ss, varargin{:});
+        return
+      end
+      if any(cellfun(@(x) ~isa(x, 'lti') && ndims(x) > 2, dataArgs))
+        obj = applyPropertyPairs(lti.arrayFromPages('ss', dataArgs), propertyArgs);
+        return
+      end
+      if islti(dataArgs{1}) && ~isempty(propertyArgs)
+        obj = convertWithOption(dataArgs{1}, propertyArgs);
+        return
+      end
       obj = constructStateSpace(obj, dataArgs);
       obj = applyPropertyPairs(obj, propertyArgs);
     end
 
-    function value = get.Ts(obj)
-      value = obj.TsValue;
+    function value = get.StateName(obj)
+      value = lti.channelText(obj, 'StateName', obj.StateNameValue);
     end
 
-    function obj = set.Ts(obj, value)
-      value = lti.validateSampleTime(value);
-      obj.TsValue = value;
-      obj.Internal.Ts = value;
-      obj.Internal.IsStatic = false;
+    function obj = set.StateName(obj, value)
+      obj.StateNameValue = lti.validateChannelText(obj, 'StateName', value);
     end
 
-    function value = get.TimeUnit(obj)
-      value = obj.TimeUnitValue;
+    function value = get.StatePath(obj)
+      value = lti.channelText(obj, 'StatePath', obj.StatePathValue);
     end
 
-    function obj = set.TimeUnit(obj, value)
-      value = lti.validateTimeUnit(value);
-      obj.TimeUnitValue = value;
+    function obj = set.StatePath(obj, value)
+      obj.StatePathValue = lti.validateChannelText(obj, 'StatePath', value);
     end
 
-    function value = get.Name(obj)
-      value = obj.NameValue;
+    function value = get.StateUnit(obj)
+      value = lti.channelText(obj, 'StateUnit', obj.StateUnitValue);
     end
 
-    function obj = set.Name(obj, value)
-      obj.NameValue = lti.validateTextScalar('Name', value);
+    function obj = set.StateUnit(obj, value)
+      obj.StateUnitValue = lti.validateChannelText(obj, 'StateUnit', value);
     end
 
-    function st = struct(obj)
-      st = builtin('struct');
-      names = lti.propertyNames('ss');
-      for k = 1:length(names)
-        name = names{k};
-        st.(name) = obj.(name);
+    function value = get.InternalDelay(obj)
+      value = obj.InternalDelayValue;
+    end
+
+    function obj = set.InternalDelay(obj, value)
+      count = numel(obj.InternalDelayValue);
+      if ~isnumeric(value) || numel(value) ~= count
+        error('Nelson:control_system:internalDelayCount', 'The number of internal delays cannot be changed.');
       end
-      st.Internal = obj.Internal;
+      if count > 0
+        obj.InternalDelayValue = lti.validateDelay(value, [count, 1], obj.TsValue);
+      end
     end
+
+    function value = get.IODelay(obj)
+      [value, isExpressible] = channelDelay(obj);
+      if ~isExpressible
+        error('Nelson:control_system:internalDelay', ...
+          'The internal delays of this model cannot be expressed as delays between inputs and outputs.');
+      end
+    end
+
+    function obj = set.IODelay(obj, value)
+      % reading the current value checks that it can be replaced
+      current = obj.IODelay;
+      value = lti.expandDelay(lti.validateDelay(value, size(current), obj.TsValue), size(current));
+      obj = withMatrices(obj, obj.A, obj.B, obj.C, obj.D, obj.E, []);
+      obj = withChannelDelay(obj, value);
+    end
+  end
+
+  methods (Hidden)
+    sys = absorbDelays(sys, inputDelay, outputDelay)
+    sys = assignChannels(sys, outputs, inputs, value)
+    sys = assignProperty(sys, name, value)
+    [value, isExpressible] = channelDelay(sys)
+    sys = closeLoopData(left, right, sgn, Ts)
+    sys = conjugateCoefficients(sys)
+    sys = conjugateData(sys)
+    sys = closeZeroDelays(sys)
+    sys = delaysAsStates(sys)
+    sys = explicitForm(sys)
+    sys = inverseData(sys)
+    tf = isZeroChannel(sys)
+    sys = joinData(left, right, operation, Ts)
+    sys = joinWithMaps(left, right, inputMap, feedbackMap, outputMap, Ts)
+    sys = negateData(sys)
+    sys = removeIsolatedStates(sys)
+    [Y, X] = simulate(sys, U, T, x)
+    sys = selectChannels(sys, outputs, inputs)
+    sys = transposeData(sys)
+    [A, B, C, D, E, delays] = fullMatrices(sys)
+    sys = withChannelDelay(sys, value)
+    sys = withMatrices(sys, A, B, C, D, E, delays)
+  end
+
+  methods (Static, Hidden)
+    [A, B, C, D, E] = interconnect(A, B, C, D, E, inputMap, feedbackMap, outputMap)
   end
 end
 %=============================================================================
 function [dataArgs, propertyArgs] = splitConstructorArguments(args)
   propertyStart = length(args) + 1;
   for k = 1:length(args)
-    if isTextScalar(args{k}) && ~(k == 2 && islti(args{1}))
+    if isTextScalar(args{k})
       propertyStart = k;
       break
     end
@@ -135,46 +180,51 @@ function obj = ssOneArgument(obj, value)
     elseif isa(value, 'tf')
       obj = tfToSs(value);
     elseif isa(value, 'zpk')
-      obj = tfToSs(tf(value));
+      obj = tfToSs(value);
     else
       error('Nelson:control_system:invalidType', '%s expected.', 'Supported LTI model')
     end
     return
   end
+  if ~isnumeric(value)
+    error('Nelson:control_system:invalidType', '%s expected.', 'Numeric matrix');
+  end
   obj = ssStaticGain(obj, value);
 end
 %=============================================================================
 function obj = ssFromABCD(obj, A, B, C, D, Ts)
-  lti.validateSampleTime(Ts);
+  Ts = lti.validateSampleTime(Ts);
   obj = ssABCD(obj, A, B, C, D, Ts);
 end
 %=============================================================================
 function obj = ssStaticGain(obj, value)
   obj.B = zeros(0, size(value, 2));
   obj.C = zeros(size(value, 1), 0);
-  obj.D = value;
-  obj.Ts = 0;
-  obj.Internal.Ts = -2;
-  obj.Internal.IsStatic = true;
+  obj.D = double(full(value));
 end
 %=============================================================================
 function obj = tfToSs(sysIn)
-  if ~issiso(sysIn)
-    error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
-  end
-  Ts = sysIn.Ts;
-  numerator = sysIn.Numerator{1};
-  denominator = sysIn.Denominator{1};
-  isemptytf = isempty(numerator) && isempty(denominator);
-  A = [];
-  B = [];
-  C = [];
-  D = [];
-  if ~isemptytf
-    [A, B, C, D] = compreal(numerator, denominator);
-  end
-  obj = ss(A, B, C, D, Ts);
+  [A, B, C, D, E] = lti.realizeChannels(sysIn);
+  obj = ss();
+  obj.TsValue = sysIn.Ts;
+  obj = withMatrices(obj, A, B, C, D, E, []);
   obj = lti.copyModelMetadata(obj, sysIn);
+end
+%=============================================================================
+function obj = convertWithOption(sysIn, options)
+  options = cellfun(@convertStringsToChars, options, 'UniformOutput', false);
+  if ~isscalar(options) || ~any(strncmp({'explicit', 'minimal'}, options{1}, 3)) || numel(options{1}) < 3
+    error('Nelson:control_system:conversionOption', 'Properties cannot be set when converting a model. Use set instead.');
+  end
+  obj = ss(sysIn);
+  if strncmp(options{1}, 'min', 3)
+    obj = removeIsolatedStates(obj);
+    return
+  end
+  [isProper, obj] = isproper(obj);
+  if ~isProper
+    error('Nelson:control_system:explicitForm', 'The model has no explicit form because it is not proper.');
+  end
 end
 %=============================================================================
 function obj = ssABCD(obj, A, B, C, D, Ts)
@@ -187,15 +237,7 @@ function obj = ssABCD(obj, A, B, C, D, Ts)
   obj.B = B;
   obj.C = C;
   obj.D = D;
-  if isequal(Ts, -2)
-    obj.Ts = 0;
-    obj.Internal.Ts = -2;
-    obj.Internal.IsStatic = true;
-  else
-    obj.Ts = Ts;
-    obj.Internal.Ts = Ts;
-    obj.Internal.IsStatic = false;
-  end
+  obj.Ts = Ts;
 end
 %=============================================================================
 function [A, B, C, D, Ts] = adaptABCD(A, B, C, D, Ts)
@@ -205,7 +247,7 @@ function [A, B, C, D, Ts] = adaptABCD(A, B, C, D, Ts)
     A = [];
     B = zeros(0, n);
     C = zeros(m, 0);
-    Ts = -2;
+    Ts = 0;
     return
   end
   newRowCount = max(size(C, 1), size(D, 1));
@@ -266,30 +308,6 @@ function msg = checkABCDELocal(varargin)
   end
 end
 %=============================================================================
-function obj = applyPropertyPairs(obj, args)
-  if isempty(args)
-    return
-  end
-  if mod(length(args), 2) ~= 0
-    error('Nelson:control_system:nameValuePair', '%s expected.', 'Name-value arguments');
-  end
-  for k = 1:2:length(args)
-    name = resolvePropertyName(args{k}, lti.propertyNames('ss'));
-    obj.(name) = args{k + 1};
-  end
-end
 function tf = isTextScalar(value)
   tf = ischar(value) || isStringScalar(value);
 end
-function name = resolvePropertyName(value, supported)
-  value = lti.validateTextScalar('Name', value);
-  matches = startsWith(upper(supported), upper(value));
-  if sum(matches) == 0
-    error('Nelson:control_system:unknownParameter', '"%s" is not a recognized parameter.', value);
-  end
-  if sum(matches) > 1
-    error('Nelson:control_system:ambiguousParameter', '"%s" matches multiple parameters.', value);
-  end
-  name = supported{find(matches, 1)};
-end
-%=============================================================================

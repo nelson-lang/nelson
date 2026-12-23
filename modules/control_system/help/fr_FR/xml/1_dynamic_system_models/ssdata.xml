@@ -8,6 +8,7 @@
   <syntax>
     <syntax_item>[A, B, C, D] = ssdata(sys)</syntax_item>
     <syntax_item>[A, B, C, D, Ts] = ssdata(sys)</syntax_item>
+    <syntax_item>[A, B, C, D] = ssdata(sysa, k)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -43,6 +44,7 @@
   <description>
     <p>La fonction <b>ssdata(sys)</b> récupère les matrices <b>A</b>, <b>B</b>, <b>C</b>, <b>D</b> du modèle d&apos;état (tableau LTI) représenté par <b>sys</b>.</p>
     <p>Si <b>sys</b> est initialement sous la forme d&apos;une fonction de transfert ou d&apos;un modèle zéro-pôle-gain (tableau LTI), il est automatiquement converti en représentation d&apos;état avant l&apos;extraction des données matricielles.</p>
+    <p><b>ssdata(sysa, k)</b> renvoie les matrices du modèle <b>k</b> du tableau <b>sysa</b>.</p>
   </description>
   <examples>
     <example_item>

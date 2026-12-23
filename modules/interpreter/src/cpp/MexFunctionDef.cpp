@@ -19,6 +19,8 @@
 #include "characters_encoding.hpp"
 #include "CallMexBuiltin.hpp"
 #include "OverloadHelpers.hpp"
+#include "ErrorID.hpp"
+#include "i18n.hpp"
 //=============================================================================
 #define BUFFER_LENGTH_NAME 4096
 #define MEXFILEREQUIREDAPIVERSION_ENTRY "mexfilerequiredapiversion"
@@ -47,13 +49,35 @@ MexFunctionDef::MexFunctionDef(
     libraryPtr = nullptr;
     mexFunctionPtr = nullptr;
     mexIsLockedPtr = nullptr;
-
+    load();
+}
+//=============================================================================
+static std::string
+libraryErrorText(const std::wstring& filename)
+{
+    std::string text = get_dynamic_library_error();
+    // some system messages name the file as %1
+    size_t position = text.find("%1");
+    if (position != std::string::npos) {
+        text.replace(position, 2, wstring_to_utf8(filename));
+    }
+    size_t last = text.find_last_not_of(" \r\n");
+    text.erase(last == std::string::npos ? 0 : last + 1);
+    return text;
+}
+//=============================================================================
+void
+MexFunctionDef::load()
+{
 #ifdef _MSC_VER
-    library_handle nlsMexHandleDynamicLibrary = Nelson::load_dynamic_libraryW(p.generic_wstring());
+    library_handle nlsMexHandleDynamicLibrary = Nelson::load_dynamic_libraryW(getFilename());
 #else
-    library_handle nlsMexHandleDynamicLibrary = Nelson::load_dynamic_library(p.generic_string());
+    library_handle nlsMexHandleDynamicLibrary
+        = Nelson::load_dynamic_library(wstring_to_utf8(getFilename()));
 #endif
-    if (nlsMexHandleDynamicLibrary != nullptr) {
+    if (nlsMexHandleDynamicLibrary == nullptr) {
+        loadError = libraryErrorText(getFilename());
+    } else {
 
         generic_function_ptr PROC_mexFunctionPtr = nullptr;
         PROC_MexFileRequiredApiVersion PROC_MexFileRequiredApiVersionPtr = nullptr;
@@ -71,10 +95,10 @@ MexFunctionDef::MexFunctionDef(
         if (PROC_mexFunctionPtr == nullptr) {
             close_dynamic_library(nlsMexHandleDynamicLibrary);
             nlsMexHandleDynamicLibrary = nullptr;
-            loaded = false;
+            loadError = _("mexFunction entry point not found.");
             return;
         }
-        std::string utf8name = wstring_to_utf8(name);
+        std::string utf8name = getName();
         if (functionName && strcmp(utf8name.c_str(), functionName)) {
             strncpy(functionName, utf8name.c_str(), BUFFER_LENGTH_NAME);
         }
@@ -122,6 +146,14 @@ MexFunctionDef::~MexFunctionDef()
 ArrayOfVector
 MexFunctionDef::evaluateFunction(Evaluator* eval, const ArrayOfVector& inputs, int nargout)
 {
+    if (!loaded) {
+        // the file may have been built again, or a missing library added
+        load();
+    }
+    if (!loaded) {
+        Error("Nelson:mex:cannotLoadFile", "Cannot load MEX file '%s': %s", getFilenameUtf8(),
+            loadError);
+    }
     if (eval->withOverload && inputs.size() > 0 && !this->isOverload()
         && this->overloadAutoMode == NLS_OVERLOAD_AUTO_ON) {
         bool wasFound = false;

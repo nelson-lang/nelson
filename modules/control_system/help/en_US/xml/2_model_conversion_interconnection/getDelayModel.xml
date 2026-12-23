@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>getDelayModel</keyword>
+  <short_description>Separate the internal delays of a model.</short_description>
+  <syntax>
+    <syntax_item>[H, tau] = getDelayModel(sys)</syntax_item>
+    <syntax_item>[A, B1, B2, C1, C2, D11, D12, D21, D22, E, tau] = getDelayModel(sys)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description>a <b>ss</b> model.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>H</param_name>
+      <param_description>model without delays, with one more input and output for each internal delay.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>tau</param_name>
+      <param_description>vector of internal delays.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>A, ..., E</param_name>
+      <param_description>matrices of the model without delays.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>sys</b> is <b>H</b> with its last outputs connected to its last inputs through the delays <b>tau</b>.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[sys = feedback(ss(-1, 1, 1, 0, 'InputDelay', 0.5), 1);
+[H, tau] = getDelayModel(sys);
+size(H)
+tau]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}setDelayModel">setDelayModel</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}hasInternalDelay">hasInternalDelay</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>dss</keyword>
+  <short_description>Modèle d'état descripteur.</short_description>
+  <syntax>
+    <syntax_item>sys = dss(A, B, C, D, E)</syntax_item>
+    <syntax_item>sys = dss(A, B, C, D, E, Ts)</syntax_item>
+    <syntax_item>sys = dss(..., name, value)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>A, B, C, D</param_name>
+      <param_description>matrices du modèle.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>E</param_name>
+      <param_description>matrice de même taille que A. Elle peut être singulière.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Ts</param_name>
+      <param_description>période d'échantillonnage.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>name, value</param_name>
+      <param_description>propriétés du modèle.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>sys</param_name>
+      <param_description>un modèle <b>ss</b>.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>dss</b> crée le modèle <b>E dx/dt = A x + B u</b>, <b>y = C x + D u</b>. En temps discret, <b>dx/dt</b> est l'état suivant.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[sys = dss(-1, 2, 3, 0, 5)
+pole(sys)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}isproper">isproper</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

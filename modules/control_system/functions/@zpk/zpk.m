@@ -8,54 +8,44 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 classdef zpk < lti
-  properties
-    IODelay = 0
-    InputDelay = 0
-    OutputDelay = 0
-    InputName = {}
-    InputUnit = {}
-    InputGroup = []
-    OutputName = {}
-    OutputUnit = {}
-    OutputGroup = []
-    Notes = []
-    UserData = []
-    SamplingGrid = []
-  end
-
   properties (Dependent)
     Z
     P
     K
+    DisplayFormat
     Numerator
     Denominator
     Variable
-    Name
-    Ts
-    TimeUnit
+    IODelay
   end
 
   properties (Hidden)
     ZValue = {[]}
     PValue = {[]}
     KValue = []
+    DisplayFormatValue = 'roots'
     VariableValue = 's'
-    NameValue = ''
-    TsValue = 0
-    TimeUnitValue = 'seconds'
-    Internal = []
+    IODelayValue = 0
   end
 
   methods
     function obj = zpk(varargin)
       nargoutchk(0, 1);
-      obj.Internal.Version = 1;
-      obj.Internal.Ts = 0;
-      obj.Internal.IsStatic = false;
       if nargin == 0
         return
       end
       [dataArgs, propertyArgs] = splitConstructorArguments(varargin);
+      if lti.isModelArray(dataArgs{:})
+        obj = lti.mapModels(@zpk, varargin{:});
+        return
+      end
+      if any(cellfun(@(x) ~isa(x, 'lti') && ndims(x) > 2, dataArgs))
+        obj = applyPropertyPairs(lti.arrayFromPages('zpk', dataArgs), propertyArgs);
+        return
+      end
+      if ~isempty(propertyArgs) && ~isempty(dataArgs) && islti(dataArgs{1})
+        error('Nelson:control_system:conversionOption', 'Properties cannot be set when converting a model. Use set instead.');
+      end
       obj = constructZeroPoleGain(obj, dataArgs);
       obj = applyPropertyPairs(obj, propertyArgs);
     end
@@ -84,7 +74,7 @@ classdef zpk < lti
       if ~isnumeric(value)
         error('Nelson:control_system:invalidType', '%s expected.', 'numeric gain');
       end
-      obj.KValue = value;
+      obj.KValue = double(value);
     end
 
     function value = get.Numerator(obj)
@@ -97,56 +87,55 @@ classdef zpk < lti
       value = den;
     end
 
+    function value = get.DisplayFormat(obj)
+      value = obj.DisplayFormatValue;
+    end
+
+    function obj = set.DisplayFormat(obj, value)
+      value = lti.validateTextScalar('DisplayFormat', value);
+      supported = {'roots', 'frequency', 'time constant'};
+      isMatch = strncmpi(supported, value, length(value));
+      if sum(isMatch) ~= 1
+        error('Nelson:control_system:invalidDisplayFormat', '%s expected.', "'roots', 'frequency' or 'time constant'");
+      end
+      obj.DisplayFormatValue = supported{isMatch};
+    end
+
+    function value = get.IODelay(obj)
+      value = lti.expandDelay(obj.IODelayValue, [size(obj, 1), size(obj, 2)]);
+    end
+
+    function obj = set.IODelay(obj, value)
+      obj.IODelayValue = lti.validateDelay(value, [size(obj, 1), size(obj, 2)], obj.TsValue);
+    end
+
     function value = get.Variable(obj)
       value = obj.VariableValue;
     end
 
     function obj = set.Variable(obj, value)
-      value = lti.validateTextScalar('Variable', value);
-      supported = {'s', 'p', 'z', 'q', 'z^-1', 'q^-1'};
-      if ~any(strcmp(value, supported))
-        error('Nelson:control_system:invalidVariable', '%s expected.', "'s', 'p', 'z', 'q', 'z^-1', or 'q^-1'");
-      end
-      obj.VariableValue = value;
+      obj.VariableValue = lti.validateVariable(obj, value);
     end
+  end
 
-    function value = get.Ts(obj)
-      value = obj.TsValue;
-    end
+  methods (Hidden)
+    sys = assignChannels(sys, outputs, inputs, value)
+    sys = assignProperty(sys, name, value)
+    sys = closeLoopData(left, right, sgn, Ts)
+    sys = conjugateCoefficients(sys)
+    sys = conjugateData(sys)
+    sys = inverseData(sys)
+    tf = isZeroChannel(sys)
+    sys = joinData(left, right, operation, Ts)
+    sys = negateData(sys)
+    sys = selectChannels(sys, outputs, inputs)
+    sys = transposeData(sys)
+    terms = channelTerms(sys)
+  end
 
-    function obj = set.Ts(obj, value)
-      value = lti.validateSampleTime(value);
-      obj.TsValue = value;
-      obj.Internal.Ts = value;
-      obj.Internal.IsStatic = false;
-    end
-
-    function value = get.TimeUnit(obj)
-      value = obj.TimeUnitValue;
-    end
-
-    function obj = set.TimeUnit(obj, value)
-      value = lti.validateTimeUnit(value);
-      obj.TimeUnitValue = value;
-    end
-
-    function value = get.Name(obj)
-      value = obj.NameValue;
-    end
-
-    function obj = set.Name(obj, value)
-      obj.NameValue = lti.validateTextScalar('Name', value);
-    end
-
-    function st = struct(obj)
-      st = builtin('struct');
-      names = lti.propertyNames('zpk');
-      for k = 1:length(names)
-        name = names{k};
-        st.(name) = obj.(name);
-      end
-      st.Internal = obj.Internal;
-    end
+  methods (Static, Hidden)
+    sys = fromTerms(terms, Ts)
+    rules = termRules()
   end
 end
 %=============================================================================
@@ -220,13 +209,12 @@ function obj = zpkVariable(obj, value, Ts)
       Ts = 0;
     end
   end
-  lti.validateSampleTime(Ts);
+  Ts = lti.validateSampleTime(Ts);
   obj.Z = {0};
   obj.P = {zeros(0, 1)};
   obj.K = 1;
   obj.Ts = Ts;
   obj.Variable = value;
-  obj.Internal.IsStatic = false;
 end
 %=============================================================================
 function obj = zpkStaticGain(obj, value)
@@ -235,28 +223,30 @@ function obj = zpkStaticGain(obj, value)
   obj.K = value;
   obj.Variable = 's';
   obj.Ts = 0;
-  obj.Internal.Ts = -2;
-  obj.Internal.IsStatic = true;
 end
 %=============================================================================
 function obj = zpkFromZPK(obj, z, p, k, Ts)
-  lti.validateSampleTime(Ts);
+  Ts = lti.validateSampleTime(Ts);
   if ~isnumeric(k)
     error('Nelson:control_system:invalidType', '%s expected.', 'numeric gain');
   end
+  if isempty(k) && ~iscell(z)
+    error('Nelson:control_system:emptyCoefficients', 'Coefficients cannot be empty.');
+  end
   obj.Z = z;
   obj.P = p;
-  obj.K = k;
+  obj.K = double(k);
+  if isscalar(obj.ZValue)
+    obj.ZValue = repmat(obj.ZValue, size(k));
+  end
+  if isscalar(obj.PValue)
+    obj.PValue = repmat(obj.PValue, size(k));
+  end
   if ~isequal(size(obj.Z), size(k)) || ~isequal(size(obj.P), size(k))
     error('Nelson:control_system:zpkSizes', 'Zeros, poles and gains must have the same number of outputs and inputs.');
   end
   obj.Ts = Ts;
-  isStatic = all(cellfun('isempty', reshape(obj.Z, 1, []))) && all(cellfun('isempty', reshape(obj.P, 1, [])));
-  obj.Internal.IsStatic = isStatic;
-  if isStatic && Ts == 0
-    obj.Internal.Ts = -2;
-    obj.Variable = 's';
-  elseif Ts == 0
+  if Ts == 0
     obj.Variable = 's';
   else
     obj.Variable = 'z';
@@ -278,10 +268,6 @@ function obj = ltiToZpk(obj, sysIn)
   obj.K = k;
   obj.Ts = tfSys.Ts;
   obj.Variable = tfSys.Variable;
-  obj.Internal.IsStatic = isstatic(tfSys);
-  if isstatic(tfSys)
-    obj.Internal.Ts = -2;
-  end
   obj = lti.copyModelMetadata(obj, tfSys);
 end
 %=============================================================================
@@ -295,18 +281,8 @@ function [z, p, k] = zeroPoleGainOf(num, den)
   else
     k = cleanupNumeric(firstNum / firstDen);
   end
-end
-%=============================================================================
-function obj = applyPropertyPairs(obj, args)
-  if isempty(args)
-    return
-  end
-  if mod(length(args), 2) ~= 0
-    error('Nelson:control_system:nameValuePair', '%s expected.', 'Name-value arguments');
-  end
-  for k = 1:2:length(args)
-    name = resolvePropertyName(args{k}, lti.propertyNames('zpk'));
-    obj.(name) = args{k + 1};
+  if k == 0
+    p = zeros(0, 1);
   end
 end
 %=============================================================================
@@ -320,18 +296,6 @@ end
 %=============================================================================
 function tf = isTextScalar(value)
   tf = ischar(value) || isStringScalar(value);
-end
-%=============================================================================
-function name = resolvePropertyName(value, supported)
-  value = lti.validateTextScalar('Name', value);
-  matches = startsWith(upper(supported), upper(value));
-  if sum(matches) == 0
-    error('Nelson:control_system:unknownParameter', '"%s" is not a recognized parameter.', value);
-  end
-  if sum(matches) > 1
-    error('Nelson:control_system:ambiguousParameter', '"%s" matches multiple parameters.', value);
-  end
-  name = supported{find(matches, 1)};
 end
 %=============================================================================
 function c = normalizeRootCell(value)

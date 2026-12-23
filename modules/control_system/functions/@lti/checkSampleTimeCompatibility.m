@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function checkSampleTimeCompatibility(left, right)
-  if isstatic(left) || isstatic(right) || left.Ts == right.Ts
+  if left.Ts == right.Ts || (left.Ts == 0 && isstatic(left)) || (right.Ts == 0 && isstatic(right))
     return
   end
   if left.Ts == -1 || right.Ts == -1

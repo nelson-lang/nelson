@@ -15,6 +15,10 @@ function varargout = impulse(varargin)
   % [y,t,x] = impulse(sys,[t0,tFinal])
   % [y,t,x] = impulse(sys,t)
   % impulse(...)
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@impulse, nargout, varargin);
+    return
+  end
 
   narginchk(1, 2);
   nargoutchk(0, 3);
@@ -30,7 +34,8 @@ function varargout = impulse(varargin)
     error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
   end
 
-  Ts = sys.Ts;
+  % an unspecified sample time is one period
+  Ts = abs(sys.Ts);
 
   if nargin > 1
     t = varargin{2};
@@ -54,24 +59,23 @@ function varargout = impulse(varargin)
     end
   end
 
-  % Multiple signals...or not!
   u = zeros(size(sys.B, 2), length(t));
-  if (Ts > 0)
-    % Discrete-time: the impulse is a unit sample at the first step.
-    u(:, 1) = ones(size(u, 1), 1);
+  if (Ts ~= 0)
+    % Discrete-time: the impulse has a unit area over the first sample.
+    u(:, 1) = 1 / Ts;
+    x0 = zeros(size(sys.A, 1), 1);
   else
-    % Continuous-time: lsim uses a zero-order hold, so a first-sample
-    % value held over one step of width dt approximates a rectangular
-    % pulse of area dt. Scaling by 1/dt gives a unit-area (unit impulse)
-    % excitation, otherwise the response is dt times too small.
-    if (numel(t) >= 2)
-      dt = t(2) - t(1);
-    else
-      dt = 1;
+    % Continuous-time: the impulse moves the states from 0 to B.
+    if ~isempty(sys.InternalDelay)
+      error('Nelson:control_system:internalDelayNotSupported', ...
+        'This operation is not supported for models with internal delays.');
     end
-    u(:, 1) = ones(size(u, 1), 1) / dt;
+    sys = explicitForm(sys);
+    delay = lti.channelDelays(sys);
+    sys.InputDelay = 0;
+    sys.OutputDelay = delay;
+    x0 = sys.B;
   end
-  x0 = zeros(size(sys.A, 1), 1); % Assume x0 = [0; 0; 0; ..... ; 0]
 
   % Call lsim!
   if nargout == 0

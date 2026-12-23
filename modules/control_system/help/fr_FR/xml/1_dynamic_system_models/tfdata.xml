@@ -8,6 +8,7 @@
   <syntax>
     <syntax_item>[numerator, denominator] = tfdata(sys)</syntax_item>
     <syntax_item>[numerator, denominator, Ts] = tfdata(sys)</syntax_item>
+    <syntax_item>[numerator, denominator] = tfdata(sys, 'v')</syntax_item>
     <syntax_item>sys = tf(numerator, denominator)</syntax_item>
     <syntax_item>sys = tf(numerator, denominator, Ts)</syntax_item>
   </syntax>
@@ -21,12 +22,12 @@
     <param_output_item>
       <param_name>numerator</param_name>
       <param_description
-      >coefficients du polynôme : un vecteur ligne ou un tableau de cellules de vecteurs ligne.</param_description>
+      >tableau de cellules de vecteurs ligne, un par voie, ou un vecteur ligne avec <b>'v'</b> et une entrée et une sortie.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>denominator</param_name>
       <param_description
-      >coefficients du polynôme : un vecteur ligne ou un tableau de cellules de vecteurs ligne.</param_description>
+      >tableau de cellules de vecteurs ligne, un par voie, ou un vecteur ligne avec <b>'v'</b> et une entrée et une sortie.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>Ts</param_name>
@@ -36,6 +37,7 @@
   </param_output>
   <description>
     <p>La fonction <b>tfdata(sys)</b> récupère les coefficients du numérateur et du dénominateur ainsi que le temps d&apos;échantillonnage (si présent) du modèle de fonction de transfert.</p>
+    <p>Les coefficients sont des tableaux de cellules, avec une ligne par sortie et une colonne par entrée. <b>tfdata(sys, 'v')</b> renvoie des vecteurs ligne pour un modèle à une entrée et une sortie.</p>
   </description>
   <examples>
     <example_item>
@@ -46,12 +48,16 @@
       ><![CDATA[numerator = 10;
 denominator = [20, 33, 44];
 sys = tf(numerator, denominator)
-[num, den] = tfdata(sys)]]></example_item_data>
+[num, den] = tfdata(sys)
+[num, den] = tfdata(sys, 'v')]]></example_item_data>
     </example_item>
   </examples>
   <see_also>
     <see_also_item>
       <link linkend="${control_system}tf">tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}zpkdata">zpkdata</link>
     </see_also_item>
   </see_also>
   <history>

@@ -16,7 +16,7 @@ for k = 1:n
 end
 elapsed = toc();
 ops = n;
-asserts.isequal(mapValue.Count, 4);
+asserts.isequal(mapValue.Count, uint64(4));
 asserts.isequal(mapValue('k4'), 4);
 fprintf('BENCH_REFERENCE,map,containers.Map construction,%.9g,%d,%.9g,OK\n', elapsed, int32(ops), ops / elapsed);
 %=============================================================================

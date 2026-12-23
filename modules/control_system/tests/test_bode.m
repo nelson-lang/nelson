@@ -12,8 +12,8 @@
 H = tf([1 0.1 7.5], [1 0.12 9 0 0]);
 [mag, phase, wout] = bode(H);
 asserts.isequal(size(mag), [1 1 1000]);
-asserts.isapprox(mag(1), 78.4163, 1e-4);
-asserts.isapprox(mag(end), -79.9987, 1e-4);
+asserts.isapprox(20 * log10(mag(1)), 78.4163, 1e-4);
+asserts.isapprox(20 * log10(mag(end)), -79.9987, 1e-4);
 asserts.isequal(size(phase), [1 1 1000]);
 asserts.isapprox(phase(1), -180, 1e-4);
 asserts.isapprox(phase(end), -179.9885, 1e-4);

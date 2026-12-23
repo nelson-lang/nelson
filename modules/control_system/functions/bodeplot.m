@@ -19,6 +19,10 @@ function varargout = bodeplot(varargin)
   %
   % opt is an options structure as returned by bodeoptions. The honored
   % fields are PhaseUnits ('deg' | 'rad') and Grid ('off' | 'on').
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@bodeplot, nargout, varargin);
+    return
+  end
 
   narginchk(1, 4);
   nargoutchk(0, 3);
@@ -45,7 +49,7 @@ function varargout = bodeplot(varargin)
   wout = reshape(wout, 1, []);
 
   if (nargout == 0)
-    drawBodePlot(wout, magnitude, phase, lineSpec, opt);
+    drawBodePlot(wout, 20 * log10(magnitude), phase, lineSpec, opt);
   end
 
   if (nargout > 0)
@@ -83,7 +87,7 @@ function w = defaultFrequencyRange(sys)
   % Auto-select a frequency grid framing the system dynamics: one decade
   % below the slowest corner frequency up to one decade above the fastest.
   w = [];
-  if ~isct(sys) || ~isprop(sys, 'Numerator') || ~isprop(sys, 'Denominator')
+  if ~isct(sys) || ~isa(sys, 'tf')
     return
   end
   numerator = sys.Numerator{1};

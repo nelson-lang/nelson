@@ -47,6 +47,9 @@ try
   filewrite(filename, ["import sys"; "value = sys.argv[1]"]);
   R = pyrunfile([filename, ' ''argument ok'''], "value");
   asserts.isequal(R.char(), 'argument ok');
+  % the native separators and the quotes of the arguments are kept
+  R = pyrunfile([strrep(filename, '/', filesep()), ' "C:\New\it''s"'], "value");
+  asserts.isequal(R.char(), 'C:\New\it''s');
 catch ex
   rmdir(path_test, 's');
   rethrow(ex);

@@ -8,9 +8,13 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function timeUnit = mergeTimeUnit(left, right)
-  timeUnit = left.TimeUnit;
-  if strcmp(left.TimeUnit, right.TimeUnit)
-    timeUnit = right.TimeUnit;
+  timeUnit = left.TimeUnitValue;
+  if strcmp(timeUnit, right.TimeUnitValue) || isstatic(right)
+    return
   end
+  if ~isstatic(left)
+    error('Nelson:control_system:timeUnitMismatch', 'Time units must agree.');
+  end
+  timeUnit = right.TimeUnitValue;
 end
 %=============================================================================

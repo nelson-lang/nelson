@@ -8,11 +8,17 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = sigma(varargin)
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@sigma, nargout, varargin);
+    return
+  end
   narginchk(1, 2);
   nargoutchk(0, 2);
   sys = varargin{1};
   if nargin == 2
     w = varargin{2};
+  elseif isa(sys, 'frd')
+    w = sys.Frequency * frd.unitFactor(sys.FrequencyUnit, sys.TimeUnit);
   else
     w = logspace(-2, 2, 1000);
   end

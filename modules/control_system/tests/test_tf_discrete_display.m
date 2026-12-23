@@ -18,12 +18,11 @@ REF = '
 sys1 =
  
        z^2
-  —————————————
+  -------------
   z^2 + 2 z + 3
  
-Sample time: 0.1000 seconds
+Sample time: 0.1 seconds
 Discrete-time transfer function.
- 
 ';
 asserts.isequal(R, REF)
 %=============================================================================
@@ -34,12 +33,11 @@ REF =  '
 sys2 =
  
            1
-  ———————————————————
+  -------------------
   1 + 2 z^-1 + 3 z^-2
  
-Sample time: 0.1000 seconds
+Sample time: 0.1 seconds
 Discrete-time transfer function.
- 
 ';
 asserts.isequal(R, REF)
 %=============================================================================

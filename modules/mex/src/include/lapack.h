@@ -17,11 +17,8 @@
 #include "nlsMex_exports.h"
 //=============================================================================
 #if !defined(FORTRAN_WRAPPER)
-#if defined(_WIN32)
-#define FORTRAN_WRAPPER(x) x
-#else
+/* the names with a final underscore exist on all platforms */
 #define FORTRAN_WRAPPER(x) x##_
-#endif
 #endif
 //=============================================================================
 #define cbbcsd nlsmex_cbbcsd

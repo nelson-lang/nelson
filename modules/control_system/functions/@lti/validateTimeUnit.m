@@ -8,11 +8,17 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function value = validateTimeUnit(value)
+  if ischar(value) && isempty(value)
+    value = 'seconds';
+    return
+  end
   value = lti.validateTextScalar('TimeUnit', value);
   supported = {'nanoseconds', 'microseconds', 'milliseconds', 'seconds', ...
     'minutes', 'hours', 'days', 'weeks', 'months', 'years'};
-  if ~any(strcmp(value, supported))
+  isMatch = strncmpi(supported, value, length(value));
+  if sum(isMatch) ~= 1
     error('Nelson:control_system:invalidTimeUnit', '%s must be a valid time unit.', 'TimeUnit property');
   end
+  value = supported{isMatch};
 end
 %=============================================================================

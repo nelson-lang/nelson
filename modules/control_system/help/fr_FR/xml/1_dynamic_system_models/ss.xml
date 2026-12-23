@@ -50,6 +50,8 @@
     <p
     >Crée un modèle d&apos;état continu à partir des matrices A, B, C et D, acceptant des matrices réelles ou complexes.</p>
     <p><b>sys(:, j) = []</b> retire les entrées <b>j</b> et <b>sys(i, :) = []</b> retire les sorties <b>i</b>. Un indice est un nombre, un tableau logique ou un nom de voie. Le membre de droite doit être écrit <b>[]</b> : une variable vide provoque une erreur.</p>
+    <p>Quand un modèle à retards est utilisé dans <b>feedback</b>, dans une somme ou dans un produit, les retards qui ne peuvent pas être déplacés vers les entrées ou les sorties sont placés dans <b>sys.InternalDelay</b>. <b>sys.IODelay</b> lit ou définit le retard entre chaque entrée et chaque sortie.</p>
+    <p><b>step</b> et <b>lsim</b> simulent les modèles à retards internes. <b>impulse</b> et <b>isstable</b> ne les prennent pas en charge en temps continu.</p>
   </description>
   <examples>
     <example_item>

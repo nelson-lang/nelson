@@ -100,7 +100,12 @@ function num = channelNumerator(A, b, c, d)
   % Numerator is gain * prod(s - zeros), so structural zeros stay exact.
   n = size(A, 1);
   if d ~= 0
-    num = d * poly(eig(A - b * (c / d)));
+    if abs(d) >= sqrt(eps) * norm(b) * norm(c)
+      num = d * poly(eig(A - b * (c / d)));
+    else
+      % A small d sends a zero to infinity: its part is added separately.
+      num = d * poly(A) + channelNumerator(A, b, c, 0);
+    end
     return
   end
   num = zeros(1, n + 1);

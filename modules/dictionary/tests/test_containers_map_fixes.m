@@ -50,3 +50,31 @@ asserts.isfalse(isKey(containers.Map([1 2], {1, 2}), 'a'));
 m = containers.Map('KeyType', 'double', 'ValueType', 'any');
 asserts.checkerror('m(''a'') = 1', _('Specified key type does not match the type expected for this container.'));
 %=============================================================================
+% only the whole value of a key can be assigned
+m = containers.Map({'k', 's'}, {[1 2 3], struct('a', 1)});
+msg = _('Assign the whole value of a key: only one level of indexing is supported.');
+asserts.checkerror('m(''k'')(2) = 5;', msg);
+asserts.checkerror('m(''k'')(2) = '''';', msg);
+asserts.checkerror('m(''k'')(2) = [];', msg);
+asserts.checkerror('m(''s'').a = 2;', msg);
+asserts.isequal(m('k'), [1 2 3]);
+%=============================================================================
+% the value of a key is read before it is indexed
+msg = _('The value of a key cannot be indexed directly: store it in a variable first.');
+asserts.checkerror('m(''k'')(2)', msg);
+asserts.checkerror('x = m(''k'')(2:end);', msg);
+asserts.checkerror('x = m(''k''){1};', msg);
+asserts.checkerror('q = struct(''m'', m); x = q.m(''k'')(2);', msg);
+asserts.checkerror('c = {m}; x = c{1}(''k'')(2);', msg);
+asserts.checkerror('f = @() m(''k'')(2); f();', msg);
+asserts.isequal(m('s').a, 1);
+asserts.isequal(subsref(m, substruct('()', {'k'}, '()', {2})), 2);
+x = m('k');
+asserts.isequal(x(2), 2);
+%=============================================================================
+m = containers.Map('a', 1);
+asserts.isequal(m.KeyType(1), 'char');
+asserts.isequal(m.ValueType(1:2), 'double');
+s.m = m;
+asserts.isequal(s.m.KeyType(1), 'char');
+%=============================================================================

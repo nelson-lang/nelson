@@ -16,36 +16,35 @@ R = evalc('display(sys)');
 REF = ' 
 sys =
  
-  From input 1 to output:
-  1:  1
+  From input 1 to output...
+   1:  1
  
-  2:  5
+   2:  5
  
-  3:  8
+   3:  8
  
-  From input 2 to output:
-  1:  2
+  From input 2 to output...
+   1:  2
  
-  2:  6
+   2:  6
  
-  3:  9
+   3:  9
  
-  From input 3 to output:
-  1:  3
+  From input 3 to output...
+   1:  3
  
-  2:  7
+   2:  7
  
-  3:  10
+   3:  10
  
-  From input 4 to output:
-  1:  4
+  From input 4 to output...
+   1:  4
  
-  2:  8
+   2:  8
  
-  3:  11
+   3:  11
  
-     Static gain.
- 
+Static gain.
 ';
 asserts.isequal(R, REF);
 %=============================================================================
@@ -59,12 +58,11 @@ REF =   '
 sys =
  
    3 z^-1 + 4 z^-2
-  —————————————————
+  -----------------
   3 + z^-1 + 5 z^-2
  
-Sample time: 0.2000 seconds
+Sample time: 0.2 seconds
 Discrete-time transfer function.
- 
 '; 
 asserts.isequal(R, REF);
 %=============================================================================
@@ -77,13 +75,12 @@ R = evalc('display(sys)');
 REF = ' 
 sys =
  
-  - 1 + 3 z^-1 - 4 z^-2
-  —————————————————————
-  - 1 + 5 z^-1 - 7 z^-2
+  1 - 3 z^-1 + 4 z^-2
+  -------------------
+  1 - 5 z^-1 + 7 z^-2
  
-Sample time: 0.2000 seconds
+Sample time: 0.2 seconds
 Discrete-time transfer function.
- 
 ' ;
 asserts.isequal(R, REF);
 %=============================================================================

@@ -9,134 +9,250 @@
 %=============================================================================
 function display(varargin)
   sys = varargin{1};
-  if nargin == 2
+  if nargin >= 2
     name = varargin{2};
   else
     name = inputname(1);
   end
-  currentFormat = format();
-  if ~isempty(name)
-    if strcmp(currentFormat.LineSpacing, 'loose')
-      disp(' ');
-    end
-    disp([name, ' ='])
-  end
-  if strcmp(currentFormat.LineSpacing, 'loose')
-    disp(' ');
-  end
-  Z = sys.Z;
-  P = sys.P;
-  K = sys.K;
-  if isempty(K)
-    disp(['  ', _('Empty zero-pole-gain model.')])
-    if strcmp(currentFormat.LineSpacing, 'loose')
-      disp(' ');
-    end
+  if lti.isModelArray(sys)
+    displayArray(sys, name);
     return
   end
-  [m, p] = size(Z);
-  variableName = sys.Variable;
-  for q = 1:p
-    if (p ~= 1)
-      disp(['  ', sprintf(_('From input %d to output:'), q)]);
-    end
-    for k = 1:m
-      gain = K(min(k, size(K, 1)), min(q, size(K, 2)));
-      numeratorString = zpkCombineGainFactors(gain, zpkFactorString(Z{k, q}, variableName));
-      denominatorString = zpkFactorString(P{k, q}, variableName);
-      if isempty(denominatorString)
-        denominatorString = '1';
-      end
-      displayFraction(numeratorString, denominatorString, m, k);
-      if strcmp(currentFormat.LineSpacing, 'loose')
-        disp(' ');
-      end
-    end
-  end
-  displayTrailer(sys, currentFormat);
-end
-%=============================================================================
-function displayFraction(numeratorString, denominatorString, m, k)
-  isOneString = strcmp(denominatorString, '1');
-  maxLen = max([length(denominatorString), length(numeratorString)]);
-  numeratorString = [repmat(' ', 1, maxLen - length(numeratorString)), numeratorString];
-  denominatorString = [repmat(' ', 1, maxLen - length(denominatorString)), denominatorString];
-  ce = strjust({numeratorString, denominatorString}, 'center');
-  numeratorString = deblank(ce{1});
-  denominatorString = deblank(ce{2});
-  dashString = getDashedLine(numeratorString, denominatorString);
-  if (m ~= 1)
-    disp(['  ', sprintf('%d:', k)])
-  end
-  if isOneString
-    disp(['  ', numeratorString]);
-  else
-    disp(['  ', numeratorString]);
-    disp(['  ', dashString]);
-    disp(['  ', denominatorString]);
-  end
-end
-%=============================================================================
-function displayTrailer(sys, currentFormat)
-  if isstatic(sys)
-    disp(['     ', _('Static gain.')]);
-    displayModelProperties(sys, [_('Model Properties'), char(10)]);
-  else
-    if isdt(sys)
-      disp(sprintf(_('Sample time: %.4f %s'), sys.Ts, sys.TimeUnit));
-      disp(_('Discrete-time zero-pole-gain model.'));
-    else
-      disp(_('Continuous-time zero-pole-gain model.'));
-    end
-    displayModelProperties(sys, '');
-  end
-  if strcmp(currentFormat.LineSpacing, 'loose')
-    disp(' ');
-  end
-end
-%=============================================================================
-function str = zpkCombineGainFactors(gain, factors)
-  if isempty(factors)
-    str = num2str(gain);
+  lti.displayHeader(name);
+  if isempty(sys)
+    disp(['  ', _('Empty zero-pole-gain model.')]);
+    lti.displaySeparator();
     return
   end
-  if gain == 1
-    str = factors;
+  numerators = cell(size(sys.Z));
+  denominators = cell(size(sys.Z));
+  for k = 1:numel(numerators)
+    [numerators{k}, denominators{k}] = channelText(sys, sys.Z{k}, sys.P{k}, sys.K(k));
+  end
+  displayChannels(sys, numerators, denominators);
+  if ~strcmp(sys.DisplayFormat, 'roots') && sys.Ts ~= 0 && ~isstatic(sys)
+    disp(sprintf(_('with %s'), ['w = (', sys.Variable(1), '-1)/Ts']));
+    lti.displaySeparator();
+  end
+  if nargin > 2
+    return
+  end
+  displayFooter(sys, _('Continuous-time zero/pole/gain model.'), _('Discrete-time zero/pole/gain model.'));
+end
+%=============================================================================
+function [numerator, denominator] = channelText(sys, zeros, poles, gain)
+  if strcmp(sys.DisplayFormat, 'roots')
+    numerator = rootFactors(zeros, sys.Variable);
+    denominator = rootFactors(poles, sys.Variable);
+    if endsWith(sys.Variable, '^-1')
+      degree = numel(poles) - numel(zeros);
+      delay = [sys.Variable(1), '^-', int2str(abs(degree))];
+      if degree > 0
+        numerator = [delay, ' ', numerator];
+      elseif degree < 0
+        denominator = [delay, ' ', denominator];
+      end
+    end
+  else
+    [numerator, numeratorGain] = normalizedFactorString(zeros, sys);
+    [denominator, denominatorGain] = normalizedFactorString(poles, sys);
+    gain = gain * numeratorGain / denominatorGain;
+  end
+  if gain == 0
+    numerator = '0';
+  elseif isempty(numerator)
+    numerator = lti.numberText(gain, 5);
   elseif gain == -1
-    str = ['-', factors];
-  else
-    str = [num2str(gain), ' ', factors];
+    numerator = ['- ', numerator];
+  elseif gain ~= 1
+    numerator = [lti.numberText(gain, 5), ' ', numerator];
+  end
+  if isempty(denominator)
+    denominator = '1';
   end
 end
 %=============================================================================
-function str = zpkFactorString(roots, variableName)
-  str = '';
+function [str, gain] = normalizedFactorString(roots, sys)
+  % factors equal to one at low frequency, and the gain taken out of them
   roots = roots(:);
-  if isempty(roots)
-    return
+  variableName = sys.Variable;
+  gain = 1;
+  if isdt(sys)
+    Ts = abs(sys.Ts);
+    roots = (roots - 1) / Ts;
+    variableName = 'w';
+    gain = Ts^numel(roots);
   end
+  isTimeConstant = strcmp(sys.DisplayFormat, 'time constant');
   tol = 1e-10 * max([1; abs(roots)]);
+  used = false(numel(roots), 1);
   factors = {};
+  for i = 1:numel(roots)
+    if used(i)
+      continue
+    end
+    used(i) = true;
+    r = roots(i);
+    if abs(r) <= tol
+      factors{end + 1} = variableName;
+      continue
+    end
+    if abs(imag(r)) <= tol
+      gain = gain * -real(r);
+      ratio = scaledVariable(variableName, abs(real(r)), isTimeConstant, false);
+      factors{end + 1} = ['(1', signChar(-real(r)), ratio, ')'];
+      continue
+    end
+    partner = findConjugate(roots, used, r, tol);
+    if partner == 0
+      gain = gain * -r;
+      factors{end + 1} = ['(1 - ', variableName, '/(', lti.numberText(r, 4), '))'];
+      continue
+    end
+    used(partner) = true;
+    gain = gain * abs(r)^2;
+    ratio = scaledVariable(variableName, abs(r), isTimeConstant, true);
+    damping = -2 * real(r) / abs(r);
+    middle = '';
+    if abs(damping) > eps
+      middle = [' ', signChar(damping), ' ', lti.numberText(abs(damping), 4), ratio];
+    end
+    factors{end + 1} = ['(1', middle, ' + ', ratio, '^2)'];
+  end
+  str = groupAndJoinFactors(factors);
+end
+%=============================================================================
+function txt = scaledVariable(name, frequency, isTimeConstant, isParenthesized)
+  if frequency == 1
+    txt = name;
+  elseif isTimeConstant
+    txt = [lti.numberText(1 / frequency, 4), name];
+  else
+    txt = [name, '/', lti.numberText(frequency, 4)];
+  end
+  if isParenthesized
+    txt = ['(', txt, ')'];
+  end
+end
+%=============================================================================
+function txt = rootFactors(roots, variable)
+  roots = roots(:);
+  isInverse = endsWith(variable, '^-1');
+  tol = 1e-10 * max([1; abs(roots)]);
+  isZero = abs(roots) <= tol;
+  isReal = ~isZero & abs(imag(roots)) <= tol;
+  factors = {};
+  if ~isInverse
+    factors = repmat({variable}, 1, nnz(isZero));
+  end
+  for value = nearestOrder(real(roots(isReal)))
+    factors{end + 1} = linearFactor(value, variable, isInverse);
+  end
+  roots = complexOrder(roots(~isZero & ~isReal));
   used = false(numel(roots), 1);
   for i = 1:numel(roots)
     if used(i)
       continue
     end
-    r = roots(i);
     used(i) = true;
-    if abs(imag(r)) <= tol
-      factors{end + 1} = oneRootFactor(real(r), variableName);
+    partner = findConjugate(roots, used, roots(i), tol);
+    if partner > 0
+      used(partner) = true;
+      factors{end + 1} = quadraticFactor(roots(i), variable, isInverse);
     else
-      partner = findConjugate(roots, used, r, tol);
-      if partner > 0
-        used(partner) = true;
-        factors{end + 1} = quadFactor(real(r), abs(imag(r)), variableName);
-      else
-        factors{end + 1} = complexLinearFactor(r, variableName);
-      end
+      factors{end + 1} = linearFactor(roots(i), variable, isInverse);
     end
   end
-  str = groupAndJoinFactors(factors);
+  txt = groupAndJoinFactors(factors);
+end
+%=============================================================================
+function values = nearestOrder(values)
+  % each value follows when it is the closest to one of those already placed
+  rest = reshape(values, 1, []);
+  values = rest(1:min(1, numel(rest)));
+  distance = Inf(1, numel(rest) - 1);
+  rest = rest(2:end);
+  while ~isempty(rest)
+    last = values(end);
+    distance = min(distance, abs(rest - last) ./ min(abs(rest), abs(last)));
+    [~, k] = min(distance);
+    values(end + 1) = rest(k);
+    rest(k) = [];
+    distance(k) = [];
+  end
+end
+%=============================================================================
+function roots = complexOrder(roots)
+  % by imaginary part, with each conjugate after its root
+  tol = 1e-10 * max([1; abs(roots)]);
+  above = roots(imag(roots) > 0);
+  below = roots(imag(roots) < 0);
+  roots = zeros(0, 1);
+  [~, order] = sort(imag(above));
+  above = above(order);
+  while ~isempty(above)
+    isSame = abs(imag(above) - imag(above(1))) <= tol;
+    for value = nearestOrder(real(above(isSame)))
+      roots = [roots; value + 1i * imag(above(1))];
+    end
+    above = above(~isSame);
+  end
+  pairs = zeros(0, 1);
+  for k = 1:numel(roots)
+    pairs = [pairs; roots(k)];
+    j = find(abs(below - conj(roots(k))) <= tol, 1);
+    if ~isempty(j)
+      pairs = [pairs; below(j)];
+      below(j) = [];
+    end
+  end
+  roots = [pairs; below];
+end
+%=============================================================================
+function txt = linearFactor(root, variable, isInverse)
+  sign = '-';
+  if imag(root) == 0 || real(root) == 0
+    if real(root) < 0 || imag(root) < 0
+      sign = '+';
+      root = -root;
+    end
+  end
+  value = lti.numberText(root, 4);
+  if imag(root) ~= 0 && real(root) == 0
+    value = [lti.numberText(imag(root), 4), 'i'];
+    if imag(root) == 1
+      value = 'i';
+    end
+  end
+  if isInverse
+    if strcmp(value, '1')
+      value = '';
+    end
+    txt = ['(1', sign, value, variable, ')'];
+  else
+    txt = ['(', variable, sign, value, ')'];
+  end
+end
+%=============================================================================
+function txt = quadraticFactor(root, variable, isInverse)
+  middle = -2 * real(root);
+  last = lti.numberText(abs(root) ^ 2, 4);
+  middleText = '';
+  if middle ~= 0
+    value = lti.numberText(abs(middle), 4);
+    if strcmp(value, '1')
+      value = '';
+    end
+    middleText = [' ', signChar(middle), ' ', value, variable];
+  end
+  if isInverse
+    if strcmp(last, '1')
+      last = '';
+    end
+    txt = ['(1', middleText, ' + ', last, variable(1), '^-2)'];
+  else
+    txt = ['(', variable, '^2', middleText, ' + ', last, ')'];
+  end
 end
 %=============================================================================
 function partner = findConjugate(roots, used, r, tol)
@@ -178,64 +294,11 @@ function str = groupAndJoinFactors(factors)
   end
 end
 %=============================================================================
-function base = oneRootFactor(rootValue, variableName)
-  if rootValue < 0
-    base = ['(', variableName, ' + ', num2str(-rootValue), ')'];
-  elseif rootValue > 0
-    base = ['(', variableName, ' - ', num2str(rootValue), ')'];
-  else
-    base = variableName;
-  end
-end
-%=============================================================================
-function base = quadFactor(a, b, variableName)
-  c1 = -2 * a;
-  c0 = a * a + b * b;
-  base = ['(', variableName, '^2'];
-  if c1 ~= 0
-    magnitude = abs(c1);
-    if magnitude == 1
-      term = variableName;
-    else
-      term = [num2str(magnitude), variableName];
-    end
-    if c1 > 0
-      base = [base, ' + ', term];
-    else
-      base = [base, ' - ', term];
-    end
-  end
-  if c0 ~= 0
-    if c0 > 0
-      base = [base, ' + ', num2str(c0)];
-    else
-      base = [base, ' - ', num2str(-c0)];
-    end
-  end
-  base = [base, ')'];
-end
-%=============================================================================
-function base = complexLinearFactor(rootValue, variableName)
-  base = ['(', variableName, ' - (', num2str(real(rootValue)), ...
-    signChar(imag(rootValue)), num2str(abs(imag(rootValue))), 'i))'];
-end
-%=============================================================================
 function c = signChar(value)
   if value < 0
     c = '-';
   else
     c = '+';
-  end
-end
-%=============================================================================
-function dash = getDashedLine(numeratorString, denominatorString)
-  dash = '';
-  lenDash = max(length(numeratorString), length(denominatorString));
-  if ~mod(lenDash, 2)
-    lenDash = lenDash + 1;
-  end
-  for i = 1:lenDash
-    dash = strcat(dash, '—');
   end
 end
 %=============================================================================

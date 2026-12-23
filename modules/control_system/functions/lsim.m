@@ -13,6 +13,10 @@ function varargout = lsim(varargin)
   % [Y, T, X] = lsim(SYS, U)
   % [Y, T, X] = lsim(SYS, U, T)
   % [Y, T, X] = lsim(SYS, U, T, X0)
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@lsim, nargout, varargin);
+    return
+  end
 
   narginchk(2, 4);
   nargoutchk(0, 3);
@@ -47,28 +51,11 @@ function varargout = lsim(varargin)
   end
   x = reshape(x, numel(x), 1);
 
-  if isct(sys) % Time continuous
-    sysd = c2d(sys, T(2) - T(1)); % Sample time is the difference T(2) - T(1)
-  else
-    sysd = sys;
-  end
-
   T = reshape(T, numel(T), 1);
-
-  X = zeros(length(T), n);
-  Y = [];
-  [Ad, Bd, Cd, Dd] = ssdata(sysd);
-  % Simulation
-  for l = 1:length(T)
-    X(l, :) = x;
-    if l == 1
-      Y = (Cd * x + Dd * U(l, :).').';
-    else
-      Y(l, :) = (Cd * x + Dd * U(l, :).').';
-    end
-    q = U(l, :).';
-    x = (Ad * x) + (Bd * q);
+  if size(U, 1) ~= numel(T) && size(U, 2) == numel(T)
+    U = U.';
   end
+  [Y, X] = simulate(sys, U, T, x);
 
   % This is for the sub plot - How many max rows should we have
   if nargout == 0
@@ -89,7 +76,7 @@ function varargout = lsim(varargin)
       ax.XLim = [T(1), T(end)];
       ax.XTick = lsimTimeTicks(T(1), T(end));
     else
-      rows = max(size(Cd, 1), size(Bd, 2));
+      rows = max(size(C, 1), size(B, 2));
       nOut = size(C, 1);
       % Shared time axis: identical x-limits and tick positions on every
       % subplot so the stacked panels line up column for column.

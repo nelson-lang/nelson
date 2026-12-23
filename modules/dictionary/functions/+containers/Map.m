@@ -143,10 +143,10 @@ classdef Map < handle
 
     function value = get.Count(obj)
       if obj.hasNativeStorage()
-        value = __containers_map__(obj, '__count');
+        value = uint64(__containers_map__(obj, '__count'));
         return
       end
-      value = numel(obj.KeyList);
+      value = uint64(numel(obj.KeyList));
     end
 
     function set.Count(varargin)
@@ -172,6 +172,10 @@ classdef Map < handle
     function varargout = subsref(obj, s)
       switch s(1).type
         case '.'
+          if numel(s) > 1 && any(strcmp(s(1).subs, {'Count', 'KeyType', 'ValueType'}))
+            % what follows one of these properties is ignored
+            s = s(1);
+          end
           [varargout{1:nargout}] = builtin('subsref', obj, s);
         case '()'
           if isempty(s(1).subs)
@@ -197,12 +201,10 @@ classdef Map < handle
           obj = builtin('subsasgn', obj, s, value);
         case '()'
           if numel(s) > 1
-            currentValue = obj.lookupOne(s(1).subs{1});
-            currentValue = subsasgn(currentValue, s(2:end), value);
-            obj.assignOne(s(1).subs{1}, currentValue);
-          else
-            obj.assignOne(s(1).subs{1}, value);
+            error('Nelson:containersMap:chainedAssignment', ...
+              'Assign the whole value of a key: only one level of indexing is supported.');
           end
+          obj.assignOne(s(1).subs{1}, value);
         otherwise
           error('Nelson:containersMap:invalidIndexing', 'Invalid indexing.');
       end

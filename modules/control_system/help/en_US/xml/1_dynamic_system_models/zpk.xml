@@ -44,7 +44,7 @@
     <p>The model represents the transfer function <b>k * (s - z(1))...(s - z(end)) / ((s - p(1))...(s - p(end)))</b> where <b>z</b> are the zeros, <b>p</b> the poles and <b>k</b> the scalar gain.</p>
     <p>When you include the <b>Ts</b> parameter, it allows you to create a discrete-time zero-pole-gain model.</p>
     <p><b>sys = zpk(sysIn)</b> converts the LTI model <b>sysIn</b> (<b>tf</b> or <b>ss</b>) into a zero-pole-gain model.</p>
-    <p>Complex zeros and poles of a real system must come in conjugate pairs. The model is displayed in factored form.</p>
+    <p>Complex zeros and poles of a real system must come in conjugate pairs. The model is displayed in factored form. The property <b>DisplayFormat</b> selects the factors: <b>'roots'</b> (default), <b>'frequency'</b>, or <b>'time constant'</b>.</p>
     <p>For a model with several inputs or outputs, <b>z</b> and <b>p</b> are cell arrays and <b>k</b> is a matrix of the same size. <b>[sys1, sys2]</b> and <b>[sys1; sys2]</b> join models.</p>
     <p><b>sys(:, j) = []</b> removes the inputs <b>j</b> and <b>sys(i, :) = []</b> removes the outputs <b>i</b>. An index is a number, a logical array, or a channel name. The right side must be written <b>[]</b>: an empty variable raises an error.</p>
   </description>

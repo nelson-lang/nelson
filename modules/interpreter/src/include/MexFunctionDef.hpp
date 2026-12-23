@@ -23,7 +23,7 @@ class NLSINTERPRETER_IMPEXP MexFunctionDef : public FunctionDef
 private:
     void* libraryPtr;
     void* mexFunctionPtr;
-    void* mexClearAtExitFunctionPtr;
+    void* mexClearAtExitFunctionPtr = nullptr;
     void* mexIsLockedPtr;
     /**
      * separated or interleaved complex
@@ -33,6 +33,11 @@ private:
     bool interleavedComplex;
 
     bool loaded;
+    // why the file cannot be used, when not loaded
+    std::string loadError;
+
+    void
+    load();
 
     std::string debugDetailCache;
 

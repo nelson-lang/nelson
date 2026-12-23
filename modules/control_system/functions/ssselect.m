@@ -11,6 +11,10 @@ function model = ssselect(varargin)
   % ssselect Extract subsystem from larger system.
   % sysOut = ssselect(sysIn, INPUTS, OUTPUTS)
   % sysOut = ssselect(sysIn, INPUTS, OUTPUTS, STATES)
+  if lti.isModelArray(varargin{:})
+    model = lti.mapModels(@ssselect, varargin{:});
+    return
+  end
   narginchk(3, 4);
   nargoutchk(0, 1);
 

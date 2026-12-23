@@ -9,11 +9,14 @@
 %=============================================================================
 function value = validateSampleTime(value)
   if isempty(value)
+    value = -1;
     return
   end
-  if ~isnumeric(value) || ~isscalar(value) || ~(value == -1 || value >= 0)
+  isValid = isnumeric(value) && isscalar(value) && isreal(value);
+  if ~isValid || ~(value == -1 || (value >= 0 && isfinite(value)))
     error('Nelson:control_system:invalidSampleTimeProperty', ...
       'Ts property should be either a positive scalar, 0, or -1 to indicate that it is unspecified.');
   end
+  value = double(value);
 end
 %=============================================================================

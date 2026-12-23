@@ -9,7 +9,7 @@
 %=============================================================================
 m = containers.Map();
 asserts.isequal(class(m), 'containers.Map');
-asserts.isequal(m.Count, 0);
+asserts.isequal(m.Count, uint64(0));
 asserts.isequal(m.KeyType, 'char');
 asserts.isequal(m.ValueType, 'any');
 asserts.isequal(keys(m), cell(1, 0));
@@ -17,7 +17,7 @@ asserts.isequal(values(m), cell(1, 0));
 %=============================================================================
 m = containers.Map({'a', 'b'}, [1 2]);
 asserts.isequal(class(m), 'containers.Map');
-asserts.isequal(m.Count, 2);
+asserts.isequal(m.Count, uint64(2));
 asserts.isequal(m.KeyType, 'char');
 asserts.isequal(m.ValueType, 'double');
 asserts.isequal(m('a'), 1);
@@ -27,22 +27,22 @@ asserts.isequal(keys(m), {'a', 'b'});
 asserts.isequal(values(m), {1, 2});
 mNative = containers.Map({'a', 'b'}, [1 2]);
 remove(mNative, 'a');
-asserts.isequal(mNative.Count, 1);
+asserts.isequal(mNative.Count, uint64(1));
 asserts.isequal(keys(mNative), {'b'});
 mNative('c') = 3;
-asserts.isequal(mNative.Count, 2);
+asserts.isequal(mNative.Count, uint64(2));
 asserts.isequal(mNative('b'), 2);
 asserts.isequal(mNative('c'), 3);
 %=============================================================================
 mstring = containers.Map([string('sa'), string('sb')], [11 12]);
-asserts.isequal(mstring.Count, 2);
+asserts.isequal(mstring.Count, uint64(2));
 asserts.isequal(mstring.KeyType, 'char');
 asserts.isequal(mstring.ValueType, 'double');
 asserts.isequal(mstring('sa'), 11);
 asserts.isequal(mstring('sb'), 12);
 %=============================================================================
 mncell = containers.Map({1, 2}, {'one', 'two'});
-asserts.isequal(mncell.Count, 2);
+asserts.isequal(mncell.Count, uint64(2));
 asserts.isequal(mncell.KeyType, 'double');
 asserts.isequal(mncell.ValueType, 'char');
 asserts.isequal(mncell(1), 'one');
@@ -57,13 +57,13 @@ end
 asserts.istrue(failed);
 %=============================================================================
 mcol = containers.Map({'c'; 'd'}, [3; 4]);
-asserts.isequal(mcol.Count, 2);
+asserts.isequal(mcol.Count, uint64(2));
 asserts.isequal(mcol('c'), 3);
 asserts.isequal(mcol('d'), 4);
 asserts.isequal(values(mcol), {3, 4});
 %=============================================================================
 mn = containers.Map([1 2 3], {'a', 'b', 'c'});
-asserts.isequal(mn.Count, 3);
+asserts.isequal(mn.Count, uint64(3));
 asserts.isequal(mn.KeyType, 'double');
 asserts.isequal(mn.ValueType, 'char');
 asserts.isequal(mn(2), 'b');
@@ -86,7 +86,7 @@ asserts.isequal(mlogical(0), 'no');
 asserts.isequal(mlogical(1), 'yes');
 %=============================================================================
 mtyped = containers.Map('KeyType', 'char', 'ValueType', 'logical');
-asserts.isequal(mtyped.Count, 0);
+asserts.isequal(mtyped.Count, uint64(0));
 asserts.isequal(keys(mtyped), cell(1, 0));
 asserts.isequal(values(mtyped), cell(1, 0));
 mtyped('ready') = true;
@@ -94,7 +94,7 @@ asserts.isequal(mtyped.ValueType, 'logical');
 asserts.istrue(mtyped('ready'));
 %=============================================================================
 mtypedString = containers.Map("KeyType", "char", "ValueType", "double");
-asserts.isequal(mtypedString.Count, 0);
+asserts.isequal(mtypedString.Count, uint64(0));
 asserts.isequal(mtypedString.KeyType, 'char');
 asserts.isequal(mtypedString.ValueType, 'double');
 mtypedString('answer') = 42;
@@ -103,7 +103,7 @@ asserts.isequal(mtypedString('answer'), 42);
 supportedKeyTypes = {'char', 'double', 'single', 'int32', 'uint32', 'int64', 'uint64'};
 for k = 1:numel(supportedKeyTypes)
   mtypedKey = containers.Map('KeyType', supportedKeyTypes{k}, 'ValueType', 'any');
-  asserts.isequal(mtypedKey.Count, 0);
+  asserts.isequal(mtypedKey.Count, uint64(0));
   asserts.isequal(mtypedKey.KeyType, supportedKeyTypes{k});
   asserts.isequal(mtypedKey.ValueType, 'any');
 end
@@ -111,7 +111,7 @@ supportedValueTypes = {'any', 'char', 'double', 'single', 'int32', 'uint32', 'in
   'uint8'};
 for k = 1:numel(supportedValueTypes)
   mtypedValue = containers.Map('KeyType', 'char', 'ValueType', supportedValueTypes{k});
-  asserts.isequal(mtypedValue.Count, 0);
+  asserts.isequal(mtypedValue.Count, uint64(0));
   asserts.isequal(mtypedValue.KeyType, 'char');
   asserts.isequal(mtypedValue.ValueType, supportedValueTypes{k});
 end
@@ -120,7 +120,7 @@ memptyAssign = containers.Map();
 asserts.isequal(keys(memptyAssign), cell(1, 0));
 asserts.isequal(values(memptyAssign), cell(1, 0));
 memptyAssign('first') = 1;
-asserts.isequal(memptyAssign.Count, 1);
+asserts.isequal(memptyAssign.Count, uint64(1));
 asserts.isequal(memptyAssign('first'), 1);
 asserts.isequal(keys(memptyAssign), {'first'});
 asserts.isequal(values(memptyAssign), {1});
@@ -150,7 +150,7 @@ end
 asserts.istrue(failed);
 %=============================================================================
 mb = containers.Map({'u', 'v'}, 5);
-asserts.isequal(mb.Count, 2);
+asserts.isequal(mb.Count, uint64(2));
 asserts.isequal(mb('u'), 5);
 asserts.isequal(mb('v'), 5);
 asserts.isequal(values(mb), {5, 5});
@@ -158,16 +158,16 @@ asserts.isequal(values(mb), {5, 5});
 m('a') = 9;
 asserts.isequal(m('a'), 9);
 remove(m, 'a');
-asserts.isequal(m.Count, 1);
+asserts.isequal(m.Count, uint64(1));
 asserts.isfalse(isKey(m, 'a'));
 asserts.istrue(isKey(m, 'b'));
 %=============================================================================
 m = containers.Map({'x', 'x'}, [1 2]);
-asserts.isequal(m.Count, 1);
+asserts.isequal(m.Count, uint64(1));
 asserts.isequal(m('x'), 2);
 %=============================================================================
 m = containers.Map({'a', 'b', 'c'}, 7);
-asserts.isequal(m.Count, 3);
+asserts.isequal(m.Count, uint64(3));
 asserts.isequal(m('a'), 7);
 asserts.isequal(m('b'), 7);
 asserts.isequal(values(m), {7, 7, 7});
@@ -179,7 +179,7 @@ for k = 1:12
   valuesToUse(k) = k;
 end
 m = containers.Map(keysToUse, valuesToUse);
-asserts.isequal(m.Count, 12);
+asserts.isequal(m.Count, uint64(12));
 asserts.isequal(m('k12'), 12);
 % keys() and values() are returned in sorted-key order (like the reference).
 [sortedKeys, sortOrder] = sort(keysToUse);
@@ -260,7 +260,7 @@ asserts.istrue(isequaln(mn1, mn2));
 %=============================================================================
 % UniformValues = false builds a map that does not enforce a value type.
 muv = containers.Map('UniformValues', false);
-asserts.isequal(muv.Count, 0);
+asserts.isequal(muv.Count, uint64(0));
 asserts.isequal(muv.KeyType, 'char');
 asserts.isequal(muv.ValueType, 'any');
 asserts.isequal(keys(muv), cell(1, 0));
@@ -275,7 +275,7 @@ muv('d') = int8(5);
 asserts.isequal(class(muv('d')), 'int8');
 % Value type stays 'any' regardless of the values that were stored.
 asserts.isequal(muv.ValueType, 'any');
-asserts.isequal(muv.Count, 4);
+asserts.isequal(muv.Count, uint64(4));
 asserts.isequal(keys(muv), {'a', 'b', 'c', 'd'});
 asserts.istrue(isKey(muv, 'b'));
 asserts.isfalse(isKey(muv, 'z'));
@@ -308,7 +308,7 @@ asserts.isequal(numel(muvNumeric('a')), 2);
 % to 'any', even when the supplied values share a common type.
 muvSame = containers.Map({'a', 'b'}, {1, 2}, 'UniformValues', false);
 asserts.isequal(muvSame.ValueType, 'any');
-asserts.isequal(muvSame.Count, 2);
+asserts.isequal(muvSame.Count, uint64(2));
 muvHetero = containers.Map({'a', 'b'}, {1, [2 3]}, 'UniformValues', false);
 asserts.isequal(muvHetero.ValueType, 'any');
 asserts.isequal(numel(muvHetero('b')), 2);
@@ -325,7 +325,7 @@ end
 asserts.istrue(failed);
 % An empty map built with UniformValues = true holds no entries.
 muvTrueEmpty = containers.Map('UniformValues', true);
-asserts.isequal(muvTrueEmpty.Count, 0);
+asserts.isequal(muvTrueEmpty.Count, uint64(0));
 %=============================================================================
 % 'UniformValues' cannot be combined with explicit KeyType/ValueType options.
 failed = false;

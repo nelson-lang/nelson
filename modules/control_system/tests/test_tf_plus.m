@@ -43,12 +43,12 @@ sysA = tf(1);
 sysB = tf(2);
 asserts.isequal((sysA + sysB).UserData, []);
 sysA.UserData = 'left';
-asserts.isequal((sysA + sysB).UserData, 'left');
+asserts.isequal((sysA + sysB).UserData, []);
 sysA.UserData = [];
 sysB.UserData = 'right';
-asserts.isequal((sysA + sysB).UserData, 'right');
+asserts.isequal((sysA + sysB).UserData, []);
 sysA.UserData = 'left';
-asserts.isequal((sysA + sysB).UserData, 'right');
+asserts.isequal((sysA + sysB).UserData, []);
 %=============================================================================
 sysA = tf([1 0], [1 1], 0.2);
 sysB = tf([2 0], [1 2], 0.2);
@@ -78,5 +78,5 @@ asserts.isequal(sys.OutputUnit, {'meter'});
 asserts.isequal(sys.TimeUnit, 'milliseconds');
 sysB.InputName = {'v'};
 sys = sysA + sysB;
-asserts.isequal(sys.InputName, {});
+asserts.isequal(sys.InputName, {''});
 %=============================================================================

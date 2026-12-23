@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>absorbDelay</keyword>
+  <short_description>Remplace les retards.</short_description>
+  <syntax>
+    <syntax_item>sysnd = absorbDelay(sysd)</syntax_item>
+    <syntax_item>[sysnd, G] = absorbDelay(sysd)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>sysd</param_name>
+      <param_description>modèle avec retards.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>sysnd</param_name>
+      <param_description>modèle équivalent.</param_description>
+    </param_output_item>
+    <param_output_item>
+      <param_name>G</param_name>
+      <param_description>matrice qui donne les états initiaux de <b>sysnd</b> à partir de ceux de <b>sysd</b>, pour un modèle <b>ss</b>.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p>En temps discret, les retards deviennent des pôles en <b>z = 0</b>. En temps continu, les retards d'un modèle <b>ss</b> deviennent des retards internes.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[sys = tf(1, [1 0.5], 0.1, 'InputDelay', 2);
+absorbDelay(sys)]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}hasdelay">hasdelay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}totaldelay">totaldelay</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}pade">pade</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

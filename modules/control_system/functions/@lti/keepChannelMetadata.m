@@ -9,29 +9,38 @@
 %=============================================================================
 function sys = keepChannelMetadata(sys, outputs, inputs)
   % names, units, groups and delays of the kept outputs and inputs
-  sys.InputName = keepElements(sys.InputName, inputs);
-  sys.InputUnit = keepElements(sys.InputUnit, inputs);
-  sys.InputDelay = keepElements(sys.InputDelay, inputs);
-  sys.InputGroup = keepGroups(sys.InputGroup, inputs);
-  sys.OutputName = keepElements(sys.OutputName, outputs);
-  sys.OutputUnit = keepElements(sys.OutputUnit, outputs);
-  sys.OutputDelay = keepElements(sys.OutputDelay, outputs);
-  sys.OutputGroup = keepGroups(sys.OutputGroup, outputs);
-  if isprop(sys, 'IODelay') && ~isscalar(sys.IODelay) && ~isempty(sys.IODelay)
-    ioDelay = sys.IODelay;
-    sys.IODelay = ioDelay(outputs, inputs);
+  sys.InputNameValue = keepElements(sys.InputNameValue, inputs);
+  sys.InputUnitValue = keepElements(sys.InputUnitValue, inputs);
+  sys.InputDelayValue = keepElements(sys.InputDelayValue, inputs);
+  sys.InputGroupValue = keepGroups(sys.InputGroupValue, inputs);
+  sys.OutputNameValue = keepElements(sys.OutputNameValue, outputs);
+  sys.OutputUnitValue = keepElements(sys.OutputUnitValue, outputs);
+  sys.OutputDelayValue = keepElements(sys.OutputDelayValue, outputs);
+  sys.OutputGroupValue = keepGroups(sys.OutputGroupValue, outputs);
+  if ~isa(sys, 'ss') && ~isscalar(sys.IODelayValue)
+    ioDelay = sys.IODelayValue;
+    sys.IODelayValue = ioDelay(outputs, inputs);
   end
 end
 %=============================================================================
 function value = keepElements(value, kept)
-  isPerChannel = iscell(value) || (isnumeric(value) && ~isscalar(value));
-  if isPerChannel && ~isempty(value)
-    value = value(kept);
+  if ~isempty(value) && (iscell(value) || ~isscalar(value))
+    value = reshape(value(kept), [], 1);
   end
 end
 %=============================================================================
 function groups = keepGroups(groups, kept)
-  if ~isstruct(groups)
+  if isempty(groups)
+    return
+  end
+  if iscell(groups)
+    isUsed = false(size(groups, 1), 1);
+    for k = 1:size(groups, 1)
+      [isKept, position] = ismember(groups{k, 1}, kept);
+      isUsed(k) = any(isKept);
+      groups{k, 1} = position(isKept);
+    end
+    groups = groups(isUsed, :);
     return
   end
   names = fieldnames(groups);

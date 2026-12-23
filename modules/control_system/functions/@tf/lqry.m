@@ -11,6 +11,10 @@ function varargout = lqry(varargin)
   % Form linear-quadratic (LQ) state-feedback regulator with output weighting
   % [K, S, e] = lqry(sys, Q, R)
   % [K, S, e] = lqry(sys, Q, R, N)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @lqry, varargin);
+    return
+  end
   narginchk(3, 4);
   nargoutchk(0, 3);
 

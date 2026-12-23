@@ -8,6 +8,10 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = balreal(varargin)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @balreal, varargin);
+    return
+  end
   narginchk(1, 1);
   nargoutchk(0, 4);
   sys = ss(varargin{1});

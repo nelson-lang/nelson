@@ -19,7 +19,7 @@ assert_istrue(isa(sys, 'zpk'));
 assert_istrue(islti(sys));
 %=============================================================================
 p = properties(sys);
-expectedProperties = {'Z'; 'P'; 'K'; 'Variable'; 'IODelay'; ...
+expectedProperties = {'Z'; 'P'; 'K'; 'DisplayFormat'; 'Variable'; 'IODelay'; ...
   'InputDelay'; 'OutputDelay'; 'InputName'; 'InputUnit'; 'InputGroup'; ...
   'OutputName'; 'OutputUnit'; 'OutputGroup'; 'Notes'; 'UserData'; ...
   'Name'; 'Ts'; 'TimeUnit'; 'SamplingGrid'};
@@ -80,10 +80,10 @@ assert_istrue(isreal(G2.Numerator{1}));
 %=============================================================================
 % Factored display
 R = evalc('display(G)');
-assert_istrue(~isempty(strfind(R, '(s + 1)')));
-assert_istrue(~isempty(strfind(R, '(s + 2)')));
-assert_istrue(~isempty(strfind(R, '(s + 3)')));
-assert_istrue(~isempty(strfind(R, 'Continuous-time zero-pole-gain model.')));
+assert_istrue(~isempty(strfind(R, '(s+1)')));
+assert_istrue(~isempty(strfind(R, '(s+2)')));
+assert_istrue(~isempty(strfind(R, '(s+3)')));
+assert_istrue(~isempty(strfind(R, 'Continuous-time zero/pole/gain model.')));
 R2 = evalc('display(G2)');
 assert_istrue(~isempty(strfind(R2, '(s^2 + 2s + 2)')));
 %=============================================================================

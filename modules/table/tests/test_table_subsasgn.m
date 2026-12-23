@@ -185,6 +185,10 @@ for A = {table([1; 2; 3], text, 'VariableNames', names), timetable(seconds([1; 2
   T.S(2) = '';
   asserts.isequal(T.S, ["a"; ""; "c"]);
   asserts.checkerror('T.Var1(2) = '''';', _('Size mismatch in assignment A(I1,I2,...,In) = B.'));
+  T.M = [1 2; 3 4; 5 6];
+  asserts.checkerror('T.M(:, 2) = '''';', _('Size mismatch in assignment A(I1,I2,...,In) = B.'));
+  asserts.checkerror('e = ''''; T.M(:, 2) = e;', _('Size mismatch in assignment A(I1,I2,...,In) = B.'));
+  asserts.isequal(size(T.M), [3 2]);
   asserts.checkerror('T{2, ''S''} = '''';', _('Value assignment must be same size as existing value.'));
   asserts.checkerror('T{2, ''S''} = [];', _('To delete rows or variables by assigning [], use () subscripting instead of {}.'));
   % a new width is allowed

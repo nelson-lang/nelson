@@ -183,27 +183,27 @@ classdef duration
 
     function [tf, loc] = ismember(a, b, varargin)
       leftSeconds = duration.comparedSeconds(a);
-      rightSeconds = duration.comparedSeconds(b);
+      rightSeconds = duration.comparedSeconds(duration.fromMissing(b));
       [tf, loc] = ismember(leftSeconds, rightSeconds, varargin{:});
     end
 
     function [C, ia, ib] = intersect(a, b, varargin)
       leftSeconds = duration.comparedSeconds(a);
-      rightSeconds = duration.comparedSeconds(b);
+      rightSeconds = duration.comparedSeconds(duration.fromMissing(b));
       [values, ia, ib] = intersect(leftSeconds, rightSeconds, varargin{:});
       C = duration.fromSeconds(values, duration.formatOf(a, b));
     end
 
     function [C, ia, ib] = union(a, b, varargin)
       leftSeconds = duration.comparedSeconds(a);
-      rightSeconds = duration.comparedSeconds(b);
+      rightSeconds = duration.comparedSeconds(duration.fromMissing(b));
       [values, ia, ib] = union(leftSeconds, rightSeconds, varargin{:});
       C = duration.fromSeconds(values, duration.formatOf(a, b));
     end
 
     function [C, ia] = setdiff(a, b, varargin)
       leftSeconds = duration.comparedSeconds(a);
-      rightSeconds = duration.comparedSeconds(b);
+      rightSeconds = duration.comparedSeconds(duration.fromMissing(b));
       [values, ia] = setdiff(leftSeconds, rightSeconds, varargin{:});
       C = duration.fromSeconds(values, duration.formatOf(a, b));
     end
@@ -303,6 +303,7 @@ classdef duration
     function [out, idx] = min(a, b, varargin)
       idx = [];
       if nargin >= 2 && ~(isnumeric(b) && isempty(b))
+        duration.rejectMissing(a);
         [av, bv] = duration.compareInputs(a, b);
         out = duration.fromSeconds(min(av, bv), duration.formatOf(a, b));
       elseif nargin == 1
@@ -317,6 +318,7 @@ classdef duration
     function [out, idx] = max(a, b, varargin)
       idx = [];
       if nargin >= 2 && ~(isnumeric(b) && isempty(b))
+        duration.rejectMissing(a);
         [av, bv] = duration.compareInputs(a, b);
         out = duration.fromSeconds(max(av, bv), duration.formatOf(a, b));
       elseif nargin == 1
@@ -774,6 +776,18 @@ classdef duration
       a = duration.comparedSeconds(a);
       b = duration.comparedSeconds(b);
       [a, b] = duration.expandPair(a, b);
+    end
+
+    function rejectMissing(x)
+      if isa(x, 'missing')
+        error('Nelson:time:durationOperandsExpected', '%s operands expected.', 'Duration');
+      end
+    end
+
+    function x = fromMissing(x)
+      if isa(x, 'missing')
+        x = duration(x);
+      end
     end
 
     function x = fromText(x)

@@ -52,7 +52,7 @@ Nelson::OperatorsGateway::subsasgnBuiltin(Evaluator* eval, int nLhs, const Array
     if (typeFields.size() == 1 && B.dataClass() == NLS_CHAR && B.isEmpty(true) && !A.isStringArray()
         && !A.isHandle() && (!A.isClassType() || A.classType() == "MException")
         && typeFields[0].asUtf8String() == "()") {
-        B = ArrayOf::emptyConstructor();
+        B = ArrayOf::empty();
     }
 
     // builtin('subsasgn', obj, S, val) on a classdef/handle object with a '.' step

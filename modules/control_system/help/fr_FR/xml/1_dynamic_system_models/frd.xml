@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>fr_FR</language>
+  <keyword>frd</keyword>
+  <short_description>Modèle de réponse en fréquence.</short_description>
+  <syntax>
+    <syntax_item>f = frd(response, frequency)</syntax_item>
+    <syntax_item>f = frd(response, frequency, Ts)</syntax_item>
+    <syntax_item>f = frd(..., propertyName, propertyValue)</syntax_item>
+    <syntax_item>f = frd(sys, frequency)</syntax_item>
+    <syntax_item>f = frd(sys, frequency, frequencyUnit)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>response</param_name>
+      <param_description>réponse à chaque fréquence : vecteur, ou tableau de taille sorties par entrées par fréquences.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>frequency</param_name>
+      <param_description>vecteur de fréquences réelles distinctes.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Ts</param_name>
+      <param_description>période d'échantillonnage, 0 (par défaut) pour un modèle à temps continu.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description>modèle tf, ss ou zpk.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>frequencyUnit</param_name>
+      <param_description>'rad/TimeUnit' (par défaut), 'cycles/TimeUnit', 'rad/s', 'Hz', 'kHz', 'MHz', 'GHz' ou 'rpm'.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>f</param_name>
+      <param_description>modèle frd.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>frd</b> crée un modèle à partir d'une réponse mesurée à certaines fréquences, ou de la réponse d'un autre modèle.</p>
+    <p>Les propriétés <b>ResponseData</b>, <b>Frequency</b> et <b>FrequencyUnit</b> contiennent les données. Les fréquences sont triées. Les retards sont conservés dans <b>InputDelay</b>, <b>OutputDelay</b> et <b>IODelay</b>, et ne sont pas inclus dans <b>ResponseData</b>.</p>
+    <p>Les opérateurs et les fonctions <b>feedback</b>, <b>append</b>, <b>series</b>, <b>parallel</b> et <b>inv</b> acceptent les modèles frd. Un modèle tf, ss ou zpk combiné à un modèle frd est évalué à ses fréquences. Deux modèles frd doivent avoir les mêmes fréquences.</p>
+    <p><b>bode</b>, <b>nyquist</b>, <b>sigma</b>, <b>margin</b>, <b>allmargin</b> et <b>freqresp</b> utilisent les fréquences connues. Les fonctions qui ont besoin des pôles, des zéros ou d'une réponse temporelle provoquent une erreur.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[w = logspace(-1, 1, 5);
+f = frd(tf(1, [1 1]), w)
+g = frd([1, 0.5 - 0.5i, 0.1], [1, 2, 3], 'FrequencyUnit', 'Hz')
+h = feedback(f, 2);
+h.ResponseData]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}frdata">frdata</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}interp">interp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}fselect">fselect</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}chgFreqUnit">chgFreqUnit</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}freqresp">freqresp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}bode">bode</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tf">tf</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>version initiale</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

@@ -11,6 +11,10 @@ function varargout = pzmap(varargin)
   % Pole-zero map of a dynamic system model.
   % pzmap(sys)
   % [p, z] = pzmap(sys)
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@pzmap, nargout, varargin);
+    return
+  end
 
   narginchk(1, 1);
   nargoutchk(0, 2);

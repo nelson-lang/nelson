@@ -9,6 +9,11 @@
 %=============================================================================
 function varargout = isequal(varargin)
   % compares two tf model
+  if lti.isModelArray(varargin{:})
+    varargout{1} = all(cellfun(@(x) strcmp(class(x), class(varargin{1})) && ...
+      isequal(lti.modelList(varargin{1}), lti.modelList(x)), varargin(2:end)));
+    return
+  end
   narginchk(2, 1000);
   nargoutchk(0, 1);
 

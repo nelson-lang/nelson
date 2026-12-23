@@ -15,9 +15,6 @@ void
 setLocalDouble(std::vector<ArrayOf>& locals, uint16_t slot, double value);
 void
 pollInterrupt(Evaluator* eval);
-bool
-advanceRangeLoop(VMCallFrame& frame, const BytecodeChunk& chunk, Context* context,
-    const Instruction& instruction);
 enum class ScalarRangeKind : uint8_t
 {
     Boundary,
@@ -27,7 +24,15 @@ enum class ScalarRangeKind : uint8_t
     Subtract,
     Multiply,
     Divide,
-    Negate
+    Negate,
+    Jump,
+    JumpUnlessLess,
+    JumpUnlessLessEqual,
+    JumpUnlessGreater,
+    JumpUnlessGreaterEqual,
+    JumpUnlessEqual,
+    JumpUnlessNotEqual,
+    Leave
 };
 //=============================================================================
 struct ScalarRangeOperation
@@ -36,6 +41,7 @@ struct ScalarRangeOperation
     uint8_t target = 0;
     uint8_t left = 0;
     uint8_t right = 0;
+    // bytecode position, or index of the next operation for a jump
     uint32_t pc = 0;
     double value = 0.;
 };
@@ -46,6 +52,8 @@ struct ScalarRangeLocal
     uint8_t reg = 0;
     bool input = false;
     bool written = false;
+    // written on every path before the current instruction
+    bool definite = false;
 };
 //=============================================================================
 struct ScalarRangeProgram
@@ -56,6 +64,8 @@ struct ScalarRangeProgram
     uint16_t loopSlot = 0;
     uint8_t induction = 0;
     uint8_t registerCount = 0;
+    // the instruction being planned may be skipped by a jump
+    bool conditional = false;
     std::vector<ScalarRangeOperation> operations;
     std::vector<ScalarRangeLocal> locals;
 };

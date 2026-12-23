@@ -11,20 +11,17 @@
 function varargout = parallel(varargin)
   % Generates the new transfer function or new state space model of parallel connection
   % sys = parallel(sys1, sys2)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @parallel, varargin);
+    return
+  end
   narginchk(2, 2);
   nargoutchk(0, 1);
 
   sys1 = varargin{1};
   sys2 = varargin{2};
-  if ~islti(sys1) || ~islti(sys2)
+  if ~islti(sys1) && ~islti(sys2)
     error('Nelson:control_system:invalidType', '%s expected.', 'LTI model');
   end
-  lti.checkSampleTimeCompatibility(sys1, sys2);
-
-  if isa(sys1, 'ss') || isa(sys2, 'ss')
-    sys1 = ss(sys1);
-    sys2 = ss(sys2);
-  end
-
   varargout{1} = sys1 + sys2;
 end

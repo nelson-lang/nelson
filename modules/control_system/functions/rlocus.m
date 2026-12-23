@@ -18,6 +18,10 @@ function varargout = rlocus(varargin)
   %
   % The root locus is the set of closed-loop poles of feedback(k*sys, 1),
   % i.e. the roots of den + k*num, as the gain k sweeps from 0 to infinity.
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@rlocus, nargout, varargin);
+    return
+  end
 
   narginchk(1, inf);
   nargoutchk(0, 2);

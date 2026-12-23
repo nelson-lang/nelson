@@ -132,3 +132,12 @@ assert_isequal(size(duration(strings(0, 1))), [0 1]);
 assert_isequal(size(duration(zeros(0, 3))), [0 1]);
 assert_checkerror('duration([])', _('Numeric duration input must be an N-by-3 matrix.'));
 %=============================================================================
+% missing: accepted as the second operand of max, min and of the set functions
+D = seconds([1 2 3]);
+assert_checkerror('max(missing, seconds(1))', _('Duration operands expected.'));
+assert_checkerror('min(missing, seconds(1))', _('Duration operands expected.'));
+assert_isequal(seconds(max(D, missing)), [1 2 3]);
+assert_isequal(seconds(union(D, missing)), [1 2 3 NaN]);
+assert_isequal(seconds(setdiff(D, missing)), [1 2 3]);
+assert_isequal(ismember(D, missing), [false false false]);
+%=============================================================================

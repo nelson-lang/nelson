@@ -39,6 +39,10 @@ function obj = tableDotIndexSubsasgn(obj, sasgn, value)
   if isEmptyValue && nelson.interpreter.internal.isComputedEmpty(value)
     value = zeros(1, 0); % only a literal [] deletes
   end
+  if ischar(value) && isequal(size(value), [0 0]) && strcmp(sasgn(2).type, '()') && ...
+      (isnumeric(column) || islogical(column) || ischar(column) || iscell(column) || isstruct(column))
+    value = char(zeros(1, 0)); % an empty text never deletes in a table variable
+  end
   column = subsasgn(column, sasgn(2), value);
   if isEmptyValue && size(column, 1) ~= nRows
     error('Nelson:table:deletionChangesHeight', ...

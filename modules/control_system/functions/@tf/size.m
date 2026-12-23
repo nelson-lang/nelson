@@ -9,6 +9,10 @@
 %=============================================================================
 function varargout = size(varargin)
   narginchk(1, 2);
+  if lti.isModelArray(varargin{1})
+    varargout = lti.arraySize(varargin{1}, nargout, varargin{2:end});
+    return
+  end
   nargoutchk(0, 2);
   [m, n] = size(varargin{1}.Numerator);
   if (nargout == 0 && nargin == 1)

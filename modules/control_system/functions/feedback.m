@@ -9,58 +9,34 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function model = feedback(varargin)
-  % Computes the new transfer function or state space model of serial connection
+  % Computes the closed loop of two models
   % model = feedback(sys1, sys2)
   % model = feedback(sys1, sys2, sign)
-  narginchk(2, 3);
+  % model = feedback(sys1, sys2, feedin, feedout)
+  % model = feedback(sys1, sys2, feedin, feedout, sign)
+  if lti.isModelArray(varargin{:})
+    model = lti.mapModels(@feedback, varargin{:});
+    return
+  end
+  narginchk(2, 5);
   nargoutchk(0, 1);
-
   sys1 = varargin{1};
   sys2 = varargin{2};
-  if isnumeric(sys1) && islti(sys2)
-    if isa(sys2, 'ss')
-      sys1 = ss(sys1);
-    else
-      sys1 = tf(sys1);
-    end
-  elseif isnumeric(sys2) && islti(sys1)
-    if isa(sys1, 'ss')
-      sys2 = ss(sys2);
-    else
-      sys2 = tf(sys2);
-    end
-  elseif ~islti(sys1) || ~islti(sys2)
+  if ~islti(sys1) && ~islti(sys2)
     error('Nelson:control_system:invalidType', '%s expected.', 'LTI model');
   end
-
-  % Check feedback sign
-  if (nargin == 3)
-    sgn = varargin{3};
-    if ~(sgn == 1 || sgn == -1)
+  sgn = -1;
+  if nargin == 3 || nargin == 5
+    sgn = varargin{end};
+    if ~(isequal(sgn, 1) || isequal(sgn, -1))
       error('Nelson:control_system:invalidValue:feedbackSignSet11', 'The feedback sign must be set to +1 or -1.');
     end
-  else
-    sgn = -1;
   end
-
-  % Check if there is a TF or SS model
-  if (isa(sys1, 'ss'))
-    sys2 = ss(sys2);
-    lti.checkSampleTimeCompatibility(sys1, sys2);
-    [ny1, nu1] = size(sys1.D);
-    [ny2, nu2] = size(sys2.D);
-    inputs1 = [1:nu1] * sgn;
-    outputs1 = [1:ny1];
-    inputs2 = [1:nu2] + nu1;
-    outputs2 = [1:ny2] + ny1;
-    sys = append(sys1, sys2);
-    sys = cloop(sys, [outputs1, outputs2], [inputs2, inputs1]);
-    model = ssselect(sys, [1:nu1], [1:ny1]);
-  elseif isa(sys1, 'tf')
-    sys2 = tf(sys2);
-    Ts = lti.resolveSampleTime(sys1, sys2);
-    num = conv(sys1.Numerator{1}, sys2.Denominator{1});
-    den = conv(sys1.Denominator{1}, sys2.Denominator{1}) - sgn * conv(sys1.Numerator{1}, sys2.Numerator{1});
-    model = tf(num, den, Ts);
+  if nargin >= 4
+    inputSelection = eye(size(sys1, 2));
+    outputSelection = eye(size(sys1, 1));
+    sys2 = inputSelection(:, varargin{3}) * sys2 * outputSelection(varargin{4}, :);
   end
+  model = lti.closeLoop(sys1, sys2, sgn);
 end
+%=============================================================================

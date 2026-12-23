@@ -17,14 +17,17 @@ expected = [-3.239345341723134; 0.395655376395344 + 1.728782553741600i; ...
   0.395655376395344 - 1.728782553741600i; 1.204132149908055];
 for option = {'real', 'complex'}
   [AA, BB, Q, Z] = qz(A, B, option{1});
-  for selection = {[1 2 2 3], [true false false true], 'rhp', 'udo'}
+  % the order of the eigenvalues given by qz depends on the platform
+  start = real(ordeig(AA, BB));
+  clusters = 1 + (start > 0) + (start > 1);
+  for selection = {clusters, clusters ~= 2, 'rhp', 'udo'}
     [AAS, BBS, QS, ZS] = ordqz(AA, BB, Q, Z, selection{1});
     asserts.istrue(norm(QS * A * ZS - AAS) < 1e-12);
     asserts.istrue(norm(QS * B * ZS - BBS) < 1e-12);
     asserts.istrue(norm(QS * QS' - eye(4)) < 1e-13);
     asserts.istrue(norm(ZS * ZS' - eye(4)) < 1e-13);
   end
-  [AAS, BBS] = ordqz(AA, BB, Q, Z, [1 2 2 3]);
+  [AAS, BBS] = ordqz(AA, BB, Q, Z, clusters);
   values = ordeig(AAS, BBS);
   asserts.isapprox(real(values), real(expected([4 2 3 1])), 1e-12);
 end

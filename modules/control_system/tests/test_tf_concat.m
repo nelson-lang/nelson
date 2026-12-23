@@ -15,23 +15,21 @@ sys2 = tf([1 2], [1 4 5]);
 sys1.UserData = 'left';
 sys2.UserData = 'right';
 sys = [sys1; sys2];
-asserts.isequal(sys.UserData, 'right');
+asserts.isequal(sys.UserData, []);
 R = evalc('display(sys)');
 REF =  ' 
 sys =
  
-  1:
-   s - 1
-  ———————
-   s + 1
+  From input to output...
+       s - 1
+   1:  -----
+       s + 1
  
-  2:
-      s + 2
-  —————————————
-  s^2 + 4 s + 5
+           s + 2
+   2:  -------------
+       s^2 + 4 s + 5
  
 Continuous-time transfer function.
- 
 ';
 asserts.isequal(R, REF)
 %=============================================================================
@@ -40,23 +38,22 @@ sys2 = tf([1 2], [1 4 5]);
 sys1.UserData = 'left';
 sys2.UserData = 'right';
 sys = [sys1, sys2];
-asserts.isequal(sys.UserData, 'right');
+asserts.isequal(sys.UserData, []);
 R = evalc('display(sys)');
 REF =  ' 
 sys =
  
   From input 1 to output:
-   s - 1
-  ———————
-   s + 1
+  s - 1
+  -----
+  s + 1
  
   From input 2 to output:
       s + 2
-  —————————————
+  -------------
   s^2 + 4 s + 5
  
 Continuous-time transfer function.
- 
 ';
 asserts.isequal(R, REF)
 %=============================================================================
@@ -81,8 +78,8 @@ sys2.OutputUnit = {'meter'};
 sys1.TimeUnit = 'milliseconds';
 sys2.TimeUnit = 'milliseconds';
 sys = [sys1, sys2];
-asserts.isequal(sys.InputName, {'u1', 'u2'});
-asserts.isequal(sys.InputUnit, {'volt', 'ampere'});
+asserts.isequal(sys.InputName, {'u1'; 'u2'});
+asserts.isequal(sys.InputUnit, {'volt'; 'ampere'});
 asserts.isequal(sys.OutputName, {'y'});
 asserts.isequal(sys.OutputUnit, {'meter'});
 asserts.isequal(sys.TimeUnit, 'milliseconds');
@@ -101,7 +98,7 @@ sys2.TimeUnit = 'seconds';
 sys = [sys1; sys2];
 asserts.isequal(sys.InputName, {'u'});
 asserts.isequal(sys.InputUnit, {'volt'});
-asserts.isequal(sys.OutputName, {'y1', 'y2'});
-asserts.isequal(sys.OutputUnit, {'meter', 'radian'});
+asserts.isequal(sys.OutputName, {'y1'; 'y2'});
+asserts.isequal(sys.OutputUnit, {'meter'; 'radian'});
 asserts.isequal(sys.TimeUnit, 'milliseconds');
 %=============================================================================

@@ -31,7 +31,7 @@ sysA = tf(1);
 sysB = tf(2);
 sysA.UserData = 'left';
 sysB.UserData = 'right';
-asserts.isequal((sysA * sysB).UserData, 'right');
+asserts.isequal((sysA * sysB).UserData, []);
 %=============================================================================
 sysA = tf([1 0], [1 1], 0.2);
 sysB = tf([2 0], [1 2], 0.2);

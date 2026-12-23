@@ -11,7 +11,7 @@ function varargout = ssdata(varargin)
   % Access state-space model data
   % [a, b, c, d] = ssdata(sys)
   % [a, b, c, d, Ts] = ssdata(sys)
-  narginchk(1, 1);
+  narginchk(1, Inf);
   nargoutchk(0, 5);
   sys = varargin{1};
 
@@ -19,6 +19,9 @@ function varargout = ssdata(varargin)
     error('Nelson:control_system:invalidType', '%s expected.', 'LTI model');
   end
   sys = ss(sys);
+  if nargin > 1
+    sys = lti.selectModels(sys, varargin(2:end));
+  end
   varargout{1} = sys.A;
   if nargout > 1
     varargout{2} = sys.B;

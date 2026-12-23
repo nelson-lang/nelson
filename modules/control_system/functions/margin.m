@@ -18,6 +18,22 @@ function varargout = margin(varargin)
   % Pm  : phase margin (degrees)
   % Wcg : phase crossover frequency (rad/s), where phase = -180 deg
   % Wcp : gain crossover frequency (rad/s), where |G| = 1 (0 dB)
+  if nargin == 1 && lti.isModelArray(varargin{1})
+    if nargout == 0
+      lti.plotModels(@margin, nargout, varargin);
+      return
+    end
+    models = lti.modelList(varargin{1});
+    varargout = repmat({zeros(size(models))}, 1, nargout);
+    for k = 1:numel(models)
+      values = cell(1, nargout);
+      [values{:}] = margin(models{k});
+      for j = 1:nargout
+        varargout{j}(k) = values{j};
+      end
+    end
+    return
+  end
 
   narginchk(1, 3);
   nargoutchk(0, 4);
@@ -59,87 +75,21 @@ function [Gm, Pm, Wcg, Wcp] = marginFromSystem(sys)
   if ~issiso(sys)
     error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
   end
-  sys = tf(sys);
-  a = sys.Numerator{1};
-  b = sys.Denominator{1};
-  relativeDegree = polyDegree(b) - polyDegree(a);
-  n = max(length(a), length(b));
-  a = [zeros(1, n - length(a)) a];
-  b = [zeros(1, n - length(b)) b];
-  Ts = sys.Ts;
-
-  w = frequencyGrid(a, b, Ts);
-  H = evalResponse(a, b, Ts, w);
-  mag = abs(H);
-  phaseDeg = unwrapPhase(angle(H)) * 180 / pi;
-
-  % Gain crossover (|H| = 1) -> phase margin.
-  [Wcp, Pm] = gainCrossover(a, b, Ts, w, mag, phaseDeg);
-  % Phase crossover (H on negative real axis) -> gain margin.
-  [Wcg, Gm] = phaseCrossover(a, b, Ts, w, H);
-  % A continuous system of relative degree >= 2 whose phase only reaches
-  % -180 degrees at infinity has an infinite gain margin located at w = Inf.
-  if (isnan(Wcg) && (Ts <= 0) && (relativeDegree >= 2))
-    Wcg = Inf;
-    Gm = Inf;
-  end
-end
-%=============================================================================
-function [Wcp, Pm] = gainCrossover(a, b, Ts, w, mag, phaseDeg)
-  logw = log10(w);
-  d = mag - 1;
-  idx = find(d(1:end - 1) .* d(2:end) < 0);
-  Wcp = NaN;
-  Pm = Inf;
-  for k = idx(:).'
-    lo = logw(k);
-    hi = logw(k + 1);
-    for it = 1:80
-      mid = 0.5 * (lo + hi);
-      fm = abs(evalResponse(a, b, Ts, 10 ^ mid)) - 1;
-      if ((abs(evalResponse(a, b, Ts, 10 ^ lo)) - 1) * fm <= 0)
-        hi = mid;
-      else
-        lo = mid;
-      end
-    end
-    wc = 10 ^ (0.5 * (lo + hi));
-    phc = linearInterp(logw, phaseDeg, log10(wc));
-    candidate = 180 + phc;
-    if (candidate < Pm)
-      Pm = candidate;
-      Wcp = wc;
-    end
-  end
-end
-%=============================================================================
-function [Wcg, Gm] = phaseCrossover(a, b, Ts, w, H)
-  logw = log10(w);
-  re = real(H);
-  im = imag(H);
-  idx = find((im(1:end - 1) .* im(2:end) < 0) & ((re(1:end - 1) < 0) | (re(2:end) < 0)));
-  Wcg = NaN;
+  margins = allmargin(sys);
   Gm = Inf;
-  for k = idx(:).'
-    lo = logw(k);
-    hi = logw(k + 1);
-    imlo = imag(evalResponse(a, b, Ts, 10 ^ lo));
-    for it = 1:80
-      mid = 0.5 * (lo + hi);
-      fm = imag(evalResponse(a, b, Ts, 10 ^ mid));
-      if (imlo * fm <= 0)
-        hi = mid;
-      else
-        lo = mid;
-        imlo = fm;
-      end
-    end
-    wc = 10 ^ (0.5 * (lo + hi));
-    candidate = 1 / abs(evalResponse(a, b, Ts, wc));
-    if (candidate < Gm)
-      Gm = candidate;
-      Wcg = wc;
-    end
+  Wcg = NaN;
+  Pm = Inf;
+  Wcp = NaN;
+  if ~isempty(margins.GainMargin)
+    % the margin that is the closest to one
+    [~, k] = min(abs(log(margins.GainMargin)));
+    Gm = margins.GainMargin(k);
+    Wcg = margins.GMFrequency(k);
+  end
+  if ~isempty(margins.PhaseMargin)
+    [~, k] = min(abs(margins.PhaseMargin));
+    Pm = margins.PhaseMargin(k);
+    Wcp = margins.PMFrequency(k);
   end
 end
 %=============================================================================
@@ -212,65 +162,5 @@ function y = linearInterp(x, v, xq)
     t = (xq - x(k)) / (x(k + 1) - x(k));
     y = v(k) + t * (v(k + 1) - v(k));
   end
-end
-%=============================================================================
-function d = polyDegree(p)
-  nz = find(abs(p) > 0, 1, 'first');
-  if isempty(nz)
-    d = 0;
-  else
-    d = length(p) - nz;
-  end
-end
-%=============================================================================
-function H = evalResponse(a, b, Ts, w)
-  if (Ts > 0)
-    z = exp(1i * w * Ts);
-  else
-    z = 1i * w;
-  end
-  H = polyval(a, z) ./ polyval(b, z);
-end
-%=============================================================================
-function w = frequencyGrid(a, b, Ts)
-  L = 4000;
-  zp = [roots(a(:)); roots(b(:))];
-  if (Ts > 0)
-    nyq = pi / Ts;
-    zp = zp(abs(zp) > sqrt(eps) & abs(zp - 1) > sqrt(eps));
-    if isempty(zp)
-      wmin = log10(nyq) - 4;
-    else
-      mags = abs(log(zp) / Ts);
-      mags = mags(mags > 0 & isfinite(mags));
-      if isempty(mags)
-        wmin = log10(nyq) - 4;
-      else
-        wmin = floor(log10(min(mags))) - 2;
-      end
-    end
-    wmax = log10(nyq);
-  else
-    zp = zp(abs(zp) > sqrt(eps));
-    if isempty(zp)
-      wmin = -3;
-      wmax = 3;
-    else
-      wmin = floor(log10(min(abs(zp)))) - 3;
-      wmax = ceil(log10(max(abs(zp)))) + 3;
-    end
-  end
-  if (wmax <= wmin)
-    wmax = wmin + 6;
-  end
-  w = logspace(wmin, wmax, L);
-end
-%=============================================================================
-function u = unwrapPhase(p)
-  if (length(p) > 1)
-    twopi = 2 * pi;
-    p(2:end) = p(2:end) - cumsum(twopi * round(diff(p) / twopi));
-  end
-  u = p;
 end
 %=============================================================================

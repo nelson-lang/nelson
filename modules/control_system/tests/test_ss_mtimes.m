@@ -48,7 +48,7 @@ sysA = ss(1);
 sysB = ss(2);
 sysA.UserData = 'left';
 sysB.UserData = 'right';
-asserts.isequal((sysA * sysB).UserData, 'right');
+asserts.isequal((sysA * sysB).UserData, []);
 %=============================================================================
 sysA = ss(1);
 sysB = ss(2);

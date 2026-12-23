@@ -7,7 +7,7 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function props = propertyNames(className)
+function props = propertyNames(className, isHiddenIncluded)
   switch className
     case 'tf'
       props = {'Numerator'; 'Denominator'; 'Variable'; 'IODelay'; ...
@@ -21,12 +21,20 @@ function props = propertyNames(className)
         'OutputGroup'; 'Notes'; 'UserData'; 'Name'; 'Ts'; 'TimeUnit'; ...
         'SamplingGrid'};
     case 'zpk'
-      props = {'Z'; 'P'; 'K'; 'Variable'; 'IODelay'; ...
+      props = {'Z'; 'P'; 'K'; 'DisplayFormat'; 'Variable'; 'IODelay'; ...
         'InputDelay'; 'OutputDelay'; 'InputName'; 'InputUnit'; 'InputGroup'; ...
         'OutputName'; 'OutputUnit'; 'OutputGroup'; 'Notes'; 'UserData'; ...
         'Name'; 'Ts'; 'TimeUnit'; 'SamplingGrid'};
+    case 'frd'
+      props = {'ResponseData'; 'IODelay'; 'InputDelay'; 'OutputDelay'; ...
+        'InputName'; 'InputUnit'; 'InputGroup'; 'OutputName'; 'OutputUnit'; ...
+        'OutputGroup'; 'Notes'; 'UserData'; 'Name'; 'Ts'; 'TimeUnit'; ...
+        'SamplingGrid'; 'Frequency'; 'FrequencyUnit'};
     otherwise
       error('Nelson:control_system:invalidType', '%s expected.', 'LTI model');
+  end
+  if nargin == 2 && isHiddenIncluded && strcmp(className, 'ss')
+    props = [props; {'IODelay'}];
   end
 end
 %=============================================================================

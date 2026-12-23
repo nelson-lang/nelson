@@ -12,7 +12,7 @@ function y = pinv(varargin)
   nargoutchk(0, 1);
   A = varargin{1};
   if (isempty(A))
-    y = A;
+    y = A.';
     return;
   end
   [U, S, V] = svd(A, 'econ');

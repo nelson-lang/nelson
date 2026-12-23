@@ -92,11 +92,10 @@ REF =  '
 sys =
  
         2 s
-  ———————————————
+  ---------------
   4 s^3 + 3 s - 1
  
 Continuous-time transfer function.
- 
 ';
 asserts.isequal(R, REF);
 %=============================================================================
@@ -109,12 +108,11 @@ REF =  '
 sys =
  
         2 z
-  ———————————————
+  ---------------
   4 z^3 + 3 z - 1
  
-Sample time: 1.5000 seconds
+Sample time: 1.5 seconds
 Discrete-time transfer function.
- 
 ';
 asserts.isequal(R, REF);
 %=============================================================================
@@ -127,16 +125,15 @@ sys =
  
   From input 1 to output:
         2 s
-  ———————————————
+  ---------------
   4 s^3 + 3 s - 1
  
   From input 2 to output:
       s + 3
-  —————————————
+  -------------
   s^2 + 3 s + 5
  
 Continuous-time transfer function.
- 
 ';
 asserts.isequal(R, REF);
 Numerator_REF = {[0 0 2 0], [0 1 3]};
@@ -161,11 +158,11 @@ asserts.isequal(subsys.OutputName, {'y2'});
 asserts.isequal(subsys.InputUnit, {'volt'});
 asserts.isequal(subsys.OutputUnit, {'radian'});
 asserts.isequal(subsys.TimeUnit, 'milliseconds');
-asserts.isequal(subsys.UserData, 123);
+asserts.isequal(subsys.UserData, []);
 subsys = sys(:, 2);
 asserts.isequal(size(subsys), [2 1]);
 asserts.isequal(subsys.InputName, {'u2'});
-asserts.isequal(subsys.OutputName, {'y1', 'y2'});
+asserts.isequal(subsys.OutputName, {'y1'; 'y2'});
 sys(1, 2) = tf(9);
 asserts.isequal(sys.Numerator{1, 2}, 9);
 asserts.isequal(sys.Denominator{1, 2}, 1);

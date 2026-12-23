@@ -1,4 +1,97 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<xmldoc><copyright>SAME AS NELSON SOFTWARE</copyright><language>en_US</language><keyword>isstable</keyword><short_description>Determine whether a digital filter is stable.</short_description><syntax><syntax_item>tf = isstable(B, A)</syntax_item><syntax_item>tf = isstable(SOS)</syntax_item></syntax><param_input><param_input_item><param_name>B, A</param_name><param_description>transfer function coefficients.</param_description></param_input_item><param_input_item><param_name>SOS</param_name><param_description>second-order-section matrix.</param_description></param_input_item></param_input><param_output><param_output_item><param_name>tf</param_name><param_description>true if all poles are inside the unit circle.</param_description></param_output_item></param_output><description><p><b>isstable</b> checks the pole radii of a digital filter.</p></description><examples><example_item><example_item_type>nelson</example_item_type><example_item_description /><example_item_data runnable="cli"><![CDATA[
-tf = isstable([1], [1 -0.5]);
-]]></example_item_data></example_item></examples><see_also><see_also_item><link linkend="${signal_processing}tf2zp">tf2zp</link></see_also_item></see_also><history><history_item><history_version>2.0.0</history_version><history_description>initial version</history_description></history_item></history><authors><author_item>Allan CORNET</author_item></authors></xmldoc>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>isstable</keyword>
+  <short_description>Determine whether a digital filter or a model is stable.</short_description>
+  <syntax>
+    <syntax_item>tf = isstable(B, A)</syntax_item>
+    <syntax_item>tf = isstable(SOS)</syntax_item>
+    <syntax_item>tf = isstable(sys)</syntax_item>
+    <syntax_item>tf = isstable(sys, 'elem')</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>B, A</param_name>
+      <param_description>numerator and denominator coefficients of a digital filter: numeric vectors.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>SOS</param_name>
+      <param_description>second-order sections of a digital filter: matrix with six columns.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description>tf, ss, or zpk model, or an array of models.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>'elem'</param_name>
+      <param_description>returns one value for each model of an array.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>tf</param_name>
+      <param_description>logical value: true when the filter or the model is stable. With 'elem', a logical array with the size of the model array.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>tf = isstable(B, A)</b> and <b>tf = isstable(SOS)</b> return true when all the poles of the digital filter are strictly inside the unit circle. A filter without poles is stable.</p>
+    <p><b>tf = isstable(sys)</b> returns true when all the poles of a continuous-time model have a negative real part, or when all the poles of a discrete-time model have a modulus lower than 1.</p>
+    <p>For an array of models, <b>isstable(sys)</b> is true when all the models are stable, and <b>isstable(sys, 'elem')</b> tests each model.</p>
+    <p>A model with internal delays raises an error.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Digital filters</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[% pole at 0.5
+isstable(1, [1, -0.5])
+% pole at 1.5
+isstable(1, [1, -1.5])
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Second-order sections</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[isstable([1, 2, 1, 1, -0.5, 0.2; 1, 0, 0, 1, 0.3, 0])
+]]></example_item_data>
+    </example_item>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description>Array of models</example_item_description>
+      <example_item_data runnable="cli"><![CDATA[sys = stack(1, zpk([], -2, 1), zpk([], 2, 1));
+isstable(sys)
+isstable(sys, 'elem')
+]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}pole">pole</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tf">tf</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}ss">ss</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}zpk">zpk</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}tf2zp">tf2zp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${signal_processing}isfir">isfir</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

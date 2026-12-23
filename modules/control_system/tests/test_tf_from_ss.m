@@ -29,8 +29,8 @@ sys = tf(sysIn);
 N_REF = [1.0000 -1.9801 0.9801];
 D_REF = [1.0000 -1.9601 1.0000];
 
-asserts.isapprox(N, N_REF, 1e-4);
-asserts.isapprox(D, D_REF, 1e-4);
+asserts.isapprox(N{1}, N_REF, 1e-4);
+asserts.isapprox(D{1}, D_REF, 1e-4);
 asserts.isequal(sys.InputName, {'u'});
 asserts.isequal(sys.OutputName, {'y'});
 asserts.isequal(sys.InputUnit, {'volt'});

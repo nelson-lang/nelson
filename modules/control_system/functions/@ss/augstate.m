@@ -8,6 +8,10 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = augstate(varargin)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @augstate, varargin);
+    return
+  end
   narginchk(1, 1);
   nargoutchk(0, 1);
   sys = varargin{1};

@@ -14,6 +14,10 @@ function varargout = initial(varargin)
   % [y,t,x] = initial(sys,x0,Tfinal)
   % [y,t,x] = initial(sys,x0,t)
   % [y,t,x] = initial(sys, x0, [t0, tFinal])
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@initial, nargout, varargin);
+    return
+  end
 
   narginchk(2, 3);
   nargoutchk(0, 3);

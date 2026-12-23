@@ -9,10 +9,19 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = balreal(varargin)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @balreal, varargin);
+    return
+  end
   narginchk(1, 1);
   nargoutchk(0, 4);
 
   sys = varargin{1};
+  if ~isempty(sys.InternalDelay)
+    error('Nelson:control_system:internalDelayNotSupported', ...
+      'This operation is not supported for models with internal delays.');
+  end
+  model = sys;
   D = sys.D;
 
   G = gram(sys, 'c');
@@ -32,7 +41,7 @@ function varargout = balreal(varargin)
   B = inv(T2) * B;
   C = C * T2;
 
-  sysOut = ss(A, B, C, D);
+  sysOut = lti.copyModelMetadata(ss(A, B, C, D, model.Ts), model);
 
   varargout{1} = sysOut;
   if nargout > 1

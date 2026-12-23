@@ -58,11 +58,13 @@ namespace {
             if (reg < 0) {
                 return -1;
             }
-            program.locals.push_back({ slot, static_cast<uint8_t>(reg), input, written });
+            program.locals.push_back({ slot, static_cast<uint8_t>(reg), input, written,
+                written && !program.conditional });
             return reg;
         }
-        found->input |= input && !found->written;
+        found->input |= input && !found->definite;
         found->written |= written;
+        found->definite |= written && !program.conditional;
         return found->reg;
     }
     //=============================================================================
@@ -137,6 +139,89 @@ namespace {
     }
     //=============================================================================
     bool
+    jumpUnlessComparison(OpCode code, ScalarRangeKind& kind)
+    {
+        switch (code) {
+        case OpCode::OP_LT:
+            kind = ScalarRangeKind::JumpUnlessLess;
+            return true;
+        case OpCode::OP_LEQ:
+            kind = ScalarRangeKind::JumpUnlessLessEqual;
+            return true;
+        case OpCode::OP_GT:
+            kind = ScalarRangeKind::JumpUnlessGreater;
+            return true;
+        case OpCode::OP_GEQ:
+            kind = ScalarRangeKind::JumpUnlessGreaterEqual;
+            return true;
+        case OpCode::OP_EQ:
+            kind = ScalarRangeKind::JumpUnlessEqual;
+            return true;
+        case OpCode::OP_NEQ:
+            kind = ScalarRangeKind::JumpUnlessNotEqual;
+            return true;
+        default:
+            return false;
+        }
+    }
+    //=============================================================================
+    // Forward jumps only; targets are bytecode positions until resolveJumps runs.
+    bool
+    appendJump(ScalarRangeProgram& program, const BytecodeChunk& chunk, uint32_t& pc,
+        uint32_t& conditionalEnd, std::vector<Operand>& stack, bool& handled)
+    {
+        const Instruction& instruction = chunk.code[pc];
+        ScalarRangeOperation operation;
+        handled = true;
+        if (instruction.op == OpCode::BREAK) {
+            operation.kind = ScalarRangeKind::Leave;
+            operation.pc = pc;
+            program.operations.push_back(operation);
+            return stack.empty();
+        }
+        if (instruction.op == OpCode::JUMP || instruction.op == OpCode::CONTINUE) {
+            operation.kind = ScalarRangeKind::Jump;
+            operation.pc = instruction.A;
+        } else if (jumpUnlessComparison(instruction.op, operation.kind)) {
+            const Instruction& branch = chunk.code[pc + 1];
+            if (instruction.flags != 0 || branch.op != OpCode::JUMP_IF_FALSE || branch.flags != 0
+                || stack.size() != 2) {
+                return false;
+            }
+            operation.left = stack[0].reg;
+            operation.right = stack[1].reg;
+            operation.pc = branch.A;
+            stack.clear();
+            ++pc;
+        } else {
+            handled = false;
+            return true;
+        }
+        if (!stack.empty() || operation.pc <= pc || operation.pc > program.stepPC) {
+            return false;
+        }
+        conditionalEnd = std::max(conditionalEnd, operation.pc);
+        program.operations.push_back(operation);
+        return true;
+    }
+    //=============================================================================
+    bool
+    resolveJumps(ScalarRangeProgram& program, const std::vector<int>& operationAt)
+    {
+        for (auto& operation : program.operations) {
+            if (operation.kind >= ScalarRangeKind::Jump
+                && operation.kind != ScalarRangeKind::Leave) {
+                const int index = operationAt[operation.pc - program.begin];
+                if (index < 0) {
+                    return false;
+                }
+                operation.pc = static_cast<uint32_t>(index);
+            }
+        }
+        return true;
+    }
+    //=============================================================================
+    bool
     appendInstruction(ScalarRangeProgram& program, const BytecodeChunk& chunk,
         Instruction instruction, uint32_t pc, std::vector<Operand>& stack)
     {
@@ -200,6 +285,20 @@ namespace {
             program.operations.push_back(operation);
             return true;
         }
+        case OpCode::ASSIGN_PLUS_STACK: {
+            const int target = localRegister(program, instruction.A, false, true);
+            if (target < 0 || stack.size() != 2) {
+                return false;
+            }
+            ScalarRangeOperation operation;
+            operation.kind = ScalarRangeKind::Add;
+            operation.target = static_cast<uint8_t>(target);
+            operation.left = stack[0].reg;
+            operation.right = stack[1].reg;
+            stack.clear();
+            program.operations.push_back(operation);
+            return true;
+        }
         case OpCode::STORE_LOCAL:
         case OpCode::ASSIGN: {
             if (stack.size() != 1) {
@@ -252,12 +351,22 @@ namespace {
         }
         program.induction = static_cast<uint8_t>(induction);
         std::vector<Operand> stack;
+        // operation reached by a jump to each position, -1 where no jump may land
+        std::vector<int> operationAt(stepPC - begin + 1, -1);
+        uint32_t conditionalEnd = begin;
         for (uint32_t pc = begin; pc < stepPC; ++pc) {
-            if (!appendInstruction(program, chunk, chunk.code[pc], pc, stack)) {
+            if (stack.empty()) {
+                operationAt[pc - begin] = static_cast<int>(program.operations.size());
+            }
+            program.conditional = pc < conditionalEnd;
+            bool handled = false;
+            if (!appendJump(program, chunk, pc, conditionalEnd, stack, handled)
+                || (!handled && !appendInstruction(program, chunk, chunk.code[pc], pc, stack))) {
                 return false;
             }
         }
-        return stack.empty()
+        operationAt.back() = static_cast<int>(program.operations.size());
+        return stack.empty() && resolveJumps(program, operationAt)
             && std::any_of(program.operations.begin(), program.operations.end(),
                 [](const ScalarRangeOperation& operation) {
                     return operation.kind == ScalarRangeKind::Boundary;
@@ -319,36 +428,76 @@ namespace {
         std::array<double, maxRegisters>& values, std::array<bool, maxRegisters>& changed,
         uint32_t& pc, const std::function<bool(const Instruction&)>& boundary)
     {
-        for (const auto& operation : program.operations) {
-            double& target = values[operation.target];
-            switch (operation.kind) {
-            case ScalarRangeKind::Boundary:
+        const ScalarRangeOperation* const first = program.operations.data();
+        const ScalarRangeOperation* const last = first + program.operations.size();
+        for (const ScalarRangeOperation* next = first; next != last;) {
+            const ScalarRangeOperation& operation = *next++;
+            if (operation.kind == ScalarRangeKind::Boundary) {
                 pc = operation.pc;
                 if (!boundary(chunk.code[pc])) {
                     return false;
                 }
                 continue;
+            }
+            double& target = values[operation.target];
+            const double left = values[operation.left];
+            const double right = values[operation.right];
+            bool taken = false;
+            switch (operation.kind) {
+            case ScalarRangeKind::Boundary:
+                break;
             case ScalarRangeKind::Constant:
                 target = operation.value;
                 break;
             case ScalarRangeKind::Move:
-                target = values[operation.left];
+                target = left;
                 break;
             case ScalarRangeKind::Add:
-                target = values[operation.left] + values[operation.right];
+                target = left + right;
                 break;
             case ScalarRangeKind::Subtract:
-                target = values[operation.left] - values[operation.right];
+                target = left - right;
                 break;
             case ScalarRangeKind::Multiply:
-                target = values[operation.left] * values[operation.right];
+                target = left * right;
                 break;
             case ScalarRangeKind::Divide:
-                target = values[operation.left] / values[operation.right];
+                target = left / right;
                 break;
             case ScalarRangeKind::Negate:
-                target = -values[operation.left];
+                target = -left;
                 break;
+            case ScalarRangeKind::Leave:
+                pc = operation.pc;
+                return false;
+            // written as negations: every comparison with NaN but != is false
+            case ScalarRangeKind::Jump:
+                taken = true;
+                break;
+            case ScalarRangeKind::JumpUnlessLess:
+                taken = !(left < right);
+                break;
+            case ScalarRangeKind::JumpUnlessLessEqual:
+                taken = !(left <= right);
+                break;
+            case ScalarRangeKind::JumpUnlessGreater:
+                taken = !(left > right);
+                break;
+            case ScalarRangeKind::JumpUnlessGreaterEqual:
+                taken = !(left >= right);
+                break;
+            case ScalarRangeKind::JumpUnlessEqual:
+                taken = !(left == right);
+                break;
+            case ScalarRangeKind::JumpUnlessNotEqual:
+                taken = !(left != right);
+                break;
+            }
+            if (operation.kind >= ScalarRangeKind::Jump) {
+                if (taken) {
+                    next = first + operation.pc;
+                }
+                continue;
             }
             changed[operation.target] = true;
         }
@@ -428,32 +577,6 @@ continueScalarRangeLoop(ScalarRangeProgram& program, Evaluator* eval, VMCallFram
         throw;
     }
     publishRegisters(program, frame, values, changed);
-}
-//=============================================================================
-bool
-advanceRangeLoop(VMCallFrame& frame, const BytecodeChunk& chunk, Context* context,
-    const Instruction& instruction)
-{
-    const bool isGlobal = (instruction.flags & INST_FLAG_GLOBAL) != 0;
-    if (instruction.A >= frame.rangeLoops.size()
-        || (!isGlobal && instruction.B >= frame.locals.size())
-        || (isGlobal && instruction.B >= chunk.names.size())) {
-        Error(L"Nelson:bytecode:rangeForLoopOperandOutOfRange",
-            L"BytecodeVM: range for-loop operand out of range.");
-    }
-    RangeLoopState& state = frame.rangeLoops[instruction.A];
-    state.current += state.step;
-    const bool more = state.step > 0.0 ? state.current <= state.stop : state.current >= state.stop;
-    if (more) {
-        if (isGlobal) {
-            context->insertVariable(
-                chunk.names[instruction.B], ArrayOf::doubleScalar(state.current));
-        } else {
-            setLocalDouble(frame.locals, instruction.B, state.current);
-            markRuntimeAssigned(frame, instruction.B);
-        }
-    }
-    return more;
 }
 //=============================================================================
 } // namespace Nelson::bcvm_detail

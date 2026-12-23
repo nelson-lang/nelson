@@ -20,12 +20,12 @@ w = logspace(-2, 2, 100);
 asserts.isequal(size(mag), [1 1 100]);
 asserts.isequal(size(phase), [1 1 100]);
 % parity with the analytic response of 1 / (j*w + 1)
-magRef = 20 * log10(1 ./ sqrt(w .^ 2 + 1));
+magRef = 1 ./ sqrt(w .^ 2 + 1);
 phaseRef = -atan(w) * 180 / pi;
 asserts.isapprox(reshape(mag, 1, []), magRef, 1e-10);
 asserts.isapprox(reshape(phase, 1, []), phaseRef, 1e-10);
-asserts.isapprox(mag(1), -0.000434272769, 1e-4);
-asserts.isapprox(mag(end), -40.000434272769, 1e-4);
+asserts.isapprox(mag(1), 0.99995000375, 1e-4);
+asserts.isapprox(mag(end), 0.0099995000375, 1e-4);
 asserts.isapprox(phase(1), -0.572938697683, 1e-4);
 asserts.isapprox(phase(end), -89.427061302317, 1e-4);
 %=============================================================================
@@ -56,6 +56,6 @@ asserts.isequal(size(phased), [1 1 100]);
 % parity with a direct evaluation of the discrete transfer function
 z = exp(1i * wd * 0.2);
 Hd = polyval([3 4], z) ./ polyval([3 1 5], z);
-magRefd = 20 * log10(abs(Hd));
+magRefd = abs(Hd);
 asserts.isapprox(reshape(magd, 1, []), magRefd, 1e-10);
 %=============================================================================

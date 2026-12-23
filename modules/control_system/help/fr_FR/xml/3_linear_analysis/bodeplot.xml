@@ -35,7 +35,7 @@
   <param_output>
     <param_output_item>
       <param_name>magnitude</param_name>
-      <param_description>Amplitude : taille 1 x 1 x k (SISO).</param_description>
+      <param_description>Gain en valeur absolue : taille 1 x 1 x k (SISO). <b>20 * log10(magnitude)</b> donne des décibels.</param_description>
     </param_output_item>
     <param_output_item>
       <param_name>phase</param_name>
@@ -86,6 +86,10 @@ bodeplot(G, opt, '--');
     <history_item>
       <history_version>1.0.0</history_version>
       <history_description>version initiale</history_description>
+    </history_item>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>magnitude est renvoyé en valeur absolue au lieu de décibels</history_description>
     </history_item>
   </history>
   <authors>

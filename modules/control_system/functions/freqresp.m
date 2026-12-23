@@ -12,8 +12,15 @@ function varargout = freqresp(varargin)
   % Computes the frequency response from a transfer function or state space model
   % [H, wout] = freqresp(sys, w)
   % H = freqresp(sys, w)
+  % H = freqresp(sys, w, frequencyUnit)
+  if lti.isModelArray(varargin{:})
+    [H, w] = freqresp(lti.selectModels(varargin{1}, {1}), varargin{2:end});
+    sz = [size(H, 1), size(H, 2), size(H, 3), size(lti.modelList(varargin{1}))];
+    varargout = {reshape(lti.mapModels(@freqresp, varargin{:}), sz), w};
+    return
+  end
 
-  narginchk(2, 2);
+  narginchk(2, 3);
   nargoutchk(0, 2);
 
   sys = varargin{1};
@@ -23,10 +30,20 @@ function varargout = freqresp(varargin)
 
   Ts = sys.Ts;
   w = varargin{2};
+  if nargin > 2
+    varargout{1} = freqresp(sys, w * frd.unitFactor(frd.unitName(varargin{3}), sys.TimeUnit));
+    varargout{2} = w;
+    return
+  end
+  if isa(sys, 'ss') && ~isempty(sys.InternalDelay)
+    varargout{1} = responseWithInternalDelays(sys, w);
+    varargout{2} = w;
+    return
+  end
   sys = tf(sys);
+  delays = lti.channelDelays(sys);
   L = length(w); % Number of frequency elements
   H = zeros(size(sys, 1), size(sys, 2), L);
-  delay = 0;
   for i = 1:size(sys, 1)
     for j = 1:size(sys, 2)
       % Get numerator vector and denominator vector
@@ -43,14 +60,14 @@ function varargout = freqresp(varargin)
       N = length(b); % Number of denominators
       wout = w;
       % Evaluate transfer function
-      h = Ts;
-      if (Ts > 0) % Discrete model
+      h = abs(Ts);
+      if (Ts ~= 0) % Discrete model
         for k = 1:L
-          H(i, j, k) = (a * fliplr((exp(1i * wout(k) * h)) .^ (0:N - 1)).') / (b * fliplr((exp(1i * wout(k) * h)) .^ (0:N - 1)).') * exp(-delay * exp(1i * wout(k) * h));
+          H(i, j, k) = (a * fliplr((exp(1i * wout(k) * h)) .^ (0:N - 1)).') / (b * fliplr((exp(1i * wout(k) * h)) .^ (0:N - 1)).') * exp(-1i * wout(k) * h * delays(i, j));
         end
       else % Continuous
         for k = 1:L
-          H(i, j, k) = (a * fliplr((1i * wout(k)) .^ (0:N - 1)).') / (b * fliplr((1i * wout(k)) .^ (0:N - 1)).') * exp(-delay * 1i * wout(k));
+          H(i, j, k) = (a * fliplr((1i * wout(k)) .^ (0:N - 1)).') / (b * fliplr((1i * wout(k)) .^ (0:N - 1)).') * exp(-1i * wout(k) * delays(i, j));
         end
       end
     end
@@ -60,3 +77,15 @@ function varargout = freqresp(varargin)
     varargout{2} = wout;
   end
 end
+%=============================================================================
+function H = responseWithInternalDelays(sys, w)
+  H = zeros(size(sys, 1), size(sys, 2), numel(w));
+  points = 1i * w;
+  if sys.Ts ~= 0
+    points = exp(points * abs(sys.Ts));
+  end
+  for k = 1:numel(w)
+    H(:, :, k) = evalfr(sys, points(k));
+  end
+end
+%=============================================================================

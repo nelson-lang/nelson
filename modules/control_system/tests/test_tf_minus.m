@@ -20,8 +20,8 @@ den = [3 1 5];
 Ts = 0.2;
 sys = tf(num, den, Ts);
 R = sys - sys;
-asserts.isequal(R.Numerator, {[0 0 0 0 0]});
-asserts.isequal(R.Denominator, {[9 6 31 10 25]});
+asserts.isequal(R.Numerator, {0});
+asserts.isequal(R.Denominator, {1});
 asserts.isequal(R.Ts, 0.2);
 %=============================================================================
 num = [3 4];

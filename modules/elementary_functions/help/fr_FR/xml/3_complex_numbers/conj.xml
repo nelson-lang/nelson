@@ -23,6 +23,7 @@
   <description>
     <p>
       <b>conj</b> renvoie le conjugué complexe.</p>
+    <p>Pour un modèle <b>tf</b>, <b>ss</b> ou <b>zpk</b>, <b>conj</b> renvoie le modèle dont les coefficients sont conjugués.</p>
   </description>
   <used_function />
   <bibliography />

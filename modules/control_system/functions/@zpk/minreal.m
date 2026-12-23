@@ -11,6 +11,10 @@ function varargout = minreal(varargin)
   % Minimal realization and pole-zero cancellation.
   % sysOut = minreal(sysIn)
   % sysOut = minreal(sysIn, tol)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @minreal, varargin);
+    return
+  end
   narginchk(1, 2);
   nargoutchk(0, 1);
   sysIn = varargin{1};

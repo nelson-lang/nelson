@@ -17,8 +17,8 @@ asserts.isequal(M.isKey('b'), true);
 asserts.isequal(M.isKey('zz'), false);
 asserts.isequal(class(isKey(M, 'a')), 'logical');
 asserts.isequal(size(isKey(M, 'a')), [1 1]);
-asserts.isequal(M.Count, 2);
-asserts.isequal(class(M.Count), 'double');
+asserts.isequal(M.Count, uint64(2));
+asserts.isequal(class(M.Count), 'uint64');
 %=============================================================================
 % keys the shortcut leaves to the method
 asserts.isequal(isKey(M, "a"), true);
@@ -31,23 +31,23 @@ asserts.isequal(isKey(M, 1), false);
 % the storage follows assignments and removals
 M('c') = 3;
 asserts.isequal(isKey(M, 'c'), true);
-asserts.isequal(M.Count, 3);
+asserts.isequal(M.Count, uint64(3));
 remove(M, 'a');
 asserts.isequal(isKey(M, 'a'), false);
 asserts.isequal(M.isKey('a'), false);
-asserts.isequal(M.Count, 2);
+asserts.isequal(M.Count, uint64(2));
 %=============================================================================
 % maps without native storage
 N = containers.Map('KeyType', 'double', 'ValueType', 'any');
 asserts.isequal(isKey(N, 1), false);
-asserts.isequal(N.Count, 0);
+asserts.isequal(N.Count, uint64(0));
 N(1) = 'one';
 asserts.isequal(isKey(N, 1), true);
-asserts.isequal(N.Count, 1);
+asserts.isequal(N.Count, uint64(1));
 %=============================================================================
 E = containers.Map();
 asserts.isequal(isKey(E, 'a'), false);
-asserts.isequal(E.Count, 0);
+asserts.isequal(E.Count, uint64(0));
 %=============================================================================
 % errors are unchanged
 errorId = '';

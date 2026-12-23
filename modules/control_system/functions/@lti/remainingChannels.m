@@ -32,9 +32,9 @@ function [outputs, inputs] = remainingChannels(sys, subs)
   if isColon(subs{1}) && isColon(subs{2})
     outputs = zeros(1, 0);
   elseif isColon(subs{1})
-    inputs = removeChannels(inputs, subs{2}, sys.InputName);
+    inputs = removeChannels(inputs, subs{2}, sys.InputName, sys.InputGroup);
   elseif isColon(subs{2})
-    outputs = removeChannels(outputs, subs{1}, sys.OutputName);
+    outputs = removeChannels(outputs, subs{1}, sys.OutputName, sys.OutputGroup);
   else
     error('Nelson:types:invalidIndex:statementACanOnlyContainOne', ...
       'Statement A(...) = [] can only contain one non-colon index.');
@@ -45,9 +45,9 @@ function tf = isColon(index)
   tf = ischar(index) && strcmp(index, ':');
 end
 %=============================================================================
-function kept = removeChannels(kept, index, names)
+function kept = removeChannels(kept, index, names, groups)
   if ischar(index) || isstring(index) || iscellstr(index)
-    index = channelsFromNames(cellstr(index), names);
+    index = lti.channelsFromNames(cellstr(index), names, groups);
   elseif islogical(index)
     index = find(index);
   elseif ~isnumeric(index) || ~isreal(index) || any(index(:) ~= fix(index(:)))
@@ -58,16 +58,5 @@ function kept = removeChannels(kept, index, names)
     error('Nelson:control_system:deletionOutOfRange', 'Index is out of range for deletion.');
   end
   kept(index) = [];
-end
-%=============================================================================
-function index = channelsFromNames(wanted, names)
-  index = zeros(1, 0);
-  for k = 1:numel(wanted)
-    found = find(strcmp(names, wanted{k}));
-    if isempty(found)
-      error('Nelson:control_system:unknownChannel', 'The name "%s" does not match any channel.', wanted{k});
-    end
-    index = [index, reshape(found, 1, [])];
-  end
 end
 %=============================================================================

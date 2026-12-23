@@ -928,11 +928,8 @@ PathFunctionIndexerManager::processMexFile(
 {
     MexFunctionDef* fptr = nullptr;
     try {
+        // kept when it cannot be loaded: calling it raises the reason
         fptr = new MexFunctionDef(filename, functionName, isOverload);
-        if (!fptr->isLoaded()) {
-            delete fptr;
-            fptr = nullptr;
-        }
     } catch (const std::bad_alloc&) {
         fptr = nullptr;
     }

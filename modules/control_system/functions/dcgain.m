@@ -11,6 +11,10 @@
 function varargout = dcgain(varargin)
   % Generates the low frequency gain of a state space model or a transfer function
   % dc = dcgain(sys)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @dcgain, varargin);
+    return
+  end
 
   narginchk(1, 1);
   nargoutchk(0, 1);
@@ -29,7 +33,11 @@ function varargout = dcgain(varargin)
         denominators = sys.Denominator;
         numerator = numerators{i, j};
         denominator = denominators{i, j};
-        dc(i, j) = numerator(length(numerator)) / denominator(length(denominator));
+        if sys.Ts == 0
+          dc(i, j) = numerator(length(numerator)) / denominator(length(denominator));
+        else
+          dc(i, j) = sum(numerator) / sum(denominator);
+        end
         % If divided by zero - Is not a number
         if isnan(dc(i, j))
           disp(sprintf('Divided my zero - dcgain (%i, %i) set to 0', i, j))
@@ -42,6 +50,13 @@ function varargout = dcgain(varargin)
     B = sys.B;
     C = sys.C;
     D = sys.D;
+    if sys.Ts ~= 0 && ~isempty(A)
+      E = sys.E;
+      if isempty(E)
+        E = eye(size(A, 1));
+      end
+      A = A - E;
+    end
     dc = C * inv(-A) * B + D;
   elseif isa(sys, 'zpk')
     dc = dcgain(zpk2tf(sys));

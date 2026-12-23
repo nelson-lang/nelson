@@ -12,6 +12,10 @@ function varargout = bode(varargin)
   % Plot the bode diagram of a state space model or a
   % transfer function
   % currently only one SISO system is allowed
+  if lti.isModelArray(varargin{:})
+    lti.plotModels(@bode, nargout, varargin);
+    return
+  end
 
   % bode()
   % bode(H)
@@ -91,40 +95,41 @@ function varargout = bode(varargin)
   L = numel(w); % Follow the actual frequency vector length
 
 
-  a = sys.Numerator;
-  b = sys.Denominator;
-  a = a{1};
-  b = b{1};
-  h = sys.Ts;
-  delay = 0;
-  N = length(b);
-
-  H = [];
-  if (sys.Ts > 0)
-    for k = 1:L
-      cc = fliplr((exp(1i * w(k) * h)) .^ (0:N - 1)).';
-      X = (a * cc);
-      Y = (b * cc);
-      Z = exp(-delay * exp(1i * w(k) * h));
-      H(k) = X / Y * Z;
-    end
+  if isa(sys, 'ss') || ltiHasDelay(sys)
+    [H, phase] = ltiDelayedResponse(sys, w);
   else
-    for k = 1:L
-      cc = fliplr((1i * w(k)) .^ (0:N - 1)).';
-      X = (a * cc);
-      Y = (b * cc);
-      Z = exp(-delay * 1i * w(k));
-      H(k) = X / Y * Z;
+    a = sys.Numerator;
+    b = sys.Denominator;
+    a = a{1};
+    b = b{1};
+    h = abs(sys.Ts);
+    N = length(b);
 
+    H = [];
+    if (sys.Ts ~= 0)
+      for k = 1:L
+        cc = fliplr((exp(1i * w(k) * h)) .^ (0:N - 1)).';
+        X = (a * cc);
+        Y = (b * cc);
+        H(k) = X / Y;
+      end
+    else
+      for k = 1:L
+        cc = fliplr((1i * w(k)) .^ (0:N - 1)).';
+        X = (a * cc);
+        Y = (b * cc);
+        H(k) = X / Y;
+
+      end
     end
+    phase = unwrapPhase(angle(H)) * 180 / pi;
   end
-  phase = unwrapPhase(angle(H)) * 180 / pi;
-  magnitude = 20 * log10(abs(H));
+  magnitude = abs(H);
 
   if (nargout == 0)
     f = figure('Visible', 'off');
     magnitudeAxes = subplot(2, 1, 1);
-    semilogx(w, magnitude, lineSpec);
+    semilogx(w, 20 * log10(magnitude), lineSpec);
     title(_('Bode Diagram'));
     ylabel(_('Magnitude [dB]'));
     phaseAxes = subplot(2, 1, 2);

@@ -9,6 +9,10 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = gram(varargin)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @gram, varargin);
+    return
+  end
   error('Nelson:control_system:notSupported', 'Command cannot be used for models of class ''tf''.');
 end
 %=============================================================================

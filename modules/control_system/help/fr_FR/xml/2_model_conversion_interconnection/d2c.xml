@@ -19,7 +19,7 @@
     <param_input_item>
       <param_name>method</param_name>
       <param_description
-      >Méthode de discrétisation : &apos;zoh&apos;, &apos;tustin&apos;, &apos;prewarp&apos;
+      >Méthode de discrétisation : &apos;zoh&apos;, &apos;foh&apos;, &apos;tustin&apos;, &apos;prewarp&apos;, &apos;matched&apos;
       </param_description>
     </param_input_item>
     <param_input_item>
@@ -36,6 +36,7 @@
   <description>
     <p>La fonction <b>sysc = d2c(sysd)</b> transforme un modèle de système dynamique en temps discret <b>sysd</b> en un modèle en temps continu, en utilisant un maintien d&apos;ordre zéro sur les entrées.</p>
     <p>Par exemple, vous pouvez utiliser <b>sysc = d2c(sysd, method)</b> pour définir explicitement la méthode de conversion.</p>
+    <p><b>'matched'</b> demande un modèle à une entrée et une sortie.</p>
   </description>
   <examples>
     <example_item>

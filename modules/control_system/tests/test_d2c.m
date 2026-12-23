@@ -18,8 +18,8 @@ sys = ss(A, B, C, 0, 0.2);
 sysc = d2c(sys, 'prewarp', 1.2);
 
 A_REF = [-5.9712 7.2378; -0 -8.1425];
-B_REF = [3.5691; 0];
-C_REF = [-3.5691 1.6223];
+B_REF = [7.96156; 0];
+C_REF = [-1.6 0.727273];
 D_REF = 0.8000;
 Ts_REF = 0;
 
@@ -45,8 +45,8 @@ asserts.isapprox(sysc.D, D_REF, 1e-4);
 sysc = d2c(sys, 'tustin');
 
 A_REF = [-6.0000 7.2727; -0 -8.1818];
-B_REF = [3.5777; 0];
-C_REF = [-3.5777 1.6262];
+B_REF = [8; 0];
+C_REF = [-1.6 0.727273];
 D_REF = 0.8000;
 
 asserts.isequal(sysc.Ts, Ts_REF);

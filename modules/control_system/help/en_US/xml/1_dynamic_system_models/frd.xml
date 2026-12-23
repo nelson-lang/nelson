@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<xmldoc>
+  <copyright>SAME AS NELSON SOFTWARE</copyright>
+  <language>en_US</language>
+  <keyword>frd</keyword>
+  <short_description>Frequency response data model.</short_description>
+  <syntax>
+    <syntax_item>f = frd(response, frequency)</syntax_item>
+    <syntax_item>f = frd(response, frequency, Ts)</syntax_item>
+    <syntax_item>f = frd(..., propertyName, propertyValue)</syntax_item>
+    <syntax_item>f = frd(sys, frequency)</syntax_item>
+    <syntax_item>f = frd(sys, frequency, frequencyUnit)</syntax_item>
+  </syntax>
+  <param_input>
+    <param_input_item>
+      <param_name>response</param_name>
+      <param_description>response at each frequency: vector, or array of size outputs-by-inputs-by-frequencies.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>frequency</param_name>
+      <param_description>vector of distinct real frequencies.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>Ts</param_name>
+      <param_description>sample time, 0 (default) for a continuous-time model.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>sys</param_name>
+      <param_description>tf, ss, or zpk model.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>frequencyUnit</param_name>
+      <param_description>'rad/TimeUnit' (default), 'cycles/TimeUnit', 'rad/s', 'Hz', 'kHz', 'MHz', 'GHz', or 'rpm'.</param_description>
+    </param_input_item>
+  </param_input>
+  <param_output>
+    <param_output_item>
+      <param_name>f</param_name>
+      <param_description>frd model.</param_description>
+    </param_output_item>
+  </param_output>
+  <description>
+    <p><b>frd</b> creates a model from a response measured at some frequencies, or from the response of another model.</p>
+    <p>The properties <b>ResponseData</b>, <b>Frequency</b>, and <b>FrequencyUnit</b> hold the data. The frequencies are sorted. The delays are kept in <b>InputDelay</b>, <b>OutputDelay</b>, and <b>IODelay</b>, and are not included in <b>ResponseData</b>.</p>
+    <p>The operators and the functions <b>feedback</b>, <b>append</b>, <b>series</b>, <b>parallel</b>, and <b>inv</b> accept frd models. A tf, ss, or zpk model combined with an frd model is evaluated at its frequencies. Two frd models must have the same frequencies.</p>
+    <p><b>bode</b>, <b>nyquist</b>, <b>sigma</b>, <b>margin</b>, <b>allmargin</b>, and <b>freqresp</b> use the known frequencies. Functions that need poles, zeros, or a time response raise an error.</p>
+  </description>
+  <examples>
+    <example_item>
+      <example_item_type>nelson</example_item_type>
+      <example_item_description />
+      <example_item_data runnable="cli"><![CDATA[w = logspace(-1, 1, 5);
+f = frd(tf(1, [1 1]), w)
+g = frd([1, 0.5 - 0.5i, 0.1], [1, 2, 3], 'FrequencyUnit', 'Hz')
+h = feedback(f, 2);
+h.ResponseData]]></example_item_data>
+    </example_item>
+  </examples>
+  <see_also>
+    <see_also_item>
+      <link linkend="${control_system}frdata">frdata</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}interp">interp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}fselect">fselect</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}chgFreqUnit">chgFreqUnit</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}freqresp">freqresp</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}bode">bode</link>
+    </see_also_item>
+    <see_also_item>
+      <link linkend="${control_system}tf">tf</link>
+    </see_also_item>
+  </see_also>
+  <history>
+    <history_item>
+      <history_version>2.0.0</history_version>
+      <history_description>initial version</history_description>
+    </history_item>
+  </history>
+  <authors>
+    <author_item>Allan CORNET</author_item>
+  </authors>
+</xmldoc>

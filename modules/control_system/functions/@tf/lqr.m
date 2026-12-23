@@ -11,6 +11,10 @@
 function varargout = lqr(varargin)
   % Compute the LQR gain matrix control law L with the weighing matrices Q and R
   % [K, S, e] = lqr(SYS, Q, R, N)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @lqr, varargin);
+    return
+  end
   narginchk(3, 4);
   nargoutchk(0, 3);
   sys = ss(varargin{1});

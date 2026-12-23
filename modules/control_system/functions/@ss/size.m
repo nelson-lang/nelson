@@ -9,7 +9,11 @@
 %=============================================================================
 function varargout = size(varargin)
   narginchk(1, 2);
-  nargoutchk(0, 2);
+  if lti.isModelArray(varargin{1})
+    varargout = lti.arraySize(varargin{1}, nargout, varargin{2:end});
+    return
+  end
+  nargoutchk(0, 3);
 
   sys = varargin{1};
   if isempty(sys.A) && isempty(sys.B) && isempty(sys.C) && ~isempty(sys.D)
@@ -36,18 +40,15 @@ function varargout = size(varargin)
         case 2
           varargout{1} = m;
         case 3
-          varargout{1} = n;
+          varargout{1} = 1;
         otherwise
           varargout{1} = 1;
       end
+    elseif (nargout < 2)
+      varargout{1} = [p, m];
     else
-      varargout{1} = p;
-      if nargout > 1
-        varargout{2} = m;
-      end
-      if nargout > 2
-        varargout{3} = n;
-      end
+      counts = {p, m, 1};
+      varargout = counts(1:nargout);
     end
   end
 end

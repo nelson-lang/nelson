@@ -9,6 +9,10 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function varargout = d2c(varargin)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @d2c, varargin);
+    return
+  end
 
   narginchk(1, 3);
   nargoutchk(0, 1);
@@ -17,36 +21,17 @@ function varargout = d2c(varargin)
   if ~isdt(sys)
     error('Nelson:control_system:invalidType', '%s expected.', 'Discrete model');
   end
-  if ~issiso(sys)
-    error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
+  [method, w0] = lti.conversionMethod(varargin, false);
+  if method == 'M'
+    varargout{1} = matched(sys);
+    return
   end
-
-  w0 = 0;
-  method = 'Z';
-
-  if nargin > 1
-    method = toupper(convertStringsToChars(varargin{2}));
-    if ~contains(method(1), {'Z', 'P', 'T'})
-      error('Nelson:control_system:wrongValue', 'Wrong value for argument #%d: %s expected.', 3, 'valid method');
-    end
-    method = method(1);
-  end
-  if nargin > 2
-    if ~strcmp(method, 'P')
-      error('Nelson:control_system:prewarpMethodExpected', ...
-        'Wrong value for #%d argument: ''prewarp'' method expected.', 2);
-    end
-    w0 = varargin{3};
-    mustBeNumeric(w0, 3);
-    if ~isscalar(w0)
-      error('Nelson:control_system:wrongSize', 'Wrong size for argument #%d: %s expected.', 3, 'scalar');
-    end
-    mustBePositive(w0, 3);
-    mustBeFinite(w0, 3);
-  end
+  sys = explicitForm(sys);
 
   if strcmp(method, 'Z')
     sysc = d2c_zoh(sys);
+  elseif strcmp(method, 'F')
+    sysc = d2c_foh(sys);
   else
     Ts = sys.Ts;
     if strcmp(method, 'P')
@@ -55,59 +40,92 @@ function varargout = d2c(varargin)
       beta = 2 / Ts;
     end
 
-    if isempty(sys.E)
-      sysc = d2c_prewarp(sys, beta);
-    else
-      sysc = d2c_bilinear(sys, beta)
-    end
+    sysc = d2c_prewarp(sys, beta);
   end
   varargout{1} = sysc;
 end
 %=============================================================================
 function sysc = d2c_zoh(sys)
-  A = sys.A;
-  B = sys.B;
-  C = sys.C;
-  D = sys.D;
-  Ts = sys.Ts;
-  % Compute sizes
-  a1 = size(A, 2) + size(B, 2) - size(A, 1);
-  b1 = size(A, 2);
-  a2 = size(A, 2) + size(B, 2) - size(B, 1);
-  b2 = size(B, 2);
-  % Compute square matrix
-  M = [A B; zeros(a1, b1) eye(a2, b2)];
-  M = round(logm(M) * (1 / Ts) * (1 / 1e-6)) * 1e-6; % Very important to remove small numbers!!
-  M(abs(M) < 1e-6) = 0; % Very important to turn -0 to 0.
-  A = M(1:size(A, 1), 1:size(A, 2));
-  B = M(1:size(B, 1), (size(A, 2) + 1):(size(A, 2) + size(B, 2)));
-  % Return model
-  sysc = ss(A, B, C, D);
-  % Don't forget to add sample time to zero again
-  sysc.Ts = 0;
-  sysc.E = sys.E;
+  [A, B, C, D] = fullMatrices(sys);
+  n = size(A, 1);
+  if n > 0
+    m = size(B, 2);
+    M = [A, B; zeros(m, n), eye(m)];
+    M = realIfPossible(logm(M), M);
+    M(abs(M) <= 10 * eps * norm(M, 1)) = 0;
+    M = M / sys.Ts;
+    A = M(1:n, 1:n);
+    B = M(1:n, n + 1:end);
+  end
+  sysc = continuousModel(sys, A, B, C, D);
 end
 %=============================================================================
 function sysc = d2c_prewarp(sys, beta)
-  TYPE = 'D';
-  ALPHA = 1.0;
-  BETA = beta;
-  [A_OUT, B_OUT, C_OUT, D_OUT, INFO] = slicot_ab04md(TYPE, ALPHA, BETA, sys.A, sys.B, sys.C, sys.D);
-  if (INFO(1) ~= 0)
-    error('Nelson:control_system:slicotError', 'slicot_ab04md fails.');
+  [A, B, C, D] = fullMatrices(sys);
+  if ~isempty(A)
+    n = size(A, 1);
+    half = (A + eye(n)) / 2;
+    B = half \ B * (beta / 2);
+    D = withoutRounding(D, C * B / beta);
+    C = C / half;
+    A = half \ (A - eye(n)) * (beta / 2);
   end
-  sysc = ss(A_OUT, B_OUT, C_OUT, D_OUT);
-  sysc.E = [];
+  sysc = continuousModel(sys, A, B, C, D);
 end
 %=============================================================================
-function sysc = d2c_bilinear(sys, beta)
-  sqrtBeta = sqrt(2 * beta);
-  E = sys.E + sys.A;
-  D = sys.D - (sys.C / sys.E + sys.A) * sys.B;
-  C = sqrtBeta * (sys.C / sys.E + sys.A) * sys.E;
-  B = sqrtBeta * sys.B;
-  A = beta * (sys.A - sys.E);
-  sysc = ss(A, B, C, D, 0);
-  sysc.E = E;
+function sysc = continuousModel(sys, A, B, C, D)
+  % the delays become durations
+  sysc = sys;
+  sysc.TsValue = 0;
+  sysc.InputDelayValue = sys.InputDelay * sys.Ts;
+  sysc.OutputDelayValue = sys.OutputDelay * sys.Ts;
+  sysc = withMatrices(sysc, A, B, C, D, [], sys.InternalDelayValue * sys.Ts);
+end
+%=============================================================================
+function sysc = d2c_foh(sys)
+  [Ad, Bd, C, D] = fullMatrices(sys);
+  n = size(Ad, 1);
+  A = Ad;
+  B = Bd;
+  if n > 0
+    A = logm(Ad);
+    M = expm([A, eye(n), zeros(n); zeros(n, 2 * n), eye(n); zeros(n, 3 * n)]);
+    step = M(1:n, n + 1:2 * n);
+    ramp = M(1:n, 2 * n + 1:end);
+    B = (step + Ad * ramp - ramp) \ Bd;
+    D = withoutRounding(D, C * ramp * B);
+    A = realIfPossible(A, Ad) / sys.Ts;
+    B = realIfPossible(B, Bd) / sys.Ts;
+    D = realIfPossible(D, sys.D);
+  end
+  sysc = continuousModel(sys, A, B, C, D);
+end
+%=============================================================================
+function D = withoutRounding(D, term)
+  % D - term, where a difference at rounding level is zero
+  level = 100 * eps * (abs(D) + abs(term));
+  D = D - term;
+  D(abs(D) <= level) = 0;
+end
+%=============================================================================
+function value = realIfPossible(value, source)
+  if isreal(source) && norm(imag(value), 1) <= 1e-8 * norm(value, 1)
+    value = real(value);
+  end
+end
+%=============================================================================
+function sysc = matched(sys)
+  if ~issiso(sys)
+    error('Nelson:control_system:invalidType', '%s expected.', 'SISO LTI model');
+  end
+  if ~isempty(sys.InternalDelay)
+    error('Nelson:control_system:internalDelayNotSupported', ...
+      'This operation is not supported for models with internal delays.');
+  end
+  [A, B, C, D] = fullMatrices(explicitForm(ss(d2c(zpk(lti.undelayed(sys)), 'matched'))));
+  sysc = continuousModel(sys, A, B, C, D);
+  sysc.StateNameValue = {};
+  sysc.StatePathValue = {};
+  sysc.StateUnitValue = {};
 end
 %=============================================================================

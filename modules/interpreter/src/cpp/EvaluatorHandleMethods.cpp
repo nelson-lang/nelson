@@ -333,6 +333,11 @@ Evaluator::tryReadHandleDotIndex(const ArrayOf& r, const std::string& fieldname,
     }
     const bool subsrefOverloaded = classdefHasMethod(className, SUBSREF_OPERATOR_STR)
         && !classdefHasMethodDefinition(className, fieldname);
+    if (className == NLS_HANDLE_CONTAINERS_MAP_CATEGORY_STR
+        && (fieldname == "Count" || fieldname == "KeyType" || fieldname == "ValueType")) {
+        // m.KeyType(1) is m.KeyType: the index is ignored
+        return tryReadHandleDot(r, fieldname, result);
+    }
     if (!isOverloadedDotAccess(className, subsrefOverloaded)
         || isContainersMapReadableProperty(className, fieldname, getClassdefAccessContext())) {
         return false;

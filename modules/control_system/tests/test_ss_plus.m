@@ -31,12 +31,12 @@ sysA = ss(1);
 sysB = ss(2);
 asserts.isequal((sysA + sysB).UserData, []);
 sysA.UserData = 'left';
-asserts.isequal((sysA + sysB).UserData, 'left');
+asserts.isequal((sysA + sysB).UserData, []);
 sysA.UserData = [];
 sysB.UserData = 'right';
-asserts.isequal((sysA + sysB).UserData, 'right');
+asserts.isequal((sysA + sysB).UserData, []);
 sysA.UserData = 'left';
-asserts.isequal((sysA + sysB).UserData, 'right');
+asserts.isequal((sysA + sysB).UserData, []);
 %=============================================================================
 sysA = ss(1);
 sysB = ss(2);
@@ -58,5 +58,5 @@ asserts.isequal(sys.OutputUnit, {'meter'});
 asserts.isequal(sys.TimeUnit, 'milliseconds');
 sysB.OutputName = {'z'};
 sys = sysA + sysB;
-asserts.isequal(sys.OutputName, {});
+asserts.isequal(sys.OutputName, {''});
 %=============================================================================

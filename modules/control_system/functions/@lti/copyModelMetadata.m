@@ -8,18 +8,21 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 function out = copyModelMetadata(out, in)
-  out.TimeUnit = in.TimeUnit;
-  out.InputName = in.InputName;
-  out.InputUnit = in.InputUnit;
-  out.InputGroup = in.InputGroup;
-  out.OutputName = in.OutputName;
-  out.OutputUnit = in.OutputUnit;
-  out.OutputGroup = in.OutputGroup;
-  out.Notes = in.Notes;
-  out.UserData = in.UserData;
-  if ~isempty(in.Name)
-    out.Name = in.Name;
+  % everything but the data, the sample time and the variable
+  names = {'TimeUnitValue', 'InputNameValue', 'InputUnitValue', 'InputGroupValue', 'OutputNameValue', ...
+    'OutputUnitValue', 'OutputGroupValue', 'NotesValue', 'UserData', 'NameValue', 'SamplingGridValue', ...
+    'InputDelayValue', 'OutputDelayValue'};
+  for k = 1:numel(names)
+    out.(names{k}) = in.(names{k});
   end
-  out.SamplingGrid = in.SamplingGrid;
+  if isa(in, 'ss') || all(in.IODelayValue(:) == 0)
+    return
+  end
+  if isa(out, 'ss')
+    [out.InputDelayValue, out.OutputDelayValue, rest] = lti.splitDelay(lti.channelDelays(in));
+    out = withChannelDelay(out, rest);
+  else
+    out.IODelayValue = in.IODelayValue;
+  end
 end
 %=============================================================================

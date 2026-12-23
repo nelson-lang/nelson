@@ -14,6 +14,10 @@ function varargout = tzero(varargin)
   % z = tzero(A, B, C, D, E)
   % [z, nrank] = tzero(sys)
   % [z, nrank] = tzero(A, B, C, D, E)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @tzero, varargin);
+    return
+  end
 
   nargoutchk(0, 2);
   narginchk(1, 5);

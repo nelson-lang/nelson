@@ -10,6 +10,7 @@
     <syntax_item>sysd = c2d(sysc, Ts)</syntax_item>
     <syntax_item>sysd = c2d(sysc, Ts, method)</syntax_item>
     <syntax_item>sysd = c2d(sysc, Ts, &apos;prewarp&apos;, w0)</syntax_item>
+    <syntax_item>sysd = c2d(sysc, Ts, opts)</syntax_item>
   </syntax>
   <param_input>
     <param_input_item>
@@ -34,12 +35,16 @@
     <param_input_item>
       <param_name>method</param_name>
       <param_description
-      >Méthode de discrétisation : &apos;zoh&apos;, &apos;tustin&apos;, &apos;prewarp&apos;
+      >Méthode de discrétisation : &apos;zoh&apos;, &apos;foh&apos;, &apos;impulse&apos;, &apos;tustin&apos;, &apos;prewarp&apos;, &apos;matched&apos;, &apos;least-squares&apos;
       </param_description>
     </param_input_item>
     <param_input_item>
       <param_name>w0</param_name>
       <param_description>fréquence de pré-distorsion.</param_description>
+    </param_input_item>
+    <param_input_item>
+      <param_name>opts</param_name>
+      <param_description>options créées par c2dOptions.</param_description>
     </param_input_item>
   </param_input>
   <param_output>
@@ -60,6 +65,8 @@
   <description>
     <p>La fonction <b>sysd = c2d(sysc, Ts)</b> discrétise le modèle dynamique en temps continu <b>sysc</b> en utilisant un maintien d&apos;ordre zéro sur les entrées avec un temps d&apos;échantillonnage de <b>Ts</b>.</p>
     <p>Par exemple, vous pouvez utiliser <b>sysd = c2d(sysc, Ts, method)</b> pour spécifier explicitement la méthode de discrétisation.</p>
+    <p><b>'zoh'</b> suppose des entrées constantes entre deux échantillons, et <b>'foh'</b> des entrées linéaires. <b>'impulse'</b> conserve la réponse impulsionnelle aux instants d'échantillonnage. <b>'matched'</b> transforme les pôles et les zéros d'un modèle à une entrée et une sortie.</p>
+    <p><b>'least-squares'</b> cherche un modèle stable dont la réponse en fréquence est proche. Utilisez <b>c2dOptions</b> pour les autres réglages.</p>
   </description>
   <examples>
     <example_item>
@@ -78,6 +85,9 @@ sysd = c2d(sys, Ts, 'zoh')
     </example_item>
   </examples>
   <see_also>
+    <see_also_item>
+      <link linkend="${control_system}c2dOptions">c2dOptions</link>
+    </see_also_item>
     <see_also_item>
       <link linkend="${control_system}d2c">d2c</link>
     </see_also_item>

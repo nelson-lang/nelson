@@ -12,11 +12,15 @@ function varargout = minreal(varargin)
   % Minimal realization and pole-zero cancellation.
   % sysOut = minreal(sysIn)
   % sysOut = minreal(sysIn, tol)
+  if lti.isModelArray(varargin{:})
+    varargout = lti.mapOutputs(nargout, @minreal, varargin);
+    return
+  end
   narginchk(1, 2);
   nargoutchk(0, 1);
 
   sysIn = varargin{1};
-  [a, b, c, d] = ssdata(sysIn);
+  [a, b, c, d] = ssdata(explicitForm(ss(lti.undelayed(sysIn))));
   if nargin < 2
     tol = 1e-6;
   else
@@ -25,6 +29,6 @@ function varargout = minreal(varargin)
 
   [am, bm, cm, dm] = minreal(a, b, c, d, tol);
   sysOut = ss(am, bm, cm, dm, sysIn.Ts);
-  varargout{1} = tf(sysOut);
+  varargout{1} = lti.copyModelMetadata(tf(sysOut), sysIn);
 end
 %=============================================================================

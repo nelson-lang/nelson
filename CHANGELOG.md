@@ -67,7 +67,13 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `decomposition` factorizes a matrix once to solve several linear systems.
 - `dmperm` returns the Dulmage-Mendelsohn decomposition of a matrix.
 - `eigs` and `svds` compute a few eigenvalues or singular values of sparse and full matrices.
-- `zpk` models, with several inputs and outputs.
+- `zpk` models, with several inputs and outputs, and `zpkdata`.
+- `dss`, `order`, `isproper`, `nmodels`, `isstable`, and `conj` for dynamic system models.
+- Internal time delays in `ss` models, for example in a feedback loop with a delay, with `hasdelay`, `hasInternalDelay`, `totaldelay`, `absorbDelay`, `pade`, `getDelayModel`, and `setDelayModel`.
+- Arrays of dynamic system models, with `stack` and `repsys`.
+- `allmargin`, the `foh`, `impulse`, `matched`, and `least-squares` methods of `c2d` with `c2dOptions`, and the `foh` and `matched` methods of `d2c`.
+- `frd` models made of frequency response data, with `frdata`, `interp`, `fselect`, `fdel`, `fcat`, `fnorm`, and `chgFreqUnit`.
+- `rss` and `drss` create random stable models.
 - Ordinary differential equation solvers, including `ode45` and `ode15s`.
 - Delay differential equation solver (`dde23`).
 - Boundary value problem solver (`bvp4c`).
@@ -134,6 +140,16 @@ This release introduces object-oriented programming, packages, a bytecode engine
   - `A(i) = []` deletes. An empty variable (`e = []; A(i) = e`) raises an error instead. This applies to all array types, including `table`, `dictionary`, `categorical`, and `gpuArray`.
   - `A(i) = []` also works on `tf` and `ss` models, and on `MException` arrays.
   - `A(i) = ''` also deletes in numeric, cell, structure, object, `MException`, and `gpuArray` arrays. Elsewhere `''` is a value: `""` in a string array, `NaN` in a `duration` array, an error for a table variable or a numeric `dictionary`.
+- `tf` and `ss` models:
+  - Channel and state names and units are a column with one text per channel, empty when not set. `Notes`, `InputGroup`, `OutputGroup`, and delays have a fixed type and size.
+  - Combining models keeps a name, unit, or group only when both models agree. `UserData` and `Name` are no longer copied, and different time units raise an error.
+  - `tfdata` returns cell arrays. `tfdata(sys, 'v')` returns vectors for a model with one input and one output.
+  - Time delays are used by `evalfr`, `freqresp`, and the display, which has a new layout.
+  - `tf` coefficients of different lengths are completed at the end when the variable is `z^-1` or `q^-1`.
+  - `c2d` and `d2c` scale the states differently with the `tustin` and `prewarp` methods. The response of the model is the same.
+  - The discrete-time `impulse` response is divided by the sample time.
+  - `bode` and `bodeplot` return the gain as an absolute value instead of decibels.
+  - `size(sys, 3)` is a number of models. Use `order` to get the number of states of an `ss` model.
 - A character assigned to a numeric `dictionary` is stored as its code: `d(key) = '5'` stores 53, `d(key) = "5"` stores 5.
 
 #### Language
@@ -147,6 +163,7 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `clear global` also removes the link of the current workspace: the next assignment creates a local variable.
 - `isglobal` returns true only for a variable declared global in the current workspace.
 - `ismethod` supports the classes defined by an `@class` folder and returns `false` for values without methods.
+- Single quotes group the text of a command argument: `cd 'my folder'` works. An unterminated quote raises an error.
 - `subsasgn` accepts several indexing steps, as in `subsasgn(A, substruct('.', 'x', '()', {2}), 5)`.
 - `T.Var = value` accepts a value with another number of columns than the existing table variable.
 

@@ -1009,7 +1009,16 @@ Evaluator::EndOverloadReference(
     std::string functionNameEndClass = getOverloadFunctionName(currentClass, "end");
     Context* _context = this->getContext();
     FunctionDef* funcDef = nullptr;
-    lookupOverloadFunctionCached(_context, functionNameEndClass, funcDef);
+    if (!lookupOverloadFunctionCached(_context, functionNameEndClass, funcDef)
+        && (v.isClassType() || v.isHandle())) {
+        // end can be a method of a parent class
+        std::string resolvedEnd;
+        if (classdefHasMethod(currentClass, "end")
+            && classdefResolveMethodFunction(
+                currentClass, "end", resolvedEnd, getClassdefAccessContext())) {
+            lookupOverloadFunctionCached(_context, resolvedEnd, funcDef);
+        }
+    }
     if (funcDef) {
         ArrayOfVector input;
         input << v;
