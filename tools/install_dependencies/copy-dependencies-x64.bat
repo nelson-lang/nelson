@@ -324,13 +324,14 @@ robocopy "%SRC%" "%BIN_DIR%" MSMpiSetup.exe /NJH /NJS /NFL /NDL >nul 2>&1
 set rc=%ERRORLEVEL%
 if %rc% GEQ 8 ( echo ERROR: Failed to copy MS-MPI installer (robocopy rc=%rc%) & exit /b 1 )
 
-rem dawn (WebGPU) - optional dependency of the gpu_engine module; skip if absent
+rem dawn (WebGPU) - optional dependency of the gpu_engine module; skip if absent.
+rem webgpu_dawn.dll links abseil_dll.dll and loads the DXC compiler.
 set "SRC=%THIRD_PARTY__DIR%\dawn\bin"
 if not exist "%SRC%\" (
     echo INFO: dawn not found in "%SRC%", skipping optional gpu_engine dependency.
     goto :dawn_done
 )
-robocopy "%SRC%" "%BIN_DIR%" webgpu_dawn.dll /NJH /NJS /NFL /NDL >nul 2>&1
+robocopy "%SRC%" "%BIN_DIR%" webgpu_dawn.dll abseil_dll.dll dxcompiler.dll dxil.dll /NJH /NJS /NFL /NDL >nul 2>&1
 set rc=%ERRORLEVEL%
 if %rc% GEQ 8 ( echo ERROR: Failed to copy dawn DLLs (robocopy rc=%rc%) & exit /b 1 )
 :dawn_done
