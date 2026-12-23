@@ -57,6 +57,7 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `datetime`, `duration`, and `calendarDuration`, with time zone support and calendar arithmetic.
 - `table`, `timetable`, and `timeseries`, with joins, grouping, and missing data handling.
 - `categorical` arrays.
+- `containers.Map`.
 - Statistics: distribution fitting, regression, hypothesis testing, clustering, and classification.
 - 2-D and 3-D image processing.
 
@@ -65,6 +66,8 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `qz`, `ordqz`, `ordschur`, and `ordeig` compute and reorder Schur and generalized Schur decompositions.
 - `decomposition` factorizes a matrix once to solve several linear systems.
 - `dmperm` returns the Dulmage-Mendelsohn decomposition of a matrix.
+- `eigs` and `svds` compute a few eigenvalues or singular values of sparse and full matrices.
+- `zpk` models, with several inputs and outputs.
 - Ordinary differential equation solvers, including `ode45` and `ode15s`.
 - Delay differential equation solver (`dde23`).
 - Boundary value problem solver (`bvp4c`).
@@ -82,7 +85,7 @@ This release introduces object-oriented programming, packages, a bytecode engine
 
 #### Graphics and user interfaces
 
-- Pie, donut, bubble, polar, and box charts.
+- Pie, donut, bubble, polar, and box charts, and `heatmap`.
 - `isosurface`, annotations, and lighting.
 - `uifigure` components: panels, tabs, grid layouts, sliders, gauges, tables, and trees.
 - `getpixelposition` and `setpixelposition` to get and set the position of figures, containers, controls, and axes in pixels, regardless of their `Units` property.
@@ -127,28 +130,24 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - The `end` keyword is required to close blocks.
 - A function file must have the same name as its main function. A mismatch now raises an error.
 - `isapprox` now performs element-wise comparisons and accepts a tolerance level or the `AbsoluteTolerance` and `RelativeTolerance` options. The previous behavior is available through `isapproxnorm`.
-- `A(i, :) = B` and `A(i) = B` delete elements only when the right side is written `[]` or `''`. An empty variable raises an error instead of deleting. The same rule applies to `duration`, `calendarDuration`, `categorical`, `dictionary`, `table`, `timetable`, and `gpuArray`.
-- `A(i) = ''` deletes elements of numeric, cell, structure, object, and `MException` arrays. In a string array, it stores the empty text; `A(1, :) = ''` no longer crashes.
-- `A(i) = []` removes inputs and outputs of `tf`, `ss`, and `zpk` models, and elements of optimization expressions, optimization constraints, and arrays of `pattern` and `MException`.
-- `zpk` supports models with several inputs and outputs.
-- `containers.Map` raises an error when an empty value is assigned to a map whose value type is numeric, logical, or char (empty text is still accepted for char).
+- Deleting elements by assignment depends on what is written on the right side:
+  - `A(i) = []` deletes. An empty variable (`e = []; A(i) = e`) raises an error instead. This applies to all array types, including `table`, `dictionary`, `categorical`, and `gpuArray`.
+  - `A(i) = []` also works on `tf` and `ss` models, and on `MException` arrays.
+  - `A(i) = ''` also deletes in numeric, cell, structure, object, `MException`, and `gpuArray` arrays. Elsewhere `''` is a value: `""` in a string array, `NaN` in a `duration` array, an error for a table variable or a numeric `dictionary`.
+- A character assigned to a numeric `dictionary` is stored as its code: `d(key) = '5'` stores 53, `d(key) = "5"` stores 5.
 
 #### Language
 
 - A function file on the path always takes precedence over a built-in function with the same name.
 - A variable cleared after a `global` declaration is local again: the next assignment no longer changes the global variable.
-- `clear` in a function called through another function no longer removes the variables of the calling script.
 - `clear` accepts wildcards and package functions (`clear +pkg/name`), and ignores a name that matches nothing.
-- A package function that calls its own name without the package prefix calls the global function, no longer itself.
 - A function file with a syntax error raises an error only when the function is called.
-- Very large `if`, `for`, `while`, `switch`, and `try` blocks no longer run the wrong branch. Code beyond the remaining size limits raises an error.
-- A script can add a package to the path and call it at once, even when a function has the name of the package.
 - `{` and `[` followed only by new lines before the closing bracket give an empty cell or matrix.
 - `A(i, []) = B` with an empty variable `B` leaves `A` unchanged instead of raising an error. `A(i, []) = []` still raises an error.
 - `clear global` also removes the link of the current workspace: the next assignment creates a local variable.
 - `isglobal` returns true only for a variable declared global in the current workspace.
-- `x(i)` in a function called from a method of an `@class` folder uses the overloaded `subsref` of `x`, as outside the method.
 - `ismethod` supports the classes defined by an `@class` folder and returns `false` for values without methods.
+- `T.Var = value` accepts a value with another number of columns than the existing table variable.
 
 #### Environment
 
@@ -159,24 +158,14 @@ This release introduces object-oriented programming, packages, a bytecode engine
 
 #### Performance and numerical computing
 
-- The time to read `.m` code grows linearly with its size: long scripts, long matrices, and code with many variables are read much faster. Formatting a long file with `nelson-format` or `smartindent` is linear too.
 - Improved performance of linear algebra operations (`\`, `/`, `lu`, `det`, and `chol`).
 - More consistent handling of `NaN`, `Inf`, and edge cases in linear algebra operations.
 - Consistent results across platforms for small matrices.
 - Added the `'like'` option to existing functions, including `eps`, `realmax`, and `intmax`.
-- Added support for `'Tolerance'`, `'MaxIterations'`, and `'SubspaceDimension'` in `eigs` and `svds`.
-- Added start vector options:
-  - `eigs`: `'StartVector'`.
-  - `svds`: `'LeftStartVector'` and `'RightStartVector'`.
-- `svds` now supports full matrices.
-- `eigs` and `svds` no longer raise an error when ARPACK reaches its iteration limit. They return converged values, `NaN` for non-converged values, and a warning or a `flag` output.
-- ARPACK is now used on Windows ARM64.
-- `interp1` and `spline` support unsorted sample points.
+- `interp1` supports unsorted sample points.
 - `ishermitian` supports real and complex sparse matrices.
 - `issymmetric` supports sparse matrices. The tolerance-based syntax `issymmetric(A, tol)` checks the difference between `A(i, j)` and `A(j, i)` in both directions.
 - `eig` with one output returns the correct eigenvalues of complex Hermitian matrices.
-- `kron` with complex or integer inputs no longer fails when called from a method of a class that also defines `kron`.
-- `fsolve` reaches the requested accuracy, and the optimization functions use `TolX` and `TolFun` set by `optimset`.
 - `rand` accepts the older `'state'`, `'seed'`, and `'twister'` syntaxes, and `randn` the `'state'` and `'seed'` ones, to set, read, and restore the generator state. They use the older generators, and `rand` and `randn` then have separate states until `rng('default')` or `rng(seed, generator)` is called.
 - `rem` and `mod` accept sparse arrays.
 - `^` and `.^` accept a sparse exponent with a full base and return a full result. A negative sparse base with a non-integer exponent gives a complex result instead of `NaN`.
@@ -215,18 +204,8 @@ This release introduces object-oriented programming, packages, a bytecode engine
 - `image`, `imagesc`, and `imshow` set manual axes limits to the image boundaries and leave axes unchanged when `hold` is enabled.
 - The `'characters'` unit for figures, axes, and UI components now uses a 7 by 15 point cell.
 - `Position`, `InnerPosition`, and `OuterPosition` properties of figures, axes, charts, layouts, legends, colorbars, `uicontrol`, and UI components require four finite numeric values with non-negative width and height. The same validation applies to the `Position` property of `rectangle`.
-- `heatmap` now uses a figure, a UI container, or a tiled layout as its parent instead of an axes object:
-  - The parent can be specified as the first argument or through the `'Parent'` option.
-  - The chart replaces the current axes of its parent container.
-  - The chart is accessible through `Children`, `findobj`, `gca`, and `Parent`.
-  - `title`, `xlabel`, `ylabel`, `grid`, `colormap`, `clim`, and `colorbar` operate directly on the chart.
-  - Deleting the chart also deletes its colorbar.
 - `line` and `hggroup` no longer create an axes in the current figure when a parent is explicitly specified.
 - `drawnow`, `pause`, `figure`, `waitfor`, and the command prompt now process all pending graphics and timer callbacks instead of one callback per call.
-
-#### Developer tools
-
-- `nelson.unittest.plan` with `'Shuffle'` no longer changes the current random number generator.
 
 ### Deprecated
 
