@@ -287,8 +287,19 @@ function modifiedName = addLibrarySuffix(libraryName)
       modifiedName = [libraryName, '.lib'];
     end
   else
-    modifiedName = [libraryName, getdynlibext()];
+    % Leave an already resolved library file untouched (full path to an
+    % unversioned '.so'/'.dylib' or a versioned 'libfoo.so.N'); otherwise add
+    % the shared library extension so a bare name becomes 'libfoo.so'.
+    if ~hasLibrarySuffix(libraryName)
+      modifiedName = [libraryName, getdynlibext()];
+    end
   end
+end
+%=============================================================================
+function r = hasLibrarySuffix(libraryName)
+  r = endsWith(libraryName, '.a') || ...
+    endsWith(libraryName, '.dylib') || ...
+    ~isempty(regexp(libraryName, '\.so(\.[0-9]+)*$', 'once'));
 end
 %=============================================================================
 function [r, external_libraries_modified] = checkAndPrepareExternalLibraries(external_libraries)

@@ -100,7 +100,20 @@ for encryption = {'aes256', 'aes128', 'zipcrypto'}
     asserts.isequal(r.readtext('stream.txt'), 'streamed');
     r.close();
     r = nelson.io.zip.open(bytes, 'r', 'Password', 'wrong');
-    asserts.checkerror('r.read(''note.txt'')', 'Wrong password for entry: note.txt', 'Nelson:io:zip:wrongPassword');
+    if strcmp(encryption{1}, 'zipcrypto')
+      % zipcrypto verifies a password with a single check byte, so about one
+      % wrong password in 256 slips through and the entry then fails its
+      % checksum: either rejection is correct.
+      try
+        r.read('note.txt');
+        identifier = '';
+      catch e
+        identifier = e.identifier;
+      end
+      asserts.istrue(any(strcmp(identifier, {'Nelson:io:zip:wrongPassword', 'Nelson:io:zip:checksumMismatch'})));
+    else
+      asserts.checkerror('r.read(''note.txt'')', 'Wrong password for entry: note.txt', 'Nelson:io:zip:wrongPassword');
+    end
     r.close();
   end
 end

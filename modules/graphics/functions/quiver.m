@@ -45,7 +45,6 @@ function [parent, args] = parseQuiverParent(args)
   end
 end
 %=============================================================================
-%=============================================================================
 function [x, y, u, v, args, autoXY] = parseQuiverData(args)
   firstTail = firstTailArgument(args);
   if firstTail >= 5

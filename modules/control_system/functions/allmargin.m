@@ -176,6 +176,7 @@ function [GM, w] = realAxisContinuous(num, den)
   end
   w = positiveRoots(imag(product));
   w = w(w > 0);
+  w = dropFrequencies(w, [onAxisFrequencies(num), onAxisFrequencies(den)]);
   response = polyval(num, 1i * w) ./ polyval(den, 1i * w);
   isNegative = real(response) < 0;
   w = w(isNegative);
@@ -205,12 +206,24 @@ end
 %=============================================================================
 function w = axisJumps(p, num, den, direction)
   % roots of p on the axis where the phase goes through -180 degrees
-  values = roots(p);
-  w = imag(values(abs(real(values)) <= 1e-8 * abs(values) & imag(values) > 0));
-  w = mergeClose(w);
+  w = onAxisFrequencies(p);
   before = 1i * w * (1 - 1e-6);
   phase = angle(-polyval(num, before) ./ polyval(den, before));
   w = w(phase * direction < -1e-4 & phase * direction > -pi + 1e-4);
+end
+%=============================================================================
+function w = onAxisFrequencies(p)
+  % positive frequencies of the roots of p that lie on the imaginary axis
+  values = roots(p);
+  w = imag(values(abs(real(values)) <= 1e-8 * abs(values) & imag(values) > 0));
+  w = mergeClose(w);
+end
+%=============================================================================
+function w = dropFrequencies(w, reference)
+  % remove the frequencies of w that match one of the reference frequencies
+  for r = reference
+    w = w(abs(w - r) > 1e-6 * r);
+  end
 end
 %=============================================================================
 function res = isNegativeReal(direction)

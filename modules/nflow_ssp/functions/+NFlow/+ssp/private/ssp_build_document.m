@@ -785,7 +785,6 @@ function root = buildSsb(dict, version)
     {'DictionaryEntry', 'Enumerations', 'Units', 'MetaData', 'Signature', 'Annotations'});
 end
 %=============================================================================
-%=============================================================================
 function f = validField(name)
   % A structure field name for an element name.
   f = regexprep(name, '[^A-Za-z0-9_]', '_');

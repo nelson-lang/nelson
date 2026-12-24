@@ -263,17 +263,25 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                     goto endLoopWscanf;
                 } else {
                     if (*(np - 1) == '%') {
-                        pos = -1;
-                        resf = fscanf(filepointer, "%%%n", &pos);
-                        literalConsumed = literalConsumed || pos > 0;
-                        if (resf == EOF) {
+                        // A literal "%%" matches a single '%' exactly and must
+                        // not skip leading whitespace. The C runtime's own "%%"
+                        // conversion skips whitespace on some platforms (glibc)
+                        // but not others (Windows), so match the character here
+                        // to keep the position consistent: on a mismatch the
+                        // unmatched character is pushed back so the position is
+                        // left exactly before it.
+                        int c = fgetc(filepointer);
+                        if (c == EOF) {
                             bContinue = false;
-                        } else if (pos < 0) {
+                        } else if (c != '%') {
+                            ungetc(c, filepointer);
                             errorMessage = Nelson::resolveMessageTemplate(
                                 "Nelson:stream_manager:matchingFailureFormat",
                                 "Matching failure in format.");
                             bContinue = false;
                             break;
+                        } else {
+                            literalConsumed = true;
                         }
                         dp += 2;
                     } else {

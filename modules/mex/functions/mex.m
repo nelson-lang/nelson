@@ -267,8 +267,38 @@ function library = getBlasLibrary()
   elseif ismac()
     library = 'libblas';
   else
-    library = 'libopenblas';
+    library = resolveOpenBlasFullPath();
   end
+end
+%=============================================================================
+function library = resolveOpenBlasFullPath()
+  % On Linux the BLAS runtime is often shipped without its '-dev' symlink
+  % (e.g. only libopenblas.so.0 is installed). Resolve it to the real file as
+  % a full absolute path so CMake links it directly, with no '-l' name search.
+  ext = getdynlibext();
+  searchDirs = {modulepath('nelson', 'builtin'), ...
+    '/usr/lib/x86_64-linux-gnu', ...
+    '/usr/lib/aarch64-linux-gnu', ...
+    '/lib/x86_64-linux-gnu', ...
+    '/lib/aarch64-linux-gnu', ...
+    '/usr/lib64', ...
+    '/usr/lib', ...
+    '/usr/local/lib', ...
+    '/usr/local/lib64', ...
+    '/opt/OpenBLAS/lib'};
+  % Prefer the unversioned '.so', then common versioned names.
+  suffixes = {ext, [ext, '.0'], [ext, '.3']};
+  for d = searchDirs
+    for s = suffixes
+      candidate = [d{1}, '/libopenblas', s{1}];
+      if isfile(candidate)
+        library = candidate;
+        return
+      end
+    end
+  end
+  % Nothing resolved: keep the bare name and let the linker search for it.
+  library = 'libopenblas';
 end
 %=============================================================================
 function undefines = getUndefines(params)

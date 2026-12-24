@@ -190,9 +190,20 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                     Error(L"Nelson:stream_manager:invalidFormat", L"Invalid format.");
                 } else {
                     if (*(np - 1) == '%') {
-                        int percentPos = -1;
-                        resf = fscanf(filepointer, "%%%n", &percentPos);
-                        if (resf == EOF || percentPos < 0) {
+                        // A literal "%%" matches a single '%' exactly and must
+                        // not skip leading whitespace. The C runtime's own "%%"
+                        // conversion skips whitespace on some platforms (glibc)
+                        // but not others (Windows), so match the character here
+                        // to keep the file position consistent: on a mismatch
+                        // the unmatched character is pushed back so the position
+                        // is left exactly before it.
+                        int c = fgetc(filepointer);
+                        if (c == EOF) {
+                            bContinue = false;
+                            break;
+                        }
+                        if (c != '%') {
+                            ungetc(c, filepointer);
                             bContinue = false;
                             break;
                         }

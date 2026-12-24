@@ -219,7 +219,6 @@ for k = 1:size(sizes, 1)
   close(f);
 end
 %=============================================================================
-%=============================================================================
 % without axes titles, the grid shrinks only by the room its tick labels take over the top
 f = figure('Visible', 'off', 'Position', [100 100 800 600]);
 for k = 1:4
