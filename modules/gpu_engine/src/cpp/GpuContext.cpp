@@ -343,7 +343,7 @@ GpuContext::tryInitialize()
     m_available = false;
 
 #ifdef __EMSCRIPTEN__
-    if (!EM_ASM_INT({ return typeof navigator != = 'undefined' && !!navigator.gpu; })) {
+    if (!EM_ASM_INT({ return typeof navigator != 'undefined' && !!navigator.gpu; })) {
         return;
     }
 #endif
