@@ -48,7 +48,7 @@
       <link linkend="${control_system}bode">bode</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${control_system}isstable">isstable</link>
+      <link linkend="${signal_processing}isstable">isstable</link>
     </see_also_item>
   </see_also>
   <history>

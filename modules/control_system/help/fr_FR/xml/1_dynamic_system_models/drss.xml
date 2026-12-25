@@ -53,7 +53,7 @@ isstable(sys)]]></example_item_data>
       <link linkend="${control_system}ss">ss</link>
     </see_also_item>
     <see_also_item>
-      <link linkend="${control_system}isstable">isstable</link>
+      <link linkend="${signal_processing}isstable">isstable</link>
     </see_also_item>
     <see_also_item>
       <link linkend="${control_system}stack">stack</link>
