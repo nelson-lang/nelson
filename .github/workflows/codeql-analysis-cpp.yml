@@ -20,8 +20,8 @@ permissions:
 jobs:
   analyze:
     name: Analyze (c-cpp)
-    # pinned to 24.04: the CodeQL tracer deadlocks cmake on the 26.04 preview image
-    runs-on: ubuntu-24.04
+    # same runner and dependency script as the Ubuntu build of the C/C++ CI
+    runs-on: ubuntu-26.04
     timeout-minutes: 360
     permissions:
       actions: read
@@ -35,7 +35,7 @@ jobs:
       - name: Install dependencies
         # sudo resets the environment, the script needs GITHUB_ACTIONS to skip the slow apt upgrade
         timeout-minutes: 30
-        run: sudo --preserve-env=GITHUB_ACTIONS $GITHUB_WORKSPACE/tools/install_dependencies/install-ubuntu-24.04.sh
+        run: sudo --preserve-env=GITHUB_ACTIONS $GITHUB_WORKSPACE/tools/install_dependencies/install-ubuntu-26.04.sh
 
       # the CMake build also builds the web frontends, which need npm
       - uses: actions/setup-node@v5
@@ -53,12 +53,30 @@ jobs:
           build-mode: manual
           queries: security-extended,security-and-quality
 
+      # temporary: while configure is stalled, print the process tree and the end of the cmake log
+      - name: Configure
+        timeout-minutes: 15
+        run: |
+          watchdog() {
+            for t in 90 120; do
+              sleep $t
+              echo "== watchdog: load, memory, process count =="
+              cat /proc/loadavg; free -m; ps -e | wc -l
+              echo "== watchdog: process tree =="
+              ps -ef --forest | tail -n 80
+              echo "== watchdog: cmake log tail =="
+              tail -n 60 CMakeFiles/CMakeConfigureLog.yaml || true
+            done
+          }
+          watchdog &
+          WATCHDOG=$!
+          just config "-DCMAKE_BUILD_TYPE=Release -G Ninja ."
+          pkill -P $WATCHDOG 2>/dev/null || true
+          kill $WATCHDOG 2>/dev/null || true
+
       # CodeQL traces this build: the whole tree is compiled, as in the Ubuntu CI
       - name: Build
-        run: |
-          # run cmake under a pty so its output is line-buffered: shows the real stall point, not the last flushed block
-          script -qefc "just config '-DCMAKE_BUILD_TYPE=Release -G Ninja .'" /dev/null
-          just build
+        run: just build
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
