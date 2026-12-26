@@ -1671,7 +1671,17 @@ export class MockEngine {
     if (!v || v.isChar) throw new Error(`Cannot edit '${p.name}'.`);
     const num = Number(p.value);
     if (Number.isNaN(num)) throw new Error('Value must be numeric.');
-    v.data[p.row][p.col] = num;
+    const row = v.data[p.row];
+    if (
+      !Number.isInteger(p.row) ||
+      !Number.isInteger(p.col) ||
+      !Array.isArray(row) ||
+      p.col < 0 ||
+      p.col >= row.length
+    ) {
+      throw new Error('Cell index out of range.');
+    }
+    row[p.col] = num;
     this.push('workspace.changed', {});
     this.push('var.changed', { name: p.name });
     return { ok: true };

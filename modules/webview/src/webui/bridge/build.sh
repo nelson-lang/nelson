@@ -9,8 +9,7 @@
 #
 # Special Thanks to Turiiya (https://github.com/ttytm)
 
-project_root=$(git rev-parse --show-toplevel)
-cd $project_root/bridge
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Loop through all arguments
 for opt in "$@"; do

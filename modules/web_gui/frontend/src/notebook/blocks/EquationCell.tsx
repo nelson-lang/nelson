@@ -10,6 +10,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- BlockNote supplies heterogeneous block and editor objects. */
 import { useRef, useState } from 'react';
 import katex from 'katex';
+import DOMPurify from 'dompurify';
 import { t } from '../../i18n';
 //=============================================================================
 interface EquationCellProps {
@@ -38,11 +39,20 @@ const PALETTE: { label: string; insert: string }[] = [
   { label: '∞', insert: '\\infty ' },
 ];
 //=============================================================================
+// KaTeX output is sanitized before it reaches dangerouslySetInnerHTML; the
+// MathML tags KaTeX emits are allowed so the equation still renders.
+function sanitize(html: string): string {
+  return DOMPurify.sanitize(html, {
+    ADD_TAGS: ['math', 'semantics', 'annotation', 'mrow', 'mi', 'mo', 'mn'],
+  });
+}
 function render(latex: string): string {
   try {
-    return katex.renderToString(latex || '\\,', { displayMode: true, throwOnError: false });
+    return sanitize(
+      katex.renderToString(latex || '\\,', { displayMode: true, throwOnError: false })
+    );
   } catch {
-    return latex;
+    return sanitize(latex);
   }
 }
 //=============================================================================

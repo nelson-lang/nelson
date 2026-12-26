@@ -15,7 +15,7 @@ vi.mock('../utils/i18n.js', () => ({
     let out = String(s || '');
     if (opts && typeof opts === 'object') {
       Object.entries(opts).forEach(([k, v]) => {
-        out = out.replace(new RegExp(`\{${k}\}`, 'g'), String(v));
+        out = out.split(`{${k}}`).join(String(v));
       });
     }
     return out;

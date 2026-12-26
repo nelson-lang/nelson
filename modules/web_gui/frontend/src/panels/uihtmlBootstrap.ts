@@ -104,7 +104,7 @@ export function installUiHtmlBootstrap(options: UiHtmlBootstrapOptions = {}): ()
       try {
         handlers[i](args);
       } catch (err) {
-        console.error('uihtml: listener for "' + name + '" failed', err);
+        console.error('uihtml: listener for "%s" failed', name, err);
       }
     }
   }

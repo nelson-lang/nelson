@@ -11,8 +11,8 @@ Set-StrictMode -version latest
 $ErrorActionPreference="Stop"
 
 $current_location = Get-Location
-$project_root = git rev-parse --show-toplevel
-Set-Location $project_root/bridge
+$bridge_dir = $PSScriptRoot
+Set-Location $bridge_dir
 $silent=$false
 $log_level=$null
 
@@ -47,7 +47,7 @@ if (!$?) {
 $ErrorActionPreference="Stop"
 
 # Check if node_modules\esbuild exists, if not, install using npm
-if (-not (Test-Path "$project_root\bridge\node_modules\esbuild")) {
+if (-not (Test-Path "$bridge_dir\node_modules\esbuild")) {
     if (Get-Command npm -ErrorAction SilentlyContinue) {
         if (!$silent) { Write-Host "Installing esbuild..." }
         npm install --prefix ./ esbuild

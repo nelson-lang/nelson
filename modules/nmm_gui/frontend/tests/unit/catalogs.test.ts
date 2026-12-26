@@ -11,7 +11,7 @@
 // stay in sync: every key is used, every t('key') exists, and every catalog
 // carries exactly the keys of the English reference.
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseManifest } from '../../src/components/ToolDialogs';
@@ -20,9 +20,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const localeDir = join(here, '..', '..', '..', 'locale');
 const srcDir = join(here, '..', '..', 'src');
 function sources(dir: string): string {
-  return readdirSync(dir).map(name => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? sources(path) : /\.(ts|tsx)$/.test(name) ? readFileSync(path, 'utf8') : '';
+  return readdirSync(dir, { withFileTypes: true }).map(entry => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? sources(path) : /\.(ts|tsx)$/.test(entry.name) ? readFileSync(path, 'utf8') : '';
   }).join('\n');
 }
 //=============================================================================

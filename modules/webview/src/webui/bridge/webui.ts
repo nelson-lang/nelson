@@ -53,6 +53,12 @@ class WebuiBridge {
 	#sendQueue: Uint8Array[] = [];
 	#isSending: boolean = false;
 	#bindsList: string[];
+	// Global names that must never be called from a raw packet (code execution risk)
+	#rawCallDenyList: string[] = [
+		'eval', 'Function', 'execScript',
+		'setTimeout', 'setInterval', 'setImmediate',
+		'constructor', '__proto__', 'prototype',
+	];
 	// WebUI Const
 	#WEBUI_SIGNATURE: number = 221;
 	#CMD_JS: number = 254;
@@ -761,9 +767,18 @@ class WebuiBridge {
 					const rawDataSize: number = (buffer8.length - rawDataIndex) - 1;
 					const userRawData = buffer8.subarray(rawDataIndex, (rawDataIndex + rawDataSize));
 					if (this.#log) console.log(`WebUI -> CMD -> Received Raw ${rawDataSize} bytes for [${functionName}()]`);
+					// Accept only a plain identifier that is not a dangerous global
+					if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(functionName) || this.#rawCallDenyList.includes(functionName)) {
+						if (this.#log) console.error(`WebUI -> CMD -> Rejected raw call to [${functionName}()]`);
+						break;
+					}
+					// Resolve the user function as an own property only, never from the prototype chain
+					const rawFn = Object.prototype.hasOwnProperty.call(window, functionName)
+						? (window as any)[functionName]
+						: undefined;
 					// Call the user function, and pass the raw data
-					if (typeof window[functionName] === 'function') window[functionName](userRawData);
-					else await AsyncFunction(functionName + '(userRawData)')();
+					if (typeof rawFn === 'function') rawFn(userRawData);
+					else if (this.#log) console.error(`WebUI -> CMD -> No raw function [${functionName}()] found`);
 					break;
 			}
 		}

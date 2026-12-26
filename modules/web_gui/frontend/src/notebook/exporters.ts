@@ -242,6 +242,7 @@ function fence(text: string, info = ''): string {
 function mdTableCell(runs: TextRun[]): string {
   return (
     runsToMarkdown(runs)
+      .replace(/\\/g, '\\\\')
       .replace(/\|/g, '\\|')
       .replace(/ {2}\n/g, '<br>') || ' '
   );

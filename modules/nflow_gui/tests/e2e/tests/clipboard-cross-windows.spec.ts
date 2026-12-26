@@ -23,10 +23,8 @@ import * as path from 'path';
 test('nflow clipboard copy/paste between two windows (host clipboard)', async ({
   mockPage: page,
 }) => {
-  const tmpFile = path.join(os.tmpdir(), 'nflow_clipboard_data.json');
-  try {
-    fs.unlinkSync(tmpFile);
-  } catch (_e) {}
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nflow-clipboard-'));
+  const tmpFile = path.join(tmpDir, 'clipboard_data.json');
 
   await page.exposeFunction('__e2eSetClipboardBackend', async (text: string) => {
     fs.writeFileSync(tmpFile, text, 'utf8');

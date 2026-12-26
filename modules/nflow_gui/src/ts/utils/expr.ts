@@ -455,7 +455,21 @@ const LATEX_RELATIONS: Record<string, string> = {
   '|': '\\lor',
   '||': '\\lor',
 };
-const escapeLatexText = (text: unknown) => String(text).replace(/_/g, '\\_');
+// Escape every LaTeX special character in one pass so a stray backslash cannot
+// start a command. The character class is matched once, so inserted backslashes
+// are never rescanned.
+const LATEX_TEXT_ESCAPES: Record<string, string> = {
+  '\\': '\\backslash ',
+  '&': '\\&',
+  '%': '\\%',
+  $: '\\$',
+  '#': '\\#',
+  _: '\\_',
+  '{': '\\{',
+  '}': '\\}',
+};
+const escapeLatexText = (text: unknown) =>
+  String(text).replace(/[\\&%$#_{}]/g, (ch) => LATEX_TEXT_ESCAPES[ch]);
 const precedenceOf = (node: AstNode) => {
   if (!node) return 0;
   if (node.type === 'number' || node.type === 'ident') return 5;

@@ -155,7 +155,10 @@ test('real sim error links the console entry to the block', async ({ page }) => 
     runtime: 1,
     sampleTime: 0.1,
   };
-  const modelPath = path.join(os.tmpdir(), 'nf_b2b_alg_loop.nflow');
+  const modelPath = path.join(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'nf-b2b-')),
+    'alg_loop.nflow'
+  );
   fs.writeFileSync(modelPath, JSON.stringify(loopModel));
   await page.evaluate(async () => {
     const p = (window as any).__nf_lib_ready_promise as Promise<unknown> | undefined;

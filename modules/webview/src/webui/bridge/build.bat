@@ -1,10 +1,8 @@
 @echo off
 SETLOCAL EnableDelayedExpansion
 
-REM Get current location and project root
-cd %~dp0
-FOR /F "tokens=*" %%i IN ('git rev-parse --show-toplevel') DO SET project_root=%%i
-cd %project_root%/bridge
+REM Move to the bridge directory (where this script lives)
+cd /d %~dp0
 
 REM Check which python command is available
     SET python_cmd=python
@@ -23,7 +21,7 @@ REM Check which python command is available
     @REM )
 
 REM Check if node_modules\esbuild exists, if not, install using npm
-IF NOT EXIST "%project_root%\bridge\node_modules\esbuild\" (
+IF NOT EXIST "%~dp0node_modules\esbuild\" (
     where npm > NUL 2>&1
     IF %errorlevel%==0 (
         echo Installing esbuild...
