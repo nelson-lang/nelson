@@ -56,7 +56,9 @@ jobs:
       # CodeQL traces this build: the whole tree is compiled, as in the Ubuntu CI
       - name: Build
         run: |
-          just config "-DCMAKE_BUILD_TYPE=Release -G Ninja ."
+          # force serial HDF5: the MPI variant's compiler wrapper hangs under the CodeQL tracer
+          sudo update-alternatives --set hdf5.pc /usr/lib/x86_64-linux-gnu/pkgconfig/hdf5-serial.pc
+          just config "-DCMAKE_BUILD_TYPE=Release -DHDF5_PREFER_PARALLEL=OFF -G Ninja ."
           just build
 
       - name: Perform CodeQL Analysis
