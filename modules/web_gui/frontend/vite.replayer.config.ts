@@ -44,9 +44,12 @@ function singleFileRenderer(): Plugin {
       const entry = bundle[ENTRY_FILE];
       if (entry && entry.type === 'chunk') {
         if (css) {
-          const inject = `(function(){try{var s=document.createElement('style');s.textContent=${JSON.stringify(
-            css
-          )};document.head.appendChild(s);}catch(e){}})();\n`;
+          // Escape chars JSON.stringify leaves raw but that are unsafe in JS source.
+          const cssLiteral = JSON.stringify(css)
+            .replace(/</g, '\\u003C')
+            .replace(/\u2028/g, '\\u2028')
+            .replace(/\u2029/g, '\\u2029');
+          const inject = `(function(){try{var s=document.createElement('style');s.textContent=${cssLiteral};document.head.appendChild(s);}catch(e){}})();\n`;
           entry.code = inject + entry.code;
         }
         // The host webview has no Node globals, so a surviving process.env read

@@ -163,11 +163,8 @@ export async function isDarkMode(): Promise<boolean | null> {
       const fn = (globalThis as any).isDarkMode;
       if (typeof fn === 'function') {
         try {
-          const r = fn();
-          if (r && typeof (r as any).then === 'function') {
-            const awaited = await r;
-            return awaited === true || String(awaited).toLowerCase() === 'true';
-          }
+          // await handles both a synchronous value and a returned promise.
+          const r = await fn();
           return r === true || String(r).toLowerCase() === 'true';
         } catch (_e) {}
       }

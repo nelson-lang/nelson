@@ -375,8 +375,6 @@ function restoreConnectionLabels(connection: unknown, data: Record<string, unkno
 }
 //=============================================================================
 export async function pasteSelection(): Promise<boolean> {
-  if (!rendererRef || !rendererRef.current) return false;
-
   // In a newly opened window blockTemplates may still be empty, and createBlock()
   // would return null for every type. __nf_lib_ready_promise resolves after
   // initLibraries() AND refreshBlockTemplates().
@@ -388,6 +386,7 @@ export async function pasteSelection(): Promise<boolean> {
     // proceed; createBlock falls back to refreshBlockTemplates
   }
 
+  // Re-check after the await: the window or its renderer can be torn down while we wait.
   if (!rendererRef || !rendererRef.current) return false;
   const renderer = rendererRef.current;
   let text: string | null = null;

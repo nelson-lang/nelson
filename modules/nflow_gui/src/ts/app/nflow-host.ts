@@ -298,7 +298,7 @@ export class WasmWorkerHost implements NFlowHost {
     cwd: string;
     entries: Array<{ name: string; path: string; isDir: boolean; size: number }>;
   }> {
-    let cwd = DEFAULT_ENGINE_DIRECTORY;
+    let cwd: string;
     try {
       cwd = normalizeEnginePath(path, ENGINE_ROOTS);
     } catch {

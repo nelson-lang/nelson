@@ -101,6 +101,14 @@ export function ProfilerPanel(): JSX.Element {
   const joinPath = (dir: string, name: string) =>
     dir.endsWith('/') || dir.endsWith('\\') ? dir + name : `${dir}/${name}`;
 
+  const sanitizeReportUrl = (url: string): string => {
+    const trimmed = url.trim();
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(trimmed);
+    // Relative URLs are safe; absolute URLs must use a non-executable scheme.
+    if (scheme && !/^(https?|file|blob)$/i.test(scheme[1])) return '';
+    return trimmed;
+  };
+
   const exportProfile = async (destination: string) => {
     if (busy || running) return;
     setBusy(true);
@@ -112,10 +120,12 @@ export function ProfilerPanel(): JSX.Element {
         { path: destination }
       );
       if (typeof result.on === 'boolean') setRunning(result.on);
+      // Never open a javascript:/data: URL that would run as script.
+      const safeUrl = sanitizeReportUrl(result.url ?? '');
       setExportPath(result.index ?? result.path ?? '');
-      setExportUrl(result.url ?? '');
+      setExportUrl(safeUrl);
       setExportDialogOpen(false);
-      if (result.url) window.open(result.url, '_blank', 'noopener');
+      if (safeUrl) window.open(safeUrl, '_blank', 'noopener');
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       setExportError(message);

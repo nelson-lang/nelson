@@ -222,8 +222,7 @@ async function runSimulationCpp({
       signal,
       stopGraceMs
     );
-    let startOrResult: { status?: unknown; runId?: unknown; delivery?: unknown } | unknown =
-      resultPayload;
+    let startOrResult: { status?: unknown; runId?: unknown; delivery?: unknown } | unknown;
     try {
       startOrResult = parseSimulationPayload(resultPayload);
     } catch {
@@ -268,7 +267,7 @@ async function runSimulationCpp({
   unsubscribeFinal();
   if (resultPayload === STOPPED) return { status: 'stopped', session: null };
 
-  let result: unknown = resultPayload;
+  let result: unknown;
   try {
     result = parseSimulationPayload(resultPayload);
   } catch (err) {

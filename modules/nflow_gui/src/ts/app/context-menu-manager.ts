@@ -401,7 +401,7 @@ function handleBlockAction(action: string | null) {
       } catch (_e) {}
       break;
     case 'generateSubsystemCode':
-      if (block && typeof _onGenerateBlockCode === 'function') {
+      if (typeof _onGenerateBlockCode === 'function') {
         _onGenerateBlockCode(block);
       }
       break;
@@ -481,10 +481,8 @@ function handleCanvasAction(action: string | null) {
       break;
     case 'recalculateWires': {
       // Force a full routing pass even when auto-route is disabled.
-      if (stateRef) {
-        stateRef.routingDirty = true;
-        stateRef.fastRouting = false;
-      }
+      stateRef.routingDirty = true;
+      stateRef.fastRouting = false;
       try {
         // Prefer forceFullRoute (full A* pass, may be async); fall back to
         // updateConnections(true).
@@ -504,7 +502,7 @@ function handleCanvasAction(action: string | null) {
       } catch (_e) {}
       break;
     case 'selectAll': {
-      if (stateRef && stateRef.blocks) {
+      if (stateRef.blocks) {
         const allBlockIds = new Set(Array.from(stateRef.blocks.keys()));
         const allConns = new Set(stateRef.connections || []);
         if (rendererRef?.current && typeof rendererRef.current.setMultiSelection === 'function') {

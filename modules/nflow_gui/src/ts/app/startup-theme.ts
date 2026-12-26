@@ -16,7 +16,7 @@ export async function applyStartupTheme(): Promise<void> {
   await loadThemes();
   const themes = getThemes();
   if (themes.length > 0) {
-    let chosenTheme: any = themes.find((t: any) => t.id === 'light') || themes[0];
+    let chosenTheme: any;
     let isDarkDetected = false;
     try {
       // Prefer seeded value from sessionStorage (same-window) then localStorage.

@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { beforeAll, test, expect, vi } from 'vitest';
 import * as eh from './event-handlers';
 import { state } from './state';
 //=============================================================================
@@ -63,8 +64,6 @@ test('non-text form controls retain native behavior for other keys', () => {
   expect(eh.shouldUseNativeKeyboardBehavior(range, false)).toBe(true);
   expect(eh.shouldUseNativeKeyboardBehavior(select, false)).toBe(true);
 });
-//=============================================================================
-import { beforeAll, test, expect, vi } from 'vitest';
 //=============================================================================
 let mod: any;
 beforeAll(async () => {

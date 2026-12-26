@@ -327,6 +327,10 @@
       }
 
       window.addEventListener('message', (ev) => {
+        // Accept same-origin, or the null/empty origin of a WebView/sandboxed frame.
+        if (ev.origin && ev.origin !== 'null' && ev.origin !== window.location.origin) {
+          return;
+        }
         const d = ev && ev.data;
         if (!d) return;
         // The toc announces itself when ready; (re)send the pending target then.

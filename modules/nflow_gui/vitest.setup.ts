@@ -243,7 +243,10 @@ if (typeof Element !== 'undefined') {
     } catch {
       // fall through
     }
-    return origError.apply(this, args as any);
+    const safeArgs = args.map((a) =>
+      typeof a === 'string' ? a.replace(/[\u0000-\u001F\u007F]/g, ' ') : a
+    );
+    return origError.apply(this, safeArgs as any);
   };
 }
 //=============================================================================

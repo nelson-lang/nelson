@@ -36,7 +36,7 @@ export function niceStep(range: number, target = 5) {
   const raw = range / target;
   const pow = Math.pow(10, Math.floor(Math.log10(raw)));
   const scaled = raw / pow;
-  let step = 1;
+  let step: number;
   if (scaled <= 1) step = 1;
   else if (scaled <= 2) step = 2;
   else if (scaled <= 5) step = 5;

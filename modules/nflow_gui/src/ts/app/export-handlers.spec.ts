@@ -7,13 +7,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { beforeAll, test, expect } from 'vitest';
 import * as eh from './export-handlers';
 //=============================================================================
 test('export-handlers module loads', () => {
   expect(typeof eh).toBe('object');
 });
-//=============================================================================
-import { beforeAll, test, expect } from 'vitest';
 //=============================================================================
 let mod: any;
 beforeAll(async () => {

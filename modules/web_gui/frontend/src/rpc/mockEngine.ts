@@ -1681,7 +1681,8 @@ export class MockEngine {
     ) {
       throw new Error('Cell index out of range.');
     }
-    row[p.col] = num;
+    // splice writes at a validated numeric index without a dynamic property name.
+    row.splice(p.col, 1, num);
     this.push('workspace.changed', {});
     this.push('var.changed', { name: p.name });
     return { ok: true };

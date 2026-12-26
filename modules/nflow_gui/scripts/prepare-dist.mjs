@@ -12,9 +12,10 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { promisify } from 'util';
-import { exec as _exec } from 'child_process';
+import { exec as _exec, execFile as _execFile } from 'child_process';
 import { inlineStylesheetImport } from './shared-styles.mjs';
 const exec = promisify(_exec);
+const execFile = promisify(_execFile);
 
 async function hashRenameAppScripts(htmlPath, appDir) {
   try {
@@ -162,7 +163,7 @@ async function main() {
       const moduleRoot = path.dirname(repoRoot);
       const stripScript = path.join(moduleRoot, 'scripts', 'strip-dist-ts.mjs');
       console.log('Running strip-dist-ts to remove generated .ts files from dist...');
-      await exec(`node "${stripScript}" "${distRoot}"`, { cwd: moduleRoot });
+      await execFile('node', [stripScript, distRoot], { cwd: moduleRoot });
     } catch (err) {
       console.warn('strip-dist-ts failed:', err && err.message ? err.message : err);
     }

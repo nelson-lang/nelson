@@ -807,7 +807,7 @@ export async function startApp(): Promise<void> {
       }
 
       try {
-        await initI18n(locale || 'en_US');
+        await initI18n(locale);
         localizeDOM(document);
         refreshNFlowNativeMenu();
       } catch (_e) {

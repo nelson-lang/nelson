@@ -498,8 +498,8 @@ function attachKnob(block: Block): (value: number) => void {
   const onPointer = (event: PointerEvent) => {
     event.stopPropagation();
     const group = block.group as SVGGraphicsElement;
-    let localX = cx;
-    let localY = cy;
+    let localX: number;
+    let localY: number;
     try {
       const matrix = group.getScreenCTM?.();
       if (!matrix) throw new Error('Missing screen transform');
@@ -714,7 +714,7 @@ function attachStateControl(block: Block, kind: string): (value: number) => void
     'keydown',
     (rawEvent) => {
       const event = rawEvent as KeyboardEvent;
-      let next = selected;
+      let next: number;
       if (event.key === 'ArrowRight' || event.key === 'ArrowDown')
         next = (selected + 1) % items.length;
       else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp')
@@ -928,7 +928,7 @@ export function dashboardRenderer(block: Block, _helpers: Helpers): void {
   const zAnchor = dragRect && dragRect.parentNode === group ? dragRect.nextSibling : null;
   renderFrame(block);
   renderDashboardLabel(block);
-  let update: (value: any, series?: number[][], times?: number[]) => void = () => {};
+  let update: (value: any, series?: number[][], times?: number[]) => void;
   if (type === 'DashboardScope') update = renderScope(block);
   else if (type === 'DashboardDisplay') update = renderDisplay(block);
   else if (type === 'Gauge' || type === 'HalfGauge' || type === 'QuarterGauge')

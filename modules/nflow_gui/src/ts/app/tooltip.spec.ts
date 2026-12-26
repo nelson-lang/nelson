@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { vi } from 'vitest';
+import { beforeAll, describe, beforeEach, afterEach, test, expect } from 'vitest';
 import { initTooltip, disposeTooltip } from './tooltip.js';
 //=============================================================================
 describe('tooltip behavior', () => {
@@ -141,8 +142,6 @@ describe('tooltip init/dispose', () => {
     expect(tip!.textContent).toMatch(/B|port/);
   });
 });
-//=============================================================================
-import { beforeAll, test, expect } from 'vitest';
 //=============================================================================
 let mod: any;
 beforeAll(async () => {

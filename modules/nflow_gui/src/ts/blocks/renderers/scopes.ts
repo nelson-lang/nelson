@@ -219,7 +219,7 @@ export function renderScopes(block: Block, deps: BlockPanelDeps): boolean {
         };
         const hex = colorToHex(initialColor);
         if (hex) bgInputXY.value = hex;
-        else bgInputXY.value = initialColor || '';
+        else bgInputXY.value = initialColor;
         try {
           const plotEl = (block as Record<string, unknown>)['scopePlot'] as
             Element | undefined | null;

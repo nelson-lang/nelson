@@ -274,6 +274,10 @@ export function HelpPanel(): JSX.Element {
   // panel can load the next page the same way.
   useEffect(() => {
     const onRichLink = (event: MessageEvent<{ source?: string; href?: string }>) => {
+      // Accept same-origin, or the null/empty origin of a WebView/sandboxed frame.
+      if (event.origin && event.origin !== 'null' && event.origin !== window.location.origin) {
+        return;
+      }
       if (event.data?.source !== 'nelson-wasm-help' || !event.data.href || !richPath.current) {
         return;
       }

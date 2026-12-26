@@ -292,9 +292,7 @@ export function computeSchematicLayout(
       let cr = col.get(bb.net) as number;
       if (cl > cr) {
         leftPin = bb;
-        const t = cl;
         cl = cr;
-        cr = t;
       }
       const rot = leftPin.side === 'left' ? 0 : 180; // low-column pin on the left
       const x = place('rail', colX(cl), b.width);

@@ -656,6 +656,10 @@
 
   // The parent relays previous/next siblings computed from the table of contents.
   window.addEventListener("message", function (ev) {
+    // Accept same-origin, or the null/empty origin of a WebView/sandboxed frame.
+    if (ev.origin && ev.origin !== "null" && ev.origin !== window.location.origin) {
+      return;
+    }
     var d = ev && ev.data;
     if (d && d.type === "nelson-neighbors") {
       renderNeighbors(d.prev, d.next);

@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { beforeAll, test, expect } from 'vitest';
 import * as tm from './title-manager';
 //=============================================================================
 test('title-manager module loads', () => {
@@ -28,8 +29,6 @@ describe('buildTitleName', () => {
     expect(buildTitleName(123)).toBe('NFlow - 123');
   });
 });
-//=============================================================================
-import { beforeAll, test, expect } from 'vitest';
 //=============================================================================
 let mod: any;
 beforeAll(async () => {

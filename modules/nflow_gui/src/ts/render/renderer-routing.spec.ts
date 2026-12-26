@@ -12,6 +12,8 @@ beforeEach(async () => {
   mod = await import('../../../dist/render/wire/renderer-routing.js');
 });
 //=============================================================================
+import { describe, expect, test, vi } from 'vitest';
+//=============================================================================
 test('applyWorkerFullRoute applies points to connections and calls helpers', () => {
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   const conn: any = { from: 'a', to: 'b', points: null, path };
@@ -86,7 +88,6 @@ test('updateConnections fastRouting path calls applyWirePathsFast', () => {
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { describe, expect, test, vi } from 'vitest';
 import { makeRoutingHandlers } from './wire/renderer-routing.js';
 //=============================================================================
 describe('renderer-routing handlers', () => {

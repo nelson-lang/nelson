@@ -48,6 +48,8 @@ function postNelsonMessage(page: Page, message: Record<string, unknown>) {
           reject(new Error('Timed out waiting for Nelson postMessage reply'));
         }, 5000);
         function onMessage(event: MessageEvent) {
+          if (event.origin && event.origin !== 'null' && event.origin !== window.location.origin)
+            return;
           if (
             event.data?.nelson !== 'web-desktop' ||
             event.data?.id !== id ||

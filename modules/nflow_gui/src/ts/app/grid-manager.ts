@@ -62,7 +62,7 @@ export async function loadGridSettings(): Promise<void> {
 
             if (cfg) {
               if (typeof cfg.gridVisible === 'boolean') gridVisible = cfg.gridVisible;
-              if (cfg && Number.isFinite(Number(cfg.gridSize))) gridSize = Number(cfg.gridSize);
+              if (Number.isFinite(Number(cfg.gridSize))) gridSize = Number(cfg.gridSize);
               updateGridVisibility();
               updateGridSize();
               updateUI();

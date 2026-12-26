@@ -57,13 +57,15 @@ interface ExampleModel {
 }
 //=============================================================================
 // Demos not required to reach "Done" in the window: interactive or free-running
-// by design (dashboard, real-time loop), or too slow under an ASAN build (a
-// Nelson-function block re-enters the interpreter every step). They must still
-// start and stay error-free; the CLI sim() checks cover completion. Keyed by
-// file base name.
+// by design (dashboard, real-time loop), too slow under an ASAN build (a
+// Nelson-function block re-enters the interpreter every step), or a heavy DAE
+// switching solve whose steps cost more than the window allows (the buck
+// converter with its 20us step over a stiff circuit). They must still start and
+// stay error-free; the CLI sim() checks cover completion. Keyed by file base name.
 const NO_COMPLETION = new Set<string>([
   'Dashboard_Runtime_Demo.nflow',
   'Nelson_Function_Demo.nflow',
+  'Acausal_Buck_Converter_PID_Demo.nflow',
 ]);
 //=============================================================================
 // Demos whose shipped runtime is too long for the window (e.g. a real-time demo

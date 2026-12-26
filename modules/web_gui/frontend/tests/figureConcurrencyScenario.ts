@@ -82,7 +82,7 @@ export async function figureConcurrencyScenario(page: Page) {
     'asserts.isapprox([a.View a.CameraPosition a.CameraTarget a.XLim a.YLim a.ZLim],saved,1e-8); asserts.isapprox([a.Position;b.Position],slots,2e-3)'
   );
   await show();
-  point = await hold();
+  await hold();
   await page.getByRole('tab', { name: /Concurrent navigation/ }).click({ button: 'right' });
   await page.getByText('Close panel', { exact: true }).click();
   await page.mouse.up();

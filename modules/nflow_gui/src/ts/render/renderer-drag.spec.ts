@@ -13,6 +13,8 @@ beforeEach(async () => {
   document.body.innerHTML = '';
 });
 //=============================================================================
+import { describe, expect, test } from 'vitest';
+//=============================================================================
 test('does not start drag before threshold', async () => {
   const block: any = {
     id: 'b1',
@@ -205,7 +207,6 @@ test('rollback on collision calls updateBlockTransform with animated true', asyn
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-import { describe, expect, test } from 'vitest';
 import { makeDragHandlers } from './interaction/renderer-drag.js';
 //=============================================================================
 describe('renderer-drag basic', () => {

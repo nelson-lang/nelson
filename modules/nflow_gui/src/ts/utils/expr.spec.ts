@@ -67,7 +67,7 @@ test('exprToLatex renders special functions and escapes identifiers', () => {
   ];
   for (const [inp, want] of samples) {
     const out = expr.exprToLatex(inp);
-    expect(out).toContain(want.replace(/\\/g, '\\'));
+    expect(out).toContain(want);
   }
   const out2 = expr.exprToLatex('var_name+1');
   expect(out2).toContain('\\mathrm{var\\_name}');

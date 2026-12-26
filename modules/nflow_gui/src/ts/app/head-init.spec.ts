@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { beforeAll, test, expect } from 'vitest';
 import * as hi from './head-init';
 //=============================================================================
 test('head-init module loads', () => {
@@ -25,8 +26,6 @@ describe('head-init RPC bootstrap', () => {
     expect((window as any).saveFileDialog).toBeUndefined();
   });
 });
-//=============================================================================
-import { beforeAll, test, expect } from 'vitest';
 //=============================================================================
 beforeAll(async () => {
   await import('../../../dist/app/head-init.js').catch(() => null);

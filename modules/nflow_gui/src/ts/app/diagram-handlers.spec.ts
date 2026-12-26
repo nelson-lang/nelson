@@ -7,13 +7,12 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { beforeAll, test, expect } from 'vitest';
 import * as dh from './diagram-handlers';
 //=============================================================================
 test('diagram-handlers module loads', () => {
   expect(typeof dh).toBe('object');
 });
-//=============================================================================
-import { beforeAll, test, expect } from 'vitest';
 //=============================================================================
 let mod: any;
 beforeAll(async () => {

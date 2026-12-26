@@ -16,12 +16,16 @@ const dist = resolve(frontend, 'dist'); // modules/web_gui/frontend/dist
 const repoRoot = resolve(frontend, '..', '..', '..');
 
 const indexPath = join(dist, 'index.html');
-if (!existsSync(indexPath)) {
+
+// Read directly and report a missing file via the error, rather than an
+// existsSync check that would race the later write to the same path.
+let html;
+try {
+  html = readFileSync(indexPath, 'utf8');
+} catch {
   console.error(`[postbuild] ${indexPath} not found — did the build run?`);
   process.exit(1);
 }
-
-let html = readFileSync(indexPath, 'utf8');
 
 // Keep the WebUI bridge out of Vite's HTML transform, then restore it in the
 // shipped file before the application bundle. Standalone dev runs without this

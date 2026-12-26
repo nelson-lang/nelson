@@ -1610,6 +1610,10 @@ export class WasmDesktopBackend implements LocalRpcBackend {
     limit = this.options.runtimeCapabilities?.limits.maxSourceBytes ?? 4 * 1024 * 1024,
     signal?: AbortSignal
   ): Promise<Uint8Array> {
+    // Downloads are cross-origin by design, but restrict the scheme to http(s).
+    if (!/^https?:\/\//i.test(url)) {
+      throw new Error(`${description} download failed: only http(s) URLs are allowed`);
+    }
     let response: Response;
     try {
       response = signal ? await fetch(url, { signal }) : await fetch(url);

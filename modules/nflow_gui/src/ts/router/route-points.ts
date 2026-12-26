@@ -71,10 +71,7 @@ export function applyRoutePointsSnapshot(
   }
 
   const byKeyRaw =
-    snap &&
-    typeof snap === 'object' &&
-    (snap as Snapshot).byKey &&
-    typeof (snap as Snapshot).byKey === 'object'
+    (snap as Snapshot).byKey && typeof (snap as Snapshot).byKey === 'object'
       ? (snap as Snapshot).byKey
       : null;
   if (!byKeyRaw) return 0;

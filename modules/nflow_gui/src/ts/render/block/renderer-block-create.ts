@@ -81,13 +81,11 @@ export function makeBlockCreation(ctx: RendererCtx) {
     const typeKey = String(type || '');
     const typeNorm = typeKey.toLowerCase();
     let template = (blockTemplates as any)[typeKey];
-    let _foundBy: string | null = null;
     if (!template) {
       // try to rebuild templates (tests sometimes mutate loaded libraries)
       try {
         refreshBlockTemplates();
         template = (blockTemplates as any)[typeKey];
-        if (template) _foundBy = 'module-after-refresh';
       } catch (_e) {
         // ignore
       }
@@ -102,7 +100,6 @@ export function makeBlockCreation(ctx: RendererCtx) {
             if (k === typeKey) continue;
             if (kNorm === typeNorm || kNorm.endsWith('.' + typeNorm) || k.endsWith('.' + typeKey)) {
               template = (blockTemplates as any)[k];
-              _foundBy = `module-ns:${k}`;
               break;
             }
           } catch (_e) {}
@@ -116,7 +113,6 @@ export function makeBlockCreation(ctx: RendererCtx) {
       // saved diagram or subsystem view still needs to render their ports.
       if (isEngineNativeBlockType(typeKey)) {
         template = engineNativeTemplate(typeKey, options);
-        _foundBy = 'engine-native';
       }
     }
     if (!template) {
@@ -141,7 +137,6 @@ export function makeBlockCreation(ctx: RendererCtx) {
           } catch (_e) {}
         }
         if (template) {
-          _foundBy = _foundBy || 'window-ns';
           try {
             refreshBlockTemplates();
           } catch (_e) {}

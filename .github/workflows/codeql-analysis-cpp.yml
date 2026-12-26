@@ -22,7 +22,6 @@ jobs:
     name: Analyze (c-cpp)
     # same runner and dependency script as the Ubuntu build of the C/C++ CI
     runs-on: ubuntu-26.04
-    timeout-minutes: 360
     permissions:
       actions: read
       contents: read

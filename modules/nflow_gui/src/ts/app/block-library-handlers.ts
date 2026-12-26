@@ -358,7 +358,6 @@ export function renderBlockLibrary(): void {
     return;
   }
   window.__renderBlockLibraryRetryCount = 0;
-  if (!blockLibraryGroups) return;
   const groups = [...(blockLibrary || [])];
 
   const helpers = {

@@ -12,6 +12,8 @@ beforeEach(async () => {
   mod = await import('../../../dist/render/wire/renderer-wire-geometry.js');
 });
 //=============================================================================
+import { describe, expect, test } from 'vitest';
+//=============================================================================
 test('countTurns computes correct number of turns', () => {
   const mh = mod.makeWireGeometryHandlers({});
   const pts = [
@@ -157,7 +159,6 @@ test('tryShorterOrthogonalPath rejects when checkPortDirections or segmentHitsAn
   expect(out2).toEqual(pts);
 });
 //=============================================================================
-import { describe, expect, test } from 'vitest';
 import { makeWireGeometryHandlers } from './wire/renderer-wire-geometry.js';
 //=============================================================================
 describe('renderer-wire-geometry factory', () => {

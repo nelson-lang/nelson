@@ -38,12 +38,18 @@ export function renderLabelNode(block: any, label: any, { showNode = true } = {}
   }
 }
 //=============================================================================
+// Escape LaTeX specials in a single pass so an unexpected backslash cannot start
+// a command. The label text is validated to identifiers, but keep this robust.
+function escapeLatexText(text: string): string {
+  return text.replace(/[\\_&%$#{}]/g, (ch) => (ch === '\\' ? '\\backslash ' : '\\' + ch));
+}
+//=============================================================================
 export function formatLabelTeX(label: any) {
   const text = String(label || '').trim();
   if (!text) return '';
   if (/^[A-Za-z][A-Za-z0-9_]*$/.test(text)) {
     const match = text.match(/^([A-Za-z][A-Za-z0-9]*)(.*)$/);
-    if (!match) return `\\mathsf{${text.replace(/_/g, '\\_')}}`;
+    if (!match) return `\\mathsf{${escapeLatexText(text)}}`;
     const base = match[1];
     const rest = match[2] || '';
     if (!rest) {
@@ -57,7 +63,7 @@ export function formatLabelTeX(label: any) {
         return `\\mathsf{${base}}${rest}`;
       }
       // Multi-word name like p_plant_out or pi_plant_out: escape underscores.
-      return `\\mathsf{${text.replace(/_/g, '\\_')}}`;
+      return `\\mathsf{${escapeLatexText(text)}}`;
     }
   }
   return text;

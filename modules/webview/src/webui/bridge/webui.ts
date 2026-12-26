@@ -7,7 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
-'use-strict'; // Force strict mode for transpiled
+'use strict'; // Force strict mode for transpiled
 
 /*
   WebUI Bridge
@@ -25,6 +25,12 @@
 
 //@ts-ignore use *.ts import real extension
 import { AsyncFunction, addRefreshableEventListener } from './utils.ts';
+
+// Strip control characters (newlines, tabs) from values before logging so an
+// attacker-controlled string cannot forge extra log lines.
+function sanitizeForLog(value: unknown): string {
+	return String(value).replace(/[\u0000-\u001F\u007F]/g, ' ');
+}
 
 type DataTypes = string | number | boolean | Uint8Array;
 
@@ -596,9 +602,9 @@ class WebuiBridge {
 						// 4: [Script]
 						const script: string = this.#getDataStrFromPacket(buffer8, this.#PROTOCOL_DATA);
 						const scriptSanitize = script.replace(/(?:\r\n|\r|\n)/g, '\n');
-						if (this.#log) console.log(`WebUI -> CMD -> JS [${scriptSanitize}]`);
+						if (this.#log) console.log(`WebUI -> CMD -> JS [${sanitizeForLog(scriptSanitize)}]`);
 						// Get callback result
-						let FunReturn = 'undefined';
+						let FunReturn: string;
 						let FunError = false;
 						try {
 							FunReturn = await AsyncFunction(scriptSanitize)();
@@ -663,7 +669,7 @@ class WebuiBridge {
 						// 4: [Call Response]
 						const callResponse: string = this.#getDataStrFromPacket(buffer8, this.#PROTOCOL_DATA);
 						if (this.#log) {
-							console.log(`WebUI -> CMD -> Call Response [${callResponse}]`);
+							console.log(`WebUI -> CMD -> Call Response [${sanitizeForLog(callResponse)}]`);
 						}
 						if (this.#callPromiseResolve[callId]) {
 							if (this.#log) {
@@ -682,7 +688,7 @@ class WebuiBridge {
 					// 3: [CMD]
 					// 4: [URL]
 					const url: string = this.#getDataStrFromPacket(buffer8, this.#PROTOCOL_DATA);
-					if (this.#log) console.log(`WebUI -> CMD -> Navigation [${url}]`);
+					if (this.#log) console.log(`WebUI -> CMD -> Navigation [${sanitizeForLog(url)}]`);
 					this.#close(this.#CMD_NAVIGATION, url);
 					break;
 				case this.#CMD_NEW_ID:
@@ -693,7 +699,7 @@ class WebuiBridge {
 					// 3: [CMD]
 					// 4: [New Element]
 					const newElement: string = this.#getDataStrFromPacket(buffer8, this.#PROTOCOL_DATA);
-					if (this.#log) console.log(`WebUI -> CMD -> New Bind ID [${newElement}]`);
+					if (this.#log) console.log(`WebUI -> CMD -> New Bind ID [${sanitizeForLog(newElement)}]`);
 					if (!this.#bindsList.includes(newElement)) this.#bindsList.push(newElement);
 					// Generate objects
 					this.#updateBindsList();
@@ -766,10 +772,10 @@ class WebuiBridge {
 					const rawDataIndex: number = this.#PROTOCOL_DATA + functionName.length + 1;
 					const rawDataSize: number = (buffer8.length - rawDataIndex) - 1;
 					const userRawData = buffer8.subarray(rawDataIndex, (rawDataIndex + rawDataSize));
-					if (this.#log) console.log(`WebUI -> CMD -> Received Raw ${rawDataSize} bytes for [${functionName}()]`);
+					if (this.#log) console.log(`WebUI -> CMD -> Received Raw ${rawDataSize} bytes for [${sanitizeForLog(functionName)}()]`);
 					// Accept only a plain identifier that is not a dangerous global
 					if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(functionName) || this.#rawCallDenyList.includes(functionName)) {
-						if (this.#log) console.error(`WebUI -> CMD -> Rejected raw call to [${functionName}()]`);
+						if (this.#log) console.error(`WebUI -> CMD -> Rejected raw call to [${sanitizeForLog(functionName)}()]`);
 						break;
 					}
 					// Resolve the user function as an own property only, never from the prototype chain

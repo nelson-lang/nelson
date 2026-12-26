@@ -73,8 +73,8 @@ export function rememberHelpWindowGeometry(): void {
 // position on a monitor that is gone does not open the window off-screen.
 function windowFeatures(): string {
   const saved = readGeometry();
-  let width = DEFAULT_WIDTH;
-  let height = DEFAULT_HEIGHT;
+  let width: number;
+  let height: number;
   let left: number | null = null;
   let top: number | null = null;
   try {

@@ -98,8 +98,10 @@ async function bench(
 //=============================================================================
 (async () => {
   try {
-    const dataFile =
+    const dataParam =
       new URLSearchParams(window.location.search).get('data') ?? 'bunny-displaylist.json';
+    // Restrict to a plain filename so the query string cannot point the fetch elsewhere.
+    const dataFile = /^[\w.-]+$/.test(dataParam) ? dataParam : 'bunny-displaylist.json';
     log(`dataset: ${dataFile}`);
     const response = await fetch(`./${dataFile}`);
     const dl = (await response.json()) as FigureDisplayListResult;

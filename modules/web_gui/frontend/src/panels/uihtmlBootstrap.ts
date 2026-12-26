@@ -143,6 +143,10 @@ export function installUiHtmlBootstrap(options: UiHtmlBootstrapOptions = {}): ()
   };
 
   function onMessage(event: MessageEvent): void {
+    // Accept same-origin, or the null/empty origin of a WebView/sandboxed frame.
+    if (event.origin && event.origin !== 'null' && event.origin !== view.location.origin) {
+      return;
+    }
     const message = event.data as (UiHtmlHostMessage & { revision?: number }) | null | undefined;
     if (!message || typeof message !== 'object') {
       return;

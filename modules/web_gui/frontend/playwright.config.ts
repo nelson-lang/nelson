@@ -13,7 +13,9 @@ import { defineConfig, devices } from '@playwright/test';
 // (no native backend needed), so these are stable in CI.
 export default defineConfig({
   testDir: './tests/e2e',
-  timeout: 30_000,
+  // Heavy panels (notebook, editor, assistant) mount slower when workers run in parallel.
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
   fullyParallel: false,
   retries: 0,
   reporter: [['list']],

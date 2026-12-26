@@ -90,8 +90,18 @@ async function rgbaBitmapSource(
   return { source: bitmap, sourceId: primitive.imageId };
 }
 //=============================================================================
+function isLocalImageUrl(url: string): boolean {
+  if (/^(data:|blob:)/i.test(url)) return true;
+  try {
+    return new URL(url, self.location.href).origin === self.location.origin;
+  } catch {
+    return false;
+  }
+}
 async function urlImageSource(url: string): Promise<CachedImageSource | null> {
   if (typeof fetch !== 'function' || typeof createImageBitmap !== 'function') return null;
+  // Only load local image data, never fetch an arbitrary remote host.
+  if (!isLocalImageUrl(url)) return null;
   const response = await fetch(url);
   if (!response.ok) return null;
   return { source: await createImageBitmap(await response.blob()) };
@@ -203,6 +213,8 @@ async function flushPendingFrame(): Promise<void> {
 }
 //=============================================================================
 self.addEventListener('message', (event: MessageEvent<WorkerMessage>) => {
+  // Worker/same-origin messages only; '', 'null' and a synthetic test event (no origin) pass.
+  if (event.origin && event.origin !== 'null' && event.origin !== self.location.origin) return;
   const message = event.data;
   if (message.type === 'init') {
     closeImageCache();

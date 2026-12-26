@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+import { beforeAll, test, expect } from 'vitest';
 import * as sh from './shortcuts-help';
 //=============================================================================
 test('shortcuts-help module loads', () => {
@@ -42,8 +43,6 @@ describe('shortcuts help overlay', () => {
     expect(document.getElementById('nflow-shortcuts-help')).toBeNull();
   });
 });
-//=============================================================================
-import { beforeAll, test, expect } from 'vitest';
 //=============================================================================
 let mod: any;
 beforeAll(async () => {
