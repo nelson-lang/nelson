@@ -46,33 +46,17 @@ jobs:
         with:
           arch: "x64"
 
+      # configure before CodeQL starts tracing: the tracer takes the h5cc wrapper for a compiler and hangs
+      - name: Configure
+        timeout-minutes: 15
+        run: just config "-DCMAKE_BUILD_TYPE=Release -G Ninja ."
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
           languages: c-cpp
           build-mode: manual
           queries: security-extended,security-and-quality
-
-      # temporary: while configure is stalled, print the process tree and the end of the cmake log
-      - name: Configure
-        timeout-minutes: 15
-        run: |
-          watchdog() {
-            for t in 90 120; do
-              sleep $t
-              echo "== watchdog: load, memory, process count =="
-              cat /proc/loadavg; free -m; ps -e | wc -l
-              echo "== watchdog: process tree =="
-              ps -ef --forest | tail -n 80
-              echo "== watchdog: cmake log tail =="
-              tail -n 60 CMakeFiles/CMakeConfigureLog.yaml || true
-            done
-          }
-          watchdog &
-          WATCHDOG=$!
-          just config "-DCMAKE_BUILD_TYPE=Release -G Ninja ."
-          pkill -P $WATCHDOG 2>/dev/null || true
-          kill $WATCHDOG 2>/dev/null || true
 
       # CodeQL traces this build: the whole tree is compiled, as in the Ubuntu CI
       - name: Build
