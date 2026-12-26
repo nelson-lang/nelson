@@ -49,7 +49,8 @@ jobs:
       # configure before CodeQL starts tracing: the tracer takes the h5cc wrapper for a compiler and hangs
       - name: Configure
         timeout-minutes: 15
-        run: just config "-DCMAKE_BUILD_TYPE=Release -G Ninja ."
+        # SLICOT is Fortran turned into C by f2c: skip it, as the 1.17 workflow did
+        run: just config "-DCMAKE_BUILD_TYPE=Release -DWITHOUT_SLICOT_MODULE=ON -G Ninja ."
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
@@ -60,7 +61,15 @@ jobs:
 
       # CodeQL traces this build: the whole tree is compiled, as in the Ubuntu CI
       - name: Build
-        run: just build
+        run: |
+          # print free memory, free disk and the biggest processes every 30 s
+          (while sleep 30; do
+            echo "[monitor] $(date -u +%T) mem_avail=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)M swap_free=$(awk '/SwapFree/{print int($2/1024)}' /proc/meminfo)M disk_avail=$(df -BM --output=avail / | tail -1 | tr -d ' ') top: $(ps -eo rss,comm --sort=-rss | awk 'NR>1 && NR<=4 {printf "%s=%dM ", $2, $1/1024}')"
+          done) &
+          MONITOR=$!
+          trap 'kill $MONITOR 2>/dev/null || true' EXIT
+          # two jobs, not four: every traced compile also runs a CodeQL extractor
+          cmake --build . -- -j2
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
