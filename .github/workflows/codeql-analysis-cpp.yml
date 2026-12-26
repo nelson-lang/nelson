@@ -20,8 +20,8 @@ permissions:
 jobs:
   analyze:
     name: Analyze (c-cpp)
-    # same runner and dependency script as the Ubuntu build of the C/C++ CI
-    runs-on: ubuntu-26.04
+    # pinned to 24.04: the CodeQL tracer deadlocks cmake on the 26.04 preview image
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     permissions:
       actions: read
@@ -35,7 +35,7 @@ jobs:
       - name: Install dependencies
         # sudo resets the environment, the script needs GITHUB_ACTIONS to skip the slow apt upgrade
         timeout-minutes: 30
-        run: sudo --preserve-env=GITHUB_ACTIONS $GITHUB_WORKSPACE/tools/install_dependencies/install-ubuntu-26.04.sh
+        run: sudo --preserve-env=GITHUB_ACTIONS $GITHUB_WORKSPACE/tools/install_dependencies/install-ubuntu-24.04.sh
 
       # the CMake build also builds the web frontends, which need npm
       - uses: actions/setup-node@v5
@@ -56,9 +56,7 @@ jobs:
       # CodeQL traces this build: the whole tree is compiled, as in the Ubuntu CI
       - name: Build
         run: |
-          # force serial HDF5: the MPI variant's compiler wrapper hangs under the CodeQL tracer
-          sudo update-alternatives --set hdf5.pc /usr/lib/x86_64-linux-gnu/pkgconfig/hdf5-serial.pc
-          just config "-DCMAKE_BUILD_TYPE=Release -DHDF5_PREFER_PARALLEL=OFF -G Ninja ."
+          just config "-DCMAKE_BUILD_TYPE=Release -G Ninja ."
           just build
 
       - name: Perform CodeQL Analysis
