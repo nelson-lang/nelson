@@ -56,7 +56,8 @@ jobs:
       # CodeQL traces this build: the whole tree is compiled, as in the Ubuntu CI
       - name: Build
         run: |
-          just config "-DCMAKE_BUILD_TYPE=Release -G Ninja ."
+          # run cmake under a pty so its output is line-buffered: shows the real stall point, not the last flushed block
+          script -qefc "just config '-DCMAKE_BUILD_TYPE=Release -G Ninja .'" /dev/null
           just build
 
       - name: Perform CodeQL Analysis
