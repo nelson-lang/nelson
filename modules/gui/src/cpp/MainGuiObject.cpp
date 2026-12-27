@@ -125,6 +125,11 @@ QtMessageOutput(QtMsgType type, const QMessageLogContext& context, const QString
 {
     QByteArray localMsg = msg.toLocal8Bit();
     std::string str(localMsg);
+    // Qt aborts after a fatal message, so always show why
+    if (type == QtFatalMsg) {
+        fprintf(stderr, "%s\n", str.c_str());
+        fflush(stderr);
+    }
     if (!MainGuiObjectSingleton::getInstance().isMessageVerbose()) {
         return;
     }

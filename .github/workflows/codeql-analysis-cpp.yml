@@ -22,6 +22,9 @@ jobs:
     name: Analyze (c-cpp)
     # same runner and dependency script as the Ubuntu build of the C/C++ CI
     runs-on: ubuntu-26.04
+    env:
+      # overlay databases need build-mode "none", ours is "manual"
+      CODEQL_OVERLAY_DATABASE_MODE: none
     permissions:
       actions: read
       contents: read
