@@ -7,8 +7,10 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // LICENCE_BLOCK_END
 //=============================================================================
+#define _CRT_SECURE_NO_WARNINGS
 #include "WebGuiServer.hpp"
 #include <chrono>
+#include <cstdlib>
 //=============================================================================
 extern "C"
 {
@@ -23,6 +25,15 @@ nowMs()
     return std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch())
         .count();
+}
+//=============================================================================
+// time without any browser before Nelson exits; tests raise it between two pages
+static long long
+watchdogGraceMs()
+{
+    const char* value = std::getenv("NELSON_WEB_GRACE_MS");
+    const long long ms = value != nullptr ? std::atoll(value) : 0;
+    return ms > 0 ? ms : 4000;
 }
 //=============================================================================
 void
@@ -40,6 +51,7 @@ WebGuiServer::startWatchdog()
     m_watchdogThread = std::thread([this]() {
         std::unique_lock<std::mutex> lock(m_watchdogMutex);
         bool wasShown = false;
+        const long long graceMs = watchdogGraceMs();
         while (!m_shuttingDown.load()) {
             m_watchdogCv.wait_for(
                 lock, std::chrono::seconds(1), [this]() { return m_shuttingDown.load(); });
@@ -53,7 +65,7 @@ WebGuiServer::startWatchdog()
             }
             wasShown = shown;
             const long long last = m_lastBeatMs.load();
-            if (last >= 0 && nowMs() - last > 4000 && !shown) {
+            if (last >= 0 && nowMs() - last > graceMs && !shown) {
                 requestExit();
                 return;
             }

@@ -69,11 +69,15 @@ const child = spawn(nelsonWeb, ['--web', '--url', 'localhost', '--port', port], 
     // pane (appCapabilities() reports assistant:true from this env; no model is
     // configured in CI, so the pane only opens and lists the ACP backend).
     NELSON_ASSISTANT_AI: '1',
+    // a slow start of the next test must not let the engine exit
+    NELSON_WEB_GRACE_MS: '60000',
   },
   stdio: 'inherit',
 });
 
+let stopping = false;
 const stop = () => {
+  stopping = true;
   try {
     child.kill();
   } catch {
@@ -84,6 +88,8 @@ process.on('SIGTERM', stop);
 process.on('SIGINT', stop);
 process.on('exit', stop);
 
-child.on('exit', (code) => {
+child.on('exit', (code, signal) => {
+  // without this line an engine gone early only shows as refused connections
+  if (!stopping) console.error(`start-nelson-webview: engine exited early (${signal ?? code})`);
   process.exit(code ?? 0);
 });
