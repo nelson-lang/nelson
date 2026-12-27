@@ -8,7 +8,9 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { test, expect } from '@playwright/test';
-import { hoverWord, runLine, terminalText } from './helpers';
+import { hoverWord, resetDebugger, runLine, terminalText } from './helpers';
+//=============================================================================
+test.afterEach(async ({ page }) => resetDebugger(page));
 //=============================================================================
 test('real engine: data tips at the prompt and while paused', async ({ page }) => {
   await page.goto('/');

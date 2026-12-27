@@ -49,6 +49,14 @@ export async function terminalText(page: Page) {
     });
 }
 //=============================================================================
+// leaves no pause or breakpoint behind: all specs share one engine
+export async function resetDebugger(page: Page) {
+  const stop = page.locator('.editor-debugbar').getByRole('button', { name: 'Stop', exact: true });
+  if (await stop.isVisible()) await stop.click();
+  await expect(page.locator('.editor-debugbar')).toBeHidden({ timeout: 30_000 });
+  await runLine(page, 'dbclear all');
+}
+//=============================================================================
 // fronts the tab the next step reads or clicks
 export async function showTab(page: Page, name: string) {
   const tab = page.locator('.dv-tab', { hasText: name }).first();
@@ -62,34 +70,37 @@ export async function hoverWord(page: Page, tabName: string, word: string): Prom
   // Monaco lays a fronted tab out asynchronously: measure the word only once it is painted
   await expect(page.locator('.editor-panel:visible .view-lines').first()).toContainText(word);
   await page.waitForTimeout(300);
-  const point = await page
-    .locator('.editor-panel:visible')
-    .first()
-    .evaluate((panel, w) => {
-      const pattern = new RegExp('(^|[^A-Za-z0-9_])(' + w + ')(?![A-Za-z0-9_])');
-      for (const line of Array.from(panel.querySelectorAll('.view-line'))) {
-        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
-        let node: Node | null = walker.nextNode();
-        while (node) {
-          const text = node.textContent ?? '';
-          const m = pattern.exec(text);
-          if (m) {
-            const begin = m.index + m[1].length;
-            const range = document.createRange();
-            range.setStart(node, begin);
-            range.setEnd(node, begin + w.length);
-            const r = range.getBoundingClientRect();
-            return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  const measure = () =>
+    page
+      .locator('.editor-panel:visible')
+      .first()
+      .evaluate((panel, w) => {
+        const pattern = new RegExp('(^|[^A-Za-z0-9_])(' + w + ')(?![A-Za-z0-9_])');
+        for (const line of Array.from(panel.querySelectorAll('.view-line'))) {
+          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          let node: Node | null = walker.nextNode();
+          while (node) {
+            const text = node.textContent ?? '';
+            const m = pattern.exec(text);
+            if (m) {
+              const begin = m.index + m[1].length;
+              const range = document.createRange();
+              range.setStart(node, begin);
+              range.setEnd(node, begin + w.length);
+              const r = range.getBoundingClientRect();
+              return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+            }
+            node = walker.nextNode();
           }
-          node = walker.nextNode();
         }
-      }
-      return null;
-    }, word);
-  if (!point) throw new Error(`word ${word} not found in the editor`);
+        return null;
+      }, word);
   // Monaco keeps an empty glyph hover container in the DOM: take the visible, filled one
   const hover = page.locator('.monaco-hover-content:visible').first();
   for (let attempt = 0; attempt < 3; attempt++) {
+    // measured again on each attempt: a late layout change moves the word
+    const point = await measure();
+    if (!point) throw new Error(`word ${word} not found in the editor`);
     await page.mouse.move(point.x - 40, point.y + 40);
     await page.waitForTimeout(150);
     await page.mouse.move(point.x, point.y, { steps: 4 });

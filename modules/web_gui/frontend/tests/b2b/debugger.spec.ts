@@ -8,7 +8,9 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 import { test, expect } from '@playwright/test';
-import { cursorLineText, runLine, showTab, terminalText } from './helpers';
+import { cursorLineText, resetDebugger, runLine, showTab, terminalText } from './helpers';
+//=============================================================================
+test.afterEach(async ({ page }) => resetDebugger(page));
 //=============================================================================
 test('real engine: editor breakpoints, conditions, stepping and error stops', async ({ page }) => {
   await page.goto('/');
