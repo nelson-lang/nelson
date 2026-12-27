@@ -46,17 +46,17 @@ namespace Nelson {
 namespace {
     //=============================================================================
     // A class counts as user-defined when the file backing its subsref method lives
-    // outside the Nelson installation tree. Native Nelson classes ship their methods
-    // under the Nelson root; user classes are loaded from an arbitrary path.
+    // outside the installed modules. The WebAssembly installation root is '/',
+    // while the shipped methods are in '/modules'.
     bool
     classSubsrefIsUserDefined(const std::wstring& subsrefFile)
     {
         if (subsrefFile.empty()) {
             return false;
         }
-        const std::wstring nelsonRoot
-            = NelsonConfiguration::getInstance()->getNelsonRootDirectory();
-        if (nelsonRoot.empty()) {
+        const std::wstring modulesDirectory
+            = NelsonConfiguration::getInstance()->getNelsonModulesDirectory();
+        if (modulesDirectory.empty()) {
             return false;
         }
         auto normalizePath = [](std::wstring path) {
@@ -70,8 +70,11 @@ namespace {
             return path;
         };
         const std::wstring file = normalizePath(subsrefFile);
-        const std::wstring root = normalizePath(nelsonRoot);
-        return file.compare(0, root.size(), root) != 0;
+        std::wstring modules = normalizePath(modulesDirectory);
+        if (modules.back() != L'/') {
+            modules += L'/';
+        }
+        return file.compare(0, modules.size(), modules) != 0;
     }
     //=============================================================================
 } // namespace

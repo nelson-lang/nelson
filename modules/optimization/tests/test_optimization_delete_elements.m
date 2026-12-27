@@ -55,6 +55,10 @@ bounds = y <= [4 1];
 bounds(2) = [];
 problem = optimproblem('Objective', -y(1) + y(2));
 problem.Constraints.c = bounds;
-sol = solve(problem);
-asserts.isapprox(sol.y, [4 0], 1e-6);
+asserts.isequal(residual(problem.Constraints.c, struct('y', [4 0])), 0);
+if ~iswasm()
+  % The linear solver requires the HiGHS backend.
+  sol = solve(problem);
+  asserts.isapprox(sol.y, [4 0], 1e-6);
+end
 %=============================================================================

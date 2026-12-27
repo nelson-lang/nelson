@@ -57,7 +57,23 @@ export default defineConfig({
     __NELSON_WASM_NFLOW__: JSON.stringify(process.env.NELSON_WASM_NFLOW !== '0'),
     __NELSON_WASM_NMM__: JSON.stringify(process.env.NELSON_WASM_NMM !== '0'),
   },
-  plugins: [react(), uihtmlBootstrapPlugin()],
+  plugins: [
+    react(),
+    uihtmlBootstrapPlugin(),
+    {
+      name: 'nelson-wasm-katex-fonts',
+      enforce: 'pre',
+      transform(css, id) {
+        if (!id.endsWith('/katex/dist/katex.min.css')) return;
+        // All supported WASM browsers can load WOFF2. Each additional format
+        // would inline a second copy of the fonts into the startup stylesheet.
+        return css.replace(
+          /,url\(fonts\/KaTeX_[^)]*\.(?:woff|ttf)\) format\("(?:woff|truetype)"\)/g,
+          ''
+        );
+      },
+    },
+  ],
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {
