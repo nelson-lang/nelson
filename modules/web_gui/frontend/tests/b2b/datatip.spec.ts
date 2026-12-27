@@ -33,6 +33,9 @@ test('real engine: data tips at the prompt and while paused', async ({ page }) =
   await runLine(page, 'x = 7;');
   const tipAtPrompt = await hoverWord(page, 'b2b_tip.m', 'x');
   expect(tipAtPrompt).toContain('x = 7');
+  // a reassigned variable must not answer with its old value
+  await runLine(page, 'x = 8;');
+  expect(await hoverWord(page, 'b2b_tip.m', 'x')).toContain('x = 8');
   await hoverWord(page, 'b2b_tip.m', 'r').catch(() => undefined);
   await runLine(page, 'disp(1 + 1)');
   await expect.poll(() => terminalText(page)).toContain('2');

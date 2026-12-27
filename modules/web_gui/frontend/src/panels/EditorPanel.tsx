@@ -14,6 +14,7 @@ import { onPush, rpc } from '../rpc/client';
 import { requestSavePath } from '../components/DesktopFilePickerHost';
 import { baseName, dirName } from '../desktop/paths';
 import { isEngineBusy, onEngineReady, runCommand, subscribeEngine } from '../desktop/engineSession';
+import { cachedRequest } from '../editor/requestCache';
 import { openHelp, openEditor, ensureCorePanel } from '../desktop/desktop';
 import { subscribeToolEvents } from '../desktop/webTools';
 import { takePendingFileInsertFor } from '../desktop/editorInsertRouter';
@@ -67,8 +68,6 @@ const emptyDebug: DebuggerState = {
   revision: 0,
   breakpointsRevision: 0,
 };
-// latest debugger state revision: data tips are cached per revision
-let latestDebugRevision = 0;
 //=============================================================================
 type AnalyzerEdit = {
   lineStart: number;
@@ -101,28 +100,18 @@ const monacoTheme = (s: 'light' | 'dark') => (s === 'dark' ? 'vs-dark' : 'light'
 // Cache help(name) lookups so hover / signature help don't hammer the backend.
 const helpCache = new Map<string, Promise<string>>();
 function fetchHelp(name: string): Promise<string> {
-  let p = helpCache.get(name);
-  if (!p) {
-    p = rpc<{ text?: string }>('help.text', { name })
-      .then((r) => r.text ?? '')
-      .catch(() => '');
-    helpCache.set(name, p);
-  }
-  return p;
+  return cachedRequest(helpCache, name, async () => {
+    const r = await rpc<{ text?: string; error?: unknown }>('help.text', { name });
+    if (r.error) throw new Error('help unavailable');
+    return r.text ?? '';
+  });
 }
 //=============================================================================
-const dataTipCache = new Map<string, Promise<string>>();
+// never cached: a variable can change at any time (prompt, callback, variable editor)
 function fetchDataTip(expr: string): Promise<string> {
-  const key = `${latestDebugRevision}:${expr}`;
-  let p = dataTipCache.get(key);
-  if (!p) {
-    if (dataTipCache.size > 200) dataTipCache.clear();
-    p = rpc<DebuggerEvaluateResult>('debugger.evaluate', { expr })
-      .then((r) => (r.ok && r.text ? r.text : ''))
-      .catch(() => '');
-    dataTipCache.set(key, p);
-  }
-  return p;
+  return rpc<DebuggerEvaluateResult>('debugger.evaluate', { expr })
+    .then((r) => (r.ok && r.text ? r.text : ''))
+    .catch(() => '');
 }
 //=============================================================================
 let nelsonRegistered = false;
@@ -794,7 +783,6 @@ export function EditorPanel({
     const accept = (state: DebuggerState | null | undefined) => {
       const next = state && typeof state === 'object' ? { ...emptyDebug, ...state } : emptyDebug;
       debugRef.current = next;
-      latestDebugRevision = next.revision;
       // a new breakpoints revision (run to here consumed, dbstop or dbclear typed) reloads the gutter
       if (next.breakpointsRevision !== lastBpRevision) {
         lastBpRevision = next.breakpointsRevision;
