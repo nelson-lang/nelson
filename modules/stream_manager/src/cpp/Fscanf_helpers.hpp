@@ -9,6 +9,8 @@
 //=============================================================================
 #pragma once
 //=============================================================================
+#include <algorithm>
+#include <cstdint>
 #include <cstring>
 #include <cstdio>
 #include <string>
@@ -164,6 +166,48 @@ scanfConsumeSuppressed(FILE* fp, const std::string& spec)
     int r = fscanf(fp, fmt.c_str(), &consumed);
     (void)r;
     return consumed > 0;
+}
+//=============================================================================
+// Reads a %d or %i conversion, saturated to 32 bits as MATLAB does.
+static int
+scanfReadInt32(FILE* fp, std::string spec, double& value)
+{
+    // "ll" reads 64 bits, so that an overflow can be seen
+    spec.insert(spec.size() - 1, "ll");
+    long long number = 0;
+    const int result = fscanf(fp, spec.c_str(), &number);
+    value = static_cast<double>(std::clamp<long long>(number, INT32_MIN, INT32_MAX));
+    return result;
+}
+//=============================================================================
+// True when the next number starts with a minus sign.
+static bool
+scanfNextIsNegative(FILE* fp)
+{
+    int c = fgetc(fp);
+    while (c != EOF && isspace(c)) {
+        c = fgetc(fp);
+    }
+    if (c != EOF) {
+        ungetc(c, fp);
+    }
+    return c == '-';
+}
+//=============================================================================
+// Reads a %u, %x or %o conversion: large values saturate, small negative ones wrap, others give 0.
+static int
+scanfReadUInt32(FILE* fp, std::string spec, double& value)
+{
+    const bool negative = scanfNextIsNegative(fp);
+    spec.insert(spec.size() - 1, "ll");
+    unsigned long long number = 0;
+    const int result = fscanf(fp, spec.c_str(), &number);
+    if (negative) {
+        value = (0 - number > UINT32_MAX) ? 0. : static_cast<double>(static_cast<uint32_t>(number));
+    } else {
+        value = static_cast<double>(std::min<unsigned long long>(number, UINT32_MAX));
+    }
+    return result;
 }
 //=============================================================================
 } // namespace Nelson

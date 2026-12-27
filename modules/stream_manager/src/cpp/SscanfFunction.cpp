@@ -110,10 +110,10 @@ static bool
 fscanfAsInt64(FILE* filepointer, const std::string& fmt, int64& value, std::string& errorMessage)
 {
     int pos = 0;
-    long sdumint64 = 0;
+    long long sdumint64 = 0;
     int resf = fscanf(filepointer, fmt.c_str(), &sdumint64, &pos);
     value = (int64)sdumint64;
-    if (feof(filepointer) || resf == EOF || resf == 0) {
+    if (resf == EOF || resf == 0) {
         if (resf == 0) {
             errorMessage = Nelson::resolveMessageTemplate(
                 "Nelson:stream_manager:matchingFailureFormat", "Matching failure in format.");
@@ -134,7 +134,7 @@ static bool
 fscanfAsUInt64(FILE* filepointer, const std::string& fmt, uint64& value, std::string& errorMessage)
 {
     int pos = 0;
-    unsigned long sdumint64 = 0;
+    unsigned long long sdumint64 = 0;
     int resf = fscanf(filepointer, fmt.c_str(), &sdumint64, &pos);
     value = (uint64)sdumint64;
     if (resf == EOF || resf == 0) {
@@ -151,10 +151,7 @@ static bool
 fscanfUnsignedIntegerAsDouble(
     FILE* filepointer, const std::string& fmt, double& value, std::string& errorMessage)
 {
-    int pos = 0;
-    unsigned int dumpUnsignedInt = 0;
-    int resf = fscanf(filepointer, fmt.c_str(), &dumpUnsignedInt, &pos);
-    value = (double)dumpUnsignedInt;
+    int resf = scanfReadUInt32(filepointer, fmt, value);
     if (resf == EOF || resf == 0) {
         errorMessage = Nelson::resolveMessageTemplate(
             "Nelson:stream_manager:matchingFailureFormat", "Matching failure in format.");
@@ -167,10 +164,7 @@ static bool
 fscanfIntegerAsDouble(
     FILE* filepointer, const std::string& fmt, double& value, std::string& errorMessage)
 {
-    int pos = 0;
-    int sdumdouble = 0;
-    int resf = fscanf(filepointer, fmt.c_str(), &sdumdouble, &pos);
-    value = (double)sdumdouble;
+    int resf = scanfReadInt32(filepointer, fmt, value);
     if (resf == EOF || resf == 0) {
         if (resf == 0) {
             errorMessage = Nelson::resolveMessageTemplate(
@@ -311,6 +305,10 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                         case 'd':
                         case 'i': {
                             fmt = std::string(dp);
+                            if (as64bit) {
+                                // "%lld": long is only 32-bit on Windows
+                                fmt.insert(fmt.size() - 1, "l");
+                            }
                             fmt += fmtPosition;
                             if (as64bit) {
                                 if (outType == AS_NONE) {
@@ -339,7 +337,7 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                                 outTypes.push_back(outType);
                                 double value = 0.;
                                 bool bOK
-                                    = fscanfIntegerAsDouble(filepointer, fmt, value, errorMessage);
+                                    = fscanfIntegerAsDouble(filepointer, dp, value, errorMessage);
                                 if (!bOK) {
                                     bContinue = false;
                                     break;
@@ -351,6 +349,10 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                         case 'u':
                         case 'x': {
                             fmt = std::string(dp);
+                            if (as64bit) {
+                                // "%lld": long is only 32-bit on Windows
+                                fmt.insert(fmt.size() - 1, "l");
+                            }
                             fmt += fmtPosition;
                             if (as64bit) {
                                 if (outType == AS_NONE) {
@@ -379,7 +381,7 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                                 outTypes.push_back(outType);
                                 double value = 0.;
                                 bool bOK = fscanfUnsignedIntegerAsDouble(
-                                    filepointer, fmt, value, errorMessage);
+                                    filepointer, dp, value, errorMessage);
                                 if (!bOK) {
                                     errorMessage = Nelson::resolveMessageTemplate(
                                         "Nelson:stream_manager:matchingFailureFormat",

@@ -231,9 +231,12 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                         case 'd':
                         case 'i': {
                             if (as64bit) {
-                                long sdumint64 = 0;
-                                resf = fscanf(filepointer, dp, &sdumint64);
-                                if (feof(filepointer) || resf != 1) {
+                                // "%lld": long is only 32-bit on Windows
+                                std::string spec(dp);
+                                spec.insert(spec.size() - 1, "l");
+                                long long sdumint64 = 0;
+                                resf = fscanf(filepointer, spec.c_str(), &sdumint64);
+                                if (resf != 1) {
                                     bContinue = false;
                                     break;
                                 }
@@ -247,8 +250,8 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                                 values.push_back(ArrayOf::int64Scalar((int64)sdumint64));
 
                             } else {
-                                int sdumdouble = 0;
-                                resf = fscanf(filepointer, dp, &sdumdouble);
+                                double sdumdouble = 0;
+                                resf = scanfReadInt32(filepointer, dp, sdumdouble);
                                 if (resf != 1) {
                                     bContinue = false;
                                     break;
@@ -260,7 +263,7 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                                         outType = AS_MIXED;
                                     }
                                 }
-                                values.push_back(ArrayOf::doubleScalar((double)sdumdouble));
+                                values.push_back(ArrayOf::doubleScalar(sdumdouble));
                             }
                         } break;
                         case 'o':
@@ -268,8 +271,11 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                         case 'x':
                         case 'X': {
                             if (as64bit) {
-                                unsigned long sdumint64 = 0;
-                                resf = fscanf(filepointer, dp, &sdumint64);
+                                // "%lld": long is only 32-bit on Windows
+                                std::string spec(dp);
+                                spec.insert(spec.size() - 1, "l");
+                                unsigned long long sdumint64 = 0;
+                                resf = fscanf(filepointer, spec.c_str(), &sdumint64);
                                 if (resf != 1) {
                                     bContinue = false;
                                     break;
@@ -284,8 +290,8 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                                 values.push_back(ArrayOf::uint64Scalar((uint64)sdumint64));
 
                             } else {
-                                unsigned int dumpUnsignedInt = 0;
-                                resf = fscanf(filepointer, dp, &dumpUnsignedInt);
+                                double dumpUnsignedInt = 0;
+                                resf = scanfReadUInt32(filepointer, dp, dumpUnsignedInt);
                                 if (resf != 1) {
                                     bContinue = false;
                                     break;
@@ -297,7 +303,7 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                                         outType = AS_MIXED;
                                     }
                                 }
-                                values.push_back(ArrayOf::doubleScalar((double)dumpUnsignedInt));
+                                values.push_back(ArrayOf::doubleScalar(dumpUnsignedInt));
                             }
                         } break;
                         case 'e':
