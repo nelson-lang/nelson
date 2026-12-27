@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cstring>
 #include <fstream>
+#include <new>
 #include "Fscanf_helpers.hpp"
 #include "StringHelpers.hpp"
 #include "FileTell.hpp"
@@ -212,10 +213,8 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
             bContinue = false;
             break;
         }
-        char* buff = nullptr;
-        try {
-            buff = new char[format.size() + 1];
-        } catch (std::bad_alloc&) {
+        char* buff = new (std::nothrow) char[format.size() + 1];
+        if (!buff) {
             errorMessage
                 = wstring_to_utf8(L"Memory allocation error... You may have run out of memory!");
             return {};

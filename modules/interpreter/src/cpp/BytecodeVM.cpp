@@ -4862,8 +4862,7 @@ namespace bcvm_detail {
                 return false;
             }
             FunctionDef* fdef = nullptr;
-            if (!builtinBehindName(call.A, fdef)
-                || !static_cast<BuiltInFunctionDef*>(fdef)->skipsOverloadFor(eval, value)) {
+            if (!builtinBehindName(call.A, fdef) || !fdef->skipsOverloadFor(eval, value)) {
                 return false;
             }
             ArrayOf result;

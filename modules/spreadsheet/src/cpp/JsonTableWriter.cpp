@@ -17,6 +17,7 @@
 #include <cstdio>
 #include "JsonTableWriter.hpp"
 #include "characters_encoding.hpp"
+#include "FopenForWriting.hpp"
 #include "i18n.hpp"
 //=============================================================================
 namespace Nelson {
@@ -49,7 +50,7 @@ WriteJsonTable(const std::wstring& filename, const stringVector& keys, const Arr
 #ifdef _MSC_VER
     FILE* file = _wfopen(filename.c_str(), L"wb");
 #else
-    FILE* file = fopen(wstring_to_utf8(filename).c_str(), "wb");
+    FILE* file = fopenForWriting(wstring_to_utf8(filename).c_str(), "wb");
 #endif
     if (file == nullptr) {
         errorMessage = _W("Cannot open file: ") + filename;

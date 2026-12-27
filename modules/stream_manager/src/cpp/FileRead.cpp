@@ -11,6 +11,7 @@
 #define _SCL_SECURE_NO_WARNINGS
 #endif
 #include <cstring>
+#include <new>
 #include "FileRead.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
@@ -135,11 +136,10 @@ FileRead(File* fp, int64 sizeToRead, NelsonType classPrecision, size_t skip, boo
         } else {
             size_t validLength = static_cast<size_t>(sizeReallyRead);
             if (sizeReallyRead < sizeToRead) {
-                char* trimmed = nullptr;
-                try {
-                    trimmed = new char[validLength + 1];
-                } catch (const std::bad_alloc&) {
+                char* trimmed = new (std::nothrow) char[validLength + 1];
+                if (!trimmed) {
                     delete[] buffer;
+                    buffer = nullptr;
                     Error(L"Nelson:outOfMemory",
                         L"Memory allocation error... You may have run out of memory!");
                 }

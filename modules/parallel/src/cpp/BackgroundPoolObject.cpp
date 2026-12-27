@@ -150,7 +150,7 @@ BackgroundPoolObject::feval(
     FevalFutureObject* retFuture = nullptr;
     try {
         if (fptr->type() == NLS_ANONYMOUS_MACRO_FUNCTION) {
-            AnonymousMacroFunctionDef* afptr = (AnonymousMacroFunctionDef*)fptr;
+            auto* afptr = dynamic_cast<AnonymousMacroFunctionDef*>(fptr);
             afptr->updateCode(nLhs);
             retFuture = new FevalFutureObject(utf8_to_wstring(afptr->getDefinition()));
         } else {

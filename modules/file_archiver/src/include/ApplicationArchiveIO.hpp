@@ -7,6 +7,10 @@
 #include "ApplicationArchiveFormat.hpp"
 #include "picoSHA2/picosha2.h"
 #include <cstdio>
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 //=============================================================================
 namespace Nelson::ApplicationArchive {
 inline std::string
@@ -34,7 +38,12 @@ createFile(const std::filesystem::path& path)
     FILE* file = nullptr;
     _wfopen_s(&file, path.c_str(), L"wbx");
 #else
-    FILE* file = fopen(path.c_str(), "wbx");
+    // 0664: other users never get write access
+    const int descriptor = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0664);
+    FILE* file = descriptor < 0 ? nullptr : fdopen(descriptor, "wb");
+    if (file == nullptr && descriptor >= 0) {
+        ::close(descriptor);
+    }
 #endif
     require(file != nullptr, "Cannot create application file; destination must not exist.");
     return file;

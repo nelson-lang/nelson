@@ -16,6 +16,7 @@
 #include <limits>
 #include <type_traits>
 #include <complex>
+#include <cstring>
 #include <vector>
 #include "nlsBuildConfig.h"
 #include "omp_for_loop.hpp"
@@ -163,7 +164,8 @@ sparseScalarExponentPower<doublecomplex>(
     // same kernel as the full arrays
     sparseResult->makeCompressed();
     auto* values = reinterpret_cast<double*>(sparseResult->valuePtr());
-    std::vector<double> bases(values, values + 2 * sparseResult->nonZeros());
+    std::vector<double> bases(2 * sparseResult->nonZeros());
+    std::memcpy(bases.data(), values, bases.size() * sizeof(double));
     zzzpower(static_cast<int>(sparseResult->nonZeros()), values, bases.data(), 1,
         reinterpret_cast<const double*>(&exponent), 0);
     return makeSparseOperatorResult<doublecomplex>(dataClass, A.dimensions(), sparseResult);
@@ -188,7 +190,8 @@ sparseScalarExponentPower<singlecomplex>(
     // same kernel as the full arrays
     sparseResult->makeCompressed();
     auto* values = reinterpret_cast<single*>(sparseResult->valuePtr());
-    std::vector<single> bases(values, values + 2 * sparseResult->nonZeros());
+    std::vector<single> bases(2 * sparseResult->nonZeros());
+    std::memcpy(bases.data(), values, bases.size() * sizeof(single));
     cccpower(static_cast<int>(sparseResult->nonZeros()), values, bases.data(), 1,
         reinterpret_cast<const single*>(&exponent), 0);
     return makeSparseOperatorResult<singlecomplex>(dataClass, A.dimensions(), sparseResult);

@@ -26,6 +26,7 @@
 #include "characters_encoding.hpp"
 #include "Error.hpp"
 #include "ErrorID.hpp"
+#include "SprintF.hpp"
 #include "i18n.hpp"
 #include "IntegerCompatibilityHelpers.hpp"
 #include "SparseOperatorsHelpers.hpp"
@@ -789,10 +790,9 @@ warnSparseBandCondition(R rcond, bool zeroPivot)
     } else if (rcond < std::numeric_limits<R>::epsilon()) {
         std::string format = resolveMessageTemplate("Nelson:operators:matrixNearlySingular",
             "Matrix is nearly singular or badly scaled, results may be inaccurate. RCOND = %e.");
-        char buffer[1024];
-        snprintf(buffer, sizeof(buffer), format.c_str(), static_cast<double>(rcond));
+        const std::string text = fmt::sprintf(format, static_cast<double>(rcond));
         std::wstring id = WARNING_NEARLY_SINGULAR_MATRIX;
-        RaiseWarning(std::string(id.begin(), id.end()), buffer);
+        RaiseWarning(std::string(id.begin(), id.end()), text);
     }
 }
 //=============================================================================

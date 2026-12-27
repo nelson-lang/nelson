@@ -75,7 +75,7 @@ resetObject(GraphicsObject* object)
         return;
     }
     if (object->isType(GO_PROPERTY_VALUE_FIGURE_STR)) {
-        resetFigure(static_cast<GOFigure*>(object));
+        resetFigure(dynamic_cast<GOFigure*>(object));
         object->updateState();
         return;
     }
@@ -127,11 +127,11 @@ resetObject(GraphicsObject* object)
         }
         int64 handle = findGraphicsObjectHandle(object);
         if (handle >= HANDLE_OFFSET_OBJECT) {
-            static_cast<GOAxis*>(object)->restoreToolbar(handle);
+            dynamic_cast<GOAxis*>(object)->restoreToolbar(handle);
         }
         // Non-writable yyaxis state is not copied by the loop above, so drop the
         // second y-ruler explicitly.
-        static_cast<GOAxis*>(object)->disableDualYAxis();
+        dynamic_cast<GOAxis*>(object)->disableDualYAxis();
         // Title and labels go: the axes makes new, empty ones at its update. The colors of
         // the rulers are those of the theme of the figure, as for a new axes.
         for (const std::wstring& name :
@@ -149,7 +149,7 @@ resetObject(GraphicsObject* object)
                 deleteGraphicsObject(static_cast<int64>(text[0]), false, true);
             }
         }
-        if (GOFigure* fig = static_cast<GOAxis*>(object)->getParentFigure()) {
+        if (GOFigure* fig = dynamic_cast<GOAxis*>(object)->getParentFigure()) {
             // the restored background has no mode: it is not a user edit
             object->clearChanged(GO_COLOR_PROPERTY_NAME_STR);
             fig->applyThemeToObject(object);
@@ -164,7 +164,7 @@ resetObject(GraphicsObject* object)
             }
         }
     } else if (object->isType(GO_PROPERTY_VALUE_ANIMATED_LINE_STR)) {
-        static_cast<GOAnimatedLine*>(object)->clearPoints();
+        dynamic_cast<GOAnimatedLine*>(object)->clearPoints();
     }
     object->updateState();
 }

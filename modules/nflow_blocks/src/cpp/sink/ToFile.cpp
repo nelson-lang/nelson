@@ -11,6 +11,7 @@
 #include "BlockRegistry.hpp"
 #include "FieldNames.hpp"
 #include "NFlowBlockDescriptor.hpp"
+#include "FopenForWriting.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -54,7 +55,7 @@ Nelson::NFlow::handleFileSink(SimCtx& ctx, const Block& b, Phase phase)
     SigView v = getInputSig(ctx, b.nid, 0);
     const int w = std::max(1, v.width);
     if (phase == Phase::INIT) {
-        FILE* f = fopen(path.c_str(), "wt");
+        FILE* f = Nelson::fopenForWriting(path.c_str(), "wt");
         if (!f) {
             return false;
         }
@@ -70,7 +71,7 @@ Nelson::NFlow::handleFileSink(SimCtx& ctx, const Block& b, Phase phase)
         fclose(f);
         return false;
     }
-    FILE* f = fopen(path.c_str(), "at");
+    FILE* f = Nelson::fopenForWriting(path.c_str(), "at");
     if (!f) {
         return false;
     }

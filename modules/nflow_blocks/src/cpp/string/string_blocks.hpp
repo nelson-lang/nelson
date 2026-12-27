@@ -28,12 +28,6 @@ namespace NFlow {
     bool
     handleStringToDouble(SimCtx& ctx, const Block& b, Phase phase);
     //=============================================================================
-    // Formats a number with a single numeric conversion (%d %i %u %x %X %o
-    // %f %F %e %E %g %G, with flags, width and precision). Returns false when
-    // `format` is not such a format.
-    bool
-    formatNumber(const std::string& format, double value, std::string& out);
-    //=============================================================================
 } // namespace NFlow
 } // namespace Nelson
 //=============================================================================

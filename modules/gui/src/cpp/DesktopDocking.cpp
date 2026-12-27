@@ -324,7 +324,7 @@ DesktopTileClientWindows()
     }
     QDockWidget* previousRowStart = nullptr;
     for (int r = 0; r < rows; ++r) {
-        QDockWidget* rowStart = docks[r * cols];
+        QDockWidget* rowStart = docks[static_cast<qsizetype>(r) * cols];
         if (previousRowStart == nullptr) {
             desktop->addDockWidget(Qt::RightDockWidgetArea, rowStart);
         } else {

@@ -233,7 +233,11 @@ yyaxisBuiltin(int nLhs, const ArrayOfVector& argIn)
         fig = axesObject->getParentFigure();
     }
 
-    GOAxis* axis = static_cast<GOAxis*>(axesObject);
+    GOAxis* axis = dynamic_cast<GOAxis*>(axesObject);
+    if (!axis) {
+        Error(
+            "Nelson:yyaxis:expectedAxesHandle", "First argument to yyaxis must be an axes handle.");
+    }
     axis->enableDualYAxis();
     axis->setActiveYSide(side);
     axis->updateState();
@@ -542,7 +546,7 @@ resolveAxesParent(int64 handle)
         Error("Nelson:graphics:invalidHandle", "Invalid handle.");
     }
     if (object->isType(GO_PROPERTY_VALUE_FIGURE_STR)) {
-        return figureAxesParent(static_cast<GOFigure*>(object), handle);
+        return figureAxesParent(dynamic_cast<GOFigure*>(object), handle);
     }
     GOUIContainer* container = dynamic_cast<GOUIContainer*>(object);
     if (dynamic_cast<GOUITabGroup*>(container)) {

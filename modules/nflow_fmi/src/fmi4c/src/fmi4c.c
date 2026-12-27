@@ -22,6 +22,13 @@
 #include <dlfcn.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#ifdef __APPLE__
+#include <crt_externs.h>
+#endif
 #endif
 
 #if defined(__x86_64__) || defined(_M_X64) || defined(__aarch64__) || defined(__arm64__)           \
@@ -5389,6 +5396,39 @@ generateTempPath(const char* instanceName)
     return _strdup(unzipLocationTemp); // Not freed automatically!
 }
 
+#if !defined(FMI4C_WITH_MINIZIP) && !defined(_WIN32)
+// Runs unzip without a shell: the file names are never read as shell code
+static int
+runUnzip(const char* fmufile, const char* unzipLocation)
+{
+#ifdef __APPLE__
+    char** environment = *_NSGetEnviron();
+#else
+    extern char** environ;
+    char** environment = environ;
+#endif
+    char* argv[]
+        = { (char*)"unzip", (char*)"-o", (char*)fmufile, (char*)"-d", (char*)unzipLocation, NULL };
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
+    posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO);
+    pid_t pid = 0;
+    int result = posix_spawnp(&pid, "unzip", &actions, NULL, argv, environment);
+    posix_spawn_file_actions_destroy(&actions);
+    if (result != 0) {
+        return -1;
+    }
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR) {
+            return -1;
+        }
+    }
+    return status;
+}
+#endif
+
 bool
 unzipFmu(const char* fmufile, const char* instanceName, const char* unzipLocation)
 {
@@ -5429,22 +5469,11 @@ unzipFmu(const char* fmufile, const char* instanceName, const char* unzipLocatio
     }
     // Build the command string
     snprintf(command, commandLength, "tar -xf \"%s\" -C \"%s\"", fmufile, unzipLocation);
-#else
-    const int commandLength = strlen("unzip -o \"") + strlen(fmufile) + strlen("\" -d \"")
-        + strlen(unzipLocation) + strlen("\" > /dev/null 2>&1") + 1;
-
-    // Allocate memory for the command
-    char* command = malloc(commandLength * sizeof(char));
-    if (command == NULL) {
-        fprintf(stderr, "Memory allocation failed\n");
-        return NULL;
-    }
-    // Build the command string
-    snprintf(command, commandLength, "unzip -o \"%s\" -d \"%s\" > /dev/null 2>&1", fmufile,
-        unzipLocation);
-#endif
     const int status = system(command);
     free(command);
+#else
+    const int status = runUnzip(fmufile, unzipLocation);
+#endif
     if (status != 0) {
         printf("Failed to unzip FMU: status = %i, to location %s\n", status, unzipLocation);
         return false;

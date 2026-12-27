@@ -298,11 +298,11 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                         if (hp) {
                             if (fp->isType(GO_PROPERTY_VALUE_FIGURE_STR)
                                 && propname == GO_THEME_PROPERTY_NAME_STR) {
-                                static_cast<GOFigure*>(fp)->setTheme(
+                                dynamic_cast<GOFigure*>(fp)->setTheme(
                                     themeNameFromValue(pairs[ptr + 1]), true);
                             } else if (fp->isType(GO_PROPERTY_VALUE_FIGURE_STR)
                                 && propname == GO_THEME_MODE_PROPERTY_NAME_STR) {
-                                static_cast<GOFigure*>(fp)->setThemeMode(
+                                dynamic_cast<GOFigure*>(fp)->setThemeMode(
                                     pairs[ptr + 1].asWideString());
                             } else if (!fp->isWritable(propname) && fp->haveProperty(propname)) {
                                 // A nested assignment such as l.Title.String = 'x' writes the
@@ -365,7 +365,7 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
                                     }
                                     if (propname == GO_VISIBLE_PROPERTY_NAME_STR
                                         && dynamic_cast<GOAxis*>(fp)) {
-                                        static_cast<GOAxis*>(fp)->syncPolarTitleVisibility();
+                                        dynamic_cast<GOAxis*>(fp)->syncPolarTitleVisibility();
                                     }
                                     if (fp->isType(GO_PROPERTY_VALUE_HEATMAP_STR)
                                         && isHeatmapChartProperty(propname)) {
@@ -466,7 +466,7 @@ graphics_object_setBuiltin(int nLhs, const ArrayOfVector& argIn)
             }
         } else if (autoLimitsRequested) {
             // Asking for 'auto' on a limit already automatic still recomputes it.
-            GOAxis* axis = static_cast<GOAxis*>(fp);
+            GOAxis* axis = dynamic_cast<GOAxis*>(fp);
             axis->markStateDirty();
             axis->updateStateIfDirty();
             GOFigure* fig = axis->getParentFigure();

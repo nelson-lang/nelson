@@ -181,5 +181,9 @@ NLSGRAPHICS_IMPEXP void
 markTextFontWrittenAuto(
     GraphicsObject* text, const std::wstring& name, const std::wstring& modeName);
 //=============================================================================
+// Text of a spinner or edit field value, without the padding of its width.
+std::wstring
+formatUiValue(const std::wstring& format, double value);
+//=============================================================================
 } // namespace Nelson
 //=============================================================================

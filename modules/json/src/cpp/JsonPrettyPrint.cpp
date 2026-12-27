@@ -101,19 +101,19 @@ JSONPrettify(const std::wstring& json, const Nelson::Colons spacing = Nelson::Co
             result.push_back(c);
             result.push_back(L'\n');
             ++depth;
-            result.append(depth * indentWidth, L' ');
+            result.append(static_cast<size_t>(depth) * indentWidth, L' ');
         } break;
         case L'}':
         case L']':
             result.push_back(L'\n');
             --depth;
-            result.append(depth * indentWidth, L' ');
+            result.append(static_cast<size_t>(depth) * indentWidth, L' ');
             result.push_back(c);
             break;
         case L',':
             result.push_back(c);
             result.push_back(L'\n');
-            result.append(depth * indentWidth, L' ');
+            result.append(static_cast<size_t>(depth) * indentWidth, L' ');
             break;
         case L':':
             if (spacing == Nelson::Colons::SPACED) {

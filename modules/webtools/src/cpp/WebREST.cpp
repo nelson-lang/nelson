@@ -18,6 +18,7 @@
 #include "WebREST.hpp"
 #include "WebParameters.hpp"
 #include "characters_encoding.hpp"
+#include "FopenForWriting.hpp"
 #include "NelsonConfiguration.hpp"
 #include "ResponseCodeToMessage.hpp"
 #include "Error.hpp"
@@ -83,7 +84,7 @@ WebREST(const std::wstring& url, const std::wstring& data, std::wstring& filenam
     fw = _wfopen(filename.c_str(), L"wb");
 #else
     std::string utfFilename = wstring_to_utf8(filename);
-    fw = fopen(utfFilename.c_str(), "wb");
+    fw = fopenForWriting(utfFilename.c_str(), "wb");
 #endif
     if (fw == nullptr) {
         Error(L"Nelson:webrest:cannotCreateFile", L"Cannot create destination file.");

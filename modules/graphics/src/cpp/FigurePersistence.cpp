@@ -348,7 +348,7 @@ createObject(const std::wstring& type, int64 parentHandle, bool appendToParent)
         appendChild(parentHandle, handle);
     }
     if (object->isType(GO_PROPERTY_VALUE_AXES_STR)) {
-        static_cast<GOAxis*>(object)->restoreToolbar(handle);
+        dynamic_cast<GOAxis*>(object)->restoreToolbar(handle);
     }
     return handle;
 }
@@ -369,10 +369,10 @@ applyProperties(GraphicsObject* target, const ArrayOf& properties)
             ArrayOf value = properties.field(name);
             if (target->isType(GO_PROPERTY_VALUE_FIGURE_STR)
                 && wideName == GO_THEME_PROPERTY_NAME_STR) {
-                static_cast<GOFigure*>(target)->setTheme(value.asWideString(), true);
+                dynamic_cast<GOFigure*>(target)->setTheme(value.asWideString(), true);
             } else if (target->isType(GO_PROPERTY_VALUE_FIGURE_STR)
                 && wideName == GO_THEME_MODE_PROPERTY_NAME_STR) {
-                static_cast<GOFigure*>(target)->setThemeMode(value.asWideString());
+                dynamic_cast<GOFigure*>(target)->setThemeMode(value.asWideString());
             } else {
                 property->set(value);
             }

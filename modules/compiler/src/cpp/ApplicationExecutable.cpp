@@ -7,6 +7,7 @@
 #include "ApplicationStartupConfiguration.hpp"
 #include "ApplicationWindowsResources.hpp"
 #include "characters_encoding.hpp"
+#include "FopenForWriting.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cstdio>
@@ -89,7 +90,7 @@ namespace {
 #ifdef _WIN32
         _wfopen_s(&output, target.c_str(), L"wbx");
 #else
-        output = fopen(target.c_str(), "wbx");
+        output = fopenForWriting(target.c_str(), "wbx");
 #endif
         if (!output) {
             throw std::runtime_error(

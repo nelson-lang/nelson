@@ -287,7 +287,7 @@ VariableNumericTableModel::expandDisplayIfNeeded(int row, int col)
         m_rows_display = newRowsDisplay;
         m_cols_display = newColsDisplay;
 
-        QVector<QVariant> newEditData(m_rows_display * m_cols_display);
+        QVector<QVariant> newEditData(static_cast<qsizetype>(m_rows_display) * m_cols_display);
         for (int r = 0;
             r < std::min(m_rows_display, static_cast<int>(m_editData.size() / m_cols_display));
             ++r) {

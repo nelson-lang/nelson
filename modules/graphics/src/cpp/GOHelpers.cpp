@@ -31,6 +31,8 @@
 #include "GOAxis.hpp"
 #include "GOUIContainer.h"
 #include "GOFontUnitsProperty.hpp"
+#include "FormatNumber.hpp"
+#include "characters_encoding.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -558,7 +560,7 @@ setCurrentObject(int64 handle)
         return;
     }
     if (fp->isType(GO_PROPERTY_VALUE_FIGURE_STR)) {
-        fig = static_cast<GOFigure*>(fp);
+        fig = dynamic_cast<GOFigure*>(fp);
     } else {
         fig = fp->getParentFigure();
         if (!fig) {
@@ -989,6 +991,18 @@ bool
 isUiFigure(GOFigure* fig)
 {
     return fig != nullptr && uiFigures.count(fig) != 0;
+}
+//=============================================================================
+std::wstring
+formatUiValue(const std::wstring& format, double value)
+{
+    std::string formatted;
+    if (!formatNumberWithUserFormat(wstring_to_utf8(format), value, formatted)) {
+        formatNumberWithUserFormat("%11.4g", value, formatted);
+    }
+    std::wstring text = utf8_to_wstring(formatted);
+    const size_t start = text.find_first_not_of(L' ');
+    return start == std::wstring::npos ? text : text.substr(start);
 }
 //=============================================================================
 } // namespace Nelson

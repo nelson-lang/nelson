@@ -128,7 +128,7 @@ fillPermutation(int nrows, const int* fullpivot, T* pmat, double* pvec)
     }
     OMP_PARALLEL_FOR_LOOP(nrows)
     for (ompIndexType i = 0; i < (ompIndexType)nrows; i++) {
-        pmat[i + (fullpivot ? fullpivot[i] : (int)i) * nrows] = 1;
+        pmat[i + static_cast<size_t>(fullpivot ? fullpivot[i] : (int)i) * nrows] = 1;
     }
 }
 //=============================================================================
@@ -600,8 +600,10 @@ LUMatrixFactorizationDoubleReal(const ArrayOf& A, int nLhs, bool asVector)
         return retval;
     }
 
-    double* l = (double*)ArrayOf::allocateArrayOf(A.dataClass(), nrows * p, stringVector(), true);
-    double* u = (double*)ArrayOf::allocateArrayOf(A.dataClass(), p * ncols, stringVector(), true);
+    double* l = (double*)ArrayOf::allocateArrayOf(
+        A.dataClass(), static_cast<size_t>(nrows) * p, stringVector(), true);
+    double* u = (double*)ArrayOf::allocateArrayOf(
+        A.dataClass(), static_cast<size_t>(p) * ncols, stringVector(), true);
     if (nLhs == 2) {
         ArrayOf AA(A);
         AA.ensureSingleOwner();
@@ -665,8 +667,10 @@ LUMatrixFactorizationSingleReal(const ArrayOf& A, int nLhs, bool asVector)
         return retval;
     }
 
-    single* l = (single*)ArrayOf::allocateArrayOf(A.dataClass(), nrows * p, stringVector(), true);
-    single* u = (single*)ArrayOf::allocateArrayOf(A.dataClass(), p * ncols, stringVector(), true);
+    single* l = (single*)ArrayOf::allocateArrayOf(
+        A.dataClass(), static_cast<size_t>(nrows) * p, stringVector(), true);
+    single* u = (single*)ArrayOf::allocateArrayOf(
+        A.dataClass(), static_cast<size_t>(p) * ncols, stringVector(), true);
     if (nLhs == 2) {
         ArrayOf AA(A);
         AA.ensureSingleOwner();
@@ -730,9 +734,11 @@ LUMatrixFactorizationDoubleComplex(const ArrayOf& A, int nLhs, bool asVector)
         return retval;
     }
 
-    double* l = (double*)ArrayOf::allocateArrayOf(A.dataClass(), nrows * p, stringVector(), true);
+    double* l = (double*)ArrayOf::allocateArrayOf(
+        A.dataClass(), static_cast<size_t>(nrows) * p, stringVector(), true);
 
-    double* u = (double*)ArrayOf::allocateArrayOf(A.dataClass(), p * ncols, stringVector(), true);
+    double* u = (double*)ArrayOf::allocateArrayOf(
+        A.dataClass(), static_cast<size_t>(p) * ncols, stringVector(), true);
     if (nLhs == 2) {
         ArrayOf AA(A);
         AA.ensureSingleOwner();
@@ -799,9 +805,11 @@ LUMatrixFactorizationSingleComplex(const ArrayOf& A, int nLhs, bool asVector)
         return retval;
     }
 
-    single* l = (single*)ArrayOf::allocateArrayOf(A.dataClass(), nrows * p, stringVector(), true);
+    single* l = (single*)ArrayOf::allocateArrayOf(
+        A.dataClass(), static_cast<size_t>(nrows) * p, stringVector(), true);
 
-    single* u = (single*)ArrayOf::allocateArrayOf(A.dataClass(), p * ncols, stringVector(), true);
+    single* u = (single*)ArrayOf::allocateArrayOf(
+        A.dataClass(), static_cast<size_t>(p) * ncols, stringVector(), true);
     if (nLhs == 2) {
         ArrayOf AA(A);
         AA.ensureSingleOwner();

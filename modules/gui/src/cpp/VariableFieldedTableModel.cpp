@@ -39,7 +39,7 @@ void
 VariableFieldedTableModel::initializeEditData()
 {
     m_editData.clear();
-    m_editData.resize(m_rows_display * m_cols_display);
+    m_editData.resize(static_cast<qsizetype>(m_rows_display) * m_cols_display);
 }
 //=============================================================================
 void
@@ -307,7 +307,7 @@ VariableFieldedTableModel::resizeArray(int row, int col)
 void
 VariableFieldedTableModel::resizeEditData(int oldRows, int oldCols)
 {
-    QVector<QVariant> newEditData(m_rows_display * m_cols_display);
+    QVector<QVariant> newEditData(static_cast<qsizetype>(m_rows_display) * m_cols_display);
 
     for (int row = 0; row < std::min(oldRows, m_rows_display); ++row) {
         for (int col = 0; col < std::min(oldCols, m_cols_display); ++col) {

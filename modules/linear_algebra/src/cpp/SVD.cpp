@@ -605,7 +605,7 @@ SVD_doublecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         int ldvt = n;
         int lda = m;
         int minMN = std::min(m, n);
-        double* dstemp = new_with_exception<double>(minMN, false);
+        std::vector<double> dstemp(minMN);
         double* u = new_with_exception<double>(((size_t)ldu * (size_t)m * (size_t)2), false);
         auto* uz = TypeTraits::asComplex<double>(u);
         double* vt = nullptr;
@@ -627,23 +627,22 @@ SVD_doublecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         int info = 0;
         if (asNaN) {
             double nanValue = std::numeric_limits<double>::quiet_NaN();
-            std::fill(dstemp, dstemp + minMN, nanValue);
+            std::fill(dstemp.begin(), dstemp.end(), nanValue);
             std::fill(u, u + (size_t)ldu * (size_t)m * (size_t)2, nanValue);
             if (withV && vt != nullptr) {
                 std::fill(vt, vt + (size_t)ldvt * (size_t)n * (size_t)2, nanValue);
             }
         } else if (use_gesdd_for_size(m, n)) {
-            info = lapackZgesdd(JOBZ, m, n, Rz, lda, dstemp, uz, ldu, vtz, ldvt);
+            info = lapackZgesdd(JOBZ, m, n, Rz, lda, dstemp.data(), uz, ldu, vtz, ldvt);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "zgesdd");
             }
         } else {
-            info = lapackZgesvd(JOBU, JOBVT, m, n, Rz, lda, dstemp, uz, ldu, vtz, ldvt, nullptr);
+            info = lapackZgesvd(
+                JOBU, JOBVT, m, n, Rz, lda, dstemp.data(), uz, ldu, vtz, ldvt, nullptr);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "zgesvd");
@@ -653,14 +652,12 @@ SVD_doublecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         U = ArrayOf(NLS_DCOMPLEX, dimsU, u);
         double* ds = new_with_exception<double>((size_t)m * (size_t)n, true);
         Dimensions dimsS(m, n);
-        Eigen::Map<Eigen::VectorXd> matStmp(dstemp, minMN);
+        Eigen::Map<Eigen::VectorXd> matStmp(dstemp.data(), minMN);
         Eigen::Map<Eigen::MatrixXd> matS(ds, m, n);
         OMP_PARALLEL_FOR_LOOP(minMN)
         for (ompIndexType k = 0; k < (ompIndexType)minMN; k++) {
             matS(k, k) = matStmp(k);
         }
-        delete[] dstemp;
-        dstemp = nullptr;
         S = ArrayOf(NLS_DOUBLE, dimsS, ds);
         if (withV) {
             Dimensions dimsV(n, n);
@@ -712,7 +709,7 @@ SVD_doublecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         int lda = m;
         int minMN = std::min(m, n);
         int maxMN = std::max(m, n);
-        double* dstemp = new_with_exception<double>(minMN, false);
+        std::vector<double> dstemp(minMN);
         double* u = new_with_exception<double>((size_t)ldu * (size_t)m * (size_t)2, false);
         auto* uz = TypeTraits::asComplex<double>(u);
         double* vt = nullptr;
@@ -734,30 +731,29 @@ SVD_doublecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         int info = 0;
         if (asNaN) {
             double nanValue = std::numeric_limits<double>::quiet_NaN();
-            std::fill(dstemp, dstemp + minMN, nanValue);
+            std::fill(dstemp.begin(), dstemp.end(), nanValue);
             std::fill(u, u + (size_t)ldu * (size_t)m * (size_t)2, nanValue);
             if (withV && vt != nullptr) {
                 std::fill(vt, vt + (size_t)ldvt * (size_t)n * (size_t)2, nanValue);
             }
         } else if (use_gesdd_for_size(m, n)) {
-            info = lapackZgesdd(JOBZ, m, n, Rz, lda, dstemp, uz, ldu, vtz, ldvt);
+            info = lapackZgesdd(JOBZ, m, n, Rz, lda, dstemp.data(), uz, ldu, vtz, ldvt);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "zgesdd");
             }
         } else {
-            info = lapackZgesvd(JOBU, JOBVT, m, n, Rz, lda, dstemp, uz, ldu, vtz, ldvt, nullptr);
+            info = lapackZgesvd(
+                JOBU, JOBVT, m, n, Rz, lda, dstemp.data(), uz, ldu, vtz, ldvt, nullptr);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "zgesvd");
             }
         }
         U = ArrayOf(NLS_DCOMPLEX, dimsU, u);
-        Eigen::Map<Eigen::VectorXd> matStmp(dstemp, minMN);
+        Eigen::Map<Eigen::VectorXd> matStmp(dstemp.data(), minMN);
         if (m > n) {
             double* ds = new_with_exception<double>((size_t)n * (size_t)n, true);
             Eigen::Map<Eigen::MatrixXd> matS(ds, n, n);
@@ -775,8 +771,6 @@ SVD_doublecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
             }
             S = ArrayOf(NLS_DOUBLE, dimsS, ds);
         }
-        delete[] dstemp;
-        dstemp = nullptr;
         if (withV) {
             Eigen::Map<Eigen::MatrixXcd> matV(vtz, ldvt, n);
             double* vt2 = new_with_exception<double>((size_t)ldvt * (size_t)n * (size_t)2, false);
@@ -813,7 +807,7 @@ SVD_single(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         int ldvt = n;
         int lda = m;
         int minMN = std::min(m, n);
-        single* dstemp = new_with_exception<single>(minMN, false);
+        std::vector<single> dstemp(minMN);
         single* u = new_with_exception<single>((size_t)(ldu) * (size_t)(m), false);
         single* vt = nullptr;
         if (withV) {
@@ -832,25 +826,23 @@ SVD_single(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         int info = 0;
         if (asNaN) {
             single nanValue = std::numeric_limits<single>::quiet_NaN();
-            std::fill(dstemp, dstemp + minMN, nanValue);
+            std::fill(dstemp.begin(), dstemp.end(), nanValue);
             std::fill(u, u + (size_t)ldu * (size_t)m, nanValue);
             if (withV && vt != nullptr) {
                 std::fill(vt, vt + (size_t)ldvt * (size_t)n, nanValue);
             }
         } else if (use_gesdd_for_size(m, n)) {
-            info
-                = lapackSgesdd(JOBZ, m, n, (single*)A.dataPointer(), lda, dstemp, u, ldu, vt, ldvt);
+            info = lapackSgesdd(
+                JOBZ, m, n, (single*)A.dataPointer(), lda, dstemp.data(), u, ldu, vt, ldvt);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "sgesdd");
             }
         } else {
-            info = lapackSgesvd(JOBU, JOBVT, m, n, (single*)A.dataPointer(), lda, dstemp, u, ldu,
-                vt, ldvt, nullptr);
+            info = lapackSgesvd(JOBU, JOBVT, m, n, (single*)A.dataPointer(), lda, dstemp.data(), u,
+                ldu, vt, ldvt, nullptr);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "sgesvd");
@@ -860,14 +852,12 @@ SVD_single(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         U = ArrayOf(NLS_SINGLE, dimsU, u);
         single* ds = new_with_exception<single>((size_t)m * (size_t)n, true);
         Dimensions dimsS(m, n);
-        Eigen::Map<Eigen::VectorXf> matStmp(dstemp, minMN);
+        Eigen::Map<Eigen::VectorXf> matStmp(dstemp.data(), minMN);
         Eigen::Map<Eigen::MatrixXf> matS(ds, m, n);
         OMP_PARALLEL_FOR_LOOP(minMN)
         for (ompIndexType k = 0; k < (ompIndexType)minMN; k++) {
             matS(k, k) = matStmp(k);
         }
-        delete[] dstemp;
-        dstemp = nullptr;
         S = ArrayOf(NLS_SINGLE, dimsS, ds);
         if (withV) {
             Dimensions dimsV(n, n);
@@ -916,7 +906,7 @@ SVD_single(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         int lda = m;
         int minMN = std::min(m, n);
         int maxMN = std::max(m, n);
-        single* dstemp = new_with_exception<single>(minMN, false);
+        std::vector<single> dstemp(minMN);
         single* u = new_with_exception<single>((size_t)ldu * (size_t)m, false);
         single* vt = nullptr;
         if (withV) {
@@ -935,32 +925,30 @@ SVD_single(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         int info = 0;
         if (asNaN) {
             single nanValue = std::numeric_limits<single>::quiet_NaN();
-            std::fill(dstemp, dstemp + minMN, nanValue);
+            std::fill(dstemp.begin(), dstemp.end(), nanValue);
             std::fill(u, u + (size_t)ldu * (size_t)m, nanValue);
             if (withV && vt != nullptr) {
                 std::fill(vt, vt + (size_t)ldvt * (size_t)n, nanValue);
             }
         } else if (use_gesdd_for_size(m, n)) {
-            info
-                = lapackSgesdd(JOBZ, m, n, (single*)A.dataPointer(), lda, dstemp, u, ldu, vt, ldvt);
+            info = lapackSgesdd(
+                JOBZ, m, n, (single*)A.dataPointer(), lda, dstemp.data(), u, ldu, vt, ldvt);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "sgesdd");
             }
         } else {
-            info = lapackSgesvd(JOBU, JOBVT, m, n, (single*)A.dataPointer(), lda, dstemp, u, ldu,
-                vt, ldvt, nullptr);
+            info = lapackSgesvd(JOBU, JOBVT, m, n, (single*)A.dataPointer(), lda, dstemp.data(), u,
+                ldu, vt, ldvt, nullptr);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "sgesvd");
             }
         }
         U = ArrayOf(NLS_SINGLE, dimsU, u);
-        Eigen::Map<Eigen::VectorXf> matStmp(dstemp, minMN);
+        Eigen::Map<Eigen::VectorXf> matStmp(dstemp.data(), minMN);
         if (m > n) {
             single* ds = new_with_exception<single>((size_t)n * (size_t)n, true);
             Eigen::Map<Eigen::MatrixXf> matS(ds, n, n);
@@ -978,8 +966,6 @@ SVD_single(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
             }
             S = ArrayOf(NLS_SINGLE, dimsS, ds);
         }
-        delete[] dstemp;
-        dstemp = nullptr;
         if (withV) {
             Eigen::Map<Eigen::MatrixXf> matV(vt, ldvt, n);
             single* vt2 = new_with_exception<single>((size_t)ldvt * (size_t)n, false);
@@ -1015,7 +1001,7 @@ SVD_double(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         int ldvt = n;
         int lda = m;
         int minMN = std::min(m, n);
-        double* dstemp = new_with_exception<double>(minMN, false);
+        std::vector<double> dstemp(minMN);
         double* u = new_with_exception<double>((size_t)ldu * (size_t)m, false);
         double* vt = nullptr;
         if (withV) {
@@ -1034,25 +1020,23 @@ SVD_double(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         int info = 0;
         if (asNaN) {
             double nanValue = std::numeric_limits<double>::quiet_NaN();
-            std::fill(dstemp, dstemp + minMN, nanValue);
+            std::fill(dstemp.begin(), dstemp.end(), nanValue);
             std::fill(u, u + (size_t)ldu * (size_t)m, nanValue);
             if (withV && vt != nullptr) {
                 std::fill(vt, vt + (size_t)ldvt * (size_t)n, nanValue);
             }
         } else if (use_gesdd_for_size(m, n)) {
-            info
-                = lapackDgesdd(JOBZ, m, n, (double*)A.dataPointer(), lda, dstemp, u, ldu, vt, ldvt);
+            info = lapackDgesdd(
+                JOBZ, m, n, (double*)A.dataPointer(), lda, dstemp.data(), u, ldu, vt, ldvt);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "dgesdd");
             }
         } else {
-            info = lapackDgesvd(JOBU, JOBVT, m, n, (double*)A.dataPointer(), lda, dstemp, u, ldu,
-                vt, ldvt, nullptr);
+            info = lapackDgesvd(JOBU, JOBVT, m, n, (double*)A.dataPointer(), lda, dstemp.data(), u,
+                ldu, vt, ldvt, nullptr);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "dgesvd");
@@ -1062,14 +1046,12 @@ SVD_double(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         U = ArrayOf(NLS_DOUBLE, dimsU, u);
         double* ds = new_with_exception<double>((size_t)m * (size_t)n, true);
         Dimensions dimsS(m, n);
-        Eigen::Map<Eigen::VectorXd> matStmp(dstemp, minMN);
+        Eigen::Map<Eigen::VectorXd> matStmp(dstemp.data(), minMN);
         Eigen::Map<Eigen::MatrixXd> matS(ds, m, n);
         OMP_PARALLEL_FOR_LOOP(minMN)
         for (ompIndexType k = 0; k < (ompIndexType)minMN; k++) {
             matS(k, k) = matStmp(k);
         }
-        delete[] dstemp;
-        dstemp = nullptr;
         S = ArrayOf(NLS_DOUBLE, dimsS, ds);
         if (withV) {
             Dimensions dimsV(n, n);
@@ -1121,7 +1103,7 @@ SVD_double(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         int lda = m;
         int minMN = std::min(m, n);
         int maxMN = std::max(m, n);
-        double* dstemp = new_with_exception<double>(minMN, false);
+        std::vector<double> dstemp(minMN);
         double* u = new_with_exception<double>((size_t)ldu * (size_t)m, false);
         double* vt = nullptr;
         if (withV) {
@@ -1140,32 +1122,30 @@ SVD_double(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
         int info = 0;
         if (asNaN) {
             double nanValue = std::numeric_limits<double>::quiet_NaN();
-            std::fill(dstemp, dstemp + minMN, nanValue);
+            std::fill(dstemp.begin(), dstemp.end(), nanValue);
             std::fill(u, u + (size_t)ldu * (size_t)m, nanValue);
             if (withV && vt != nullptr) {
                 std::fill(vt, vt + (size_t)ldvt * (size_t)n, nanValue);
             }
         } else if (use_gesdd_for_size(m, n)) {
-            info
-                = lapackDgesdd(JOBZ, m, n, (double*)A.dataPointer(), lda, dstemp, u, ldu, vt, ldvt);
+            info = lapackDgesdd(
+                JOBZ, m, n, (double*)A.dataPointer(), lda, dstemp.data(), u, ldu, vt, ldvt);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "dgesdd");
             }
         } else {
-            info = lapackDgesvd(JOBU, JOBVT, m, n, (double*)A.dataPointer(), lda, dstemp, u, ldu,
-                vt, ldvt, nullptr);
+            info = lapackDgesvd(JOBU, JOBVT, m, n, (double*)A.dataPointer(), lda, dstemp.data(), u,
+                ldu, vt, ldvt, nullptr);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "dgesvd");
             }
         }
         U = ArrayOf(NLS_DOUBLE, dimsU, u);
-        Eigen::Map<Eigen::VectorXd> matStmp(dstemp, minMN);
+        Eigen::Map<Eigen::VectorXd> matStmp(dstemp.data(), minMN);
         if (m > n) {
             double* ds = new_with_exception<double>((size_t)n * (size_t)n, true);
             Eigen::Map<Eigen::MatrixXd> matS(ds, n, n);
@@ -1183,8 +1163,6 @@ SVD_double(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, ArrayOf& V, 
             }
             S = ArrayOf(NLS_DOUBLE, dimsS, ds);
         }
-        delete[] dstemp;
-        dstemp = nullptr;
         if (withV) {
             Eigen::Map<Eigen::MatrixXd> matV(vt, ldvt, n);
             double* vt2 = new_with_exception<double>((size_t)ldvt * (size_t)n, false);
@@ -1221,7 +1199,7 @@ SVD_singlecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         int ldvt = n;
         int lda = m;
         int minMN = std::min(m, n);
-        single* dstemp = new_with_exception<single>(minMN, false);
+        std::vector<single> dstemp(minMN);
         single* u = new_with_exception<single>((size_t)ldu * (size_t)m * (size_t)2, false);
         single* vt = nullptr;
         singlecomplex* vtz = nullptr;
@@ -1243,23 +1221,22 @@ SVD_singlecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         int info = 0;
         if (asNaN) {
             single nanValue = std::numeric_limits<single>::quiet_NaN();
-            std::fill(dstemp, dstemp + minMN, nanValue);
+            std::fill(dstemp.begin(), dstemp.end(), nanValue);
             std::fill(u, u + (size_t)ldu * (size_t)m * (size_t)2, nanValue);
             if (withV && vt != nullptr) {
                 std::fill(vt, vt + (size_t)ldvt * (size_t)n * (size_t)2, nanValue);
             }
         } else if (use_gesdd_for_size(m, n)) {
-            info = lapackCgesdd(JOBZ, m, n, Rz, lda, dstemp, uz, ldu, vtz, ldvt);
+            info = lapackCgesdd(JOBZ, m, n, Rz, lda, dstemp.data(), uz, ldu, vtz, ldvt);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "cgesdd");
             }
         } else {
-            info = lapackCgesvd(JOBU, JOBVT, m, n, Rz, lda, dstemp, uz, ldu, vtz, ldvt, nullptr);
+            info = lapackCgesvd(
+                JOBU, JOBVT, m, n, Rz, lda, dstemp.data(), uz, ldu, vtz, ldvt, nullptr);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "cgesvd");
@@ -1269,14 +1246,12 @@ SVD_singlecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         U = ArrayOf(NLS_SCOMPLEX, dimsU, u);
         single* ds = new_with_exception<single>((size_t)m * (size_t)n, true);
         Dimensions dimsS(m, n);
-        Eigen::Map<Eigen::VectorXf> matStmp(dstemp, minMN);
+        Eigen::Map<Eigen::VectorXf> matStmp(dstemp.data(), minMN);
         Eigen::Map<Eigen::MatrixXf> matS(ds, m, n);
         OMP_PARALLEL_FOR_LOOP(minMN)
         for (ompIndexType k = 0; k < (ompIndexType)minMN; k++) {
             matS(k, k) = matStmp(k);
         }
-        delete[] dstemp;
-        dstemp = nullptr;
         S = ArrayOf(NLS_SINGLE, dimsS, ds);
         if (withV) {
             Dimensions dimsV(n, n);
@@ -1328,7 +1303,7 @@ SVD_singlecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         int lda = m;
         int minMN = std::min(m, n);
         int maxMN = std::max(m, n);
-        single* dstemp = new_with_exception<single>(minMN, false);
+        std::vector<single> dstemp(minMN);
         single* u = new_with_exception<single>((size_t)ldu * (size_t)m * (size_t)2, false);
         auto* uz = TypeTraits::asComplex<single>(u);
         single* vt = nullptr;
@@ -1350,30 +1325,29 @@ SVD_singlecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
         int info = 0;
         if (asNaN) {
             single nanValue = std::numeric_limits<single>::quiet_NaN();
-            std::fill(dstemp, dstemp + minMN, nanValue);
+            std::fill(dstemp.begin(), dstemp.end(), nanValue);
             std::fill(u, u + (size_t)ldu * (size_t)m * (size_t)2, nanValue);
             if (withV && vt != nullptr) {
                 std::fill(vt, vt + (size_t)ldvt * (size_t)n * (size_t)2, nanValue);
             }
         } else if (use_gesdd_for_size(m, n)) {
-            info = lapackCgesdd(JOBZ, m, n, Rz, lda, dstemp, uz, ldu, vtz, ldvt);
+            info = lapackCgesdd(JOBZ, m, n, Rz, lda, dstemp.data(), uz, ldu, vtz, ldvt);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "cgesdd");
             }
         } else {
-            info = lapackCgesvd(JOBU, JOBVT, m, n, Rz, lda, dstemp, uz, ldu, vtz, ldvt, nullptr);
+            info = lapackCgesvd(
+                JOBU, JOBVT, m, n, Rz, lda, dstemp.data(), uz, ldu, vtz, ldvt, nullptr);
             if (info > 0) {
-                delete[] dstemp;
                 delete[] u;
                 delete[] vt;
                 Error("Nelson:svd:lapackError", "LAPACK_%s error.", "cgesvd");
             }
         }
         U = ArrayOf(NLS_SCOMPLEX, dimsU, u);
-        Eigen::Map<Eigen::VectorXf> matStmp(dstemp, minMN);
+        Eigen::Map<Eigen::VectorXf> matStmp(dstemp.data(), minMN);
         if (m > n) {
             single* ds = new_with_exception<single>((size_t)n * (size_t)n, true);
             Eigen::Map<Eigen::MatrixXf> matS(ds, n, n);
@@ -1391,8 +1365,6 @@ SVD_singlecomplex(const ArrayOf& A, SVD_FLAG flag, ArrayOf& U, ArrayOf& S, Array
             }
             S = ArrayOf(NLS_SINGLE, dimsS, ds);
         }
-        delete[] dstemp;
-        dstemp = nullptr;
         if (withV) {
             Eigen::Map<Eigen::MatrixXcf> matV(vtz, ldvt, n);
             single* vt2 = new_with_exception<single>((size_t)ldvt * (size_t)n * (size_t)2, false);

@@ -25,6 +25,7 @@
 #include <sstream>
 #include "StringHelpers.hpp"
 #include "characters_encoding.hpp"
+#include "FopenForWriting.hpp"
 //=============================================================================
 #ifdef _MSC_VER
 static std::string
@@ -401,8 +402,8 @@ SystemCommandTask::executeAttachedProcess(const std::wstring& cmd,
         setpgid(0, 0);
         // Always redirect stdin to /dev/null to avoid child blocking on interactive input.
         FILE* in = fopen("/dev/null", "r");
-        FILE* out = fopen(tempOutputFile.string().c_str(), "w");
-        FILE* err = fopen(tempErrorFile.string().c_str(), "w");
+        FILE* out = fopenForWriting(tempOutputFile.string().c_str(), "w");
+        FILE* err = fopenForWriting(tempErrorFile.string().c_str(), "w");
         if (!out || !err || !in) {
             _exitCode = -1;
         }

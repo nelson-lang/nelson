@@ -41,7 +41,7 @@ multiplyIntegerMatrices(const IntegerProductMatrix& a, const IntegerProductMatri
     }
     out.rows = a.rows;
     out.cols = b.cols;
-    out.values.assign(out.rows * out.cols, 0);
+    out.values.assign(static_cast<size_t>(out.rows) * out.cols, 0);
     for (int col = 0; col < b.cols; ++col) {
         for (int row = 0; row < a.rows; ++row) {
             for (int k = 0; k < a.cols; ++k) {

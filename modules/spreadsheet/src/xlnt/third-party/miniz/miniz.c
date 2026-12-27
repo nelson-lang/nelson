@@ -3665,7 +3665,13 @@ mz_stat64(const char* path, struct __stat64* buffer)
             return;
         }
 #else
-        struct tm* tm = localtime(&time);
+        struct tm tm_struct;
+        struct tm* tm = localtime_r(&time, &tm_struct);
+        if (!tm) {
+            *pDOS_date = 0;
+            *pDOS_time = 0;
+            return;
+        }
 #endif /* #ifdef _MSC_VER */
 
         *pDOS_time = (mz_uint16)(((tm->tm_hour) << 11) + ((tm->tm_min) << 5) + ((tm->tm_sec) >> 1));

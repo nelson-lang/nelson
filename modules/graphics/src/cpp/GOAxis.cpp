@@ -29,6 +29,7 @@
 #include "GOPropertyValues.hpp"
 #include "GOAxesToolbar.hpp"
 #include "GOAxis.hpp"
+#include "FormatNumber.hpp"
 #include "GOAxisPixelMapping.hpp"
 #include "GOAxisInternal.hpp"
 #include "GOFigureHost.hpp"
@@ -5937,18 +5938,9 @@ namespace {
                 narrowSpec.push_back(static_cast<char>(c));
             }
         }
-        const char conversion = narrowSpec.empty() ? 'f' : narrowSpec.back();
-        char buffer[128];
         std::string numberStr;
-        if (conversion == 'd' || conversion == 'i' || conversion == 'u' || conversion == 'x'
-            || conversion == 'X' || conversion == 'o') {
-            narrowSpec.insert(narrowSpec.size() - 1, "ll");
-            std::snprintf(buffer, sizeof(buffer), narrowSpec.c_str(),
-                static_cast<long long>(std::llround(value)));
-            numberStr = buffer;
-        } else {
-            std::snprintf(buffer, sizeof(buffer), narrowSpec.c_str(), value);
-            numberStr = buffer;
+        if (!formatNumberWithUserFormat(narrowSpec, value, numberStr)) {
+            return fmt;
         }
         if (grouping) {
             numberStr = insertThousandsSeparators(numberStr);

@@ -198,7 +198,9 @@ inline bool
 complexQuotientIsSpecial(std::complex<T> n, std::complex<T> z)
 {
     T sum = n.real() + n.imag() + z.real() + z.imag();
-    return !std::isfinite(sum) | (z.real() * z.imag() == 0);
+    const bool notFinite = !std::isfinite(sum);
+    const bool zeroPart = z.real() * z.imag() == 0;
+    return notFinite | zeroPart;
 }
 //=============================================================================
 // Smith's method rounded step by step (no fused multiply-add), as the LU kernels divide.

@@ -203,8 +203,7 @@ encode_array(std::wstring& jsonString, const ArrayOf& ValueToEncode, bool close)
 //=============================================================================
 template <class T>
 static void
-jsonEncodeInteger(
-    std::wstring& jsonString, const ArrayOf& ValueToEncode, const std::wstring& format)
+jsonEncodeInteger(std::wstring& jsonString, const ArrayOf& ValueToEncode)
 {
     auto* ptr = (T*)ValueToEncode.dataPointer();
     // ~20 chars per integer
@@ -212,12 +211,8 @@ jsonEncodeInteger(
     jsonString.reserve(jsonString.size() + elementCount * 20);
     if (ValueToEncode.isRowVector() || ValueToEncode.isColumnVector()) {
         for (ompIndexType i = 0; i < elementCount; i++) {
-            // 64-bit values need up to 20 digits, plus sign and trailing ',' and NUL.
-            std::vector<wchar_t> buffer(32);
-            int len = std::swprintf(buffer.data(), buffer.size(), format.c_str(), ptr[i]);
-            if (len > 0) {
-                jsonString.append(buffer.data(), len);
-            }
+            jsonString.append(std::to_wstring(ptr[i]));
+            jsonString.push_back(L',');
         }
     } else if (ValueToEncode.is2D()) {
         indexType rows = ValueToEncode.rows();
@@ -225,12 +220,8 @@ jsonEncodeInteger(
         for (int i = 0; i < rows; ++i) {
             json_append_char(jsonString, L'[');
             for (int j = 0; j < cols; ++j) {
-                std::vector<wchar_t> buffer(32);
-                int len = std::swprintf(
-                    buffer.data(), buffer.size(), format.c_str(), ptr[j * rows + i]);
-                if (len > 0) {
-                    jsonString.append(buffer.data(), len);
-                }
+                jsonString.append(std::to_wstring(ptr[j * rows + i]));
+                jsonString.push_back(L',');
             }
             if (StringHelpers::ends_with(jsonString, L",")) {
                 jsonString.pop_back();
@@ -244,12 +235,8 @@ jsonEncodeInteger(
         for (int i = 0; i < ymax; ++i) {
             json_append_char(jsonString, L'[');
             for (int j = 0; j < lastdimlen; ++j) {
-                std::vector<wchar_t> buffer(32);
-                int len = std::swprintf(
-                    buffer.data(), buffer.size(), format.c_str(), ptr[j * ymax + i]);
-                if (len > 0) {
-                    jsonString.append(buffer.data(), len);
-                }
+                jsonString.append(std::to_wstring(ptr[j * ymax + i]));
+                jsonString.push_back(L',');
             }
             if (StringHelpers::ends_with(jsonString, L",")) {
                 jsonString.pop_back();
@@ -551,28 +538,28 @@ jsonEncodeInternal(
             jsonEncodeLogical(jsonString, ValueToEncode);
         } break;
         case NLS_UINT8: {
-            jsonEncodeInteger<uint8>(jsonString, ValueToEncode, L"%u,");
+            jsonEncodeInteger<uint8>(jsonString, ValueToEncode);
         } break;
         case NLS_INT8: {
-            jsonEncodeInteger<int8>(jsonString, ValueToEncode, L"%i,");
+            jsonEncodeInteger<int8>(jsonString, ValueToEncode);
         } break;
         case NLS_UINT16: {
-            jsonEncodeInteger<uint16>(jsonString, ValueToEncode, L"%u,");
+            jsonEncodeInteger<uint16>(jsonString, ValueToEncode);
         } break;
         case NLS_INT16: {
-            jsonEncodeInteger<int16>(jsonString, ValueToEncode, L"%i,");
+            jsonEncodeInteger<int16>(jsonString, ValueToEncode);
         } break;
         case NLS_UINT32: {
-            jsonEncodeInteger<uint32>(jsonString, ValueToEncode, L"%u,");
+            jsonEncodeInteger<uint32>(jsonString, ValueToEncode);
         } break;
         case NLS_INT32: {
-            jsonEncodeInteger<int32>(jsonString, ValueToEncode, L"%i,");
+            jsonEncodeInteger<int32>(jsonString, ValueToEncode);
         } break;
         case NLS_UINT64: {
-            jsonEncodeInteger<uint64>(jsonString, ValueToEncode, L"%llu,");
+            jsonEncodeInteger<uint64>(jsonString, ValueToEncode);
         } break;
         case NLS_INT64: {
-            jsonEncodeInteger<int64>(jsonString, ValueToEncode, L"%lli,");
+            jsonEncodeInteger<int64>(jsonString, ValueToEncode);
         } break;
         case NLS_SINGLE: {
             jsonEncodeSingle(jsonString, ValueToEncode, convertNanInf);

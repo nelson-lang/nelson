@@ -60,6 +60,9 @@
 #if defined(__linux__) && !defined(_XOPEN_SOURCE)
 #define _XOPEN_SOURCE 600 /* For flockfile() on Linux */
 #endif
+#if !defined(REENTRANT_TIME)
+#define REENTRANT_TIME /* use gmtime_r() and localtime_r() */
+#endif
 #if defined(__LSB_VERSION__) || defined(__sun)
 #define NEED_TIMEGM
 #define NO_THREAD_NAME
@@ -8505,6 +8508,7 @@ mg_modify_passwords_file_ha1(
     /* Check if the file exists, and get file size */
     if (0 == stat(fname, &st)) {
         int temp_buf_len;
+        int truncated = 0;
         if (st.st_size > 10485760) {
             /* Some funster provided a >10 MB text file */
             return 0;
@@ -8529,7 +8533,7 @@ mg_modify_passwords_file_ha1(
         }
 
         /* Read content and store in memory */
-        while ((fgets(line, sizeof(line), fp) != NULL) && ((temp_file_offs + 600) < temp_buf_len)) {
+        while ((fgets(line, sizeof(line), fp) != NULL) && ((temp_file_offs + 800) < temp_buf_len)) {
             /* file format is "user:domain:hash\n" */
             if (sscanf(line, "%255[^:]:%255[^:]:%255s", u, d, h) != 3) {
                 continue;
@@ -8542,7 +8546,9 @@ mg_modify_passwords_file_ha1(
                 /* Found the user: change the password hash or drop the user
                  */
                 if ((ha1 != NULL) && (!found)) {
-                    i = sprintf(temp_file + temp_file_offs, "%s:%s:%s\n", user, domain, ha1);
+                    mg_snprintf(NULL, &truncated, temp_file + temp_file_offs,
+                        (size_t)(temp_buf_len - temp_file_offs), "%s:%s:%s\n", user, domain, ha1);
+                    i = truncated ? 0 : (int)strlen(temp_file + temp_file_offs);
                     if (i < 1) {
                         fclose(fp);
                         mg_free(temp_file);
@@ -8553,7 +8559,9 @@ mg_modify_passwords_file_ha1(
                 found = 1;
             } else {
                 /* Copy existing user, including password hash */
-                i = sprintf(temp_file + temp_file_offs, "%s:%s:%s\n", u, d, h);
+                mg_snprintf(NULL, &truncated, temp_file + temp_file_offs,
+                    (size_t)(temp_buf_len - temp_file_offs), "%s:%s:%s\n", u, d, h);
+                i = truncated ? 0 : (int)strlen(temp_file + temp_file_offs);
                 if (i < 1) {
                     fclose(fp);
                     mg_free(temp_file);
@@ -12181,6 +12189,9 @@ read_websocket(
                 mop = buf[0]; /* current mask and opcode */
                 /* Overflow case */
                 len = body_len - header_len;
+                if ((uint64_t)len > data_len) {
+                    len = (size_t)data_len; /* never more than the buffer */
+                }
                 memcpy(data, buf + header_len, len);
                 error = 0;
                 while ((uint64_t)len < data_len) {

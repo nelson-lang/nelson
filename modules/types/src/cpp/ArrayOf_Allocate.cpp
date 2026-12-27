@@ -86,11 +86,12 @@ ArrayOf::allocateArrayOf(
     case NLS_DOUBLE: {
         return (void*)new_with_exception<double>(length, initializeValues);
     } break;
+    // complex payloads are std::complex arrays, which zero their elements themselves
     case NLS_SCOMPLEX: {
-        return (void*)new_with_exception<single>(2 * length, initializeValues);
+        return (void*)new_with_exception<std::complex<single>>(length, false);
     } break;
     case NLS_DCOMPLEX: {
-        return (void*)new_with_exception<double>(2 * length, initializeValues);
+        return (void*)new_with_exception<std::complex<double>>(length, false);
     } break;
     case NLS_CHAR: {
         return (void*)new_with_exception<charType>(length, initializeValues);
@@ -188,13 +189,10 @@ ArrayOf::deleteArrayOf(void* dp, NelsonType dataclass)
         auto* rp = static_cast<double*>(dp);
         delete[] rp;
     } break;
-    case NLS_SCOMPLEX: {
-        auto* rp = static_cast<single*>(dp);
-        delete[] rp;
-    } break;
+    // no destructor to run: frees both std::complex<T>[] and T[] payloads
+    case NLS_SCOMPLEX:
     case NLS_DCOMPLEX: {
-        auto* rp = static_cast<double*>(dp);
-        delete[] rp;
+        ::operator delete[](dp);
     } break;
     case NLS_CHAR: {
         auto* rp = static_cast<charType*>(dp);

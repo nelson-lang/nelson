@@ -231,9 +231,9 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                         case 'd':
                         case 'i': {
                             if (as64bit) {
-                                long sdumint64;
+                                long sdumint64 = 0;
                                 resf = fscanf(filepointer, dp, &sdumint64);
-                                if (feof(filepointer) || resf == EOF || resf == 0) {
+                                if (feof(filepointer) || resf != 1) {
                                     bContinue = false;
                                     break;
                                 }
@@ -247,9 +247,9 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                                 values.push_back(ArrayOf::int64Scalar((int64)sdumint64));
 
                             } else {
-                                int sdumdouble;
+                                int sdumdouble = 0;
                                 resf = fscanf(filepointer, dp, &sdumdouble);
-                                if (resf == EOF || resf == 0) {
+                                if (resf != 1) {
                                     bContinue = false;
                                     break;
                                 }
@@ -268,9 +268,9 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                         case 'x':
                         case 'X': {
                             if (as64bit) {
-                                unsigned long sdumint64;
+                                unsigned long sdumint64 = 0;
                                 resf = fscanf(filepointer, dp, &sdumint64);
-                                if (resf == EOF || resf == 0) {
+                                if (resf != 1) {
                                     bContinue = false;
                                     break;
                                 }
@@ -284,9 +284,9 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                                 values.push_back(ArrayOf::uint64Scalar((uint64)sdumint64));
 
                             } else {
-                                unsigned int dumpUnsignedInt;
+                                unsigned int dumpUnsignedInt = 0;
                                 resf = fscanf(filepointer, dp, &dumpUnsignedInt);
-                                if (resf == EOF || resf == 0) {
+                                if (resf != 1) {
                                     bContinue = false;
                                     break;
                                 }

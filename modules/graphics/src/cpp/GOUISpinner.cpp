@@ -9,6 +9,7 @@
 //=============================================================================
 #include <cmath>
 #include "GOUISpinner.h"
+#include "GOHelpers.hpp"
 #include "GOPropertyNames.hpp"
 #include "GOPropertyValues.hpp"
 #include "GOAlignHorizProperty.hpp"
@@ -87,18 +88,7 @@ GOUISpinner::setupDefaults()
 std::wstring
 GOUISpinner::formatValue(double value)
 {
-    std::wstring format = findStringProperty(GO_VALUE_DISPLAY_FORMAT_PROPERTY_NAME_STR);
-    if (format.empty()) {
-        format = L"%11.4g";
-    }
-    wchar_t buffer[256];
-    swprintf(buffer, 256, format.c_str(), value);
-    std::wstring text(buffer);
-    size_t start = text.find_first_not_of(L' ');
-    if (start != std::wstring::npos) {
-        text = text.substr(start);
-    }
-    return text;
+    return formatUiValue(findStringProperty(GO_VALUE_DISPLAY_FORMAT_PROPERTY_NAME_STR), value);
 }
 //=============================================================================
 } // namespace Nelson

@@ -10,6 +10,7 @@
 #include "BytecodeIO.hpp"
 #include "Nelson_VERSION.h"
 #include "characters_encoding.hpp"
+#include "FopenForWriting.hpp"
 #include "picoSHA2/picosha2.h"
 #include <array>
 #include <cstdio>
@@ -130,7 +131,7 @@ writeArtifactPayload(const std::wstring& filename, const std::string& payload)
     require(status == 0 && output != nullptr,
         "Cannot create bytecode artifact; destination must not exist.");
 #else
-    FILE* output = fopen(nativePath(filename).c_str(), "wbx");
+    FILE* output = fopenForWriting(nativePath(filename).c_str(), "wbx");
     require(output != nullptr, "Cannot create bytecode artifact; destination must not exist.");
 #endif
     const bool written = fwrite(bytes.data(), 1, bytes.size(), output) == bytes.size();

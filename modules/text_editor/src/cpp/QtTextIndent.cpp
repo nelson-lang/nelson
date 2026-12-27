@@ -314,7 +314,8 @@ QtTextIndent::update()
     const QString code = stripCodeLine(lineText, state);
     const int lineLevel = levelOfLine(classifyLine(code), level, switchLevels);
 
-    const QString expectedIndent(lineLevel * m_indentSize, QLatin1Char(' '));
+    const QString expectedIndent(
+        static_cast<qsizetype>(lineLevel) * m_indentSize, QLatin1Char(' '));
     int leading = 0;
     while ((leading < lineText.size())
         && ((lineText.at(leading) == QLatin1Char(' '))

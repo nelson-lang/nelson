@@ -25,6 +25,16 @@
 // ...
 #endif
 
+#ifndef _WIN32
+#include <errno.h>
+#include <spawn.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#ifdef __APPLE__
+#include <crt_externs.h>
+#endif
+#endif
+
 // -- Third-party ---------------------
 #ifdef WEBUI_TLS
 #ifdef _WIN32
@@ -756,6 +766,12 @@ _webui_window_event(_webui_window_t* win, size_t connection_id, int event_type, 
     size_t event_number, size_t client_id, const char* cookies);
 static int
 _webui_cmd_sync(_webui_window_t* win, char* cmd, bool show);
+#ifndef _WIN32
+static int
+_webui_sh_with_arg(const char* script, const char* value);
+#endif
+static void
+_webui_make_directory(const char* path);
 static int
 _webui_cmd_async(_webui_window_t* win, char* cmd, bool show);
 static int
@@ -1851,8 +1867,8 @@ webui_set_custom_parameters(size_t window, char* params)
     }
 
     // Set new
-    win->custom_parameters = (char*)_webui_malloc(len);
-    WEBUI_STR_COPY_DYN(win->custom_parameters, len, params);
+    win->custom_parameters = (char*)_webui_malloc(len + 1);
+    WEBUI_STR_COPY_STATIC(win->custom_parameters, len + 1, params);
 }
 
 void
@@ -5835,8 +5851,8 @@ webui_interface_set_response(size_t window, size_t event_number, const char* res
 
     // Set the response
     size_t len = _webui_strlen(response);
-    event_inf->response = (char*)_webui_malloc(len);
-    WEBUI_STR_COPY_DYN(event_inf->response, len, response);
+    event_inf->response = (char*)_webui_malloc(len + 1);
+    WEBUI_STR_COPY_STATIC(event_inf->response, len + 1, response);
 
     // Async response
     if (_webui.config.asynchronous_response) {
@@ -6592,13 +6608,13 @@ _webui_file_exist_mg(_webui_window_t* win, struct mg_connection* client)
     file = (char*)_webui_malloc(url_len);
     const char* p = url;
     p++; // Skip "/"
-    WEBUI_SN_PRINTF_DYN(file, url_len, "%.*s", (int)(url_len - 1), p);
+    WEBUI_SN_PRINTF_STATIC(file, url_len, "%.*s", (int)(url_len - 1), p);
 
     // Get full path
     // [current folder][/][file]
-    size_t bf_len = (_webui_strlen(win->server_root_path) + 1 + _webui_strlen(file));
+    size_t bf_len = (_webui_strlen(win->server_root_path) + 1 + _webui_strlen(file) + 1);
     full_path = (char*)_webui_malloc(bf_len);
-    WEBUI_SN_PRINTF_DYN(full_path, bf_len, "%s%s%s", win->server_root_path, os_sep, file);
+    WEBUI_SN_PRINTF_STATIC(full_path, bf_len, "%s%s%s", win->server_root_path, os_sep, file);
 
     bool exist = _webui_file_exist(full_path);
 
@@ -6916,9 +6932,9 @@ _webui_get_full_path(_webui_window_t* win, const char* file)
 
     // Get full path
     // [current folder][/][file]
-    size_t bf_len = (_webui_strlen(win->server_root_path) + 1 + _webui_strlen(file));
+    size_t bf_len = (_webui_strlen(win->server_root_path) + 1 + _webui_strlen(file) + 1);
     char* full_path = (char*)_webui_malloc(bf_len);
-    WEBUI_SN_PRINTF_DYN(full_path, bf_len, "%s%s%s", win->server_root_path, os_sep, file);
+    WEBUI_SN_PRINTF_STATIC(full_path, bf_len, "%s%s%s", win->server_root_path, os_sep, file);
 
 #ifdef _WIN32
     // Replace `/` by `\`
@@ -7555,15 +7571,15 @@ _webui_interpret_file(
 
                 // Set command
                 // [disable coloring][deno][file][query]
-                size_t bf_len = (128 + _webui_strlen(full_path) + _webui_strlen(query));
+                size_t bf_len = (129 + _webui_strlen(full_path) + _webui_strlen(query));
                 char* cmd = (char*)_webui_malloc(bf_len);
 #ifdef _WIN32
-                WEBUI_SN_PRINTF_DYN(cmd, bf_len,
+                WEBUI_SN_PRINTF_STATIC(cmd, bf_len,
                     "Set NO_COLOR=1&Set DENO_NO_UPDATE_CHECK=1&deno run --quiet --allow-read "
                     "--allow-write --allow-net --allow-env --allow-ffi \"%s\" \"%s\"",
                     full_path, query);
 #else
-                WEBUI_SN_PRINTF_DYN(cmd, bf_len,
+                WEBUI_SN_PRINTF_STATIC(cmd, bf_len,
                     "NO_COLOR=1;DENO_NO_UPDATE_CHECK=1;deno run --quiet --allow-read --allow-write "
                     "--allow-net --allow-env --allow-ffi \"%s\" \"%s\"",
                     full_path, query);
@@ -7598,9 +7614,9 @@ _webui_interpret_file(
 
                 // Set command
                 // [bun][file][query]
-                size_t bf_len = (32 + _webui_strlen(full_path) + _webui_strlen(query));
+                size_t bf_len = (33 + _webui_strlen(full_path) + _webui_strlen(query));
                 char* cmd = (char*)_webui_malloc(bf_len);
-                WEBUI_SN_PRINTF_DYN(cmd, bf_len, "bun \"%s\" \"%s\"", full_path, query);
+                WEBUI_SN_PRINTF_STATIC(cmd, bf_len, "bun \"%s\" \"%s\"", full_path, query);
 
                 // Run command
                 const char* out = _webui_interpret_command(cmd);
@@ -7632,9 +7648,9 @@ _webui_interpret_file(
 
                 // Set command
                 // [node][file]
-                size_t bf_len = (32 + _webui_strlen(full_path) + _webui_strlen(query));
+                size_t bf_len = (33 + _webui_strlen(full_path) + _webui_strlen(query));
                 char* cmd = (char*)_webui_malloc(bf_len);
-                WEBUI_SN_PRINTF_DYN(cmd, bf_len, "node \"%s\" \"%s\"", full_path, query);
+                WEBUI_SN_PRINTF_STATIC(cmd, bf_len, "node \"%s\" \"%s\"", full_path, query);
 
                 // Run command
                 const char* out = _webui_interpret_command(cmd);
@@ -7716,7 +7732,7 @@ _webui_generate_js_bridge(_webui_window_t* win, struct mg_connection* client)
 #else
     const char* log = "false";
 #endif
-    size_t len = 256 + _webui_strlen((const char*)webui_javascript_bridge);
+    size_t len = 257 + _webui_strlen((const char*)webui_javascript_bridge);
     char* js = (char*)_webui_malloc(len);
 #ifdef WEBUI_TLS
     const char* TLS = "true";
@@ -7739,18 +7755,19 @@ _webui_generate_js_bridge(_webui_window_t* win, struct mg_connection* client)
 #define CUSTOM_WEBUI_WINDOW_DRAG "false"
 #endif
 
-    int c = WEBUI_SN_PRINTF_DYN(js, len,
+    int c = WEBUI_SN_PRINTF_STATIC(js, len,
         "%s\n document.addEventListener(\"DOMContentLoaded\",function(){ globalThis.webui = "
         "new WebuiBridge({ secure: %s, token: %" PRIu32
         ", port: %zu, log: %s, customWindowDrag: %s, ",
         webui_javascript_bridge, TLS, token, win->server_port, log, CUSTOM_WEBUI_WINDOW_DRAG);
     // Window Size
     if (win->size_set) {
-        c += WEBUI_SN_PRINTF_DYN(js + c, len, "winW: %u, winH: %u, ", win->width, win->height);
+        c += WEBUI_SN_PRINTF_STATIC(
+            js + c, len - c, "winW: %u, winH: %u, ", win->width, win->height);
     }
     // Window Position
     if (win->position_set) {
-        c += WEBUI_SN_PRINTF_DYN(js + c, len, "winX: %u, winY: %u, ", win->x, win->y);
+        c += WEBUI_SN_PRINTF_STATIC(js + c, len - c, "winX: %u, winY: %u, ", win->x, win->y);
     }
     // Close
     WEBUI_STR_CAT_DYN(js, len, "});});");
@@ -8199,9 +8216,16 @@ _webui_browser_create_new_profile(_webui_window_t* win, size_t browser)
             _webui_delete_folder(win->profile_path);
 
             // Creating the Firefox profile
+#ifdef _WIN32
             WEBUI_SN_PRINTF_STATIC(buf, sizeof(buf), "%s -CreateProfile \"%s %s\"",
                 win->browser_path, win->profile_name, win->profile_path);
             _webui_cmd_sync(win, buf, false);
+#else
+            WEBUI_SN_PRINTF_STATIC(buf, sizeof(buf),
+                "%s -CreateProfile \"%s $1\" >>/dev/null 2>>/dev/null", win->browser_path,
+                win->profile_name);
+            _webui_sh_with_arg(buf, win->profile_path);
+#endif
 
             // Wait for Firefox profile to be created
             _webui_timer_t timer;
@@ -8241,13 +8265,9 @@ _webui_browser_create_new_profile(_webui_window_t* win, size_t browser)
             fclose(file);
 
             // userChrome.css
-            WEBUI_SN_PRINTF_STATIC(
-                buf, sizeof(buf), "\"%s%schrome%s\"", win->profile_path, os_sep, os_sep);
+            WEBUI_SN_PRINTF_STATIC(buf, sizeof(buf), "%s%schrome", win->profile_path, os_sep);
             if (!_webui_folder_exist(buf)) {
-
-                WEBUI_SN_PRINTF_STATIC(
-                    buf, sizeof(buf), "mkdir \"%s%schrome%s\"", win->profile_path, os_sep, os_sep);
-                _webui_cmd_sync(win, buf, false); // Create directory
+                _webui_make_directory(buf);
             }
             WEBUI_SN_PRINTF_STATIC(
                 buf, sizeof(buf), "%s%schrome%suserChrome.css", win->profile_path, os_sep, os_sep);
@@ -8351,6 +8371,42 @@ _webui_create_folder(const char* folder)
     return false;
 }
 
+#ifndef _WIN32
+// Runs a shell script with `value` as "$1": the value is never read as shell code
+static int
+_webui_sh_with_arg(const char* script, const char* value)
+{
+#ifdef __APPLE__
+    char** environment = *_NSGetEnviron();
+#else
+    extern char** environ;
+    char** environment = environ;
+#endif
+    char* argv[] = { (char*)"sh", (char*)"-c", (char*)script, (char*)"sh", (char*)value, NULL };
+    pid_t pid = 0;
+    if (posix_spawn(&pid, "/bin/sh", NULL, NULL, argv, environment) != 0) {
+        return -1;
+    }
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR) {
+            return -1;
+        }
+    }
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+}
+#endif
+
+static void
+_webui_make_directory(const char* path)
+{
+#ifdef _WIN32
+    CreateDirectoryA(path, NULL);
+#else
+    mkdir(path, 0755);
+#endif
+}
+
 static void
 _webui_delete_folder(char* folder)
 {
@@ -8359,13 +8415,12 @@ _webui_delete_folder(char* folder)
     _webui_log_debug("[Core]\t\t_webui_delete_folder([%s])\n", folder);
 #endif
 
-    char command[1024];
 #if defined(_WIN32)
+    char command[1024];
     WEBUI_SN_PRINTF_STATIC(
         command, sizeof(command), "cmd /c \"rmdir /s /q \"%s\"\" > nul 2>&1", folder);
 #else
-    WEBUI_SN_PRINTF_STATIC(
-        command, sizeof(command), "rm -rf \"%s\" >>/dev/null 2>>/dev/null", folder);
+    const char* command = "rm -rf -- \"$1\" >>/dev/null 2>>/dev/null";
 #endif
 
     // Try 6 times in 3 seconds
@@ -8378,7 +8433,7 @@ _webui_delete_folder(char* folder)
 #if defined(_WIN32)
         _webui_system_win32(NULL, command, false);
 #else
-        system(command);
+        _webui_sh_with_arg(command, folder);
 #endif
 
         if (!_webui_folder_exist(folder)) {
@@ -8576,8 +8631,8 @@ static char*
 _webui_str_dup(const char* src)
 {
     size_t len = _webui_strlen(src);
-    char* dst = (char*)_webui_malloc(len);
-    WEBUI_STR_COPY_DYN(dst, len, src);
+    char* dst = (char*)_webui_malloc(len + 1);
+    WEBUI_STR_COPY_STATIC(dst, len + 1, src);
     return dst;
 }
 
@@ -10568,8 +10623,8 @@ _webui_is_process_running(const char* process_name)
             if (status_file) {
                 while (fgets(line, sizeof(line), status_file)) {
                     if (strncmp(line, "Name:", 5) == 0) {
-                        char proc_name[WEBUI_MAX_PATH];
-                        sscanf(line, "Name: %s", proc_name);
+                        char proc_name[256];
+                        sscanf(line, "Name: %255s", proc_name);
                         if (strcmp(proc_name, process_name) == 0) {
                             isRunning = true;
                             fclose(status_file);
@@ -11413,8 +11468,8 @@ _webui_show_window_impl(_webui_window_t* win, struct mg_connection* client, cons
 
         // Set window URL
         size_t len = _webui_strlen(win->url);
-        window_url = (char*)_webui_malloc(len);
-        WEBUI_STR_COPY_DYN(window_url, len, win->url);
+        window_url = (char*)_webui_malloc(len + 1);
+        WEBUI_STR_COPY_STATIC(window_url, len + 1, win->url);
     } else if (type == WEBUI_SHOW_URL) {
 
         const char* user_url = content;
@@ -11427,9 +11482,9 @@ _webui_show_window_impl(_webui_window_t* win, struct mg_connection* client, cons
             window_url = (char*)user_url;
         } else {
             win->is_embedded_html = true;
-            size_t bf_len = (64 + _webui_strlen(user_url));
+            size_t bf_len = (65 + _webui_strlen(user_url));
             char* refresh = (char*)_webui_malloc(bf_len);
-            WEBUI_SN_PRINTF_DYN(
+            WEBUI_SN_PRINTF_STATIC(
                 refresh, bf_len, "<meta http-equiv=\"refresh\" content=\"0;url=%s\">", user_url);
             win->html = refresh;
             window_url = (char*)user_url;
@@ -11453,9 +11508,9 @@ _webui_show_window_impl(_webui_window_t* win, struct mg_connection* client, cons
         win->allow_index_fallback = false;
 
         // Generate the URL
-        size_t bf_len = (64 + _webui_strlen(win->user_index_file_encoded));
+        size_t bf_len = (65 + _webui_strlen(win->user_index_file_encoded));
         char* url_encoded = (char*)_webui_malloc(bf_len); // [http][domain][port] [file_encoded]
-        WEBUI_SN_PRINTF_DYN(url_encoded, bf_len, WEBUI_HTTP_PROTOCOL "localhost:%zu/%s",
+        WEBUI_SN_PRINTF_STATIC(url_encoded, bf_len, WEBUI_HTTP_PROTOCOL "localhost:%zu/%s",
             win->server_port, win->user_index_file_encoded);
 
         // Set window URL
@@ -12235,9 +12290,9 @@ _webui_http_send_error(struct mg_connection* client, const char* body, int statu
     // [header][body]
     int to_send = 0;
     size_t body_len = _webui_strlen(body);
-    size_t buffer_len = (512 + body_len);
+    size_t buffer_len = (513 + body_len);
     char* buffer = (char*)_webui_malloc(buffer_len);
-    to_send = WEBUI_SN_PRINTF_DYN(buffer, buffer_len,
+    to_send = WEBUI_SN_PRINTF_STATIC(buffer, buffer_len,
         "HTTP/1.1 %d OK\r\n"
         "Content-Type: text/html; charset=utf-8\r\n"
         "Cache-Control: no-cache, no-store, must-revalidate, private, max-age=0\r\n"
@@ -12583,11 +12638,11 @@ _webui_http_handler(struct mg_connection* client, void* _win)
                 }
 
                 // [Path][Sep][File Name]
-                size_t bf_len = (_webui_strlen(win->server_root_path) + 1 + 24);
+                size_t bf_len = (_webui_strlen(win->server_root_path) + 1 + 24 + 1);
                 char* index_path = (char*)_webui_malloc(bf_len);
                 for (size_t i = 0; i < index_files_len; i++) {
-                    WEBUI_SN_PRINTF_DYN(index_path, bf_len, "%s%s%s", win->server_root_path, os_sep,
-                        index_files[i]);
+                    WEBUI_SN_PRINTF_STATIC(index_path, bf_len, "%s%s%s", win->server_root_path,
+                        os_sep, index_files[i]);
                     if (_webui_file_exist(index_path)) {
 #ifdef WEBUI_LOG
                         _webui_log_debug(
@@ -12710,10 +12765,10 @@ _webui_http_handler(struct mg_connection* client, void* _win)
                 }
 
                 // [Path][Sep][File Name]
-                size_t bf_len = (_webui_strlen(folder_path) + 1 + 24);
+                size_t bf_len = (_webui_strlen(folder_path) + 1 + 24 + 1);
                 char* index_path = (char*)_webui_malloc(bf_len);
                 for (size_t i = 0; i < index_files_len; i++) {
-                    WEBUI_SN_PRINTF_DYN(
+                    WEBUI_SN_PRINTF_STATIC(
                         index_path, bf_len, "%s%s%s", folder_path, os_sep, index_files[i]);
                     if (_webui_file_exist(index_path)) {
                         // [URL][optional /][Index Name] (avoid generating "//")
@@ -12724,7 +12779,7 @@ _webui_http_handler(struct mg_connection* client, void* _win)
                         size_t redirect_len = (_webui_strlen(url) + _webui_strlen(sep)
                             + _webui_strlen(index_files[i]) + 1);
                         char* redirect_url = (char*)_webui_malloc(redirect_len);
-                        WEBUI_SN_PRINTF_DYN(
+                        WEBUI_SN_PRINTF_STATIC(
                             redirect_url, redirect_len, "%s%s%s", url, sep, index_files[i]);
 #ifdef WEBUI_LOG
                         _webui_log_debug(

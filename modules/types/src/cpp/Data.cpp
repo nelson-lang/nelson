@@ -485,16 +485,16 @@ Data::freeDataBlock()
             if (sparse) {
                 Eigen_DeleteSparseMatrix(dataClass, dimensions_[0], dimensions_[1], &cp);
             } else {
-                auto* rp = static_cast<single*>(cp);
-                delete[] rp;
+                // no destructor to run: frees both std::complex<T>[] and T[] payloads
+                ::operator delete[](cp);
             }
         } break;
         case NLS_DCOMPLEX: {
             if (sparse) {
                 Eigen_DeleteSparseMatrix(dataClass, dimensions_[0], dimensions_[1], &cp);
             } else {
-                auto* rp = static_cast<double*>(cp);
-                delete[] rp;
+                // no destructor to run: frees both std::complex<T>[] and T[] payloads
+                ::operator delete[](cp);
             }
         } break;
         case NLS_CHAR: {

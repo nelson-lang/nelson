@@ -13,6 +13,7 @@
 #include "BlockRegistry.hpp"
 #include "FieldNames.hpp"
 #include "NFlowBlockDescriptor.hpp"
+#include "FormatNumber.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -125,76 +126,6 @@ namespace NFlow {
     } // namespace
     //=============================================================================
     bool
-    formatNumber(const std::string& format, double value, std::string& out)
-    {
-        // Exactly one conversion; "%%" is a literal percent sign.
-        size_t convAt = std::string::npos;
-        char conv = 0;
-        for (size_t i = 0; i < format.size(); ++i) {
-            if (format[i] != '%') {
-                continue;
-            }
-            if (i + 1 < format.size() && format[i + 1] == '%') {
-                ++i;
-                continue;
-            }
-            if (convAt != std::string::npos) {
-                return false;
-            }
-            size_t j = i + 1;
-            while (j < format.size() && std::string("-+ #0").find(format[j]) != std::string::npos) {
-                ++j;
-            }
-            while (j < format.size() && std::isdigit(static_cast<unsigned char>(format[j]))) {
-                ++j;
-            }
-            if (j < format.size() && format[j] == '.') {
-                ++j;
-                while (j < format.size() && std::isdigit(static_cast<unsigned char>(format[j]))) {
-                    ++j;
-                }
-            }
-            if (j >= format.size()
-                || std::string("diuxXofFeEgG").find(format[j]) == std::string::npos) {
-                return false;
-            }
-            convAt = i;
-            conv = format[j];
-            i = j;
-        }
-        if (convAt == std::string::npos) {
-            return false;
-        }
-        // Two-pass formatting: measure, then write.
-        auto print = [&](const std::string& f, auto arg) -> bool {
-            const int len = std::snprintf(nullptr, 0, f.c_str(), arg);
-            if (len < 0) {
-                return false;
-            }
-            std::vector<char> buf(static_cast<size_t>(len) + 1);
-            std::snprintf(buf.data(), buf.size(), f.c_str(), arg);
-            out.assign(buf.data(), static_cast<size_t>(len));
-            return true;
-        };
-        if (conv == 'd' || conv == 'i') {
-            const long long iv
-                = std::isfinite(value) ? static_cast<long long>(std::llround(value)) : 0LL;
-            std::string f = format;
-            f.insert(f.find(conv, convAt), "ll");
-            return print(f, iv);
-        }
-        if (conv == 'u' || conv == 'x' || conv == 'X' || conv == 'o') {
-            const unsigned long long uv = (std::isfinite(value) && value > 0.0)
-                ? static_cast<unsigned long long>(std::llround(value))
-                : 0ULL;
-            std::string f = format;
-            f.insert(f.find(conv, convAt), "ll");
-            return print(f, uv);
-        }
-        return print(format, value);
-    }
-    //=============================================================================
-    bool
     handleStringConstant(SimCtx& ctx, const Block& b, Phase phase)
     {
         if (phase != Phase::OUTPUT) {
@@ -277,7 +208,7 @@ namespace NFlow {
         const std::string format = bd.paramStr("Format", "%g");
         if (phase == Phase::INIT) {
             std::string probe;
-            if (!formatNumber(format, 0.0, probe)) {
+            if (!formatNumberWithUserFormat(format, 0.0, probe)) {
                 failBlock(ctx, b, "string_format",
                     "block '" + b.id + "' (toString): Format '" + format
                         + "' must hold exactly one numeric conversion (for example %g or %.3f)");
@@ -292,7 +223,7 @@ namespace NFlow {
         std::string text;
         if (u.type == SigType::Boolean) {
             text = (v != 0.0) ? "true" : "false";
-        } else if (!formatNumber(format, v, text)) {
+        } else if (!formatNumberWithUserFormat(format, v, text)) {
             text.clear();
         }
         return emitScalar(ctx, b, internString(text));

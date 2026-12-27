@@ -154,6 +154,13 @@ public:
     updateCode()
         = 0;
     //=============================================================================
+    // Only a builtin can tell that a call reaches no overload
+    virtual bool
+    skipsOverloadFor(Evaluator*, const ArrayOf&)
+    {
+        return false;
+    }
+    //=============================================================================
 };
 //=============================================================================
 using FunctionDefPtr = FunctionDef*;

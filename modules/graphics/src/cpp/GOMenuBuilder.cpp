@@ -136,7 +136,7 @@ rebuildMenusForParent(go_handle parentHandle)
     }
     GOFigure* figure = nullptr;
     if (parent->isType(GO_PROPERTY_VALUE_FIGURE_STR)) {
-        figure = static_cast<GOFigure*>(parent);
+        figure = dynamic_cast<GOFigure*>(parent);
     } else {
         figure = parent->getParentFigure();
     }

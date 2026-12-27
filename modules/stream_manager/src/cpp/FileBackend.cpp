@@ -16,6 +16,7 @@
 #include "FileSeek.hpp"
 #include "FileSystemWrapper.hpp"
 #include "characters_encoding.hpp"
+#include "FopenForWriting.hpp"
 //=============================================================================
 namespace Nelson {
 //=============================================================================
@@ -358,7 +359,7 @@ createTemporaryFile(std::wstring& path)
 #ifdef _MSC_VER
     return _wfsopen(path.c_str(), L"w+b", _SH_DENYNO);
 #else
-    return fopen(wstring_to_utf8(path).c_str(), "w+b");
+    return fopenForWriting(wstring_to_utf8(path).c_str(), "w+b");
 #endif
 }
 //=============================================================================

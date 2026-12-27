@@ -24,6 +24,7 @@
 #include "i18n.hpp"
 #include "Warning.hpp"
 #include "ErrorID.hpp"
+#include "SprintF.hpp"
 #include "Error.hpp"
 #include "WarningIds.hpp"
 //=============================================================================
@@ -46,10 +47,8 @@ setConditionWarning(
     } else if (rcond < epsilon) {
         std::string format = resolveMessageTemplate("Nelson:operators:matrixNearlySingular",
             "Matrix is nearly singular or badly scaled, results may be inaccurate. RCOND = %e.");
-        char buffer[1024];
-        snprintf(buffer, sizeof(buffer), format.c_str(), static_cast<double>(rcond));
+        warningMessage = fmt::sprintf(format, static_cast<double>(rcond));
         warningId = WARNING_NEARLY_SINGULAR_MATRIX;
-        warningMessage = buffer;
     }
 }
 //=============================================================================

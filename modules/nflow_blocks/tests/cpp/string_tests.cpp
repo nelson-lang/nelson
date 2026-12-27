@@ -10,6 +10,7 @@
 #include "test_helpers.hpp"
 #include "SimEngineStrings.hpp"
 #include "string/string_blocks.hpp"
+#include "FormatNumber.hpp"
 #include <cmath>
 //=============================================================================
 using namespace nflow_tests;
@@ -63,22 +64,24 @@ TEST_CASE("string signal type")
     CHECK(Nelson::NFlow::quantizeToType(7.0, SigType::String) == 7.0);
 }
 //=============================================================================
-TEST_CASE("formatNumber accepts one numeric conversion")
+TEST_CASE("formatNumberWithUserFormat accepts one numeric conversion")
 {
     std::string s;
-    REQUIRE(Nelson::NFlow::formatNumber("%g", 2.5, s));
+    REQUIRE(Nelson::formatNumberWithUserFormat("%g", 2.5, s));
     CHECK(s == "2.5");
-    REQUIRE(Nelson::NFlow::formatNumber("v=%.3f V", 1.0, s));
+    REQUIRE(Nelson::formatNumberWithUserFormat("v=%.3f V", 1.0, s));
     CHECK(s == "v=1.000 V");
-    REQUIRE(Nelson::NFlow::formatNumber("%05d", 42.4, s));
+    REQUIRE(Nelson::formatNumberWithUserFormat("%05d", 42.4, s));
     CHECK(s == "00042");
-    REQUIRE(Nelson::NFlow::formatNumber("0x%X", 255.0, s));
+    REQUIRE(Nelson::formatNumberWithUserFormat("0x%X", 255.0, s));
     CHECK(s == "0xFF");
-    REQUIRE(Nelson::NFlow::formatNumber("100%% %d", 7.0, s));
+    REQUIRE(Nelson::formatNumberWithUserFormat("100%% %d", 7.0, s));
     CHECK(s == "100% 7");
-    CHECK_FALSE(Nelson::NFlow::formatNumber("%s", 1.0, s));
-    CHECK_FALSE(Nelson::NFlow::formatNumber("%d %d", 1.0, s));
-    CHECK_FALSE(Nelson::NFlow::formatNumber("no conversion", 1.0, s));
+    REQUIRE(Nelson::formatNumberWithUserFormat("%u", -3.0, s));
+    CHECK(s == "-3");
+    CHECK_FALSE(Nelson::formatNumberWithUserFormat("%s", 1.0, s));
+    CHECK_FALSE(Nelson::formatNumberWithUserFormat("%d %d", 1.0, s));
+    CHECK_FALSE(Nelson::formatNumberWithUserFormat("no conversion", 1.0, s));
 }
 //=============================================================================
 TEST_CASE("string block handlers")

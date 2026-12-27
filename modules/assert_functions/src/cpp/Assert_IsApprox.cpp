@@ -233,7 +233,7 @@ reachesBuiltinRule(
     Evaluator* eval, FunctionDef* funcDef, const ArrayOf& computed, const ArrayOf& expected)
 {
     return funcDef->type() == NLS_BUILT_IN_FUNCTION && computed.isNumeric() && expected.isNumeric()
-        && static_cast<BuiltInFunctionDef*>(funcDef)->skipsOverloadFor(eval, computed);
+        && funcDef->skipsOverloadFor(eval, computed);
 }
 //=============================================================================
 bool

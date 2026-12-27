@@ -631,7 +631,7 @@ VariableTypedTableModel<T>::insertColumnAt(int col)
     Dimensions newDims(rows, newCols);
 
     try {
-        size_t total = newCols * rows;
+        size_t total = static_cast<size_t>(newCols) * rows;
         ArrayOf newArray;
         if (m_array.dataClass() == VariableTypeTraits<T>::ComplexClass) {
             T* ptr = (T*)ArrayOf::allocateArrayOf(VariableTypeTraits<T>::ComplexClass, total);
@@ -775,7 +775,7 @@ VariableTypedTableModel<T>::deleteColumnAt(int col)
     Dimensions newDims(rows, newCols);
 
     try {
-        size_t total = newCols * rows;
+        size_t total = static_cast<size_t>(newCols) * rows;
         ArrayOf newArray;
         if (m_array.dataClass() == VariableTypeTraits<T>::ComplexClass) {
             T* ptr = (T*)ArrayOf::allocateArrayOf(VariableTypeTraits<T>::ComplexClass, total);

@@ -8,6 +8,7 @@
 // LICENCE_BLOCK_END
 //=============================================================================
 #include "nlsQtWarnings.h"
+#include <new>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QFile>
 #include <QtCore/QPointer>
@@ -183,7 +184,7 @@ QmlEngine::createQQuickView(const std::wstring& filename)
 //=============================================================================
 QmlEngine::QmlEngine()
 {
-    qmlengine = new QQmlEngine();
+    qmlengine = new (std::nothrow) QQmlEngine();
     if (qmlengine == nullptr) {
         Error(L"Nelson:qml:notInitialized", L"QML engine not initialized.");
     } else {

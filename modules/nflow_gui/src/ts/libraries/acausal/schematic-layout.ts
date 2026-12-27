@@ -289,7 +289,7 @@ export function computeSchematicLayout(
       const [a, bb] = nonRef;
       let leftPin = a;
       let cl = col.get(a.net) as number;
-      let cr = col.get(bb.net) as number;
+      const cr = col.get(bb.net) as number;
       if (cl > cr) {
         leftPin = bb;
         cl = cr;

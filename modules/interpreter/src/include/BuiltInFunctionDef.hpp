@@ -124,7 +124,7 @@ public:
     // true when a call with this dispatch input is known to reach the builtin itself, not an
     // overload (a builtin-class overload is known missing once a call probed it)
     bool
-    skipsOverloadFor(Evaluator* eval, const ArrayOf& dispatchInput);
+    skipsOverloadFor(Evaluator* eval, const ArrayOf& dispatchInput) override;
     //=============================================================================
     // "built-in <name>" computed once: pushDebug runs on every builtin call.
     const std::string&
