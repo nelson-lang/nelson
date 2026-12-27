@@ -7,6 +7,8 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
+% <--TIMEOUT 600-->
+%=============================================================================
 % Generated models have no error return from nflow_step. A singular matrix
 % must therefore yield a detectable NaN instead of a plausible finite value.
 hasC = __nflow_codegen_toolchain__('C');

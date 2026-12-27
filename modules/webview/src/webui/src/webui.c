@@ -10495,6 +10495,10 @@ _webui_get_child_process_id(_webui_window_t* win)
             if (win->url == NULL) {
                 return 0;
             }
+            // NELSON PATCH: no browser was started, so skip the slow wmic/PowerShell search.
+            if (_webui.current_browser == NoBrowser) {
+                return 0;
+            }
 #if defined(_WIN32)
             char* out = NULL;
             char cmd[1024] = { 0 };

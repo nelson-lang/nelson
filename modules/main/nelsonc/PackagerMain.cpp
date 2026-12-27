@@ -32,6 +32,7 @@
 #include "ApplicationRuntime.hpp"
 #include "RuntimeLibrarySearch.hpp"
 #include "RuntimeLog.hpp"
+#include "../commons/HighPerformanceGpu.hpp"
 //=============================================================================
 namespace {
 namespace fs = std::filesystem;

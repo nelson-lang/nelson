@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % DiscreteDerivative: y(k) = K*u(k)/Ts - K*u(k-1)/Ts with K*u(-1)/Ts =
 % ICPrevScaledInput, against the hand computation, C and Rust code generation

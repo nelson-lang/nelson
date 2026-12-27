@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % DiscreteFir: the explicit sum of the weighted past inputs, initial states
 % (the previous inputs), C and Rust code generation and the compiled code

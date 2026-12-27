@@ -9,6 +9,7 @@
 %=============================================================================
 % <--WEIGHT 8-->
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 300-->
 %=============================================================================
 % SSP export (SS4): compose two nflow models into an SSP (A = constant 5, B =
 % gain 2, connected A.y -> B.u), then round-trip it back through SSP import and

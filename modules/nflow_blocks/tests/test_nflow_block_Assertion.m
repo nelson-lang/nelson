@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Assertion: a nonzero input passes; a zero input stops the run with an error
 % naming the block and the time (StopWhenAssertionFail on, the default), or

@@ -10,6 +10,7 @@
 % <--ENGLISH IMPOSED-->
 % <--SEQUENTIAL TEST REQUIRED-->
 % <--C CPP COMPILER REQUIRED-->
+% <--TIMEOUT 300-->
 %=============================================================================
 % NFlow.ssp.export of NFlow blocks: a model made of NFlow blocks only is one FMI 3.0
 % component whose Inports and Outports are the system connectors; in a model

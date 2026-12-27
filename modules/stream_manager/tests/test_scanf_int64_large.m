@@ -13,6 +13,7 @@ asserts.isequal(sscanf('9223372036854775807 -9223372036854775808', '%ld'), [intm
 asserts.isequal(sscanf('99999999999999999999', '%ld'), intmax('int64'));
 asserts.isequal(sscanf('0x100000000 040000000000 -5000000000', '%li'), int64([4294967296; 4294967296; -5000000000]));
 asserts.isequal(sscanf('5000000000 18446744073709551615', '%lu'), [uint64(5000000000); intmax('uint64')]);
+asserts.isequal(sscanf('-2 -99999999999999999999', '%lu'), [intmax('uint64') - 1; uint64(0)]);
 asserts.isequal(sscanf('FFFFFFFFFF 0x100000000', '%lx'), uint64([1099511627775; 4294967296]));
 asserts.isequal(sscanf('7777777777777', '%lo'), uint64(549755813887));
 asserts.isequal(sscanf('500000000012', '%12ld'), int64(500000000012));

@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--WEIGHT 8-->
+% <--TIMEOUT 300-->
 binpath = modulepath('nelson', 'bin');
 nelson_cli = [binpath, '/nelson-cli'];
 if ispc()

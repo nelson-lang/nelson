@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % ZeroPole: expanded into the TransferFcn of Gain * prod(s - Zeros) /
 % prod(s - Poles) before the simulation; against that TransferFcn, parameter

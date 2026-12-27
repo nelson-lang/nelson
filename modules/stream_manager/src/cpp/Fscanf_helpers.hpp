@@ -10,6 +10,7 @@
 #pragma once
 //=============================================================================
 #include <algorithm>
+#include <cerrno>
 #include <cstdint>
 #include <cstring>
 #include <cstdio>
@@ -194,6 +195,19 @@ scanfNextIsNegative(FILE* fp)
     return c == '-';
 }
 //=============================================================================
+// Reads a %lu, %lx or %lo conversion; a negative number beyond 64 bits gives 0, as in MATLAB.
+static int
+scanfReadUInt64(FILE* fp, const std::string& spec, unsigned long long& number)
+{
+    const bool negative = scanfNextIsNegative(fp);
+    errno = 0;
+    const int result = fscanf(fp, spec.c_str(), &number);
+    if (negative && errno == ERANGE) {
+        number = 0;
+    }
+    return result;
+}
+//=============================================================================
 // Reads a %u, %x or %o conversion: large values saturate, small negative ones wrap, others give 0.
 static int
 scanfReadUInt32(FILE* fp, std::string spec, double& value)
@@ -201,7 +215,7 @@ scanfReadUInt32(FILE* fp, std::string spec, double& value)
     const bool negative = scanfNextIsNegative(fp);
     spec.insert(spec.size() - 1, "ll");
     unsigned long long number = 0;
-    const int result = fscanf(fp, spec.c_str(), &number);
+    const int result = scanfReadUInt64(fp, spec, number);
     if (negative) {
         value = (0 - number > UINT32_MAX) ? 0. : static_cast<double>(static_cast<uint32_t>(number));
     } else {

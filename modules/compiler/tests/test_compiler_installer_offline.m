@@ -9,6 +9,7 @@
 %=============================================================================
 % <--RELEASE ONLY-->
 % <--SEQUENTIAL TEST REQUIRED-->
+% <--TIMEOUT 600-->
 % Runs alone: it installs the runtime package (one installation at a time) and
 % takes over a minute, too long for the timeout under the parallel load.
 ncc('--help');

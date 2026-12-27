@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % RateLimiterDynamic: y(0) = u(0), then the rise limited to up*dt and the
 % fall to lo*dt per step (up, u, lo port order), slopes given by signals, a

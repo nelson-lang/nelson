@@ -16,6 +16,7 @@
 #include "StartNelson.h"
 #endif
 #include "NelsonRunner.h"
+#include "HighPerformanceGpu.hpp"
 #ifdef NELSON_PORTABLE_CLI
 #include "PortableRunner.hpp"
 #endif

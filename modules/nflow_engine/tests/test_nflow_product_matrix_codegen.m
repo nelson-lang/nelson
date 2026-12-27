@@ -7,6 +7,8 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
+% <--TIMEOUT 600-->
+%=============================================================================
 hasC = __nflow_codegen_toolchain__('C');
 hasRust = __nflow_codegen_toolchain__('rust');
 skip_testsuite(~hasC && ~hasRust, 'C or Rust toolchain unavailable');

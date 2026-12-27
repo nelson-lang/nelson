@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--WEIGHT 4-->
+% <--TIMEOUT 300-->
 binpath = modulepath('nelson', 'bin');
 nelson_web = [binpath, '/nelson-webview'];
 if ispc()

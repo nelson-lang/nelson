@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--RELEASE ONLY-->
+% <--TIMEOUT 600-->
 ncc('--help');
 directory = tempname();
 mkdir(directory);

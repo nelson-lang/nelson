@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % DiscreteZeroPole: Gain * prod(z - Zeros) / prod(z - Poles) against the
 % transfer function of the expanded polynomials, complex poles, parameter

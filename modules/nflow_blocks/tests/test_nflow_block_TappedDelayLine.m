@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % TappedDelayLine: the N previous samples of a scalar input as a vector, in
 % Oldest and Newest order, with and without the current sample, at its own

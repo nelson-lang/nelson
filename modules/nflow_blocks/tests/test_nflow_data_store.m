@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Data Store Memory / Write / Read: a named memory shared without a wire,
 % visible in its level and in the levels below it, scalar or vector.

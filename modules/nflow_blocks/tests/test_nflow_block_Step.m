@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Step: Time, Before, After and SampleTime against the analytic output, C and
 % Rust code generation, and the compiled code against the simulator when a

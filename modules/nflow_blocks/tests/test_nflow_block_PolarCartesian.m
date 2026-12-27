@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Polar2Cart and Cart2Polar: the conversions element by element, a round trip,
 % a vector input with a scalar one broadcast, and the generated code against

@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Gain with a vector gain: element-wise K.*u with scalar expansion on either
 % side (a scalar input widens to the gain), the width mismatch and the matrix

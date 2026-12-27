@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % DiscreteFilter: coefficients in ascending powers of z^-1 (the reading of
 % filter()), initial states of the direct form II realization, parameter

@@ -133,9 +133,8 @@ fscanfAsCharacterVector(FILE* filepointer, const std::string& fmt, bool asChar, 
 static bool
 fscanfAsUInt64(FILE* filepointer, const std::string& fmt, uint64& value, std::string& errorMessage)
 {
-    int pos = 0;
     unsigned long long sdumint64 = 0;
-    int resf = fscanf(filepointer, fmt.c_str(), &sdumint64, &pos);
+    int resf = scanfReadUInt64(filepointer, fmt, sdumint64);
     value = (uint64)sdumint64;
     if (resf == EOF || resf == 0) {
         if (resf == 0) {
@@ -348,13 +347,10 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                         case 'o':
                         case 'u':
                         case 'x': {
-                            fmt = std::string(dp);
                             if (as64bit) {
                                 // "%lld": long is only 32-bit on Windows
+                                fmt = std::string(dp);
                                 fmt.insert(fmt.size() - 1, "l");
-                            }
-                            fmt += fmtPosition;
-                            if (as64bit) {
                                 if (outType == AS_NONE) {
                                     outType = AS_UINT64;
                                 } else {

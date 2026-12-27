@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Sin and DiscretePulseGenerator: Bias, the sample-based modes and the
 % sampled time-based modes against their analytic values, the defaults that

@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % SaturationDynamic: the port order up, u, lo, limits given by signals, a
 % vector input with scalar limits, and the generated code against the

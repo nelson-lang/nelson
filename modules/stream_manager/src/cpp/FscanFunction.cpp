@@ -275,7 +275,7 @@ FscanF(FILE* filepointer, const std::string& rawFormat, const std::string& encod
                                 std::string spec(dp);
                                 spec.insert(spec.size() - 1, "l");
                                 unsigned long long sdumint64 = 0;
-                                resf = fscanf(filepointer, spec.c_str(), &sdumint64);
+                                resf = scanfReadUInt64(filepointer, spec, sdumint64);
                                 if (resf != 1) {
                                     bContinue = false;
                                     break;

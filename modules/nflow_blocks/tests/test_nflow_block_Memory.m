@@ -8,6 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--ENGLISH IMPOSED-->
+% <--TIMEOUT 600-->
 %=============================================================================
 % Memory: the input of the previous major step against the analytic output
 % (scalar, vector initial condition, inherited sample time), the parameter

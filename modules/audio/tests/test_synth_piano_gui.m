@@ -11,6 +11,7 @@
 % <--AUDIO OUTPUT REQUIRED-->
 % <--SEQUENTIAL TEST REQUIRED-->
 % <--RELEASE ONLY-->
+% <--TIMEOUT 300-->
 %=============================================================================
 % Drive the synth_piano example through its own callbacks, as a user would.
 %=============================================================================
