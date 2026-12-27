@@ -1,0 +1,33 @@
+name: Retry macOS runner shortage
+
+# Rerun the CI when GitHub found no macOS runner for a job
+on:
+  workflow_run:
+    workflows: ["C/C++ CI"]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    # at most 4 attempts in total
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Rerun if a runner was never acquired
+        run: |
+          ids=$(gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "cancelled") | .id')
+          for id in $ids; do
+            if gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message' | grep -q "was not acquired by Runner"; then
+              gh run rerun "$RUN_ID" --failed --repo "$REPO"
+              exit 0
+            fi
+          done

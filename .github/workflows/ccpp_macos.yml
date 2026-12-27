@@ -242,7 +242,7 @@ jobs:
           name: nelson-github-action-artifacts-bench-macos-arm64-${{ needs.macOS_arm64.outputs.version }}.${{ github.run_number }}
           path: results/
 
-      # one result file per platform in the final artifact: the shard files stay only when the merge failed
+      # one result file per platform in the final artifact
       - name: Merge shard results
         id: merge
         continue-on-error: true
@@ -264,10 +264,9 @@ jobs:
           name: nelson-github-action-artifacts-macos-arm64-${{ needs.macOS_arm64.outputs.version }}.${{ github.run_number }}
           path: results/
 
-      # the shard artifacts are merged into the final one above: they are deleted once it is
-      # uploaded (the read-only token of a pull request from a fork cannot delete them)
+      # delete the shard files only when all jobs passed: a rerun needs them to build a full report
       - name: Delete shard artifacts
-        if: steps.merge.outcome == 'success'
+        if: steps.merge.outcome == 'success' && needs.macOS_arm64_tests.result == 'success' && needs.macOS_arm64_bench.result == 'success'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
