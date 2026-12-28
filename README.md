@@ -1,155 +1,89 @@
-![Visitor Badge](https://visitor-badge.laobi.icu/badge?page_id=nelson-lang.nelson)
-
 <div align="center">
   <a href="https://nelson-lang.github.io/nelson-website/" target="_blank">
     <img src="https://github.com/nelson-lang/nelson/blob/master/resources/banner_nelson_small.png?raw=true" alt="Nelson Logo" width="210" height="142"></img>
   </a>
+  <h3>Free and open-source numerical computing, on your desktop or in your browser.</h3>
+  <a href="https://nelson-lang.github.io/nelson-everywhere/" target="_blank">
+    <img src="https://img.shields.io/badge/Try%20Nelson%20Everywhere-in%20your%20browser-654FF0?style=for-the-badge&logo=webassembly&logoColor=white" alt="Try Nelson Everywhere in your browser" height="42"></img>
+  </a>
+  <p>No installation: Nelson runs in your browser with WebAssembly.</p>
+  <p>
+    <a href="https://github.com/nelson-lang/nelson/actions/workflows/ccpp.yml"><img src="https://github.com/nelson-lang/nelson/workflows/C%2FC%2B%2B%20CI/badge.svg" alt="C/C++ CI"></a>
+    <a href="https://github.com/nelson-lang/nelson/actions/workflows/codeql-analysis-cpp.yml"><img src="https://github.com/nelson-lang/nelson/actions/workflows/codeql-analysis-cpp.yml/badge.svg" alt="CodeQL"></a>
+    <a href="https://bestpractices.coreinfrastructure.org/projects/602"><img src="https://bestpractices.coreinfrastructure.org/projects/602/badge" alt="Best Practices"></a>
+  </p>
 </div>
-<br>
-<br>
-
-<table>
-  <tr>
-    <td>
-      <a href="https://github.com/nelson-lang/nelson/actions/workflows/ccpp.yml"><img src='https://github.com/nelson-lang/nelson/workflows/C%2FC%2B%2B%20CI/badge.svg'/></a>
-    </td>
-    <td>
-      <a href="https://github.com/nelson-lang/nelson/actions/workflows/codeql-analysis-cpp.yml"><img src='https://github.com/nelson-lang/nelson/actions/workflows/codeql-analysis-cpp.yml/badge.svg'/></a>
-    </td>
-    <td>
-      <a href="https://bestpractices.coreinfrastructure.org/projects/602"><img src='https://bestpractices.coreinfrastructure.org/projects/602/badge'/></a>
-    </td>
-  </tr>
-</table>
 
 # The Nelson Language
-
-The main homepage for Nelson can be found at [https://nelson-lang.github.io/nelson-website/](https://nelson-lang.github.io/nelson-website/).
-
-## **Starring the repository**
-
-If this project is useful to you, consider [starring it on GitHub](https://github.com/nelson-lang/nelson/stargazers). Repository stars provide a simple signal of usage and help prioritize ongoing maintenance.
-
-## **Introduction**
 
 Nelson is an open-source numerical computing language for engineering, scientific computing, and education. It provides more than 3,000 functions, native or written in Nelson, covering array computation, linear algebra, signal processing, data analysis, visualization, and external language interfaces.
 
 Nelson follows the array-oriented conventions used by established numerical computing environments and GNU Octave, while keeping its own module system, file formats, engine interfaces, and execution model.
 
-![Nelson environment](https://github.com/nelson-lang/nelson-website/blob/master/images/Nelson-windows.png?raw=true)
+## **Example**
+
+```matlab
+A = [4 1; 1 3];
+b = [1; 2];
+x = A \ b          % solve a linear system
+
+[X, Y, Z] = peaks();
+surf(X, Y, Z);     % plot a surface
+shading interp
+```
+
+![Surface plot in Nelson](https://raw.githubusercontent.com/nelson-lang/nelson-website/master/images/v2/figure_surf_peaks.png)
 
 ## **What's New in Nelson 2.0**
 
-Nelson 2.0 is a major release. Existing scripts run faster, larger projects can use packages and classes, and Nelson runs in a web browser. This release also includes NFlow, a block diagram editor for modeling and simulation.
+Nelson 2.0 is a major release:
 
 - Bytecode engine: loops and recursive functions run much faster.
 - Object-oriented programming with `classdef`.
-- NFlow (1.0.0-beta.1): block diagram editor, simulation, C and Rust code generation, FMI and SSP.
-- Web desktop and WebAssembly build (preview): Nelson in a browser, with no installation.
+- NFlow (1.0.0-beta.1): a block diagram editor for modeling and simulation.
+- Web desktop and WebAssembly build: [Nelson in a browser](https://nelson-lang.github.io/nelson-everywhere/), with no installation.
 - Debugger in the editor and `.nlx` notebooks.
-- `datetime`, `duration`, `table`, `timetable`, `timeseries`, and `categorical`.
-- ODE, DAE, DDE, and BVP solvers, optimization, statistics, image processing, and optional GPU computing.
-- Python package, built-in MCP server for AI agents, and standalone application compiler.
+
+![NFlow model with a scope and dashboard controls](modules/nflow_gui/help/images/nflow_tutorial_dashboard_diagram.png)
+
+![3-D plot in the Nelson web desktop](resources/nelson_web_desktop.png)
 
 See the [changelog](CHANGELOG.md) for the full list of changes.
 
 ## **Features**
 
-### Language
+- **Language:** bytecode engine, `classdef`, packages, `arguments` blocks, sparse and N-dimensional arrays, tables, and dates.
+- **Scientific computing:** linear algebra, signal and image processing, ODE solvers, optimization, statistics, and control.
+- **Visualization:** 2-D and 3-D plots, `uifigure` applications, and `.nlx` notebooks.
+- **NFlow (1.0.0-beta.1):** block diagram simulation, C and Rust code generation, FMI and SSP.
+- **Performance:** OpenMP, SIMD, MPI, and optional GPU computing through WebGPU.
+- **Interfacing:** C, C++, Fortran (FFI and MEX), Python, Julia, REST, and a built-in MCP server for AI agents.
+- **Extensibility:** the Nelson Modules Manager (`nmm`) and module templates, [with builtins](https://github.com/nelson-lang/module_skeleton) or [macros only](https://github.com/nelson-lang/module_skeleton_basic).
 
-- Bytecode engine with packages, `import`, nested and local functions, and `arguments` blocks for input validation.
-- Object-oriented programming with `classdef` (value and handle classes, inheritance, enumerations, events) and handle objects.
-- Anonymous functions, and overloading for all types.
-
-### Data Types
-
-- Double, single, and complex: scalars, vectors, 2-D matrices, N-dimensional arrays, and sparse matrices.
-- Logical, and 8, 16, 32, and 64-bit signed and unsigned integers.
-- Character and string arrays with full UNICODE support.
-- Structures, cells, dictionaries, tables, timetables, time series, and categorical arrays.
-- Dates and times: `datetime`, `duration`, and `calendarDuration`.
-
-### Performance
-
-- OpenMP and SIMD parallel processing and vectorization.
-- Parallel computing on multi-core processors and MPI for distributed computing.
-- Optional GPU computing with `gpuArray` through WebGPU, without CUDA.
-- FFT based on FFTW and MKL.
-
-### Scientific Computing
-
-- Linear algebra, signal processing, polynomials, geometry, and special functions.
-- ODE, DAE, DDE, and BVP solvers, with an optional SUNDIALS backend.
-- Optimization: linear, quadratic, nonlinear, least squares, and problem-based modeling.
-- Statistics: distribution fitting, regression, hypothesis tests, clustering, and classification.
-- 2-D and 3-D image processing.
-- Control system tools and the optional SLICOT interface.
-
-### NFlow (1.0.0-beta.1)
-
-- Block diagram editor for continuous, discrete, and physical (electrical, mechanical, thermal) models.
-- Simulation from the editor or from scripts with `sim`, `linmod`, and `trim`.
-- C and Rust code generation, FMI 2.0/3.0 and SSP import and export.
-
-### Visualization and Interface
-
-- 2-D and 3-D plotting, including pie, bubble, polar, and box charts, `isosurface`, annotations, and lighting.
-- User interface controls and `uifigure` components to build applications.
-- Desktop environment with command history, file explorer, workspace browser, variable editor, code editor, and debugger.
-- Notebooks (`.nlx`) with code, results, and text.
-- Web desktop and WebAssembly build (preview).
-
-### Data Formats and Interfacing
-
-- JSON, XML, HDF5 (default `.nh5` workspace format), MAT-file, and `.xlsx` on every platform.
-- Optional NetCDF and Parquet support.
-- Foreign Function Interface (FFI): build and load C/Fortran code on the fly.
-- MEX C API and Nelson Engine API, plus a C/C++ API to embed Nelson in other applications.
-- Julia and Python interfacing, and a Python package to drive Nelson from Python.
-- RESTful API, inter-process communication, and QML engine.
-- Built-in MCP server for AI agents.
-
-### Developer Tools
-
-- Help engine: HTML, Markdown, PDF, or GitBook output.
-- Test engine with HTML, JSON, JUnit XML, and TAP13 reports.
-- Profiler and code coverage.
-- Code analysis with `checkcode`, `nelson-lint`, and `nelson-lsp`.
-- Optional `compiler` module to build standalone applications and installers.
-
-### Extensibility
-
-- Module templates:
-  - [Template with Macros and Builtins](https://github.com/nelson-lang/module_skeleton).
-  - [Basic Macros Template](https://github.com/nelson-lang/module_skeleton_basic).
-- Nelson Modules Manager (`nmm`): package manager with dependency resolution, lockfiles, and publishing.
-
-## **Download**
-
-[![Get it from the Snap Store](https://snapcraft.io/static/images/badges/en/snap-store-black.svg)](https://snapcraft.io/nelson)
-
-<a href='https://flathub.org/apps/io.github.nelson_lang.Nelson'>
-<img width='240' alt='Get it on Flathub' src='https://flathub.org/api/badge?locale=en'/>
-</a>
-
-[Latest Windows Installer](https://github.com/nelson-lang/nelson/releases)
-
-[Get it from the Windows Package Manager](https://winstall.app/apps/NelsonNumericalSoftware.Nelson)
+The [documentation](https://nelson-lang.github.io/nelson-gitbook/releases/en_US/latest/index.html) describes every function.
 
 ## **Resources**
 
 - **Homepage:** <https://nelson-lang.github.io/nelson-website/>
 - **GitBook:** <https://nelson-lang.github.io/nelson-gitbook/>
 - **Documentation:** <https://nelson-lang.github.io/nelson-gitbook/releases/en_US/latest/index.html>
-- **Debugger Reference:** <https://nelson-lang.github.io/nelson-gitbook/releases/en_US/latest/index.html>
-- **Source code:** <https://github.com/nelson-lang/nelson>
-- **Binaries:** <https://github.com/nelson-lang/nelson/releases>
+- **Debugger Reference:** <https://nelson-lang.github.io/nelson-gitbook/releases/en_US/latest/debugger/index.html>
 - **Docker:** <https://hub.docker.com/r/nelsonsoftware/nelson/>
 - **Gitter:** <https://gitter.im/nelson-lang/Lobby>
 - **YouTube:** <https://www.youtube.com/channel/UCdZMnH0HC9XflNGAFFiRX9g>
-- **Twitter:** <https://twitter.com/Nelson_software>
+- **X:** <https://x.com/Nelson_software>
 - **LinkedIn:** <https://www.linkedin.com/groups/13576150>
 - **DeepWiki** [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/nelson-lang/nelson)
+
+## **Contributing**
+
+- [Build from source](BUILDING.md)
+- [Contributing guide](CONTRIBUTING.md)
+- [Roadmap](ROADMAP.md)
+- [Security policy](SECURITY.md)
+- [How to cite Nelson](CITATION.cff)
+
+If this project is useful to you, consider [starring it on GitHub](https://github.com/nelson-lang/nelson/stargazers). Repository stars provide a simple signal of usage and help prioritize ongoing maintenance.
 
 ## **License**
 
@@ -166,6 +100,38 @@ Third-party components redistributed with Nelson are listed in [THIRDPARTY.md](T
 ## **Trademarks**
 
 Nelson is an independent free software project, not affiliated with, endorsed by, or sponsored by any third party. See [TRADEMARKS.md](TRADEMARKS.md) for the full notice.
+
+## **Download**
+
+[![Get it from the Snap Store](https://snapcraft.io/static/images/badges/en/snap-store-black.svg)](https://snapcraft.io/nelson)
+
+<a href='https://flathub.org/apps/io.github.nelson_lang.Nelson'>
+<img width='240' alt='Get it on Flathub' src='https://flathub.org/api/badge?locale=en'/>
+</a>
+
+Windows, with the [Windows Package Manager](https://winstall.app/apps/NelsonNumericalSoftware.Nelson):
+
+```powershell
+winget install NelsonNumericalSoftware.Nelson
+```
+
+Linux, with Snap or Flatpak:
+
+```bash
+sudo snap install nelson
+```
+
+```bash
+flatpak install flathub io.github.nelson_lang.Nelson
+```
+
+Docker:
+
+```bash
+docker pull nelsonsoftware/nelson
+```
+
+Installers for Windows and macOS, and Linux packages, are on the [releases page](https://github.com/nelson-lang/nelson/releases).
 
 ## **Supported Platforms**
 
