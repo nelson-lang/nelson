@@ -12,8 +12,8 @@ permissions:
 
 jobs:
   retry:
-    # at most 4 attempts in total
-    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 4
+    # at most 6 attempts in total
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 6
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
