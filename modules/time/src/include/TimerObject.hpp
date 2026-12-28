@@ -123,7 +123,7 @@ private:
     enqueueCallback(const ArrayOf& callbackArrayOf, const std::wstring& eventType,
         bool notifyFailure = true, bool notifyCompletion = false);
     bool
-    enqueueTimerCallback();
+    enqueueTimerCallback(bool slotReserved = false);
     void
     handleTimerCallbackComplete();
     void
@@ -134,7 +134,7 @@ private:
     workerLoopFixedRate();
     void
     workerLoopSerial();
-    void
+    bool
     handleFixedRateConflict();
     bool
     waitForStopOrTimeout(double seconds);

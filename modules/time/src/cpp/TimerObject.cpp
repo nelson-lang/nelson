@@ -564,17 +564,23 @@ TimerObject::enqueueCallback(const ArrayOf& callbackArrayOf, const std::wstring&
 }
 //=============================================================================
 bool
-TimerObject::enqueueTimerCallback()
+TimerObject::enqueueTimerCallback(bool slotReserved)
 {
     ArrayOf callbackArrayOf;
     {
         std::lock_guard<std::mutex> lock(mutex);
         if (!running || stopRequested || tasksExecuted >= tasksLimitThisRun
             || isEmptyCallback(timerFunc)) {
+            if (slotReserved) {
+                --timerCallbacksInQueue;
+                condition.notify_all();
+            }
             return false;
         }
         callbackArrayOf = timerFunc;
-        ++timerCallbacksInQueue;
+        if (!slotReserved) {
+            ++timerCallbacksInQueue;
+        }
         auto current = std::chrono::steady_clock::now();
         if (hasLastExecutionClock) {
             std::chrono::duration<double> elapsed = current - lastExecutionClock;
@@ -617,6 +623,10 @@ TimerObject::handleTimerCallbackComplete()
                     static_cast<int>(std::max(0., std::floor(remaining))));
             }
             fixedRatePendingCallbacks -= callbacksToQueue;
+            // Reserve the slot now so the worker cannot enqueue a tick in between
+            if (callbacksToQueue > 0) {
+                ++timerCallbacksInQueue;
+            }
         }
     }
     condition.notify_all();
@@ -626,7 +636,7 @@ TimerObject::handleTimerCallbackComplete()
         return;
     }
     for (int k = 0; k < callbacksToQueue; ++k) {
-        if (!enqueueTimerCallback()) {
+        if (!enqueueTimerCallback(k == 0)) {
             break;
         }
     }
@@ -740,14 +750,7 @@ TimerObject::workerLoopFixedRate()
         if (waitForStopOrTimeout(period)) {
             break;
         }
-        bool hasTimerCallbackInQueue = false;
-        {
-            std::lock_guard<std::mutex> lock(mutex);
-            hasTimerCallbackInQueue = timerCallbacksInQueue > 0;
-        }
-        if (hasTimerCallbackInQueue) {
-            handleFixedRateConflict();
-        } else {
+        if (!handleFixedRateConflict()) {
             enqueueTimerCallback();
         }
     }
@@ -755,18 +758,21 @@ TimerObject::workerLoopFixedRate()
     finishRun(true);
 }
 //=============================================================================
-void
+bool
 TimerObject::handleFixedRateConflict()
 {
     bool wakeWorker = false;
     {
         std::lock_guard<std::mutex> lock(mutex);
+        if (timerCallbacksInQueue == 0) {
+            return false;
+        }
         if (!running || stopRequested || tasksExecuted >= tasksLimitThisRun) {
-            return;
+            return true;
         }
         double remaining = tasksLimitThisRun - tasksExecuted - fixedRatePendingCallbacks;
         if (remaining <= 0) {
-            return;
+            return true;
         }
         if (busyMode == L"drop") {
             fixedRatePendingCallbacks = std::max(fixedRatePendingCallbacks, 1);
@@ -782,6 +788,7 @@ TimerObject::handleFixedRateConflict()
     if (wakeWorker) {
         condition.notify_all();
     }
+    return true;
 }
 //=============================================================================
 void
@@ -871,9 +878,7 @@ TimerObject::wasmServiceTick(const std::chrono::steady_clock::time_point& now)
     const auto periodDuration = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
         std::chrono::duration<double>(periodSeconds));
     if (fixedRate) {
-        if (inQueue > 0) {
-            handleFixedRateConflict();
-        } else {
+        if (!handleFixedRateConflict()) {
             enqueueTimerCallback();
         }
         std::lock_guard<std::mutex> lock(mutex);
