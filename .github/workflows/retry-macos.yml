@@ -3,7 +3,7 @@ name: Retry macOS runner shortage
 # Rerun the CI when GitHub found no macOS runner for a job
 on:
   workflow_run:
-    workflows: ['C/C\+\+ CI']
+    workflows: ['C/C\+\+ CI', 'Nix Build', 'Micromamba Build']
     types: [completed]
 
 permissions:
