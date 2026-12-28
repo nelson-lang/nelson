@@ -11,6 +11,7 @@
 //=============================================================================
 #include <algorithm>
 #include <cerrno>
+#include <climits>
 #include <cstdint>
 #include <cstring>
 #include <cstdio>
@@ -169,18 +170,6 @@ scanfConsumeSuppressed(FILE* fp, const std::string& spec)
     return consumed > 0;
 }
 //=============================================================================
-// Reads a %d or %i conversion, saturated to 32 bits as MATLAB does.
-static int
-scanfReadInt32(FILE* fp, std::string spec, double& value)
-{
-    // "ll" reads 64 bits, so that an overflow can be seen
-    spec.insert(spec.size() - 1, "ll");
-    long long number = 0;
-    const int result = fscanf(fp, spec.c_str(), &number);
-    value = static_cast<double>(std::clamp<long long>(number, INT32_MIN, INT32_MAX));
-    return result;
-}
-//=============================================================================
 // True when the next number starts with a minus sign.
 static bool
 scanfNextIsNegative(FILE* fp)
@@ -193,6 +182,31 @@ scanfNextIsNegative(FILE* fp)
         ungetc(c, fp);
     }
     return c == '-';
+}
+//=============================================================================
+// Some C libraries read the magnitude as unsigned before storing a signed value.
+static int
+scanfReadInt64(FILE* fp, const std::string& spec, long long& number)
+{
+    const bool negative = scanfNextIsNegative(fp);
+    errno = 0;
+    const int result = fscanf(fp, spec.c_str(), &number);
+    if (result == 1 && (errno == ERANGE || (negative ? number > 0 : number < 0))) {
+        number = negative ? LLONG_MIN : LLONG_MAX;
+    }
+    return result;
+}
+//=============================================================================
+// Reads a %d or %i conversion, saturated to 32 bits.
+static int
+scanfReadInt32(FILE* fp, std::string spec, double& value)
+{
+    // Read through the wide conversion before narrowing to 32 bits.
+    spec.insert(spec.size() - 1, "ll");
+    long long number = 0;
+    const int result = scanfReadInt64(fp, spec, number);
+    value = static_cast<double>(std::clamp<long long>(number, INT32_MIN, INT32_MAX));
+    return result;
 }
 //=============================================================================
 // Reads a %lu, %lx or %lo conversion; a negative number beyond 64 bits gives 0, as in MATLAB.

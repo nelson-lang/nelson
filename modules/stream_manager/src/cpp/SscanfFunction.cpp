@@ -109,9 +109,8 @@ getCommonOutputType(const std::vector<OutputType>& types)
 static bool
 fscanfAsInt64(FILE* filepointer, const std::string& fmt, int64& value, std::string& errorMessage)
 {
-    int pos = 0;
     long long sdumint64 = 0;
-    int resf = fscanf(filepointer, fmt.c_str(), &sdumint64, &pos);
+    int resf = scanfReadInt64(filepointer, fmt, sdumint64);
     value = (int64)sdumint64;
     if (resf == EOF || resf == 0) {
         if (resf == 0) {
@@ -303,13 +302,10 @@ fscanfInternal(FILE* filepointer, const std::string& format, double m, double n,
                         switch (*(np - 1)) {
                         case 'd':
                         case 'i': {
-                            fmt = std::string(dp);
                             if (as64bit) {
                                 // "%lld": long is only 32-bit on Windows
+                                fmt = std::string(dp);
                                 fmt.insert(fmt.size() - 1, "l");
-                            }
-                            fmt += fmtPosition;
-                            if (as64bit) {
                                 if (outType == AS_NONE) {
                                     outType = AS_INT64;
                                 } else {

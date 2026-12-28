@@ -49,6 +49,7 @@ export function installUiHtmlBootstrap(options: UiHtmlBootstrapOptions = {}): ()
   const view = options.self ?? window;
   const host = options.parent ?? view.parent;
   const doc = view.document;
+  const isInlinePage = view.location.protocol === 'about:' && view.location.pathname === 'srcdoc';
 
   const listeners: Record<string, UiHtmlEventHandler[]> = {};
   let currentData: unknown = null;
@@ -143,8 +144,17 @@ export function installUiHtmlBootstrap(options: UiHtmlBootstrapOptions = {}): ()
   };
 
   function onMessage(event: MessageEvent): void {
-    // Accept same-origin, or the null/empty origin of a WebView/sandboxed frame.
-    if (event.origin && event.origin !== 'null' && event.origin !== view.location.origin) {
+    if (event.source !== view.parent) {
+      return;
+    }
+    // An inline page gets its markup from the parent and has an opaque URL origin.
+    // URL-backed pages also check the origin of the parent sending the message.
+    if (
+      !isInlinePage &&
+      event.origin &&
+      event.origin !== 'null' &&
+      event.origin !== view.location.origin
+    ) {
       return;
     }
     const message = event.data as (UiHtmlHostMessage & { revision?: number }) | null | undefined;

@@ -30,7 +30,8 @@ function install(): Harness {
   });
   return {
     posts,
-    send: (data: unknown) => window.dispatchEvent(new MessageEvent('message', { data })),
+    send: (data: unknown) =>
+      window.dispatchEvent(new MessageEvent('message', { data, source: window.parent })),
   };
 }
 //=============================================================================
@@ -78,6 +79,17 @@ describe('uihtml bootstrap', () => {
     send({ __uihtml: 'init', revision: 1, value: { hello: 'world' } });
     expect(seen).not.toBeNull();
     expect((seen as unknown as UiHtmlComponent).Data).toEqual({ hello: 'world' });
+  });
+
+  it('only accepts initialization from the parent window', () => {
+    const setup = vi.fn();
+    setSetup(setup);
+    const { send } = install();
+    const data = { __uihtml: 'init', revision: 1, value: null };
+    window.dispatchEvent(new MessageEvent('message', { data, origin: window.location.origin }));
+    expect(setup).not.toHaveBeenCalled();
+    send(data);
+    expect(setup).toHaveBeenCalledOnce();
   });
 
   it('shows a badge when the page defines no setup()', () => {
