@@ -366,6 +366,10 @@ if(UNIX)
         set(CPACK_DEBIAN_PACKAGE_DEPENDS
           "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libqt6svg6 (>= 6.6.0)"
         )
+        # SVG icon plugins, libqt6svg6 alone does not bring them
+        set(CPACK_DEBIAN_PACKAGE_DEPENDS
+          "${CPACK_DEBIAN_PACKAGE_DEPENDS}, qt6-svg-plugins (>= 6.6.0)"
+        )
         set(CPACK_DEBIAN_PACKAGE_DEPENDS
           "${CPACK_DEBIAN_PACKAGE_DEPENDS}, libqt6widgets6 (>= 6.3.0)"
         )

@@ -249,6 +249,8 @@ parts:
       - libqt6sql6-sqlite
       - libqt6sql6-mysql
       - libqt6svg6
+      # SVG icon plugins, libqt6svg6 alone does not bring them
+      - qt6-svg-plugins
       - libqt6help6
       - libqt6qml6
       - libqt6qmlmeta6
@@ -311,6 +313,8 @@ apps:
       - home
       - network
       - network-bind
+      # the NetworkMonitor and ProxyResolver portals (used by WebKit) refuse calls without it
+      - network-status
       - opengl
       - removable-media
       - unity7
