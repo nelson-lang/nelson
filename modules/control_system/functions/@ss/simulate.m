@@ -7,8 +7,9 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function [Y, X] = simulate(sys, U, T, x)
-  % response to the inputs U, held between the samples of T, from the initial state x
+function [Y, X] = simulate(sys, U, T, x, method)
+  % response to the inputs U from the initial state x
+  % method: 'zoh' holds U between samples, 'foh' joins them, '' chooses
   if ~isempty(sys.InternalDelayValue) && any(x ~= 0)
     error('Nelson:control_system:initialStateDelay', ...
       'Initial states are not supported for models with internal delays.');
@@ -21,11 +22,21 @@ function [Y, X] = simulate(sys, U, T, x)
     sys.InputDelayValue = 0;
     sys.OutputDelayValue = 0;
     if isContinuous
+      if strcmp(method, 'foh')
+        error('Nelson:control_system:wrongValue', 'The foh method is not supported for models with delays.');
+      end
       [Y, X] = simulateDelays(closeZeroDelays(sys), U, T, x);
       return
     end
     sys = delaysAsStates(sys);
   elseif isContinuous
+    if isempty(method)
+      method = chooseMethod(U);
+    end
+    if strcmp(method, 'foh')
+      [Y, X] = simulateLinear(sys, U, T, x);
+      return
+    end
     sys = c2d(sys, T(2) - T(1));
   end
   [A, B, C, D] = fullMatrices(sys);
@@ -39,6 +50,40 @@ function [Y, X] = simulate(sys, U, T, x)
     Y(k, :) = (C * x + D * u).';
     if ~isempty(A)
       x = A * x + B * u;
+    end
+  end
+end
+%=============================================================================
+function method = chooseMethod(U)
+  % like MATLAB: hold the input if it has a jump over 75% of its range
+  method = 'zoh';
+  steps = diff(U, 1, 1);
+  if any(steps(:) ~= 0) && all(max(abs(steps), [], 1) <= 0.75 * (max(U, [], 1) - min(U, [], 1)))
+    method = 'foh';
+  end
+end
+%=============================================================================
+function [Y, X] = simulateLinear(sys, U, T, x)
+  % exact response of a continuous model when U is linear between samples
+  [A, B, C, D] = fullMatrices(sys);
+  h = T(2) - T(1);
+  [n, m] = size(B);
+  M = zeros(n + 2 * m);
+  M(1:n, 1:n) = A * h;
+  M(1:n, n + (1:m)) = B * h;
+  M(n + (1:m), n + m + (1:m)) = eye(m);
+  M = expm(M);
+  Ad = M(1:n, 1:n);
+  held = M(1:n, n + (1:m));
+  ramp = M(1:n, n + m + (1:m));
+  X = zeros(length(T), n);
+  Y = zeros(length(T), size(C, 1));
+  for k = 1:length(T)
+    u = U(k, :).';
+    X(k, :) = x.';
+    Y(k, :) = (C * x + D * u).';
+    if k < length(T)
+      x = Ad * x + held * u + ramp * (U(k + 1, :).' - u);
     end
   end
 end

@@ -61,3 +61,14 @@ asserts.isapprox(x, x_REF, 1e-3);
 asserts.isapprox(t, t_REF, 1e-3);
 asserts.isapprox(y, y_REF, 1e-3);
 %=============================================================================
+% smooth input is linear between samples, an input with a jump is held
+s = ss(-1, 1, 1, 0);
+t = (0:5)' * 0.5;
+foh_REF = [0; 0.102147037821181; 0.327732441088952; 0.563115486650937; 0.715239013475377; 0.725370204506112];
+zoh_REF = [0; 0; 0.188639250391511; 0.445508522250984; 0.662698272227542; 0.759727478902695];
+jump_REF = [0; 0; 0; 0; 0.393469340287367; 0.632120558828558];
+asserts.isapprox(lsim(s, sin(t), t), foh_REF, 1e-12);
+asserts.isapprox(lsim(s, sin(t), t, 'foh'), foh_REF, 1e-12);
+asserts.isapprox(lsim(s, sin(t), t, 0, 'zoh'), zoh_REF, 1e-12);
+asserts.isapprox(lsim(s, [0; 0; 0; 1; 1; 1], t), jump_REF, 1e-12);
+%=============================================================================

@@ -240,6 +240,7 @@
     <ClInclude Include="..\include\GeneralizedSchurDecomposition.hpp" />
     <ClInclude Include="..\include\SchurHelpers.hpp" />
     <ClInclude Include="..\include\SchurReordering.hpp" />
+    <ClInclude Include="..\include\InvariantSubspaces.hpp" />
     <ClInclude Include="..\include\SqrtMatrix.hpp" />
     <ClInclude Include="..\include\SparseArpack.hpp" />
     <ClInclude Include="..\include\SparseArpackFallback.hpp" />
@@ -278,6 +279,7 @@
     <ClCompile Include="..\cpp\SchurDecomposition.cpp" />
     <ClCompile Include="..\cpp\GeneralizedSchurDecomposition.cpp" />
     <ClCompile Include="..\cpp\SchurReordering.cpp" />
+    <ClCompile Include="..\cpp\InvariantSubspaces.cpp" />
     <ClCompile Include="..\cpp\SqrtMatrix.cpp" />
     <ClCompile Include="..\cpp\SparseArpack.cpp" />
     <ClCompile Include="..\cpp\SparseArpackFallback.cpp">

@@ -429,9 +429,6 @@ begin
     EnsureDependency('{#COMPONENT_JSON}', '{#COMPONENT_AI}');
     EnsureDependency('{#COMPONENT_HDF5}', '{#COMPONENT_MATIO}');
     EnsureDependency('{#COMPONENT_XML}', '{#COMPONENT_HELP_TOOLS}');
-    // CONTROL_SYSTEM needs SLICOT, which needs F2C; keep this order so the whole
-    // chain is satisfied in a single pass.
-    EnsureDependency('{#COMPONENT_SLICOT}', '{#COMPONENT_CONTROL_SYSTEM}');
     EnsureDependency('{#COMPONENT_F2C}', '{#COMPONENT_SLICOT}');
   end;
 end;

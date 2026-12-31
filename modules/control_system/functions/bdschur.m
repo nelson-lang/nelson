@@ -19,8 +19,8 @@ function varargout = bdschur(varargin)
   mustBeReal(A, 1);
   mustBeFinite(A, 1);
 
-  if nargin > 1
-    CONDMAX = varargout{2};
+  if nargin > 1 && ~isempty(varargin{2})
+    CONDMAX = varargin{2};
   else
     CONDMAX = 1e4;
   end
@@ -42,19 +42,7 @@ function varargout = bdschur(varargin)
     error('Nelson:control_system:wrongSize', 'Wrong size for argument #%d: %s expected.', 1, 'square matrix');
   end
 
-  JOBX = 'U';
-  SORT = 'S';
-  PMAX = CONDMAX;
-  [U, ~] = schur(A);
-  TOL = 0; % default lapack tolerance
-  [A_OUT, X_OUT, ~, ~, ~, ~, INFO] = slicot_mb03rd(JOBX, SORT, CONDMAX, A, U, TOL);
-
-  if (INFO(1) ~= 0)
-    error('Nelson:control_system:slicotMb03rdError', 'slicot_mb03rd returned info = %d', INFO(1));
-  end
-
-  T = X_OUT;
-  B = A_OUT;
+  [T, B] = nelson.linear_algebra.internal.bdschur(double(A), double(CONDMAX));
   varargout{1} = T;
   if nargout > 1
     varargout{2} = B;

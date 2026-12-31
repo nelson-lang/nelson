@@ -28,10 +28,10 @@ function varargout = damp(varargin)
     Damping = -cos(angle(log(Poles)));
     TimeConstant = (1 ./ (Frequency .* Damping));
   end
-  % sort
+  % sort by natural frequency, like MATLAB
   sPoles = size(Poles);
   for k = 1:prod(sPoles(3:end))
-    [~, idx] = sort(Damping(:, k));
+    [~, idx] = sort(Frequency(:, k));
     Damping(:, k) = Damping(idx, k);
     Poles(:, k) = Poles(idx, k);
     Frequency(:, k) = Frequency(idx, k);

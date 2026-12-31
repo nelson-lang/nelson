@@ -42,3 +42,10 @@ asserts.isapprox(B, B_REF, 1e-4);
 asserts.isapprox(C, C_REF, 1e-2);
 asserts.isapprox(D, D_REF, 1e-4);
 %=============================================================================
+% numerator shorter than the denominator
+[A, B, C, D] = tf2ss([1 3], [1 4 6 4]);
+asserts.isequal(A, [-4 -6 -4; 1 0 0; 0 1 0]);
+asserts.isequal(B, [1; 0; 0]);
+asserts.isequal(C, [0 1 3]);
+asserts.isequal(D, 0);
+%=============================================================================

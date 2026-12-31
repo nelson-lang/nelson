@@ -7,8 +7,6 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-skip_testsuite(~ismodule('slicot'), 'SLICOT is not installed');
-%=============================================================================
 c = 1;
 m = 1;
 k = 1;

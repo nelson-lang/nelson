@@ -30,13 +30,19 @@ function varargout = lqr(varargin)
   if nargin > 4
     E = varargin{5};
   else
-    E = eye(rB, rB);
+    % Use the descriptor matrix of the model
+    E = sys.E;
   end
   Ts = sys.Ts;
   if (Ts > 0) || (Ts == -1)
     [S, e, K] = dare(sys.A, sys.B, Q, R, N, E);
   else
     [S, e, K] = care(sys.A, sys.B, Q, R, N, E);
+  end
+
+  % Like MATLAB, S is E'*X*E, not the Riccati solution X
+  if ~isempty(E)
+    S = E' * S * E;
   end
 
   varargout{1} = K;

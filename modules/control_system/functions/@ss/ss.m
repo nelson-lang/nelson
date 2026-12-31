@@ -133,7 +133,7 @@ classdef ss < lti
     sys = joinWithMaps(left, right, inputMap, feedbackMap, outputMap, Ts)
     sys = negateData(sys)
     sys = removeIsolatedStates(sys)
-    [Y, X] = simulate(sys, U, T, x)
+    [Y, X] = simulate(sys, U, T, x, method)
     sys = selectChannels(sys, outputs, inputs)
     sys = transposeData(sys)
     [A, B, C, D, E, delays] = fullMatrices(sys)

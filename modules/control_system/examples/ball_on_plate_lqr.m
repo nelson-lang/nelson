@@ -123,14 +123,12 @@ function [K, S, poles, source] = ballOnPlateDesignController(A, B)
     0 0 14.14213562 5.80047367 0 2.68942845];
   S = [];
   source = 'preset';
-  if ismodule('slicot')
-    try
-      [K, S, poles] = lqr(A, B, Q, R);
-      source = 'lqr';
-      return
-    catch
-      source = 'preset';
-    end
+  try
+    [K, S, poles] = lqr(A, B, Q, R);
+    source = 'lqr';
+    return
+  catch
+    source = 'preset';
   end
   poles = eig(A - B * K);
 end

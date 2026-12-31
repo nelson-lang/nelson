@@ -63,45 +63,8 @@ function varargout = dare(varargin)
   mustBeFinite(R, 4);
 
 
-  DICO = 'D';
-  JOBB = 'B';
-  FACT = 'N';
-  UPLO = 'U';
-  SORT = 'S';
-  P = 0;
-  TOL = 0;
-
-  JOBL = 'N';
-  SorB = S;
-  if isempty(S)
-    JOBL = 'Z';
-    SorB = B;
-  end
-
-  if isempty(E)
-    SCAL = 'N';
-    ACC = 'N';
-    [~, X, ALFAR, ALFAI, BETA, ~, ~, ~, IWARN, INFO] = slicot_sg02ad(DICO, JOBB, FACT, UPLO, JOBL, SCAL, SORT, ACC, ...
-      P, A, E, B, Q, R, SorB, TOL);
-    if (INFO(1) ~= 0)
-      error('Nelson:control_system:riccatiSolveFailure', 'Unable to solve the specified Riccati equation.');
-    end
-    if (IWARN(1) == 1)
-      warning('Nelson:control_system:accuracyCompromised', 'The accuracy of the solution could be compromised by inadequate scaling or eigenvalues that are in close proximity to the stability domain''s boundary.');
-    end
-  else
-    [RCOND, X, ALFAR, ALFAI, BETA, S_OUT, T, U, INFO] = slicot_sb02od(DICO, JOBB, FACT, UPLO, JOBL, SORT, P, A, B, ...
-      Q, R, SorB, TOL);
-    if (INFO(1) ~= 0)
-      error('Nelson:control_system:riccatiSolveFailure', 'Unable to solve the specified Riccati equation.');
-    end
-  end
-  N = size(A, 1);
-  ALFAR = ALFAR([1:N]);
-  ALFAI = ALFAI([1:N]);
-  BETA = BETA([1:N]);
-
-  L = ((ALFAR + ALFAI * i) ./ BETA).';
+  [X, L] = solveRiccati(A, B, Q, R, S, E, true);
+  L = dsort(L);
   if isempty(S)
     G = (R + B' * X * B) \ (B' * X * A);
   else
@@ -134,7 +97,7 @@ function [R, S, E] = parseRiccatiOptions(args, stateCount, inputCount)
   if length(args) >= 6
     E = args{6};
   else
-    E = eye(stateCount, stateCount);
+    E = [];
   end
   mustBeNumeric(S, 5);
   mustBeNumeric(E, 6);

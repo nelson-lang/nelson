@@ -28,9 +28,6 @@ function varargout = tf2ss(numerator, denominator)
     numerator = numerator / denominator(1);
     denominator = denominator / denominator(1);
 
-    % Ensure lengths of numerator and denominator match
-    numerator = padNumeratorWithZeros(numerator, denominator);
-
     % Remove leading zero columns
     denominator = removeLeadingZeroColumns(denominator);
     numerator = removeLeadingZeroColumns(numerator);
@@ -44,9 +41,10 @@ function varargout = tf2ss(numerator, denominator)
     [mb, nb] = size(numerator);
     na = size(denominator, 2);
 
-    % Pad numerator with zeros if necessary
+    % Pad each numerator row up to the denominator length
     if nb < na
-      numerator = padNumeratorWithZeros(numerator, na);
+      numerator = [zeros(mb, na - nb), numerator];
+      nb = na;
     end
 
     [A, B, C, D] = computeStateSpaceMatrices(numerator, denominator, mb, nb, na);
@@ -62,13 +60,6 @@ function varargout = tf2ss(numerator, denominator)
   end
   if nargout > 3
     varargout{4} = D;
-  end
-end
-%=============================================================================
-function numerator = padNumeratorWithZeros(numerator, targetLength)
-  if length(numerator) < targetLength
-    % Pad numerator with zeros
-    numerator = [zeros(1, targetLength - length(numerator)), numerator];
   end
 end
 %=============================================================================

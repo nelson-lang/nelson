@@ -20,7 +20,7 @@ function varargout = hsvd(varargin)
   P = gram(sys, 'c');
   Q = gram(sys, 'o');
   % Get hankel singular values
-  hsvd = sqrt(eig(P * Q));
+  hsvd = sort(sqrt(eig(P * Q)), 'descend');
   varargout{1} = hsvd;
 end
 %=============================================================================

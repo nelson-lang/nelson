@@ -56,3 +56,8 @@ asserts.isapprox(zeta, zeta_REF, 1e-4);
 asserts.isapprox(p, p_REF, 1e-4);
 asserts.isapprox(T, T_REF, 1e-4);
 %=============================================================================
+% poles are sorted by increasing natural frequency
+[wn, zeta, p] = damp(ss(diag([-3 -1 -2]), [1; 1; 1], [1 1 1], 0));
+asserts.isapprox(wn, [1; 2; 3], 1e-12);
+asserts.isapprox(p, [-1; -2; -3], 1e-12);
+%=============================================================================

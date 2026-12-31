@@ -337,9 +337,6 @@ endif()
 if(LGPL_ONLY)
   set(WITHOUT_FFTW_MODULE ON)
 endif()
-if(WITHOUT_SLICOT_MODULE)
-  set(WITHOUT_CONTROL_SYSTEM_MODULE ON)
-endif()
 # WebView drives the NFlow GUI, the package-manager window (nmm_gui) and the
 # web desktop; without it the whole NFlow feature set and the module-manager
 # GUI are disabled. The portable and WebAssembly profiles run the NFlow

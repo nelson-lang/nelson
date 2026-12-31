@@ -73,6 +73,30 @@ function varargout = step(varargin)
   u = ones(size(sys.B, 2), length(t)); % Creates 1 1 1 1 1 1 1
   x0 = zeros(size(sys.A, 1), 1); % Assume x0 = [0; 0; 0; ..... ; 0]
 
+  % One response per input, like MATLAB: y is time x outputs x inputs
+  nu = size(sys.B, 2);
+  if nu > 1
+    for j = 1:nu
+      u = zeros(length(t), nu);
+      u(:, j) = 1;
+      [Yj, T, Xj] = lsim(sys, u, t, x0);
+      Y(:, :, j) = Yj;
+      X(:, :, j) = Xj;
+    end
+    if nargout == 0
+      plotInputResponses(T, Y, sys.TimeUnit);
+    else
+      varargout{1} = Y;
+      if nargout > 1
+        varargout{2} = T;
+      end
+      if nargout > 2
+        varargout{3} = X;
+      end
+    end
+    return
+  end
+
   % Call lsim!
   if nargout == 0
     lsim(sys, u, t, x0);
@@ -104,3 +128,24 @@ function varargout = step(varargin)
     end
   end
 end
+function plotInputResponses(T, Y, timeUnit)
+  % one panel per output and input pair
+  f = gcf();
+  [~, ny, nu] = size(Y);
+  for i = 1:ny
+    for j = 1:nu
+      ax = subplot(ny, nu, (i - 1) * nu + j);
+      plot(ax, T, Y(:, i, j), 'Color', [0.066 0.443 0.745], 'LineWidth', 0.5);
+      if i == 1
+        title(ax, sprintf('%s - In(%d)', _('Step Response'), j));
+      end
+      if j == 1
+        ylabel(ax, sprintf(_('To: Out(%d)'), i));
+      end
+      if i == ny
+        xlabel(ax, sprintf(_('Time (%s)'), timeUnit));
+      end
+    end
+  end
+end
+%=============================================================================

@@ -13,12 +13,13 @@ function varargout = lsim(varargin)
   % [Y, T, X] = lsim(SYS, U)
   % [Y, T, X] = lsim(SYS, U, T)
   % [Y, T, X] = lsim(SYS, U, T, X0)
+  % [Y, T, X] = lsim(SYS, U, T, X0, METHOD) with METHOD 'zoh' or 'foh'
   if lti.isModelArray(varargin{:})
     lti.plotModels(@lsim, nargout, varargin);
     return
   end
 
-  narginchk(2, 4);
+  narginchk(2, 5);
   nargoutchk(0, 3);
 
   sys = varargin{1};
@@ -30,19 +31,30 @@ function varargout = lsim(varargin)
   end
   [~, B, C, ~, ~] = ssdata(sys);
 
+  % The interpolation method is an optional last argument
+  method = '';
+  argumentCount = nargin;
+  if argumentCount > 3 && (ischar(varargin{end}) || isstring(varargin{end}))
+    method = lower(char(varargin{end}));
+    if ~any(strcmp(method, {'zoh', 'foh'}))
+      error('Nelson:control_system:wrongValue', 'Wrong value for argument #%d: %s expected.', argumentCount, '''zoh'', ''foh''');
+    end
+    argumentCount = argumentCount - 1;
+  end
+
   U = varargin{2};
   mustBeNumeric(U, 2);
   if isvector(U)
     U = reshape(U, numel(U), 1);
   end
-  if nargin > 2
+  if argumentCount > 2
     T = varargin{3};
     mustBeNumeric(T, 3);
     mustBeVector(T, 3);
     mustBeNonempty(T, 3);
   end
   n = size(sys.A, 1);
-  if nargin > 3
+  if argumentCount > 3 && ~isempty(varargin{4})
     x = varargin{4};
     mustBeNumeric(x, 4);
     mustBeVector(x, 4);
@@ -55,7 +67,7 @@ function varargout = lsim(varargin)
   if size(U, 1) ~= numel(T) && size(U, 2) == numel(T)
     U = U.';
   end
-  [Y, X] = simulate(sys, U, T, x);
+  [Y, X] = simulate(sys, U, T, x, method);
 
   % This is for the sub plot - How many max rows should we have
   if nargout == 0

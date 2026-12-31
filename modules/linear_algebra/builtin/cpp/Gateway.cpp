@@ -24,6 +24,8 @@
 #include "schurBuiltin.hpp"
 #include "ordqzBuiltin.hpp"
 #include "ordschurBuiltin.hpp"
+#include "riccatiBuiltin.hpp"
+#include "bdschurBuiltin.hpp"
 #include "ordeigBuiltin.hpp"
 #include "qzBuiltin.hpp"
 #include "sqrtmBuiltin.hpp"
@@ -64,6 +66,8 @@ static const nlsGateway gateway[] = {
     { "schur", (ptrBuiltin)Nelson::LinearAlgebraGateway::schurBuiltin, 2, 2 },
     { "ordqz", (ptrBuiltin)Nelson::LinearAlgebraGateway::ordqzBuiltin, 4, 5 },
     { "ordschur", (ptrBuiltin)Nelson::LinearAlgebraGateway::ordschurBuiltin, 2, 3 },
+    { "nelson.linear_algebra.internal.riccati", (ptrBuiltin)Nelson::LinearAlgebraGateway::riccatiBuiltin, 3, 7 },
+    { "nelson.linear_algebra.internal.bdschur", (ptrBuiltin)Nelson::LinearAlgebraGateway::bdschurBuiltin, 3, 2 },
     { "ordeig", (ptrBuiltin)Nelson::LinearAlgebraGateway::ordeigBuiltin, 1, 2 },
     { "qz", (ptrBuiltin)Nelson::LinearAlgebraGateway::qzBuiltin, 6, 3 },
     { "inv", (ptrBuiltin)Nelson::LinearAlgebraGateway::invBuiltin, 1, 1 },
