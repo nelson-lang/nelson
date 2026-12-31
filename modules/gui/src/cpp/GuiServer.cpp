@@ -1650,7 +1650,9 @@ GuiServer::setupServerNFlow()
     if (!nflow->available()) {
         return;
     }
-    UiHtmlSetNFlowDirectory(nflow->distDir());
+    // nflow_gui is not loaded yet here, so its own module path cannot be asked.
+    UiHtmlSetNFlowDirectory(wstring_to_utf8(
+        NelsonConfiguration::getInstance()->getNelsonModulesDirectory() + L"/nflow_gui/dist"));
     ensureUiHtmlFileHandler();
     webui_bind(m_window, "nflow_rpc", rpcCallback);
     std::atomic_store(&m_nflow, std::move(nflow));

@@ -198,5 +198,23 @@ describe('desktop action execution', () => {
 
     expect(window.open).toHaveBeenCalledWith('https://example.test', '_blank', 'noopener');
   });
+
+  // Regression: a web server has no window to give to nflow(), which failed
+  // silently. The click itself must open the page, or popup blockers stop it.
+  it('opens the NFlow page of the server instead of asking for a window', () => {
+    Object.assign(mocks.capabilities, { launchMode: 'server' });
+    executeDesktopAction('window.nflow');
+
+    expect(window.open).toHaveBeenCalledWith('nflow/nflow.html', 'nelson-nflow');
+    expect(mocks.runCommand).not.toHaveBeenCalled();
+  });
+
+  it('asks Nelson for the NFlow window outside server mode', () => {
+    Object.assign(mocks.capabilities, { launchMode: 'webview' });
+    executeDesktopAction('window.nflow');
+
+    expect(mocks.runCommand).toHaveBeenCalledWith('nflow()');
+    expect(window.open).not.toHaveBeenCalled();
+  });
 });
 //=============================================================================
