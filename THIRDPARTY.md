@@ -132,14 +132,6 @@ Google's cross-platform implementation of the WebGPU standard, used by the optio
 
 > <https://dawn.googlesource.com/dawn/+/refs/heads/main/LICENSE> (BSD 3-Clause)
 
-- F2C
-
-f2c is a program to convert Fortran 77 to C code, developed at Bell Laboratories.
-
-> <http://www.netlib.org/f2c/>
-
-> NetLib license (free software)
-
 - MS-MPI
 
 Microsoft MPI (MS-MPI) is a Microsoft implementation of the Message Passing Interface standard for developing and running parallel applications on the Windows platform.

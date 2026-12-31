@@ -143,7 +143,6 @@ Name: {#COMPONENT_TEXT_COMPLETION}; Description:{cm:TEXT_COMPLETION_MODULE}; Typ
 #define COMPONENT_UNIT_TESTS 'grp_dev\UNIT_TESTS'
 #define COMPONENT_DYNAMIC_LINK 'grp_dev\DYNAMIC_LINK'
 #define COMPONENT_MEX 'grp_dev\MEX'
-#define COMPONENT_F2C 'grp_dev\F2C'
 #define COMPONENT_MODULE_SKELETON 'grp_dev\MODULE_SKELETON'
 #define COMPONENT_ASSERT_FUNCTIONS 'grp_dev\ASSERT_FUNCTIONS'
 Name: grp_dev; Description:{cm:CATEGORY_DEV}; Types: full custom;
@@ -151,7 +150,6 @@ Name: {#COMPONENT_TESTS_MANAGER}; Description:{cm:TESTS_MANAGER_MODULE}; Types: 
 Name: {#COMPONENT_UNIT_TESTS}; Description:{cm:UNIT_TESTS}; Types: full custom;
 Name: {#COMPONENT_DYNAMIC_LINK}; Description:{cm:DYNAMIC_LINK_MODULE}; Types: full custom;
 Name: {#COMPONENT_MEX}; Description:{cm:MEX_MODULE}; Types: full custom;
-Name: {#COMPONENT_F2C}; Description:{cm:F2C_MODULE}; Types: full custom;
 Name: {#COMPONENT_MODULE_SKELETON}; Description:{cm:MODULE_SKELETON}; Types: full custom;
 Name: {#COMPONENT_ASSERT_FUNCTIONS}; Description:{cm:ASSERT_FUNCTIONS_MODULE}; Types: full custom;
 #define COMPONENT_COMPILER 'grp_dev\COMPILER'

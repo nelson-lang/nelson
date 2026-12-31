@@ -164,7 +164,6 @@ begin
     ModulesList.Add(ExpandConstant('{#COMPONENT_OPTIMIZATION}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_HELP_TOOLS}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_FILE_ARCHIVER}'));
-    ModulesList.Add(ExpandConstant('{#COMPONENT_F2C}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_JSON}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_AI}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_XML}'));

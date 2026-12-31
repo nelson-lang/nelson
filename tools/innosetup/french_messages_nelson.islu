@@ -50,7 +50,6 @@ french.OPTIMIZATION_MODULE=Fonctions d'optimisation
 french.HELP_TOOLS_MODULE=Fonctions génération de l'aide
 french.XML_MODULE=Langage de balisage extensible (XML)
 french.FILE_ARCHIVER_MODULE=Fonctions archivage de fichiers
-french.F2C_MODULE=Convertisseur Fortran vers C
 french.JSON_MODULE=JavaScript Object Notation
 french.WEBTOOLS_MODULE=Fonctions IOT
 french.AI_MODULE=Integration IA et serveur MCP

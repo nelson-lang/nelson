@@ -9,14 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `f2c`: new `options` argument to pass f2c command line options.
 - `lsim`: new `'zoh'` and `'foh'` input interpolation methods, chosen automatically by default.
 
 ### Changed
 
-- The `slicot` module is now an external module: install it with `nmm('install', 'slicot')`.
+- The `slicot` and `f2c` modules are now external modules: install them with `nmm('install', 'slicot')` and `nmm('install', 'f2c')`. `slicot` depends on `f2c`.
 - `control_system` no longer depends on SLICOT: `care`, `dare` and `bdschur` use new built-in solvers.
-- `f2c` now runs inside Nelson as a builtin.
 - `step` returns one response per input for multi-input models.
 
 ### Fixed

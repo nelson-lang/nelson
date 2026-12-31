@@ -141,7 +141,6 @@ set(_nelson_sdk_modules
   nelson_manager
   display_format
   handle
-  f2c
   validators
 )
 foreach(_sdk_module IN LISTS _nelson_sdk_modules)

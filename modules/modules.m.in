@@ -80,7 +80,6 @@ modules_list = {
 {'webview', @WITH_WEBVIEW_MODULE@};
 {'dynamic_link', @WITH_DYNAMIC_LINK_MODULE@};
 {'mex', @WITH_MEX_MODULE@};
-{'f2c', @WITH_F2C_MODULE@};
 {'validators', @WITH_VALIDATORS_MODULE@};
 {'python_engine', @WITH_PYTHON_ENGINE_MODULE@};
 {'julia_engine', @WITH_JULIA_ENGINE_MODULE@};

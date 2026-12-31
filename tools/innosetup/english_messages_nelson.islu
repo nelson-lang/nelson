@@ -49,7 +49,6 @@ english.HELP_TOOLS_MODULE=Help tools functions
 english.FILE_ARCHIVER_MODULE=File archiver functions
 english.TEXT_COMPLETION_MODULE=Text completion
 english.ASSERT_FUNCTIONS_MODULE=Assertion functions
-english.F2C_MODULE=Fortran to C converter
 english.JSON_MODULE=JavaScript Object Notation
 english.XML_MODULE=eXtensible Markup Language
 english.WEBTOOLS_MODULE=IOT functions

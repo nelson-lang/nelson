@@ -84,7 +84,6 @@ stage/
 /bin/*/mkl_license.txt
 /bin/*/libnlsblaslapack.dll.manifest
 /bin/*/nelson-cli.exe
-/bin/*/nelson_f2c
 /bin/*/nelson-portable-engine-smoke
 /bin/wasm/
 bin/linux/*.so.*

@@ -837,7 +837,6 @@ RECURSIVE              = YES
 # run.
 
 EXCLUDE                = ../../modules/qml_engine/examples \
-                         ../../modules/f2c/src \
                          ../../modules/files_folders_functions/src/include/dtl \
                          ../../modules/commons/src/fmt \
                          ../../modules/main/help \

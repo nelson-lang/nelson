@@ -34,9 +34,6 @@ extend-exclude = [
     "modules/terminal/src/cpp/replxx/",
     "modules/time/src/cpp/date/",
     "modules/time/resources/tzdata/",
-    "modules/f2c/src/include/nelson_f2c.h",
-    "modules/f2c/src/c/libf2c/",
-    "modules/f2c/src/c/f2c/",
     "resources/textedit-icon.svg",
     "tools/doxygen/",
     # vendored sources

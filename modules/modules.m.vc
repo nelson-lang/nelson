@@ -80,7 +80,6 @@ modules_list = {
 {'webview', true};
 {'dynamic_link', true};
 {'mex', true};
-{'f2c', true};
 {'validators', true};
 {'python_engine', true};
 {'julia_engine', true};

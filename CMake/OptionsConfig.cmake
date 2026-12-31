@@ -13,7 +13,6 @@ set(_options_modules
   MEX
   FFTW
   CONTROL_SYSTEM
-  F2C
   MPI
   AUDIO
   WEBTOOLS

@@ -21,9 +21,6 @@ function c = dlgetnelsonincludes()
     for k = 1:numel(sdkModules)
       c = [c; [modulesDir, '/', sdkModules{k}, '/src/include']];
     end
-    if (ismodule('f2c'))
-      c = [c; [modulesDir, '/f2c/src/include']];
-    end
     if (ismodule('validators'))
       c = [c; [modulesDir, '/validators/src/include']];
     end
@@ -33,9 +30,6 @@ function c = dlgetnelsonincludes()
       c = {};
       for k = 1:numel(sdkModules)
         c = [c; [includeRootPath, '/', sdkModules{k}]];
-      end
-      if (ismodule('f2c'))
-        c = [c; [includeRootPath, '/f2c']];
       end
       if (ismodule('validators'))
         c = [c; [includeRootPath, '/validators']];

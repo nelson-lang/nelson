@@ -61,7 +61,6 @@ set(_core_modules
 # Optional modules (conditionally built based on WITHOUT_*_MODULE options)
 # ==============================================================================
 set(_optional_modules_upper
-  F2C
   GUI
   TEXT_COMPLETION
   QML_ENGINE
@@ -198,7 +197,6 @@ if(NELSON_PORTABLE_BUILD)
 
   if(NELSON_PORTABLE_WITH_CONTROL_SYSTEM)
     list(APPEND _all_modules
-      f2c
       data_analysis
       polynomial_functions
       validators
