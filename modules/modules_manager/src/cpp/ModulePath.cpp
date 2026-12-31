@@ -79,7 +79,7 @@ ModulePath(const std::wstring& moduleshortname, MODULEPATH_OPTION option)
         if (isNelsonInternalModule) {
             p = NelsonConfiguration::getInstance()->getNelsonBinaryDirectory();
         } else {
-            p = moduleRootPath + L"/" + moduleshortname + L"/bin";
+            p = moduleRootPath + L"/bin";
             if (!p.is_directory()) {
                 Error(L"Nelson:modulepath:pathDoesNotExist", L"Path does not exist:\n%s",
                     p.generic_wstring());
@@ -94,7 +94,7 @@ ModulePath(const std::wstring& moduleshortname, MODULEPATH_OPTION option)
             p = NelsonConfiguration::getInstance()->getNelsonModulesDirectory() + L"/"
                 + moduleshortname + L"/etc";
         } else {
-            p = moduleRootPath + L"/" + moduleshortname + L"/etc";
+            p = moduleRootPath + L"/etc";
         }
     } break;
     case Nelson::GET_LIBRARY_FULLPATH: {
@@ -108,7 +108,7 @@ ModulePath(const std::wstring& moduleshortname, MODULEPATH_OPTION option)
             p = NelsonConfiguration::getInstance()->getNelsonModulesDirectory() + L"/"
                 + moduleshortname + L"/functions";
         } else {
-            p = moduleRootPath + L"/" + moduleshortname + L"/functions";
+            p = moduleRootPath + L"/functions";
         }
     } break;
     case Nelson::GET_TESTS_PATH: {
@@ -116,7 +116,7 @@ ModulePath(const std::wstring& moduleshortname, MODULEPATH_OPTION option)
             p = NelsonConfiguration::getInstance()->getNelsonModulesDirectory() + L"/"
                 + moduleshortname + L"/tests";
         } else {
-            p = moduleRootPath + L"/" + moduleshortname + L"/tests";
+            p = moduleRootPath + L"/tests";
         }
     } break;
     default:

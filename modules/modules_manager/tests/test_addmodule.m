@@ -19,6 +19,16 @@ asserts.isfalse(ismodule(moduleName));
 addmodule(moduleRoot, moduleName);
 asserts.istrue(ismodule(moduleName));
 asserts.isequal(modulepath(moduleName), moduleRoot);
+asserts.isequal(modulepath(moduleName, 'root'), moduleRoot);
+asserts.isequal(modulepath(moduleName, 'etc'), [moduleRoot, '/etc']);
+asserts.isequal(modulepath(moduleName, 'functions'), [moduleRoot, '/functions']);
+asserts.isequal(modulepath(moduleName, 'tests'), [moduleRoot, '/tests']);
+% 'bin' must exist for an external module
+binRoot = fullfile(moduleRoot, 'bin');
+mkdir(binRoot);
+asserts.isequal(modulepath(moduleName, 'bin'), [moduleRoot, '/bin']);
+rmdir(binRoot);
+asserts.istrue(startsWith(modulepath(moduleName, 'builtin'), [moduleRoot, '/builtin/libnls']));
 %=============================================================================
 removemodule(moduleName);
 asserts.isfalse(ismodule(moduleName));
