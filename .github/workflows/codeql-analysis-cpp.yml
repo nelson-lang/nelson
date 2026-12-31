@@ -51,8 +51,7 @@ jobs:
       # configure before CodeQL starts tracing: the tracer takes the h5cc wrapper for a compiler and hangs
       - name: Configure
         timeout-minutes: 15
-        # SLICOT is Fortran turned into C by f2c: skip it, as the 1.17 workflow did
-        run: just config "-DCMAKE_BUILD_TYPE=Release -DWITHOUT_SLICOT_MODULE=ON -G Ninja ."
+        run: just config "-DCMAKE_BUILD_TYPE=Release -G Ninja ."
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4

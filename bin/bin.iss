@@ -46,7 +46,7 @@ Source: {#RootPath}bin\{#BinPath}\{#APPLICATION_EXE_FORMAT_NAME}; DestDir: {app}
 ; %NELSON_RUNTIME_PATH%\nelson.ico (see AddWindowsTerminalProfile in code.iss).
 Source: {#RootPath}resources\fibonacci.ico; DestDir: {app}\bin\{#BinPath}\; DestName: nelson.ico;Components: {#COMPONENT_NELSON};
 ;==============================================================================
-; BLAS/LAPACK libraries (used by linear_algebra and slicot modules)
+; BLAS/LAPACK libraries (used by linear_algebra module)
 ;==============================================================================
 #ifdef NELSON_WOA64
 Source: {#RootPath}bin\{#BinPath}\libnlsblaslapack.dll; DestDir: {app}\bin\{#BinPath}\;

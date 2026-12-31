@@ -180,7 +180,7 @@ else()
   add_library(${module_library_name} ${F2C_SRC})
 endif()
 # f2c runtime C sources have no visibility annotations — symbols must be
-# visible so that libraries (e.g. nlsSlicot) linking nlsF2C can resolve them.
+# visible so that libraries (e.g. the slicot module) linking nlsF2C can resolve them.
 set_target_properties(${module_library_name}
   PROPERTIES C_VISIBILITY_PRESET default
 )
@@ -241,6 +241,12 @@ endif()
 target_compile_definitions(${module_library_builtin_name}
   PRIVATE "$<$<COMPILE_LANGUAGE:C>:${F2C_TRANSLATOR_DEFINITIONS}>"
 )
+# setjmp in C must use the same mode as the C++ WebAssembly exceptions
+if(NELSON_WASM_BUILD AND NELSON_WASM_NATIVE_EXCEPTIONS)
+  target_compile_options(${module_library_builtin_name}
+    PRIVATE "$<$<COMPILE_LANGUAGE:C>:-sSUPPORT_LONGJMP=wasm>"
+  )
+endif()
 target_include_directories(${module_library_builtin_name}
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/builtin/include>

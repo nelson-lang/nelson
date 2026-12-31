@@ -111,7 +111,7 @@ Nelson follows the array-oriented conventions used by established numerical comp
 
 ### Scientific Modules
 
-- **Control system** tools and the optional **SLICOT** interface.
+- **Control system** tools.
 - **Signal processing**, **polynomials**, **geometry**, **special functions**, **symbolic** computation, **image processing**, **statistics**, **optimization**, and **ODE solvers**.
 
 ### Data Formats and Interfacing

@@ -90,7 +90,6 @@ set(_optional_modules_upper
   JSON
   AI
   HELP_TOOLS
-  SLICOT
   CONTROL_SYSTEM
   ASSERT_FUNCTIONS
   SPECIAL_FUNCTIONS
@@ -200,7 +199,6 @@ if(NELSON_PORTABLE_BUILD)
   if(NELSON_PORTABLE_WITH_CONTROL_SYSTEM)
     list(APPEND _all_modules
       f2c
-      slicot
       data_analysis
       polynomial_functions
       validators

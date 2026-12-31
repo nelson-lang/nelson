@@ -34,7 +34,6 @@ function runtimeCapabilities(maxVirtualFileBytes = 32 * 1024 * 1024): RuntimeCap
       odeSolvers: true,
       packageManager: true,
       plots: true,
-      slicot: true,
       threadedWasm: false,
       virtualFilesystem: true,
       worker: true,

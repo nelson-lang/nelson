@@ -22,7 +22,6 @@ declare module '@nelson/wasm-client' {
       odeSolvers: boolean;
       packageManager: boolean;
       plots: boolean;
-      slicot: boolean;
       virtualFilesystem: boolean;
       worker: boolean;
     };

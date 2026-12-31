@@ -46,7 +46,6 @@ modules_list = {
 {'polynomial_functions', @WITH_POLYNOMIAL_FUNCTIONS_MODULE@};
 {'geometry', @WITH_GEOMETRY_MODULE@};
 {'control_system', @WITH_CONTROL_SYSTEM_MODULE@};
-{'slicot', @WITH_SLICOT_MODULE@};
 {'signal_processing', @WITH_SIGNAL_PROCESSING_MODULE@};
 {'fftw', @WITH_FFTW_MODULE@};
 {'random', @WITH_RANDOM_MODULE@};

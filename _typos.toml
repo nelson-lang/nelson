@@ -19,7 +19,6 @@ extend-exclude = [
     "modules/characters_encoding/src/cpp/simdutf/",
     "modules/characters_encoding/tests/",
     "modules/spreadsheet/src/xlnt/",
-    "modules/slicot/src/fortran/",
     "modules/webview/src/webui/",
     "modules/engine/src/include/CLI11.hpp",
     "modules/commons/src/fmt/",
@@ -38,8 +37,6 @@ extend-exclude = [
     "modules/f2c/src/include/nelson_f2c.h",
     "modules/f2c/src/c/libf2c/",
     "modules/f2c/src/c/f2c/",
-    "modules/slicot/help/en_US/xml/",
-    "modules/slicot/builtin/cpp/slicot_*",
     "resources/textedit-icon.svg",
     "tools/doxygen/",
     # vendored sources

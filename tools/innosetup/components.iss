@@ -28,7 +28,6 @@ Name: {#COMPONENT_CPU_OPTIMIZATION}; Description:{cm:CPU_OPTIMIZATION_FOR_NELSON
 ;==============================================================================
 ; Math and numerical modules
 ;==============================================================================
-#define COMPONENT_SLICOT 'grp_math\SLICOT'
 #define COMPONENT_FFTW 'grp_math\FFTW'
 #define COMPONENT_SIGNAL_PROCESSING 'grp_math\SIGNAL_PROCESSING'
 #define COMPONENT_DATA_ANALYSIS 'grp_math\DATA_ANALYSIS'
@@ -43,7 +42,6 @@ Name: {#COMPONENT_CPU_OPTIMIZATION}; Description:{cm:CPU_OPTIMIZATION_FOR_NELSON
 #define COMPONENT_OPTIMIZATION 'grp_math\OPTIMIZATION'
 #define COMPONENT_GEOMETRY 'grp_math\GEOMETRY'
 Name: grp_math; Description:{cm:CATEGORY_MATH}; Types: full custom;
-Name: {#COMPONENT_SLICOT}; Description:{cm:SLICOT_MODULE}; Types: full custom;
 Name: {#COMPONENT_FFTW}; Description:{cm:FFTW_MODULE}; Types: full custom;
 Name: {#COMPONENT_SIGNAL_PROCESSING}; Description:{cm:SIGNAL_PROCESSING_MODULE}; Types: full custom;
 Name: {#COMPONENT_DATA_ANALYSIS}; Description:{cm:DATA_ANALYSIS_MODULE}; Types: full custom;

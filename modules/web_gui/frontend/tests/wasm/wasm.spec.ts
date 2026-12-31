@@ -210,7 +210,6 @@ test('publishes the generated runtime capability contract', async ({ request }) 
       'help_tools',
       'nflow_engine',
       'random',
-      'slicot',
       'statistics',
     ])
   );
@@ -226,7 +225,6 @@ test('publishes the generated runtime capability contract', async ({ request }) 
       'ode-solvers',
       'plots',
       'random',
-      'slicot',
       'statistics',
       'worker',
     ])
@@ -242,7 +240,6 @@ test('publishes the generated runtime capability contract', async ({ request }) 
     odeSolvers: true,
     packageManager: true,
     plots: true,
-    slicot: true,
     virtualFilesystem: true,
     worker: true,
   });

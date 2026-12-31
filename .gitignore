@@ -130,8 +130,6 @@ bin/macos/*-exec
 /modules/commons/src/include/Nelson_VERSION.h
 /modules/commons/src/include/nlsBuildConfig.h
 /modules/core/src/include/Nelson_VERSION.h
-/modules/slicot/src/f2c/*.c
-/modules/slicot/f2c/
 #==============================================================================
 # Help related files
 #==============================================================================
@@ -279,8 +277,6 @@ cpack_dmg_file_icon.cmake
 cpack_dmgbuild_layout.cmake
 dmgbuild_settings.py
 #==============================================================================
-modules/slicot/src/f2c/f2c_func
-modules/slicot/src/f2c/f2c_p1f
 #==============================================================================
 modules/python_engine/tests/__pycache__/
 modules/python_engine/resources/python/nelson/__pycache__/*.pyc

@@ -111,7 +111,7 @@ Nelson reprend les conventions orientées tableaux utilisées par les environnem
 
 ### Modules scientifiques
 
-- Outils de **systèmes de contrôle** et interface **SLICOT** optionnelle.
+- Outils de **systèmes de contrôle**.
 - **Traitement du signal**, **polynômes**, **géométrie**, **fonctions spéciales**, calcul **symbolique**, **traitement d'images**, **statistiques**, **optimisation** et **solveurs ODE**.
 
 ### Formats de données et interfaces

@@ -55,11 +55,6 @@ A = [1.   -1.    1.    2.    3.    1.    2.    3.;
 ]]></example_item_data>
     </example_item>
   </examples>
-  <see_also>
-    <see_also_item>
-      <link linkend="${slicot}slicot_mb03rd">slicot_mb03rd</link>
-    </see_also_item>
-  </see_also>
   <history>
     <history_item>
       <history_version>1.0.0</history_version>

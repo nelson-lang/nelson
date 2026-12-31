@@ -40,19 +40,22 @@ for k = 1:20
 end
 asserts.isequal(fileread([TEST_DIR, '/multi_units.c']), txt);
 % a crash of the translator is an error, the next call still works
-deep = [TEST_DIR, '/deep.f'];
-fw = fopen(deep, 'w');
-fprintf(fw, '      SUBROUTINE DEEP(X)\n      X = X\n');
-for k = 1:2000
-  fprintf(fw, '     $ %s\n', repmat('+X', 1, 25));
-end
-fprintf(fw, '      END\n');
-fclose(fw);
-for k = 1:3
-  [r, msg] = f2c(deep, TEST_DIR, '-NC3000');
-  asserts.isfalse(r);
-  asserts.istrue(contains(msg, 'internal error'));
-  asserts.isfalse(isfile([TEST_DIR, '/deep.c']));
+% (WebAssembly cannot catch it)
+if ~iswasm()
+  deep = [TEST_DIR, '/deep.f'];
+  fw = fopen(deep, 'w');
+  fprintf(fw, '      SUBROUTINE DEEP(X)\n      X = X\n');
+  for k = 1:2000
+    fprintf(fw, '     $ %s\n', repmat('+X', 1, 25));
+  end
+  fprintf(fw, '      END\n');
+  fclose(fw);
+  for k = 1:3
+    [r, msg] = f2c(deep, TEST_DIR, '-NC3000');
+    asserts.isfalse(r);
+    asserts.istrue(contains(msg, 'internal error'));
+    asserts.isfalse(isfile([TEST_DIR, '/deep.c']));
+  end
 end
 r = f2c([TEST_DIR, '/multi_units.f'], TEST_DIR);
 asserts.istrue(r);

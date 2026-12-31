@@ -18,7 +18,7 @@ option(NELSON_PORTABLE_WITH_NFLOW
   OFF
 )
 option(NELSON_PORTABLE_WITH_CONTROL_SYSTEM
-  "Include the portable control-system and SLICOT modules in the portable Nelson runtime"
+  "Include the portable control-system modules in the portable Nelson runtime"
   OFF
 )
 option(NELSON_PORTABLE_WITH_ODE_SOLVERS

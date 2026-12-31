@@ -27,7 +27,6 @@ necessary:
 | `modules/mex/` | API identifiers (`mexCallMATLAB`, `mexCallMATLABWithTrap`, ...) required for **source compatibility** of third-party MEX files. Renaming them would defeat the purpose of the module. |
 | `modules/matio/`, `modules/audio/` | Identifiers of documented **file formats** (MAT-file version strings, WAVE metadata), needed to read and write those files. |
 | `modules/help_tools/`, `` ```matlab `` fenced blocks | **Syntax-highlighting language identifiers** consumed by the third-party highlight.js library. These are technical identifiers, not descriptions of the product. |
-| `modules/slicot/` | A **bibliographic citation** present in the upstream SLICOT reference sources (BSD-3-Clause), retained as required by that license. |
 | `desktop/` | The freedesktop **MIME type** `text/x-matlab`, and an AppStream description comparing Nelson's syntax to existing environments so users can judge portability. Trademarks are marked with `®` there. |
 | `CHANGELOG*.md` | **Historical release notes**, kept unmodified as a record of the project's history. |
 

@@ -142,7 +142,6 @@ begin
 #endif
     ModulesList.Add(ExpandConstant('{#COMPONENT_DYNAMIC_LINK}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_MEX}'));
-    ModulesList.Add(ExpandConstant('{#COMPONENT_SLICOT}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_CONTROL_SYSTEM}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_FFTW}'));
     ModulesList.Add(ExpandConstant('{#COMPONENT_GUI}'));
@@ -429,7 +428,6 @@ begin
     EnsureDependency('{#COMPONENT_JSON}', '{#COMPONENT_AI}');
     EnsureDependency('{#COMPONENT_HDF5}', '{#COMPONENT_MATIO}');
     EnsureDependency('{#COMPONENT_XML}', '{#COMPONENT_HELP_TOOLS}');
-    EnsureDependency('{#COMPONENT_F2C}', '{#COMPONENT_SLICOT}');
   end;
 end;
 //=============================================================================

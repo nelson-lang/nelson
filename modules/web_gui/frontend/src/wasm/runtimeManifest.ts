@@ -63,7 +63,6 @@ export interface RuntimeCapabilityManifest {
     odeSolvers: boolean;
     packageManager: boolean;
     plots: boolean;
-    slicot: boolean;
     threadedWasm: boolean;
     virtualFilesystem: boolean;
     worker: boolean;
@@ -107,7 +106,6 @@ export function parseRuntimeCapabilities(value: unknown): RuntimeCapabilityManif
     'odeSolvers',
     'packageManager',
     'plots',
-    'slicot',
     'virtualFilesystem',
     'worker',
   ];

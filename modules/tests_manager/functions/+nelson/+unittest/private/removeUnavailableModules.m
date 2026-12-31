@@ -17,9 +17,6 @@ function modules_list = removeUnavailableModules(modules_list)
   if strcmp(getenv('NELSON_WITHOUT_MPI'), 'TRUE')
     modules_list(modules_list == "mpi") = [];
   end
-  if ~ismodule('slicot')
-    modules_list(modules_list == "slicot") = [];
-  end
   if ~ismodule('mpi')
     modules_list(modules_list == "mpi") = [];
   end

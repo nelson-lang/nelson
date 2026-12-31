@@ -848,7 +848,6 @@ EXCLUDE                = ../../modules/qml_engine/examples \
                          ../../modules/core/src/include/picoSHA2 \
                          ../../modules/modules_manager/src/c/semver \
                          ../../modules/fftw/README.md \
-                         ../../modules/slicot/README.md \
                          ../../modules/webtools/resources \
                          ../../modules/matio/test \
                          ../../modules/characters_encoding/src/cpp/simdutf

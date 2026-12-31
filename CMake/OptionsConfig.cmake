@@ -12,7 +12,6 @@
 set(_options_modules
   MEX
   FFTW
-  SLICOT
   CONTROL_SYSTEM
   F2C
   MPI

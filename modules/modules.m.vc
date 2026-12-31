@@ -46,7 +46,6 @@ modules_list = {
 {'polynomial_functions', true};
 {'geometry', true};
 {'control_system', true};
-{'slicot', true};
 {'signal_processing', true};
 {'fftw', true};
 {'random', true};

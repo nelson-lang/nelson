@@ -68,7 +68,6 @@ Source: {#RootPath}modules\modules.m; DestDir: {app}\modules\; AfterInstall: Aft
 #include "qml_engine/module.iss"
 #include "fftw/module.iss"
 #include "f2c/module.iss"
-#include "slicot/module.iss"
 #include "text_editor/module.iss"
 #include "text_completion/module.iss"
 #include "mpi/module.iss"

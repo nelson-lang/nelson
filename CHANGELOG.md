@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 2.1.0 - UNRELEASED
 
+### Added
+
+- `f2c`: new `options` argument to pass f2c command line options.
+- `lsim`: new `'zoh'` and `'foh'` input interpolation methods, chosen automatically by default.
+
+### Changed
+
+- The `slicot` module is now an external module: install it with `nmm('install', 'slicot')`.
+- `control_system` no longer depends on SLICOT: `care`, `dare` and `bdschur` use new built-in solvers.
+- `f2c` now runs inside Nelson as a builtin.
+- `step` returns one response per input for multi-input models.
+
+### Fixed
+
+- `care` and `dare` take the descriptor matrix `E` into account.
+- `lqr` uses the descriptor matrix of the model and returns `S = E' * X * E`.
+- `bdschur` gives correct results for input matrices not in Schur form, and uses the `condmax` argument.
+- `damp` sorts poles by natural frequency.
+- `hsvd` returns values in decreasing order.
+- `tf2ss` accepts a numerator shorter than the denominator.
+
 
 ## 2.0.0 - (2026-12-28)
 

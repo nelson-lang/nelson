@@ -33,9 +33,6 @@ end
 if ~ismodule('audio')
   modules_list(strcmp(modules_list, 'audio')) = [];
 end
-if ~ismodule('slicot')
-  modules_list(strcmp(modules_list, 'slicot')) = [];
-end
 if ~ismodule('fftw')
   modules_list(strcmp(modules_list, 'fftw')) = [];
 end
