@@ -53,6 +53,18 @@ namespace {
 } // namespace
 //=============================================================================
 static const char* UIHTML_PREFIX = "/uihtml/";
+static const char* NFLOW_PREFIX = "/nflow/";
+//=============================================================================
+// Set once before the server starts listening, read only afterwards.
+static std::filesystem::path&
+nflowDirectory()
+{
+    static auto* value = new std::filesystem::path;
+    return *value;
+}
+//=============================================================================
+static const void*
+nflowServe(const std::string& path, int* length);
 //=============================================================================
 static std::string
 httpResponse(const std::string& contentType, const std::string& body);
@@ -102,6 +114,14 @@ UiHtmlForgetSource(long long handle)
     routes().erase(handle);
 }
 //=============================================================================
+void
+UiHtmlSetNFlowDirectory(const std::string& directory)
+{
+    std::error_code filesystemError;
+    nflowDirectory() = std::filesystem::weakly_canonical(
+        std::filesystem::path(utf8_to_wstring(directory)), filesystemError);
+}
+//=============================================================================
 const void*
 UiHtmlFileHandler(size_t window, const char* filename, int* length)
 {
@@ -122,6 +142,9 @@ uiHtmlServe(size_t window, const char* filename, int* length)
         return nullptr;
     }
     const std::string path(filename);
+    if (path.rfind(NFLOW_PREFIX, 0) == 0) {
+        return nflowServe(path, length);
+    }
     if (path.rfind(UIHTML_PREFIX, 0) != 0) {
         // Not ours. Declining lets WebUI serve the frontend from the root
         // folder exactly as it does without any handler installed.
@@ -177,6 +200,45 @@ uiHtmlServe(size_t window, const char* filename, int* length)
     }
     const std::string* cached = cacheResponse(path + "#" + std::to_string(body.size()),
         httpResponse(contentTypeFor(target.extension().string()), body));
+    *length = static_cast<int>(cached->size());
+    return cached->data();
+}
+//=============================================================================
+static const void*
+nflowServe(const std::string& path, int* length)
+{
+    const std::filesystem::path& root = nflowDirectory();
+    if (root.empty()) {
+        return nullptr;
+    }
+    std::string relative = path.substr(std::string(NFLOW_PREFIX).size());
+    relative = relative.substr(0, relative.find('?'));
+    // nflow.html loads "webui.js" relatively: only the root one exists.
+    if (relative == "webui.js") {
+        const std::string* redirect = cacheResponse(path,
+            "HTTP/1.1 302 Found\r\nLocation: /webui.js\r\nContent-Length: 0\r\n\r\n");
+        *length = static_cast<int>(redirect->size());
+        return redirect->data();
+    }
+    if (relative.find("..") != std::string::npos) {
+        return nullptr;
+    }
+    std::error_code filesystemError;
+    const std::filesystem::path target
+        = std::filesystem::weakly_canonical(root / utf8_to_wstring(relative), filesystemError);
+    // Never serve outside the editor directory.
+    if (filesystemError || !std::filesystem::is_regular_file(target, filesystemError)
+        || target.string().rfind(root.string(), 0) != 0) {
+        return nullptr;
+    }
+    std::ifstream file(target, std::ios::binary);
+    if (!file.is_open()) {
+        return nullptr;
+    }
+    std::ostringstream contents;
+    contents << file.rdbuf();
+    const std::string* cached = cacheResponse(
+        path, httpResponse(contentTypeFor(target.extension().string()), contents.str()));
     *length = static_cast<int>(cached->size());
     return cached->data();
 }

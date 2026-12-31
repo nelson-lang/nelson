@@ -303,6 +303,13 @@ Nelson::NFlowGateway::nflow_guiBuiltin(Evaluator* eval, int nLhs, const ArrayOfV
     nargoutcheck(nLhs, 0, 1);
     nargincheck(argIn, 0, 2);
 
+    // A web server cannot open a window on the user's machine: the desktop page
+    // opens the editor served under /nflow/.
+    if (WebDesktopBridge::getInstance()->getWebLaunchMode() == "server") {
+        Error(L"Nelson:nflow_gui:serverMode",
+            _W("In web server mode, open NFlow with the NFlow button of the desktop."));
+    }
+
     // Simulations launched from this window run on a detached thread and marshal their
     // workspace accesses (fromWorkspace / toWorkspace / nelsonFunction) back here.
     ensureNelsonWorkspaceBridge(eval);

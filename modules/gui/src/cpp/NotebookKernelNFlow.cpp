@@ -55,15 +55,17 @@ NotebookKernelNFlow::pushThunk(void* user, const char* channel, const char* payl
 void
 NotebookKernelNFlow::ensureHost()
 {
-    if (m_host != nullptr || !m_available) {
+    if (!m_available) {
         return;
     }
     // The host binds to the kernel's evaluator so From/To Workspace reach the
     // same base scope as cells and the REPL. It defers the workspace bridge to
     // the first run (marshalled to the interpreter thread), so creating it here
     // on the reader thread is safe.
-    void* eval = NelsonConfiguration::getInstance()->getMainEvaluator();
-    m_host = m_fnCreate(eval, &NotebookKernelNFlow::pushThunk, this);
+    std::call_once(m_hostOnce, [this]() {
+        void* eval = NelsonConfiguration::getInstance()->getMainEvaluator();
+        m_host = m_fnCreate(eval, &NotebookKernelNFlow::pushThunk, this);
+    });
 }
 //=============================================================================
 bool

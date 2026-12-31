@@ -39,6 +39,11 @@ UiHtmlRegisterSource(long long handle, const std::string& source);
 void
 UiHtmlForgetSource(long long handle);
 //=============================================================================
+// Serve the NFlow editor pages found in directory under /nflow/ (server mode,
+// where the editor is a browser page of the main server, not its own window).
+void
+UiHtmlSetNFlowDirectory(const std::string& directory);
+//=============================================================================
 // WebUI file handler. Returns a full HTTP response, or NULL to decline.
 const void*
 UiHtmlFileHandler(size_t window, const char* filename, int* length);

@@ -215,7 +215,15 @@ function fileAndEditActions(): DesktopAction[] {
       title: 'NFlow',
       category: 'Window',
       icon: 'nflow',
-      run: () => void runCommand('nflow()'),
+      // A server has no window to open: the editor is one of its pages. The
+      // click opens it directly, so popup blockers let it through.
+      run: () => {
+        if (getDesktopCapabilities().launchMode === 'server') {
+          window.open('nflow/nflow.html', 'nelson-nflow');
+        } else {
+          void runCommand('nflow()');
+        }
+      },
     });
   }
   if (getDesktopCapabilities().packageManager) {

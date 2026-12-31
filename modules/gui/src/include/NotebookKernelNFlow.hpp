@@ -10,6 +10,7 @@
 #pragma once
 //=============================================================================
 #include <functional>
+#include <mutex>
 #include <string>
 #include <nlohmann/json.hpp>
 //=============================================================================
@@ -66,6 +67,10 @@ public:
     void
     augmentInitialize(nlohmann::json& result);
     //=============================================================================
+    // Directory of the built editor pages, empty when nflow is not available.
+    std::string
+    distDir();
+    //=============================================================================
 private:
     // Push thunk the host calls; user is this.
     static void
@@ -73,9 +78,6 @@ private:
     // Creates the host on first use (any thread; it does not touch the interpreter).
     void
     ensureHost();
-    std::string
-    distDir();
-    //=============================================================================
     // Resolved flat C entry points (frozen contract).
     using PushFnC = void (*)(void*, const char*, const char*);
     using CreateFn = void* (*)(void*, PushFnC, void*);
@@ -88,6 +90,7 @@ private:
     ResultWriter m_writeResult;
     ErrorWriter m_writeError;
     bool m_available = false;
+    std::once_flag m_hostOnce;
     CreateFn m_fnCreate = nullptr;
     DispatchFn m_fnDispatch = nullptr;
     DistDirFn m_fnDistDir = nullptr;

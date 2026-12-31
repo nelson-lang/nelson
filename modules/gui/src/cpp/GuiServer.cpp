@@ -21,6 +21,7 @@
 #include "WebDesktopBridge.hpp"
 #include "DynamicLibrary.hpp"
 #include "NativeFileDialog.hpp"
+#include "NotebookKernelNFlow.hpp"
 #include "DialogDirectories.hpp"
 #include <filesystem>
 #include <algorithm>
@@ -513,6 +514,9 @@ GuiServer::start(const std::wstring& rootFolder, const WebUiLaunchOptions& optio
     webui_bind(m_window, "rpc", rpcCallback);
     webui_set_config(multi_client, true);
     webui_set_config(show_wait_connection, false);
+    if (m_launchOptions.serverMode) {
+        setupServerNFlow();
+    }
     const bool publicAccess = m_launchOptions.hasHost && !isWebUiLoopbackHost(m_launchOptions.host);
     webui_set_public(m_window, publicAccess);
     if (m_launchOptions.hasPort && !webui_set_port(m_window, m_launchOptions.port)) {
@@ -976,6 +980,8 @@ GuiServer::shutdown()
     m_listening.store(false);
     stopWatchdog();
     stopPushWorker();
+    // stops a running simulation of the server editor
+    std::atomic_store(&m_nflow, std::shared_ptr<NotebookKernelNFlow>());
     {
         std::lock_guard<std::mutex> lock(m_mainTaskMutex);
         m_mainTasks.clear();
@@ -1606,9 +1612,57 @@ GuiServer::handleRpc(const std::string& envelope, size_t window)
         return withId(
             nlohmann::json { { "error", { { "message", "Nelson is still starting" } } } });
     }
+    // a copy keeps the host alive if shutdown() runs during the call
+    const std::shared_ptr<NotebookKernelNFlow> nflow = std::atomic_load(&m_nflow);
+    if (nflow && nflow->handles(method)) {
+        return withId(dispatchNFlow(*nflow, request));
+    }
     // figure.undock / figure.dock: the dispatcher owns the graphics bridge (the
     // figure size) and calls back to open/close the native window.
     return m_dispatcher->dispatch(envelope);
+}
+//=============================================================================
+// Reply of the NFlow call running on this thread.
+static thread_local nlohmann::json s_nflowReply;
+//=============================================================================
+// A server has no window to give to nflow(): its editor is a page of this
+// server, and its nflow.* calls come back through the desktop RPC binding.
+void
+GuiServer::setupServerNFlow()
+{
+    auto push = [this](const std::string& channel, const std::string& payloadJson) {
+        if (m_shuttingDown.load()) {
+            return;
+        }
+        const auto quoted = [](const std::string& value) {
+            return nlohmann::json(value).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+        };
+        enqueueScript("if(typeof window.__nelsonPush==='function')window.__nelsonPush("
+            + quoted(channel) + "," + quoted(payloadJson) + ");");
+    };
+    auto writeResult = [](const nlohmann::json&, const nlohmann::json& result) {
+        s_nflowReply = { { "result", result } };
+    };
+    auto writeError = [](const nlohmann::json&, int code, const std::string& message) {
+        s_nflowReply = { { "error", { { "code", code }, { "message", message } } } };
+    };
+    auto nflow = std::make_shared<NotebookKernelNFlow>(push, writeResult, writeError);
+    if (!nflow->available()) {
+        return;
+    }
+    UiHtmlSetNFlowDirectory(nflow->distDir());
+    ensureUiHtmlFileHandler();
+    webui_bind(m_window, "nflow_rpc", rpcCallback);
+    std::atomic_store(&m_nflow, std::move(nflow));
+}
+//=============================================================================
+nlohmann::json
+GuiServer::dispatchNFlow(NotebookKernelNFlow& nflow, const nlohmann::json& request)
+{
+    s_nflowReply = nlohmann::json::object();
+    nflow.handle(request.value("id", nlohmann::json()), request.value("method", std::string()),
+        request.value("params", nlohmann::json::object()));
+    return std::move(s_nflowReply);
 }
 //=============================================================================
 void

@@ -37,6 +37,7 @@ namespace Nelson {
 //=============================================================================
 class GuiRpc;
 class GuiTerminal;
+class NotebookKernelNFlow;
 class HeadlessFigureBrowser;
 //=============================================================================
 // Owns the WebUI window: serves the bundled frontend (frontend/dist), binds the
@@ -380,6 +381,12 @@ public:
     }
 
 private:
+    // Server mode only: serves the NFlow editor under /nflow/ and routes its calls.
+    void
+    setupServerNFlow();
+    nlohmann::json
+    dispatchNFlow(NotebookKernelNFlow& nflow, const nlohmann::json& request);
+    std::shared_ptr<NotebookKernelNFlow> m_nflow;
     static bool
     webViewCloseHandler(size_t window);
     // WebView close handler for a separate figure window: unregisters the window
