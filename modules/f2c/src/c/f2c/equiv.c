@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 
 static void eqvcommon Argdcl((struct Equivblock*, int, long int));
@@ -383,3 +384,10 @@ primchk(expptr e)
     }
     return &e->primblock;
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_equiv(void)
+{
+}
+#endif

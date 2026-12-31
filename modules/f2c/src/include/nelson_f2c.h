@@ -44,12 +44,11 @@ typedef int logical;
 typedef short shortlogical;
 typedef char logical1;
 typedef char integer1;
-#ifdef INTEGER_STAR_8 /* Adjust for integer*8. */
-typedef long longint; /* system-dependent */
-typedef unsigned long ulongint; /* system-dependent */
+/* integer*8 is 64 bits on all platforms (long is 32 bits on Windows) */
+typedef long long longint;
+typedef unsigned long long ulongint;
 #define qbit_clear(a, b) ((a) & ~((ulongint)1 << (b)))
 #define qbit_set(a, b) ((a) | ((ulongint)1 << (b)))
-#endif
 
 #define TRUE_ (1)
 #define FALSE_ (0)

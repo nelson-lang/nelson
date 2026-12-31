@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include <inttypes.h>
 #include "defs.h"
 #include "output.h"
@@ -290,11 +291,13 @@ wr_one_init(FILE *outfile, char *varname, chainp *Values, int keepit)
 #endif
 {
     static int memno;
+    F2C_STATE(memno);
     static union
     {
         Namep name;
         Addrp addr;
     } info;
+    F2C_STATE(info);
     Namep namep;
     int is_addr, size, type;
     ftnint last, loc;
@@ -303,6 +306,7 @@ wr_one_init(FILE *outfile, char *varname, chainp *Values, int keepit)
     chainp cp, values;
     extern char datachar[];
     static int e1[3] = {1, 0, 1};
+    F2C_STATE(e1);
     ftnint x;
     extern int hsize;
     if (!keepit)
@@ -534,6 +538,7 @@ overlapping(Void)
 {
     extern char *filename0;
     static int warned = 0;
+    F2C_STATE(warned);
     if (warned)
     {
         return;
@@ -564,6 +569,7 @@ wr_output_values(FILE *outfile, Namep namep, chainp values)
     int type = TYUNKNOWN;
     struct Constblock Const;
     static expptr Vlen;
+    F2C_STATE(Vlen);
     if (namep)
     {
         type = namep -> vtype;
@@ -1022,6 +1028,7 @@ Len(long L, int type)
 #endif
 {
     static char buf[24];
+    F2C_STATE(buf);
     if (L == 1 && type != TYCHAR)
     {
         return "";
@@ -1044,6 +1051,7 @@ wr_equiv_init(FILE *outfile, int memno, chainp *Values, int iscomm)
     struct Equivblock *eqv;
     int btype, curtype, dtype, filltype, filltype1, j, k, wasblank, xtype;
     static char Blank[] = "";
+    F2C_STATE(Blank);
     register char *comma = Blank;
     register chainp cp, v;
     chainp sentinel, values, v1, vlast;
@@ -1059,6 +1067,7 @@ wr_equiv_init(FILE *outfile, int memno, chainp *Values, int iscomm)
                               TYLOGICAL1, TYLOGICAL2,
                               TYLOGICAL, TYCHAR
                              };
+    F2C_STATE(typepref);
     static char basetype[] = {0, 0, TYCHAR, TYSHORT, TYLONG,
 #ifdef TYQUAD
                               TYDREAL,
@@ -1067,6 +1076,7 @@ wr_equiv_init(FILE *outfile, int memno, chainp *Values, int iscomm)
                               TYCHAR, TYSHORT,
                               TYLONG, TYCHAR, 0 /* for TYBLANK */
                              };
+    F2C_STATE(basetype);
     extern int htype;
     char *z;
     /* add sentinel */
@@ -1301,3 +1311,13 @@ wr_equiv_init(FILE *outfile, int memno, chainp *Values, int iscomm)
     prev_tab(outfile);
     frchain(&sentinel);
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_formatdata(void)
+{
+    F2C_STATE(ch_ar_dim);
+    F2C_STATE(charlen);
+    F2C_STATE(eqvmemno);
+}
+#endif

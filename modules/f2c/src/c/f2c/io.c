@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #if defined(__GNUC__) && !defined(__clang__) && (__GNUC__ >= 7)
 #pragma GCC diagnostic ignored "-Wformat-overflow"
 #endif
@@ -1510,6 +1511,7 @@ ioseta(int offset, register Addrp p)
 {
     char *s, *s1;
     static char who[] = "ioseta";
+    F2C_STATE(who);
     expptr e, mo;
     Namep np;
     ftnint ci;
@@ -1657,3 +1659,35 @@ iosetlc(int i, int offp, int offl)
     }
     iosetc(offp, p);
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_io(void)
+{
+    F2C_STATE(alist_names);
+    F2C_STATE(cilist_names);
+    F2C_STATE(cllist_names);
+    F2C_STATE(endbit);
+    F2C_STATE(errbit);
+    F2C_STATE(icilist_names);
+    F2C_STATE(inlist_names);
+    F2C_STATE(io_fields);
+    F2C_STATE(io_structs);
+    F2C_STATE(io_stuff);
+    F2C_STATE(iob_list);
+    F2C_STATE(ioblkp);
+    F2C_STATE(ioc);
+    F2C_STATE(iocalladdr);
+    F2C_STATE(ioendlab);
+    F2C_STATE(ioerrlab);
+    F2C_STATE(ioformatted);
+    F2C_STATE(ioroutine);
+    F2C_STATE(ioset_assign);
+    F2C_STATE(jumplab);
+    F2C_STATE(olist_names);
+    F2C_STATE(skiplab);
+    F2C_STATE(skiplabel);
+    F2C_STATE(statstruct);
+    F2C_STATE(typeconv);
+}
+#endif

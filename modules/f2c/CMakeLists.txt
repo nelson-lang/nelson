@@ -10,14 +10,12 @@
 set(module_name f2c)
 set(module_library_name nlsF2C)
 # ==============================================================================
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  add_compile_definitions(_POSIX_SOURCE)
-endif()
 if(WIN32)
   add_compile_definitions(MSDOS)
   add_compile_definitions(NO_ISATTY)
 endif()
 add_compile_definitions(INTEGER_STAR_8
+  Allow_TYQUAD
   NO_My_ctype
   Skip_f2c_Undefs
 )
@@ -186,6 +184,9 @@ endif()
 set_target_properties(${module_library_name}
   PROPERTIES C_VISIBILITY_PRESET default
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  target_compile_definitions(${module_library_name} PRIVATE _POSIX_SOURCE)
+endif()
 # ==============================================================================
 target_include_directories(${module_library_name}
   PUBLIC
@@ -224,6 +225,51 @@ set_target_properties(${module_library_name}
     PUBLIC_HEADER "${F2C_HEADER}"
 )
 # ==============================================================================
+# Builtin library: the translator runs inside Nelson
+# ==============================================================================
+set(module_library_builtin_name nlsF2c_builtin)
+file(GLOB F2C_BUILTIN_SRC "${CMAKE_CURRENT_SOURCE_DIR}/builtin/cpp/*.cpp")
+file(GLOB F2C_TRANSLATOR_SRC "${CMAKE_CURRENT_SOURCE_DIR}/src/c/f2c/*.c")
+add_library(${module_library_builtin_name} ${F2C_BUILTIN_SRC} ${F2C_TRANSLATOR_SRC})
+# target definitions: source properties would also change nelson_f2c
+set(F2C_TRANSLATOR_DEFINITIONS F2C_EMBEDDED)
+if(WIN32)
+  list(APPEND F2C_TRANSLATOR_DEFINITIONS MSDOS NO_ISATTY WIN32)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  list(APPEND F2C_TRANSLATOR_DEFINITIONS _POSIX_SOURCE)
+endif()
+target_compile_definitions(${module_library_builtin_name}
+  PRIVATE "$<$<COMPILE_LANGUAGE:C>:${F2C_TRANSLATOR_DEFINITIONS}>"
+)
+target_include_directories(${module_library_builtin_name}
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/builtin/include>
+    $<INSTALL_INTERFACE:include/${PROJECT_NAME}/${module_name}>
+  PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/c/f2c
+    ${CMAKE_CURRENT_SOURCE_DIR}/../commons/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../interpreter/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../types/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../error_manager/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../stream_manager/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../i18n/src/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../characters_encoding/src/include
+)
+target_link_libraries(${module_library_builtin_name}
+  PRIVATE
+    nlsCharacters_encoding
+    nlsError_manager
+    nlsInterpreter
+    nlsI18n
+    nlsTypes
+)
+set_target_properties(${module_library_builtin_name}
+  PROPERTIES
+    VERSION ${Nelson_VERSION}
+    SOVERSION ${Nelson_VERSION_MAJOR}
+)
+nelson_install_library(${module_library_builtin_name})
+# ==============================================================================
 # f2c executable
 # ==============================================================================
 file(GLOB F2C_EXE_SRC
@@ -238,6 +284,8 @@ target_link_libraries(nelson_f2c)
 # even when targeting x64 or ARM64 with MSVC.
 if(WIN32)
   target_compile_definitions(nelson_f2c PRIVATE MSDOS NO_ISATTY WIN32)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  target_compile_definitions(nelson_f2c PRIVATE _POSIX_SOURCE)
 endif()
 # ==============================================================================
 install(

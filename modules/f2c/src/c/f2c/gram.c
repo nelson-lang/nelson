@@ -1,4 +1,5 @@
 
+#include "embedded.h"
 #if defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wformat"
 #endif
@@ -692,6 +693,7 @@ char*
 yytokname(int yyc)
 {
     static char x[10];
+    F2C_STATE(x);
     if(yyc > 0 && yyc <= sizeof(yytoknames)/sizeof(yytoknames[0]))
         if(yytoknames[yyc-1])
         {
@@ -705,6 +707,7 @@ char*
 yystatname(int yys)
 {
     static char x[10];
+    F2C_STATE(x);
     if(yys >= 0 && yys < sizeof(yystates)/sizeof(yystates[0]))
         if(yystates[yys])
         {
@@ -2791,3 +2794,37 @@ yydefault:
     }
     goto yystack;  /* stack new state and value */
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_gram(void)
+{
+    F2C_STATE(datagripe);
+    F2C_STATE(datastack);
+    F2C_STATE(dims);
+    F2C_STATE(lastwasbranch);
+    F2C_STATE(ndim);
+    F2C_STATE(new_dcl);
+    F2C_STATE(nstars);
+    F2C_STATE(thiswasbranch);
+    F2C_STATE(varleng);
+    F2C_STATE(vartype);
+    F2C_STATE(yyact);
+    F2C_STATE(yychk);
+    F2C_STATE(yydef);
+    F2C_STATE(yyerrflag);
+    F2C_STATE(yyexca);
+    F2C_STATE(yylval);
+    F2C_STATE(yynerrs);
+    F2C_STATE(yypact);
+    F2C_STATE(yypgo);
+    F2C_STATE(yyr1);
+    F2C_STATE(yyr2);
+    F2C_STATE(yystates);
+    F2C_STATE(yytok1);
+    F2C_STATE(yytok2);
+    F2C_STATE(yytok3);
+    F2C_STATE(yytoknames);
+    F2C_STATE(yyval);
+}
+#endif

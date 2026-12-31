@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "iob.h"
 
@@ -37,6 +38,8 @@ gmem(int n, int round)
 #endif
 {
     static char *last, *next;
+    F2C_STATE(next);
+    F2C_STATE(last);
     char *rv;
     if (round && next)
 #ifdef CRAY
@@ -286,3 +289,18 @@ other_undefs(FILE *outfile)
         nice_printf(outfile, "\n");
     }
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_mem(void)
+{
+    F2C_STATE(curmemblock);
+    F2C_STATE(define_list);
+    F2C_STATE(firstmemblock);
+    F2C_STATE(mem0);
+    F2C_STATE(mem0_last);
+    F2C_STATE(mem_first);
+    F2C_STATE(mem_last);
+    F2C_STATE(mem_next);
+}
+#endif

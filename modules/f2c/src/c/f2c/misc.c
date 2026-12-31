@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "limits.h"
 
@@ -437,6 +438,7 @@ convic(ftnint n)
 #endif
 {
     static char s[20];
+    F2C_STATE(s);
     register char *t;
     s[19] = '\0';
     t = s+19;
@@ -1353,6 +1355,7 @@ backup(char *fname, char *bname)
 {
     FILE *b, *f;
     static char couldnt[] = "Couldn't open %.80s";
+    F2C_STATE(couldnt);
     if (!(f = fopen(fname, binread)))
     {
         warn1(couldnt, fname);
@@ -1419,3 +1422,11 @@ struct_eq(chainp s1, chainp s2)
     } /* while s1 != CHNULL && s2 != CHNULL */
     return s1 == CHNULL && s2 == CHNULL;
 } /* struct_eq */
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_misc(void)
+{
+    F2C_STATE(callk_kludge);
+}
+#endif

@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #if defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wtrigraphs"
 #endif
@@ -543,3 +544,127 @@ setimpl(int type, ftnint length, int c1, int c2)
         }
     }
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_init(void)
+{
+    F2C_STATE(Bug);
+    F2C_STATE(Letters);
+    F2C_STATE(allargs);
+    F2C_STATE(assigned_fmts);
+    F2C_STATE(autonum);
+    F2C_STATE(av_pfix);
+    F2C_STATE(blkdfile);
+    F2C_STATE(blklevel);
+    F2C_STATE(c_file);
+    F2C_STATE(casttypes);
+    F2C_STATE(chains);
+    F2C_STATE(chlgslot);
+    F2C_STATE(chslot);
+    F2C_STATE(cm_fmt_string);
+    F2C_STATE(ctls);
+    F2C_STATE(ctlstack);
+    F2C_STATE(curdtelt);
+    F2C_STATE(curdtp);
+    F2C_STATE(cxslot);
+    F2C_STATE(db_fmt_string);
+    F2C_STATE(dcm_fmt_string);
+    F2C_STATE(dflt0proc);
+    F2C_STATE(dflt1proc);
+    F2C_STATE(dfltarg);
+    F2C_STATE(dfltproc);
+    F2C_STATE(dflttype);
+    F2C_STATE(diagfile);
+    F2C_STATE(doin_setbound);
+    F2C_STATE(dorange);
+    F2C_STATE(earlylabs);
+    F2C_STATE(ei_first);
+    F2C_STATE(ei_last);
+    F2C_STATE(ei_next);
+    F2C_STATE(entries);
+    F2C_STATE(eqvclass);
+    F2C_STATE(eqvstart);
+    F2C_STATE(err_lineno);
+    F2C_STATE(extsymtab);
+    F2C_STATE(fl_fmt_string);
+    F2C_STATE(ftn_types);
+    F2C_STATE(hashtab);
+    F2C_STATE(headerdone);
+    F2C_STATE(hextoi_tab);
+    F2C_STATE(highlabtab);
+    F2C_STATE(highregvar);
+    F2C_STATE(holdtemps);
+    F2C_STATE(implleng);
+    F2C_STATE(implstg);
+    F2C_STATE(impltype);
+    F2C_STATE(infile);
+    F2C_STATE(infname);
+    F2C_STATE(inioctl);
+    F2C_STATE(init_ac);
+    F2C_STATE(initfile);
+    F2C_STATE(iostmt);
+    F2C_STATE(labarray);
+    F2C_STATE(labeltab);
+    F2C_STATE(labtabend);
+    F2C_STATE(lastargslot);
+    F2C_STATE(lastctl);
+    F2C_STATE(lastext);
+    F2C_STATE(lasthash);
+    F2C_STATE(lastiolabno);
+    F2C_STATE(lastlabno);
+    F2C_STATE(lastvarno);
+    F2C_STATE(lineno);
+    F2C_STATE(litpool);
+    F2C_STATE(main_alias);
+    F2C_STATE(maxdim);
+    F2C_STATE(maxtoklen);
+    F2C_STATE(multitype);
+    F2C_STATE(nallargs);
+    F2C_STATE(nallchargs);
+    F2C_STATE(needkwd);
+    F2C_STATE(nentry);
+    F2C_STATE(nequiv);
+    F2C_STATE(nerr);
+    F2C_STATE(new_vars);
+    F2C_STATE(nextext);
+    F2C_STATE(nintnames);
+    F2C_STATE(nioctl);
+    F2C_STATE(nliterals);
+    F2C_STATE(nregvar);
+    F2C_STATE(nwarn);
+    F2C_STATE(parstate);
+    F2C_STATE(pass1_file);
+    F2C_STATE(procclass);
+    F2C_STATE(procleng);
+    F2C_STATE(procname);
+    F2C_STATE(proctype);
+    F2C_STATE(protorettypes);
+    F2C_STATE(regnamep);
+    F2C_STATE(retslot);
+    F2C_STATE(rpllist);
+    F2C_STATE(rtvlabel);
+    F2C_STATE(saveall);
+    F2C_STATE(substars);
+    F2C_STATE(tab_size);
+    F2C_STATE(templist);
+    F2C_STATE(thislabel);
+    F2C_STATE(token);
+    F2C_STATE(toklen);
+    F2C_STATE(toomanyinit);
+    F2C_STATE(tyint);
+    F2C_STATE(tylog);
+    F2C_STATE(tylogical);
+    F2C_STATE(type_choice);
+    F2C_STATE(type_pref);
+    F2C_STATE(typealign);
+    F2C_STATE(typename);
+    F2C_STATE(typesize);
+    F2C_STATE(used_builtins);
+    F2C_STATE(usedcasts);
+    F2C_STATE(wh_first);
+    F2C_STATE(wh_last);
+    F2C_STATE(wh_next);
+    F2C_STATE(xretslot);
+}
+#endif

@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #if defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wformat"
 #pragma GCC diagnostic ignored "-Wpointer-to-int-cast"
@@ -288,9 +289,12 @@ setdata(register Addrp varp, register Constp valp, ftnint elen)
     ftnint offset;
     char *varname;
     static Addrp badvar;
+    F2C_STATE(badvar);
     register unsigned char *s;
     static int last_lineno;
+    F2C_STATE(last_lineno);
     static char *last_varname;
+    F2C_STATE(last_varname);
     if (varp->vstg == STGCOMMON)
     {
         if (!(dfile = blkdfile))
@@ -423,6 +427,7 @@ dataname(int stg, long memno)
 #endif
 {
     static char varname[64];
+    F2C_STATE(varname);
     register char *s, *t;
     char buf[16];
     if (stg == STGCOMMON)
@@ -547,3 +552,13 @@ make_param(register struct Paramblock *p, expptr e)
                   - q->constblock.vleng->constblock.Const.ci;
     }
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_data(void)
+{
+    F2C_STATE(cur_varname);
+    F2C_STATE(datafmt);
+    F2C_STATE(dfile);
+}
+#endif

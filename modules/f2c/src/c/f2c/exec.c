@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "p1defs.h"
 #include "names.h"
@@ -986,3 +987,13 @@ exasgoto(Namep labvar)
         p1_asgoto (p);
     } /* else */
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_exec(void)
+{
+    F2C_STATE(doing_stmtfcn);
+    F2C_STATE(laststfcn);
+    F2C_STATE(thisstno);
+}
+#endif

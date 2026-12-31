@@ -54,6 +54,7 @@ use or performance of this software.
 
 */
 
+#include "embedded.h"
 #if defined(_MSC_VER)
 #pragma warning(disable : 4267)
 #endif
@@ -350,7 +351,9 @@ match(char *norm_input, char *low_input, arg_info *entry, boolean use_prefix)
     /* Buffers for the lowercased versions of the strings being compared.
        These are used when the switch is to be case insensitive */
     static char low_prefix[MAX_INPUT_SIZE];
+    F2C_STATE(low_prefix);
     static char low_string[MAX_INPUT_SIZE];
+    F2C_STATE(low_string);
     int prefix_length = strlen (norm_prefix);
     int string_length = strlen (norm_string);
     /* Pointers for the required strings (lowered or nonlowered) */
@@ -553,3 +556,11 @@ init_store(arg_info *table, int entries)
             }
         } /* if arg_count == P_INFINITE_ARGS */
 } /* init_store */
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_parse_args(void)
+{
+    F2C_STATE(this_program);
+}
+#endif

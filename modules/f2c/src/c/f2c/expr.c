@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "output.h"
 #include "names.h"
@@ -153,6 +154,7 @@ mkbitcon(int shift, int leng, char *s)
     int len;
     char buff[100], /* *fmt,*/ *s0 = s;
     static char *kind[3] = { "Binary", "Hex", "Octal" };
+    F2C_STATE(kind);
     p = mkconst(TYLONG);
     x = y = 0;
     while(--leng >= 0)
@@ -418,6 +420,7 @@ cpexpr(register tagptr p)
         sizeof(struct Impldoblock),
         sizeof(struct Errorblock)
     };
+    F2C_STATE(blksize);
     if(p == NULL)
     {
         return(NULL);
@@ -2074,6 +2077,7 @@ mkexpr(int opcode, register expptr lp, register expptr rp)
     int ltag, rtag;
     long L;
     static long divlineno;
+    F2C_STATE(divlineno);
     ltype = lp->headblock.vtype;
     ltag = lp->tag;
     if(rp && opcode!=OPCALL && opcode!=OPCCALL)
@@ -3573,3 +3577,13 @@ sserr(Namep np)
            ? "substring of character array %.70s"
            : "substring of noncharacter %.73s", np->fvarname);
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_expr(void)
+{
+    F2C_STATE(doing_vleng);
+    F2C_STATE(powint);
+    F2C_STATE(replaced);
+}
+#endif

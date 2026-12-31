@@ -7,8 +7,6 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-skip_testsuite(iswasm(), 'f2c requires the native nelson_f2c executable.');
-%=============================================================================
 TEST_DIR = tempname();
 mkdir(TEST_DIR);
 DEST_FILE = [TEST_DIR, '/dgemm.c'];

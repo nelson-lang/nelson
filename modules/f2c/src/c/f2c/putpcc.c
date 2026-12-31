@@ -24,6 +24,7 @@ use or performance of this software.
 /* INTERMEDIATE CODE GENERATION FOR S. C. JOHNSON C COMPILERS */
 /* NEW VERSION USING BINARY POLISH POSTFIX INTERMEDIATE */
 
+#include "embedded.h"
 #include "defs.h"
 #include "pccdefs.h"
 #include "output.h"		/* for nice_printf */
@@ -1140,6 +1141,7 @@ putcat(expptr lhs0, register expptr rhs)
     Addrp length_var, string_var;
     expptr p;
     static char Writing_concatenation[] = "Writing concatenation";
+    F2C_STATE(Writing_concatenation);
     /* Create the temporary arrays */
     n = ncat(rhs);
     length_var = mktmpn(n, tyioint, ENULL);
@@ -1519,12 +1521,14 @@ save_argtypes(chainp arglist, Argtypes **at0, Argtypes **at1, int ccall, char *f
     expptr q;
     char buf[208], buf1[32], buf2[32];
     static int initargs[4] = {TYCOMPLEX, TYDCOMPLEX, TYCHAR, TYFTNLEN+100};
+    F2C_STATE(initargs);
     static int *init_ap[TYSUBR+1] = {0,0,0,0,0,0,0,
 #ifdef TYQUAD
                                      0,
 #endif
                                      initargs, initargs+1,0,0,0,initargs+2
                                     };
+    F2C_STATE(init_ap);
     i0 = init_ac[type];
     /* Empty ranges also need a valid base for the end-pointer calculation. */
     begin = i0 ? init_ap[type] : initargs;
@@ -2242,3 +2246,11 @@ putwhile(expptr p)
         p1_expr(p);
     }
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_putpcc(void)
+{
+    F2C_STATE(inconsist);
+}
+#endif

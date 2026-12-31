@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 
 void
@@ -354,3 +355,11 @@ errext(char *s)
     errstr("f2c extension used: %s", s);
     --nerr;
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_error(void)
+{
+    F2C_STATE(err_proc);
+}
+#endif

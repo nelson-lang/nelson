@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "output.h"
 #include "names.h"
@@ -66,6 +67,7 @@ c_type_decl(int type, int is_extern)
 #endif
 {
     static char buff[100];
+    F2C_STATE(buff);
     switch (type)
     {
         case TYREAL:
@@ -181,6 +183,7 @@ new_arg_length(Namep arg)
 #endif
 {
     static char buf[64];
+    F2C_STATE(buf);
     char *fmt = "%s_len", *s = arg->fvarname;
     switch(*s)
     {
@@ -291,6 +294,7 @@ lit_name(struct Literal *litp)
 #endif
 {
     static char buf[CONST_IDENT_MAX];
+    F2C_STATE(buf);
     ftnint val;
     char *fmt;
     if (litp == (struct Literal *) NULL)
@@ -389,6 +393,7 @@ comm_union_name(int count)
 #endif
 {
     static char buf[12];
+    F2C_STATE(buf);
     sprintf(buf, "%d", count);
     return buf;
 }
@@ -593,6 +598,7 @@ wr_common_decls(FILE *outfile)
     Extsym *ext;
     extern int extcomm;
     static char *Extern[4] = {"", "Extern ", "extern "};
+    F2C_STATE(Extern);
     char *E, *E0 = Extern[extcomm];
     int did_one = 0;
     for (ext = extsymtab; ext < nextext; ext++)
@@ -771,7 +777,9 @@ user_label(ftnint stateno)
 #endif
 {
     static char buf[USER_LABEL_MAX + 1];
+    F2C_STATE(buf);
     static char *Lfmt[2] = { "L_%ld", "L%ld" };
+    F2C_STATE(Lfmt);
     if (stateno >= 0)
     {
         sprintf(buf, Lfmt[shiftcase], stateno);
@@ -795,6 +803,7 @@ temp_name(char *starter, int num, char *storage)
 #endif
 {
     static char buf[IDENT_LEN];
+    F2C_STATE(buf);
     char *pointer = buf;
     char *prefix = "t";
     if (storage)
@@ -820,6 +829,7 @@ equiv_name(int memno, char *store)
 #endif
 {
     static char buf[IDENT_LEN];
+    F2C_STATE(buf);
     char *pointer = buf;
     if (store)
     {
@@ -955,3 +965,12 @@ char *c_keywords[] =
 }; /* c_keywords */
 
 int n_keywords = sizeof(c_keywords)/sizeof(char *);
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_names(void)
+{
+    F2C_STATE(c_keywords);
+    F2C_STATE(n_keywords);
+}
+#endif

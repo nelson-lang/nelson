@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "names.h"
 #include "output.h"
@@ -415,6 +416,7 @@ enddcl(Void)
     chainp cp;
     extern char *err_proc;
     static char comblks[] = "common blocks";
+    F2C_STATE(comblks);
     err_proc = comblks;
     docommon();
     /* Now the hash table entries for fields of common blocks have STGCOMMON,
@@ -521,7 +523,9 @@ newentry(register Namep v, int substmsg)
     register Extsym *p;
     char buf[128], badname[64];
     static int nbad = 0;
+    F2C_STATE(nbad);
     static char already[] = "external name already used";
+    F2C_STATE(already);
     p = mkext(v->fvarname, addunder(v->cvarname));
     if(p->extinit || ! ONEOF(p->extstg, M(STGUNKNOWN)|M(STGEXT)) )
     {
@@ -2030,3 +2034,16 @@ wr_abbrevs(FILE *outfile, int function_head, chainp vars)
         nice_printf (outfile, "\n");
     } /* for */
 } /* wr_abbrevs */
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_proc(void)
+{
+    F2C_STATE(Blank);
+    F2C_STATE(new_procs);
+    F2C_STATE(postfix);
+    F2C_STATE(prev_proc);
+    F2C_STATE(proc_argchanges);
+    F2C_STATE(proc_protochanges);
+}
+#endif

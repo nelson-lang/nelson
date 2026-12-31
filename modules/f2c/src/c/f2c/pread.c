@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 
 static char Ptok[128], Pct[Table_size];
@@ -162,7 +163,9 @@ checkreal(int k)
 #endif
 {
     static int warned = 0;
+    F2C_STATE(warned);
     static int seen[2] = {0,0};
+    F2C_STATE(seen);
     seen[k] = 1;
     if (seen[1-k])
     {
@@ -900,6 +903,7 @@ trimunder(Void)
     register char *s;
     register int n;
     static char buf[128];
+    F2C_STATE(buf);
     s = Ptok + strlen(Ptok) - 1;
     if (*s != '_')
     {
@@ -1246,3 +1250,19 @@ read_Pfiles(char **ffiles)
     }
     fflush(diagfile);
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_pread(void)
+{
+    F2C_STATE(Pbad);
+    F2C_STATE(Pct);
+    F2C_STATE(Pfname);
+    F2C_STATE(Plineno);
+    F2C_STATE(Ptok);
+    F2C_STATE(tfirst);
+    F2C_STATE(tlast);
+    F2C_STATE(tmax);
+    F2C_STATE(tnext);
+}
+#endif

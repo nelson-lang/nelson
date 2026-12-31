@@ -26,6 +26,7 @@ use or performance of this software.
  * JOHNSON (PORTABLE) AND RITCHIE FAMILIES OF SECOND PASSES
 */
 
+#include "embedded.h"
 #include "defs.h"
 #include "names.h"		/* For LOCAL_CONST_NAME */
 #include "pccdefs.h"
@@ -446,3 +447,11 @@ ret:
     }
     return( q );
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_put(void)
+{
+    F2C_STATE(ops2);
+}
+#endif

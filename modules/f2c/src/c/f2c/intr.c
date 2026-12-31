@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "names.h"
 
@@ -539,8 +540,13 @@ intrcall(Namep np, struct Listblock *argsp, int nargs)
     static char	bit_bits[] =	"?bit_bits",
                                 bit_shift[] =	"?bit_shift",
                                         bit_cshift[] = 	"?bit_cshift";
+    F2C_STATE(bit_shift);
+    F2C_STATE(bit_cshift);
+    F2C_STATE(bit_bits);
     static char *bitop[3] = { bit_bits, bit_shift, bit_cshift };
+    F2C_STATE(bitop);
     static int t_pref[2] = { 'l', 'q' };
+    F2C_STATE(t_pref);
     packed.ijunk = np->vardesc.varno;
     f1field = packed.bits.f1;
     f2field = packed.bits.f2;
@@ -1056,3 +1062,14 @@ Inline(int fno, int type, struct Chain *args)
     }
     return(NULL);
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_intr(void)
+{
+    F2C_STATE(callbyvalue);
+    F2C_STATE(intrtab);
+    F2C_STATE(packed);
+    F2C_STATE(spectab);
+}
+#endif

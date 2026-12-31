@@ -20,6 +20,7 @@ data or profits, whether in an action of contract, negligence or
 other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
+#include "embedded.h"
 #include "defs.h"
 #include "usignal.h"
 
@@ -335,6 +336,7 @@ fmt_init(Void)
 {
     static char *str1fmt[6] =
     { "\\b", "\\t", "\\n", "\\f", "\\r", "\\%03o" };
+    F2C_STATE(str1fmt);
     register int i, j;
     register char *s;
     /* str_fmt */
@@ -581,5 +583,32 @@ done:
     }
     while(mb = mb1);
     return 0;
+}
+#endif
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_sysdep(void)
+{
+    F2C_STATE(binread);
+    F2C_STATE(binwrite);
+    F2C_STATE(blkdfname);
+    F2C_STATE(c_functions);
+    F2C_STATE(chr_fmt);
+    F2C_STATE(coutput);
+    F2C_STATE(escapes);
+    F2C_STATE(initbname);
+    F2C_STATE(initfname);
+    F2C_STATE(link_msg);
+    F2C_STATE(outbtail);
+    F2C_STATE(outbuf);
+    F2C_STATE(p1_bakfile);
+    F2C_STATE(p1_file);
+    F2C_STATE(proto_fname);
+    F2C_STATE(sortfname);
+    F2C_STATE(str_fmt);
+    F2C_STATE(textread);
+    F2C_STATE(textwrite);
+    F2C_STATE(tmpdir);
 }
 #endif

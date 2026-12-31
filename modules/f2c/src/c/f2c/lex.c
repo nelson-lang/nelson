@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #if defined(__GNUC__)
 #pragma GCC diagnostic ignored "-Wformat"
 #endif
@@ -545,6 +546,7 @@ int
 yylex(Void)
 {
     static int  tokno;
+    F2C_STATE(tokno);
     int retval;
     switch(lexstate)
     {
@@ -756,9 +758,14 @@ getcd(register char *b, int nocont)
 				   "&" shorthand for continuation, use of a "\t"
 				   to skip part of the label columns) */
     static char a[6];	/* Statement label buffer */
+    F2C_STATE(a);
     static char *aend	= a+6;
+    F2C_STATE(aend);
     static char *stb, *stbend;
+    F2C_STATE(stbend);
+    F2C_STATE(stb);
     static int nst;
+    F2C_STATE(nst);
     char *atend, *endcd0;
     extern int warn72;
     char buf72[24];
@@ -1562,6 +1569,8 @@ gettok(Void)
     register int ch;
     static char	Exp_mi[] = "X**-Y treated as X**(-Y)",
                            Exp_pl[] = "X**+Y treated as X**(+Y)";
+    F2C_STATE(Exp_pl);
+    F2C_STATE(Exp_mi);
     char *i, *j, *n1, *p;
     ch = * USC nextch;
     if(ch == (MYQUOTE))
@@ -1974,3 +1983,55 @@ unclassifiable(Void)
     *se = 0;
     errstr("unclassifiable statement (starts \"%s\")", sbuf);
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_lex(void)
+{
+    F2C_STATE(anum_buf);
+    F2C_STATE(cbcur);
+    F2C_STATE(cbfirst);
+    F2C_STATE(cbinit);
+    F2C_STATE(cblast);
+    F2C_STATE(cbnext);
+    F2C_STATE(code);
+    F2C_STATE(comstart);
+    F2C_STATE(dots);
+    F2C_STATE(endcd);
+    F2C_STATE(expcom);
+    F2C_STATE(expeql);
+    F2C_STATE(fbuf);
+    F2C_STATE(firstline);
+    F2C_STATE(inclp);
+    F2C_STATE(intonly);
+    F2C_STATE(keyend);
+    F2C_STATE(keys);
+    F2C_STATE(keystart);
+    F2C_STATE(lastch);
+    F2C_STATE(lastfile);
+    F2C_STATE(lastfile0);
+    F2C_STATE(lastline);
+    F2C_STATE(laststb);
+    F2C_STATE(lexstate);
+    F2C_STATE(linestart);
+    F2C_STATE(maxcont);
+    F2C_STATE(ncont);
+    F2C_STATE(needwkey);
+    F2C_STATE(nextcd);
+    F2C_STATE(nextch);
+    F2C_STATE(nincl);
+    F2C_STATE(nxtstno);
+    F2C_STATE(parlev);
+    F2C_STATE(parseen);
+    F2C_STATE(prevlin);
+    F2C_STATE(puncts);
+    F2C_STATE(sbuf);
+    F2C_STATE(send);
+    F2C_STATE(stb0);
+    F2C_STATE(stbuf);
+    F2C_STATE(stkey);
+    F2C_STATE(stno);
+    F2C_STATE(thislin);
+    F2C_STATE(yystno);
+}
+#endif

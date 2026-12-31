@@ -94,7 +94,7 @@
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>NO_My_ctype;__MSC__;NO_ISATTY;INTEGER_STAR_8;_CRT_SECURE_NO_WARNINGS;USE_CLOCK;MSDOS;NO_ONEXIT;NO_ISATTY;WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSF2C_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NO_My_ctype;__MSC__;NO_ISATTY;INTEGER_STAR_8;Allow_TYQUAD;_CRT_SECURE_NO_WARNINGS;USE_CLOCK;MSDOS;NO_ONEXIT;NO_ISATTY;WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSF2C_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>false</SDLCheck>
       <AdditionalIncludeDirectories>$(SolutionDir)modules/f2c/src/include</AdditionalIncludeDirectories>
       <OpenMPSupport>true</OpenMPSupport>
@@ -116,7 +116,7 @@
       </PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>NO_My_ctype;__MSC__;NO_ISATTY;INTEGER_STAR_8;_CRT_SECURE_NO_WARNINGS;USE_CLOCK;MSDOS;NO_ONEXIT;NO_ISATTY;WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSF2C_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NO_My_ctype;__MSC__;NO_ISATTY;INTEGER_STAR_8;Allow_TYQUAD;_CRT_SECURE_NO_WARNINGS;USE_CLOCK;MSDOS;NO_ONEXIT;NO_ISATTY;WIN32;_DEBUG;_WINDOWS;_USRDLL;NLSF2C_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>false</SDLCheck>
       <AdditionalIncludeDirectories>$(SolutionDir)modules/f2c/src/include</AdditionalIncludeDirectories>
       <OpenMPSupport>true</OpenMPSupport>
@@ -141,7 +141,7 @@
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <PreprocessorDefinitions>NO_My_ctype;__MSC__;NO_ISATTY;INTEGER_STAR_8;_CRT_SECURE_NO_WARNINGS;USE_CLOCK;MSDOS;NO_ONEXIT;NO_ISATTY;WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSF2C_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NO_My_ctype;__MSC__;NO_ISATTY;INTEGER_STAR_8;Allow_TYQUAD;_CRT_SECURE_NO_WARNINGS;USE_CLOCK;MSDOS;NO_ONEXIT;NO_ISATTY;WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSF2C_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>false</SDLCheck>
       <AdditionalIncludeDirectories>$(SolutionDir)modules/f2c/src/include</AdditionalIncludeDirectories>
       <OpenMPSupport>true</OpenMPSupport>
@@ -168,7 +168,7 @@
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <PreprocessorDefinitions>NO_My_ctype;__MSC__;NO_ISATTY;INTEGER_STAR_8;_CRT_SECURE_NO_WARNINGS;USE_CLOCK;MSDOS;NO_ONEXIT;NO_ISATTY;WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSF2C_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NO_My_ctype;__MSC__;NO_ISATTY;INTEGER_STAR_8;Allow_TYQUAD;_CRT_SECURE_NO_WARNINGS;USE_CLOCK;MSDOS;NO_ONEXIT;NO_ISATTY;WIN32;NDEBUG;_WINDOWS;_USRDLL;NLSF2C_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <SDLCheck>false</SDLCheck>
       <AdditionalIncludeDirectories>$(SolutionDir)modules/f2c/src/include</AdditionalIncludeDirectories>
       <OpenMPSupport>true</OpenMPSupport>

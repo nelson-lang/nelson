@@ -25,6 +25,7 @@ use or performance of this software.
    of the translator) and some state information about the contents of that
    file, and generates C program text. */
 
+#include "embedded.h"
 #ifdef _MSC_VER
 #pragma warning(disable : 4477)
 #endif
@@ -99,6 +100,7 @@ start_formatting(Void)
 {
     FILE *infile;
     static int wrote_one = 0;
+    F2C_STATE(wrote_one);
     extern int usedefsforcommon;
     extern char *p1_file, *p1_bakfile;
     this_proc_name[0] = '\0';
@@ -1513,6 +1515,7 @@ to_upper(register char *s)
 #endif
 {
     static char buf[64];
+    F2C_STATE(buf);
     register char *t = buf;
     register int c;
     while(*t++ = (c = *s++) >= 'a' && c <= 'z' ? c + 'A' - 'a' : c);
@@ -2354,6 +2357,7 @@ wr_ardecls(FILE *outfile, struct Dimblock *dimp, long size)
     int i, k;
     ftnint j;
     static char buf[1000];
+    F2C_STATE(buf);
     if (dimp == (struct Dimblock *) NULL)
     {
         return NULL;
@@ -2797,3 +2801,15 @@ do_p1_elseifstart(FILE *outfile)
         next_tab(outfile);
     }
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_format(void)
+{
+    F2C_STATE(c_output_line_length);
+    F2C_STATE(filename);
+    F2C_STATE(gflag1);
+    F2C_STATE(last_was_label);
+    F2C_STATE(this_proc_name);
+}
+#endif

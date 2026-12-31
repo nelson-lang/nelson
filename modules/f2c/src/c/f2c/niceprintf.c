@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "names.h"
 #include "output.h"
@@ -245,6 +246,9 @@ ind_printf (int use_indent, FILE *fp, char *a, va_list ap)
     register char *Tr = tr_tab;
     int ch, inc, ind;
     static int extra_indent, last_indent, set_cursor = 1;
+    F2C_STATE(set_cursor);
+    F2C_STATE(last_indent);
+    F2C_STATE(extra_indent);
     cursor_pos += indent - last_indent;
     last_indent = indent;
     SPRINTF (next_slot, a, b, c, d, e, f, g);
@@ -494,3 +498,21 @@ overflow:
     }
     while (*next_slot);
 } /* ind_printf */
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_niceprintf(void)
+{
+    F2C_STATE(In_string);
+    F2C_STATE(cursor_pos);
+    F2C_STATE(in_comment);
+    F2C_STATE(in_define);
+    F2C_STATE(indent);
+    F2C_STATE(last_was_newline);
+    F2C_STATE(next_slot);
+    F2C_STATE(output_buf);
+    F2C_STATE(sharp_line);
+    F2C_STATE(string_start);
+    F2C_STATE(word_start);
+}
+#endif

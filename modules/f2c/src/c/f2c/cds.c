@@ -31,6 +31,7 @@ use or performance of this software.
  * Arrange that the return value, rv, satisfies rv[0] == '-' || rv[-1] == '-' .
  */
 
+#include "embedded.h"
 #include "defs.h"
 
 char *
@@ -47,7 +48,10 @@ cds(char *s, char *z0)
     char ebuf[24];
     long ex = 0;
     static char etype[Table_size], *db;
+    F2C_STATE(etype);
+    F2C_STATE(db);
     static int dblen = 64;
+    F2C_STATE(dblen);
     if (!db)
     {
         etype['E'] = 1;
@@ -261,3 +265,10 @@ cds(char *s, char *z0)
     }
     return sign ? z0 : z0+1;
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_cds(void)
+{
+}
+#endif

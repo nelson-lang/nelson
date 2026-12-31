@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "names.h"
 #include "output.h"
@@ -471,6 +472,8 @@ out_const(FILE *fp, register Constp cp)
 #endif
 {
     static char real_buf[50], imag_buf[50];
+    F2C_STATE(real_buf);
+    F2C_STATE(imag_buf);
     unsigned int k;
     int type = cp->vtype;
     switch (type)
@@ -1462,6 +1465,7 @@ dtos(double x)
 #endif
 {
     static char buf[64];
+    F2C_STATE(buf);
 #ifdef USE_DTOA
     g_fmt(buf, x);
 #else
@@ -1814,3 +1818,15 @@ out_end_for(FILE *outfile)
     prev_tab (outfile);
     nice_printf (outfile, "}\n");
 } /* out_end_for */
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_output(void)
+{
+    F2C_STATE(Longfmt);
+    F2C_STATE(_assoc_table);
+    F2C_STATE(opcode_table);
+    F2C_STATE(opeqable);
+    F2C_STATE(tr_tab);
+}
+#endif

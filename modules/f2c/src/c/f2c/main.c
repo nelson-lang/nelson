@@ -21,6 +21,8 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
+
 extern char F2C_version[];
 
 #include "defs.h"
@@ -221,6 +223,7 @@ void
 set_externs(Void)
 {
     static char *hset[3] = { 0, "integer", "doublereal" };
+    F2C_STATE(hset);
     /* Adjust the global flags according to the command line parameters */
     if (chars_per_wd > 0)
     {
@@ -353,7 +356,9 @@ write_typedefs(FILE *outfile)
     register int i;
     register char *s, *p = 0;
     static char st[4] = { TYREAL, TYCOMPLEX, TYDCOMPLEX, TYCHAR };
+    F2C_STATE(st);
     static char stl[4] = { 'E', 'C', 'Z', 'H' };
+    F2C_STATE(stl);
     for(i = 0; i <= TYSUBR; i++)
         if (s = usedcasts[i])
         {
@@ -512,6 +517,7 @@ main(int argc, char **argv)
     FILE *c_output;
     char *cdfilename;
     static char stderrbuf[BUFSIZ];
+    F2C_STATE(stderrbuf);
     extern char **dfltproc, *dflt1proc[];
     extern char link_msg[];
     diagfile = stderr;
@@ -783,3 +789,87 @@ done(int k)
     Un_link_all(k);
     exit(k|retcode);
 }
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_main(void)
+{
+    F2C_STATE(Ansi);
+    F2C_STATE(Castargs);
+    F2C_STATE(Castargs1);
+    F2C_STATE(Iargs);
+    F2C_STATE(Max_ftn_files);
+    F2C_STATE(addftnsrc);
+    F2C_STATE(badargs);
+    F2C_STATE(byterev);
+    F2C_STATE(can_include);
+    F2C_STATE(chars_per_wd);
+    F2C_STATE(checksubs);
+    F2C_STATE(complex_seen);
+    F2C_STATE(current_ftn_file);
+    F2C_STATE(dcomplex_seen);
+    F2C_STATE(debugflag);
+    F2C_STATE(def_equivs);
+    F2C_STATE(def_i2);
+    F2C_STATE(dneg);
+    F2C_STATE(ext1comm);
+    F2C_STATE(extcomm);
+    F2C_STATE(file_name);
+    F2C_STATE(filename0);
+    F2C_STATE(forcedouble);
+    F2C_STATE(forcereal);
+    F2C_STATE(ftn66flag);
+    F2C_STATE(ftn_files);
+    F2C_STATE(gflag);
+    F2C_STATE(h0align);
+    F2C_STATE(halign);
+    F2C_STATE(hsize);
+    F2C_STATE(htype);
+    F2C_STATE(infertypes);
+    F2C_STATE(inqmask);
+    F2C_STATE(intr_omit);
+    F2C_STATE(keepsubs);
+    F2C_STATE(krparens);
+    F2C_STATE(maxcontin);
+    F2C_STATE(maxctl);
+    F2C_STATE(maxequiv);
+    F2C_STATE(maxext);
+    F2C_STATE(maxhash);
+    F2C_STATE(maxlablist);
+    F2C_STATE(maxliterals);
+    F2C_STATE(maxregvar);
+    F2C_STATE(maxstno);
+    F2C_STATE(no66flag);
+    F2C_STATE(no_cd);
+    F2C_STATE(no_i90);
+    F2C_STATE(noextflag);
+    F2C_STATE(nowarnflag);
+    F2C_STATE(ohalign);
+    F2C_STATE(onetripflag);
+    F2C_STATE(parens);
+    F2C_STATE(protofile);
+    F2C_STATE(protostatus);
+    F2C_STATE(r8flag);
+    F2C_STATE(retcode);
+    F2C_STATE(shiftcase);
+    F2C_STATE(skipC);
+    F2C_STATE(skipversion);
+    F2C_STATE(szleng);
+    F2C_STATE(table);
+    F2C_STATE(tycomplex);
+    F2C_STATE(tyioint);
+    F2C_STATE(typedefs);
+    F2C_STATE(tyreal);
+    F2C_STATE(undeftype);
+    F2C_STATE(use_bs);
+    F2C_STATE(use_tyquad);
+    F2C_STATE(useauto);
+    F2C_STATE(used_rets);
+    F2C_STATE(usedefsforcommon);
+    F2C_STATE(uselongints);
+    F2C_STATE(useshortints);
+    F2C_STATE(warn72);
+    F2C_STATE(wordalign);
+    F2C_STATE(zflag);
+}
+#endif

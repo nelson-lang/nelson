@@ -62,7 +62,7 @@ full_len:
         b %= LONG8BITS;
         return (longint)(x << LONG8BITS - b | x >> b);
     }
-    y = z = (unsigned long)-1;
+    y = z = (ulongint)-1;
     y <<= len;
     z &= ~y;
     y &= x;

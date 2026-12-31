@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #ifdef _MSC_VER
 #pragma warning(disable : 4477)
 #endif
@@ -749,3 +750,10 @@ p1putdds(int token, int type, int stg, char *str)
 {
     fprintf (pass1_file, "%d: %d %d %s\n", token, type, stg, str);
 } /* p1putdds */
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_p1output(void)
+{
+}
+#endif

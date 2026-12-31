@@ -125,6 +125,9 @@ EXPORTS
  lbit_bits
  lbit_cshift
  lbit_shift
+ qbit_bits
+ qbit_cshift
+ qbit_shift
  mk_hashtab
  pars_f
  pow_ci
@@ -132,6 +135,7 @@ EXPORTS
  pow_di
  pow_hh
  pow_ii
+ pow_qq
  pow_ri
  pow_zi
  pow_zz

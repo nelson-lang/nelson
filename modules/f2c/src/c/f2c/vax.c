@@ -21,6 +21,7 @@ other tortious action, arising out of or in connection with the
 use or performance of this software.
 ****************************************************************/
 
+#include "embedded.h"
 #include "defs.h"
 #include "pccdefs.h"
 #include "output.h"
@@ -103,6 +104,7 @@ memname(int stg, long mem)
 #endif
 {
     static char s[20];
+    F2C_STATE(s);
     switch(stg)
     {
         case STGCOMMON:
@@ -623,3 +625,16 @@ prolog(FILE *outfile, register chainp p)
         frchain(&p1);
     }
 } /* prolog */
+
+#ifdef F2C_EMBEDDED
+void
+f2ct_register_vax(void)
+{
+    F2C_STATE(comment_file);
+    F2C_STATE(nu);
+    F2C_STATE(refs);
+    F2C_STATE(regnum);
+    F2C_STATE(used);
+    F2C_STATE(wrote_comment);
+}
+#endif
