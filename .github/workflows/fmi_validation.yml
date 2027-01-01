@@ -145,7 +145,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   ubuntu_amd64:
-    name: Ubuntu ${{ inputs.ubuntu }} amd64 - FMPy
+    name: Ubuntu ${{ inputs.ubuntu }} amd64 - FMPy and OMSimulator
     if: inputs.platform == 'ubuntu-amd64'
     runs-on: ubuntu-${{ inputs.ubuntu }}
     timeout-minutes: 60
@@ -176,36 +176,77 @@ jobs:
           NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
           NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
         run: |
-          cat > "$RUNNER_TEMP/fmu_export_validation.m" <<'EOF'
+          cat > "$RUNNER_TEMP/fmu_fmpy.m" <<'EOF'
           if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
           f = [modulepath('nflow_fmi', 'tests'), '/test_nflow_fmu_export_fmpy.m'];
           s = test_run(f);
           exit(double(~s));
           EOF
-          nelson-adv-cli --noipc --quiet -f "$RUNNER_TEMP/fmu_export_validation.m"
+          nelson-adv-cli --noipc --quiet -f "$RUNNER_TEMP/fmu_fmpy.m"
+
+      - name: Install OMSimulator
+        id: omsimulator
+        if: ${{ !cancelled() }}
+        run: |
+          python -m pip install OMSimulator==3.0.0.post241 numpy lxml requests
+          python -c "import OMSimulator"
+
+      - name: SSP cross-validation (FMPy and OMSimulator)
+        id: ssp
+        if: ${{ !cancelled() && steps.omsimulator.outcome == 'success' }}
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          cat > "$RUNNER_TEMP/ssp.m" <<'EOF'
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_crossvalidation.m'];
+          s = test_run(f);
+          exit(double(~s));
+          EOF
+          nelson-adv-cli --noipc --quiet -f "$RUNNER_TEMP/ssp.m"
+
+      - name: FMU export validation (OMSimulator)
+        id: fmu_oms
+        if: ${{ !cancelled() && steps.omsimulator.outcome == 'success' }}
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          cat > "$RUNNER_TEMP/fmu_oms.m" <<'EOF'
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_fmu_export_oms.m'];
+          s = test_run(f);
+          exit(double(~s));
+          EOF
+          nelson-adv-cli --noipc --quiet -f "$RUNNER_TEMP/fmu_oms.m"
 
       - name: Validation summary
         if: ${{ always() }}
         shell: bash
         env:
+          SSP: ${{ steps.ssp.outcome }}
           FMU_FMPY: ${{ steps.fmu_fmpy.outcome }}
+          FMU_OMS: ${{ steps.fmu_oms.outcome }}
         run: |
           row() {
             case "$2" in success) r="✅ passed";; failure) r="❌ failed";; *) r="⚠️ not run";; esac
             echo "| $1 | $r |"
           }
           {
-            echo "### FMI validation - Ubuntu ${{ inputs.ubuntu }} x86_64"
+            echo "### FMI and SSP validation - Ubuntu ${{ inputs.ubuntu }} x86_64"
             echo
             echo "Nelson ${{ inputs.version }}.${{ github.run_number }}, commit ${{ github.sha }}"
             echo
             echo "| Check | Result |"
             echo "| --- | --- |"
+            row "SSP packages written by NFlow: read, validated and simulated by FMPy 0.3.32 and OMSimulator 3.0.0.post241" "$SSP"
             row "FMI 3.0 FMUs exported by NFlow: validated and simulated by FMPy 0.3.32" "$FMU_FMPY"
+            row "FMI 3.0 FMUs exported by NFlow: composed in an SSP and simulated by OMSimulator 3.0.0.post241" "$FMU_OMS"
           } >> "$GITHUB_STEP_SUMMARY"
 
   macos_arm64:
-    name: macOS arm64 - FMPy
+    name: macOS arm64 - FMPy and OMSimulator
     if: inputs.platform == 'macos-arm64'
     runs-on: macos-26
     timeout-minutes: 60
@@ -241,30 +282,71 @@ jobs:
           NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
           NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
         run: |
-          cat > "$RUNNER_TEMP/fmu_export_validation.m" <<'EOF'
+          cat > "$RUNNER_TEMP/fmu_fmpy.m" <<'EOF'
           if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
           f = [modulepath('nflow_fmi', 'tests'), '/test_nflow_fmu_export_fmpy.m'];
           s = test_run(f);
           exit(double(~s));
           EOF
-          "$RUNNER_TEMP/Nelson.app/Contents/Resources/bin/nelson-adv-cli" --noipc --quiet -f "$RUNNER_TEMP/fmu_export_validation.m"
+          "$RUNNER_TEMP/Nelson.app/Contents/Resources/bin/nelson-adv-cli" --noipc --quiet -f "$RUNNER_TEMP/fmu_fmpy.m"
+
+      - name: Install OMSimulator
+        id: omsimulator
+        if: ${{ !cancelled() }}
+        run: |
+          python -m pip install OMSimulator==3.0.0.post241 numpy lxml requests
+          python -c "import OMSimulator"
+
+      - name: SSP cross-validation (FMPy and OMSimulator)
+        id: ssp
+        if: ${{ !cancelled() && steps.omsimulator.outcome == 'success' }}
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          cat > "$RUNNER_TEMP/ssp.m" <<'EOF'
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_crossvalidation.m'];
+          s = test_run(f);
+          exit(double(~s));
+          EOF
+          "$RUNNER_TEMP/Nelson.app/Contents/Resources/bin/nelson-adv-cli" --noipc --quiet -f "$RUNNER_TEMP/ssp.m"
+
+      - name: FMU export validation (OMSimulator)
+        id: fmu_oms
+        if: ${{ !cancelled() && steps.omsimulator.outcome == 'success' }}
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          cat > "$RUNNER_TEMP/fmu_oms.m" <<'EOF'
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_fmu_export_oms.m'];
+          s = test_run(f);
+          exit(double(~s));
+          EOF
+          "$RUNNER_TEMP/Nelson.app/Contents/Resources/bin/nelson-adv-cli" --noipc --quiet -f "$RUNNER_TEMP/fmu_oms.m"
 
       - name: Validation summary
         if: ${{ always() }}
         shell: bash
         env:
+          SSP: ${{ steps.ssp.outcome }}
           FMU_FMPY: ${{ steps.fmu_fmpy.outcome }}
+          FMU_OMS: ${{ steps.fmu_oms.outcome }}
         run: |
           row() {
             case "$2" in success) r="✅ passed";; failure) r="❌ failed";; *) r="⚠️ not run";; esac
             echo "| $1 | $r |"
           }
           {
-            echo "### FMI validation - macOS ARM64"
+            echo "### FMI and SSP validation - macOS ARM64"
             echo
             echo "Nelson ${{ inputs.version }}.${{ github.run_number }}, commit ${{ github.sha }}"
             echo
             echo "| Check | Result |"
             echo "| --- | --- |"
+            row "SSP packages written by NFlow: read, validated and simulated by FMPy 0.3.32 and OMSimulator 3.0.0.post241" "$SSP"
             row "FMI 3.0 FMUs exported by NFlow: validated and simulated by FMPy 0.3.32" "$FMU_FMPY"
+            row "FMI 3.0 FMUs exported by NFlow: composed in an SSP and simulated by OMSimulator 3.0.0.post241" "$FMU_OMS"
           } >> "$GITHUB_STEP_SUMMARY"
