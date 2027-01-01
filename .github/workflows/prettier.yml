@@ -31,7 +31,7 @@ jobs:
       # cmake-fmt formats the CMake files; nelson-fmt would otherwise cargo install it on every run
       - name: Cache cmake-fmt
         id: cmake-fmt-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/cmake-fmt
           key: cmake-fmt-0.11-${{ runner.os }}
@@ -76,7 +76,7 @@ jobs:
       # `cargo typos` runs the typos binary and would cargo install it on every run.
       - name: Cache typos
         id: typos-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/typos
           key: typos-1.48.0-${{ runner.os }}
