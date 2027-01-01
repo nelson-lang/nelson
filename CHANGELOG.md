@@ -113,6 +113,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `plot3` with vectors and matrices drew wrong data: it flattened a matrix that already had the right size. It now draws one line per column, or one line per row when the vectors match the number of columns only.
+- `scatter` and `scatter3` with matrix data give each column its own color-order color when arguments follow the data, such as a marker size or `'filled'`, instead of the first color for every column, and split a size matrix by column and an RGB matrix by row, one per column. They also accept a size vector with one value per point of a column, and a coordinate vector shared by the columns (or rows) of matrix coordinates. A size matrix with vector coordinates draws one series per column (or row) of sizes.
 - Annotation arrow heads take `HeadLength` and `HeadWidth` in points, the vback heads are three quarters as wide with their own notch depths, and the 'fourstar', 'rose', 'astroid', 'hypocycloid' and 'deltoid' heads draw their own shapes (an eight-sided star, a four-leaf rose, an astroid, a three-cusp curve).
 - `getframe` captures a figure holding only annotations at the device scale, as one with an axes.
 - Lines and surfaces made by `line`, `surface`, `pcolor`, `bar3`, `bar3h` and `ribbon` have no `BrushData`, and `findobj` and `findall` with `-property` skip the properties these objects lack.

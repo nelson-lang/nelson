@@ -20,7 +20,7 @@ function varargout = scatter(varargin)
   narginchk(2, 100);
   nargoutchk(0, 1);
 
-  [parent, X, Y, scatterProperties] = parseArguments(convertStringToCharArgs(varargin));
+  [parent, X, Y, scatterProperties, positionalSize, positionalColor] = parseArguments(convertStringToCharArgs(varargin));
   [XY, typedAxes] = typedAxisInputs(parent, {X, Y}, {'x', 'y'});
   [X, Y] = XY{:};
   if isvector(X)
@@ -67,6 +67,14 @@ function varargout = scatter(varargin)
       end
       scatterPropertiesBackup = scatterProperties;
       scatterProperties.CData = color;
+      % A size matrix like the data has one column per series
+      if isequal(size(positionalSize), size(X))
+        scatterProperties.SizeData = positionalSize(:, i);
+      end
+      % An RGB matrix with one row per series gives each its row
+      if isnumeric(positionalColor) && isequal(size(positionalColor), [size(X, 2), 3])
+        scatterProperties.CData = positionalColor(i, :);
+      end
       if autoColor && ~isfield(scatterProperties, 'CDataMode')
         % Auto color-order color: CDataMode stays 'auto' (matches expected behavior).
         scatterProperties.CDataMode = 'auto';
@@ -91,12 +99,15 @@ function varargout = scatter(varargin)
   end
 end
 %=============================================================================
-function [parent, X, Y, scatterProperties] = parseArguments(inputArguments)
+function [parent, X, Y, scatterProperties, positionalSize, positionalColor] = parseArguments(inputArguments)
   % Parse arguments for scatter function
   % Returns parent axes, X data, Y data, and scatter properties
 
   % Initialize default values
   scatterProperties = struct();
+  % Size and color given by position, split per column of matrix data
+  positionalSize = [];
+  positionalColor = [];
 
   % Check if first argument is an axes object
   if ~isempty(inputArguments) && isscalar(inputArguments{1}) && isgraphics(inputArguments{1}, 'axes')
@@ -120,6 +131,19 @@ function [parent, X, Y, scatterProperties] = parseArguments(inputArguments)
   % Extract X and Y data
   X = inputArguments{1};
   Y = inputArguments{2};
+  % A size matrix with vector coordinates draws one series per size column
+  coordinates = {X, Y};
+  hasSizeMatrix = numel(inputArguments) >= 3 && isnumeric(inputArguments{3}) && ...
+    ismatrix(inputArguments{3}) && ~isvector(inputArguments{3}) && ~isempty(inputArguments{3}) && ...
+    isvector(X) && isvector(Y);
+  if hasSizeMatrix
+    coordinates{end + 1} = inputArguments{3};
+  end
+  [coordinates, transposed, matrixSize] = expandSharedCoordinates(coordinates);
+  [X, Y] = coordinates{1:2};
+  if hasSizeMatrix
+    inputArguments{3} = coordinates{end};
+  end
 
   % Validate X and Y dimensions
   if (numel(X) ~= numel(Y))
@@ -140,6 +164,9 @@ function [parent, X, Y, scatterProperties] = parseArguments(inputArguments)
   % Process Size data (SizeData)
   if ~isempty(inputArguments) && isnumeric(inputArguments{1})
     sizeArg = inputArguments{1};
+    if transposed && isequal(size(sizeArg), matrixSize)
+      sizeArg = sizeArg.';
+    end
     if isempty(sizeArg)
       % Empty size argument
       scatterProperties.SizeData = 36; % Default size
@@ -152,12 +179,19 @@ function [parent, X, Y, scatterProperties] = parseArguments(inputArguments)
       % Size vector matching data points
       scatterProperties.SizeData = sizeArg;
       inputArguments = inputArguments(2:end);
+    elseif ~isvector(X) && isvector(sizeArg) && numel(sizeArg) == size(X, 1)
+      % One size per point, the same for every column of the data
+      scatterProperties.SizeData = sizeArg;
+      inputArguments = inputArguments(2:end);
     else
       % Invalid size specification
       error('Nelson:dimagree:sizeSMatchXY', 'Size of S must match X, Y.');
     end
   end
 
+  if isfield(scatterProperties, 'SizeData')
+    positionalSize = scatterProperties.SizeData;
+  end
 
   % Extract special arguments: 'filled' and marker types
   [inputArguments, filledFlag] = extractSpecialArg(inputArguments, 'filled');
@@ -175,6 +209,7 @@ function [parent, X, Y, scatterProperties] = parseArguments(inputArguments)
 
     % Set marker edge color and CData
     scatterProperties.CData = colorArg;
+    positionalColor = colorArg;
     inputArguments = inputArguments(2:end);
   end
 
@@ -192,6 +227,11 @@ function [parent, X, Y, scatterProperties] = parseArguments(inputArguments)
   fields = fieldnames(propStruct);
   for i = 1:length(fields)
     scatterProperties.(fields{i}) = propStruct.(fields{i});
+    if strcmpi(fields{i}, 'SizeData')
+      positionalSize = [];
+    elseif strcmpi(fields{i}, 'CData')
+      positionalColor = [];
+    end
   end
 
   switch numel(remainingArgs)
@@ -205,6 +245,7 @@ function [parent, X, Y, scatterProperties] = parseArguments(inputArguments)
         [colorValue, validColor, msg] = checkColorValue(arg, X, Y);
         if validColor
           scatterProperties.CData = colorValue;
+          positionalColor = colorValue;
         else
           error('Nelson:scatter:invalidColor', msg);
         end
@@ -212,6 +253,7 @@ function [parent, X, Y, scatterProperties] = parseArguments(inputArguments)
         [sizeValue, validSize, msg] = checkSizeValue(arg, X, Y);
         if validSize
           scatterProperties.SizeData = sizeValue;
+          positionalSize = sizeValue;
         else
           error('Nelson:scatter:invalidSize', msg);
         end
@@ -220,18 +262,7 @@ function [parent, X, Y, scatterProperties] = parseArguments(inputArguments)
       error('Nelson:tooManyInputs', 'Too many input arguments.');
   end
 
-  % Set default color if not specified
-  if ~isfield(scatterProperties, 'CData') && ~isfield(scatterProperties, 'MarkerEdgeColor')
-    if isempty(parent)
-      parent = newplot();
-    end
-    scatterProperties.CData = getColorAndUpdateIndex(parent);
-    if ~isfield(scatterProperties, 'CDataMode')
-      % Auto color-order color: CDataMode stays 'auto' (matches expected behavior).
-      scatterProperties.CDataMode = 'auto';
-    end
-  end
-
+  % The default color is left to the caller: each column of a matrix gets its own.
   % Create parent axes if not already set
   if isempty(parent)
     parent = newplot();

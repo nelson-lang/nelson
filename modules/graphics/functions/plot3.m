@@ -139,12 +139,10 @@ function h = plot_XYZ(X, Y, Z, go, lineProperties)
   h = [];
   [XYZ, typedAxes] = typedAxisInputs(go, {X, Y, Z}, {'x', 'y', 'z'});
   [X, Y, Z] = XYZ{:};
-  if ((isvector(X) || isvector(Y) || isvector(Z)) && (~isvector(X) || ~isvector(Y) || ~isvector(Z)))
-    rows = max([size(X, 1), size(Y, 1), size(Z, 1)]);
-    cols = max([size(X, 2), size(Y, 2), size(Z, 2)]);
-    X = resizeMatrix(X, rows, cols);
-    Y = resizeMatrix(Y, rows, cols);
-    Z = resizeMatrix(Z, rows, cols);
+  coordinates = {X, Y, Z};
+  areVectors = cellfun(@isvector, coordinates);
+  if any(areVectors) && ~all(areVectors)
+    [X, Y, Z] = expandVectors(coordinates, areVectors);
   end
   if (isvector(X))
     X = X(:);
@@ -161,10 +159,29 @@ function h = plot_XYZ(X, Y, Z, go, lineProperties)
   applyTypedAxes(go, typedAxes);
 end
 %=============================================================================
+function varargout = expandVectors(coordinates, areVectors)
+  % Gives the vectors the size of the matrices, to draw one line per column.
+  matrices = coordinates(~areVectors);
+  [rows, cols] = size(matrices{1});
+  lengths = cellfun(@length, coordinates(areVectors));
+  % vectors that match the columns only: one line per row of the matrices
+  if all(lengths == cols) && ~all(lengths == rows)
+    for k = find(~areVectors)
+      coordinates{k} = coordinates{k}.';
+    end
+    [rows, cols] = deal(cols, rows);
+  end
+  for k = 1:numel(coordinates)
+    varargout{k} = resizeMatrix(coordinates{k}, rows, cols);
+  end
+end
+%=============================================================================
 function x = resizeMatrix(a, rows, cols)
-  if (length(a) == rows)
+  if isequal(size(a), [rows, cols])
+    x = a;
+  elseif isvector(a) && (length(a) == rows)
     x = repmat(a(:), [1, cols]);
-  elseif (length(a) == cols)
+  elseif isvector(a) && (length(a) == cols)
     x = repmat(a(:)', [rows, 1]);
   else
     error('Nelson:plot3:invalidInputArguments', 'Wrong size for input arguments: vectors with same size expected.');
