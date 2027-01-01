@@ -149,8 +149,12 @@ nflow_exportFmuSourcesBuiltin(Evaluator* eval, int nLhs, const ArrayOfVector& ar
         }
     }
     double stopTime = 10.0;
-    if (diagram.contains("duration") && diagram["duration"].is_number()) {
-        stopTime = diagram["duration"].get<double>();
+    // "runtime" is the stop time of the .nflow format, "duration" its older name.
+    for (const char* key : { "runtime", "duration" }) {
+        if (diagram.contains(key) && diagram[key].is_number()) {
+            stopTime = diagram[key].get<double>();
+            break;
+        }
     }
 
     // The shared pipeline owns the gate sequence and runs the interpreter passes

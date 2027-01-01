@@ -15,6 +15,8 @@
 % sources/), with the external label ports becoming FMI input/output variables.
 %=============================================================================
 d = nflow_exportfmu_gain_model();
+d = rmfield(d, 'duration');
+d.runtime = 7;
 
 wd = tempname();
 mkdir(wd);
@@ -42,11 +44,20 @@ asserts.istrue(~isempty(strfind(md, '<CoSimulation')));
 asserts.istrue(~isempty(strfind(md, 'name="u" valueReference="1" causality="input"')));
 asserts.istrue(~isempty(strfind(md, 'name="y" valueReference="2" causality="output"')));
 
+% FMI 3.0: the stop time is the model one, and time has no start value.
+asserts.istrue(~isempty(strfind(md, 'stopTime="7"')));
+asserts.istrue(isempty(regexp(md, 'causality="independent"[^/]*start=', 'once')));
+
 % The generated wrapper wires the FMI value references to the model fields.
 wrapper = fileread([co, filesep, 'sources', filesep, 'fmi3Functions.c']);
 asserts.istrue(~isempty(strfind(wrapper, 'fmi3DoStep')));
 asserts.istrue(~isempty(strfind(wrapper, 'c->input.u = values[i]')));
 asserts.istrue(~isempty(strfind(wrapper, 'values[i] = c->output.y')));
+% FMI 3.0 importers load every function, also the ones of other interface types.
+names3 = {'fmi3EnterContinuousTimeMode', 'fmi3UpdateDiscreteStates', 'fmi3ActivateModelPartition'};
+for k = 1:numel(names3)
+  asserts.istrue(~isempty(strfind(wrapper, [names3{k}, '('])));
+end
 
 % When a C toolchain and the FMI headers are available, the sources are also
 % compiled to a platform binary under binaries/<platform>/; if present, it must

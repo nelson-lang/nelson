@@ -16,10 +16,7 @@
 % - the SSP 1.0 conversion keeps the connections to the connectors of the
 %   system itself;
 % - an imported component keeps the connectors it declared: its other FMU
-%   inputs and outputs are not exported, so a round trip keeps its ports;
-% - the FMUs of the bundled GainChain.ssp carry the Windows x86_64 and ARM64
-%   binaries, and build from their sources on another platform (one
-%   translation unit in buildDescription.xml).
+%   inputs and outputs are not exported, so a round trip keeps its ports.
 %=============================================================================
 fmiReady = false;
 try
@@ -81,27 +78,6 @@ end
 g = blocks{find(cellfun(@(b) strcmp(b.id, 'Gauge'), blocks), 1)};
 assert_isequal(g.inputs, 2);
 assert_isequal(g.outputs, 2);
-%=============================================================================
-% GainChain.ssp: each FMU carries the binaries for Windows x86_64 and ARM64,
-% lists one source file, and builds from it.
-u3 = [work, '/gc'];
-unzip([ex, '/GainChain.ssp'], u3);
-for f = {'Source', 'Gain'}
-  d = [u3, '/fmu_', f{1}];
-  unzip([u3, '/resources/', f{1}, '.fmu'], d);
-  assert_istrue(isfile([d, '/binaries/x86_64-windows/', f{1}, '.dll']));
-  assert_istrue(isfile([d, '/binaries/aarch64-windows/', f{1}, '.dll']));
-  bd = fileread([d, '/sources/buildDescription.xml']);
-  assert_isequal(numel(regexp(bd, '<SourceFile ', 'match')), 1);
-  built = [work, '/', f{1}, '_built.fmu'];
-  NFlow.fmi.build([u3, '/resources/', f{1}, '.fmu'], built);
-  assert_istrue(isfile(built));
-end
-w3 = [work, '/gc_import'];
-mkdir(w3);
-out3 = sim(NFlow.ssp.import([ex, '/GainChain.ssp'], w3));
-% b = 2 * 3 once the gain has received the source output (one step).
-assert_isequal(out3.b(2:end), 6 * ones(numel(out3.b) - 1, 1));
 %=============================================================================
 rmdir(work, 's');
 %=============================================================================

@@ -1,0 +1,201 @@
+name: "FMI and SSP Validation (FMPy and OMSimulator)"
+
+# checks the SSP packages and the FMUs written by NFlow with FMPy and OMSimulator,
+# on the installer built by the calling workflow
+on:
+  workflow_call:
+    inputs:
+      platform:
+        description: "windows-amd64, ubuntu-amd64 or macos-arm64"
+        required: true
+        type: string
+      version:
+        description: "Nelson version of the installer"
+        required: true
+        type: string
+      ubuntu:
+        description: "Ubuntu release of the installer (ubuntu-amd64 only)"
+        required: false
+        type: string
+
+jobs:
+  # The SSP packages written by NFlow are read, validated and simulated by
+  # FMPy and OMSimulator, and their trajectories compared with the NFlow ones
+  # (modules/nflow_ssp/tests/crossvalidation/README.md). Versions are pinned:
+  # the comparison accounts for what each version does differently.
+  windows_amd64:
+    name: Windows amd64 - FMPy and OMSimulator
+    if: inputs.platform == 'windows-amd64'
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: cmd
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/setup-python@v7
+        id: xval_python
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+
+      - name: Install FMPy and OMSimulator
+        run: python -m pip install fmpy==0.3.32 OMSimulator==3.0.0.post241 numpy lxml requests
+
+      - name: Install MS-MPI
+        run: |
+          $null = mkdir c:/install
+          (new-object net.webclient).DownloadFile("https://download.microsoft.com/download/a/5/2/a5207ca5-1203-491a-8fb8-906fd68ae623/msmpisetup.exe", "C:\install\MSMpiSetup.exe")
+          C:/install/MSMpiSetup.exe -unattend -minimal
+        shell: powershell
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: nelson-installer-windows-amd64-${{ inputs.version }}.${{ github.run_number }}
+
+      - name: Install Nelson with installer
+        run: |
+          Nelson-${{ inputs.version }}.%GITHUB_RUN_NUMBER%-x86-64.exe /SP- /VERYSILENT /ALLUSERS /DIR="C:\Program Files\Nelson ${{ inputs.version }}.%GITHUB_RUN_NUMBER%"
+
+      - name: Write the SSP cross-validation script (FMPy and OMSimulator)
+        run: |
+          @'
+          configuremsvc();
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_crossvalidation.m'];
+          s = test_run(f, 'stdout');
+          exit(double(~s));
+          '@ | Set-Content -Encoding ascii "$env:RUNNER_TEMP\ssp_crossvalidation.m"
+        shell: powershell
+
+      - name: SSP cross-validation (FMPy and OMSimulator)
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          set PATH=C:\Program Files\Microsoft MPI\Bin;%PATH%
+          "C:\Program Files\Nelson ${{ inputs.version }}.%GITHUB_RUN_NUMBER%\bin\x64\nelson-adv-cli" --noipc --quiet -f "%RUNNER_TEMP%\ssp_crossvalidation.m"
+
+      - name: Write the FMU export validation script (FMPy)
+        run: |
+          @'
+          configuremsvc();
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_fmi', 'tests'), '/test_nflow_fmu_export_fmpy.m'];
+          s = test_run(f, 'stdout');
+          exit(double(~s));
+          '@ | Set-Content -Encoding ascii "$env:RUNNER_TEMP\fmu_export_validation.m"
+        shell: powershell
+
+      - name: FMU export validation (FMPy)
+        if: ${{ !cancelled() }}
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          set PATH=C:\Program Files\Microsoft MPI\Bin;%PATH%
+          "C:\Program Files\Nelson ${{ inputs.version }}.%GITHUB_RUN_NUMBER%\bin\x64\nelson-adv-cli" --noipc --quiet -f "%RUNNER_TEMP%\fmu_export_validation.m"
+
+      - name: Write the FMU export validation script (OMSimulator)
+        run: |
+          @'
+          configuremsvc();
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_fmu_export_oms.m'];
+          s = test_run(f, 'stdout');
+          exit(double(~s));
+          '@ | Set-Content -Encoding ascii "$env:RUNNER_TEMP\fmu_export_oms.m"
+        shell: powershell
+
+      - name: FMU export validation (OMSimulator)
+        if: ${{ !cancelled() }}
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          set PATH=C:\Program Files\Microsoft MPI\Bin;%PATH%
+          "C:\Program Files\Nelson ${{ inputs.version }}.%GITHUB_RUN_NUMBER%\bin\x64\nelson-adv-cli" --noipc --quiet -f "%RUNNER_TEMP%\fmu_export_oms.m"
+
+  ubuntu_amd64:
+    name: Ubuntu ${{ inputs.ubuntu }} amd64 - FMPy
+    if: inputs.platform == 'ubuntu-amd64'
+    runs-on: ubuntu-${{ inputs.ubuntu }}
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/setup-python@v7
+        id: xval_python
+        with:
+          python-version: "3.12"
+
+      - name: Install FMPy
+        run: python -m pip install fmpy==0.3.32
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: nelson-installer-ubuntu-${{ inputs.ubuntu }}-amd64-${{ inputs.version }}.${{ github.run_number }}
+
+      - name: Install Nelson from .deb
+        run: |
+          DEB_FILE=$(ls nelson-*.deb)
+          sudo apt-get update
+          sudo apt-get install -y "./$DEB_FILE"
+
+      - name: FMU export validation (FMPy)
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          cat > "$RUNNER_TEMP/fmu_export_validation.m" <<'EOF'
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_fmi', 'tests'), '/test_nflow_fmu_export_fmpy.m'];
+          s = test_run(f, 'stdout');
+          exit(double(~s));
+          EOF
+          nelson-adv-cli --noipc --quiet -f "$RUNNER_TEMP/fmu_export_validation.m"
+
+  macos_arm64:
+    name: macOS arm64 - FMPy
+    if: inputs.platform == 'macos-arm64'
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/setup-python@v7
+        id: xval_python
+        with:
+          python-version: "3.12"
+
+      - name: Install FMPy
+        run: python -m pip install fmpy==0.3.32
+
+      - name: Install OpenMPI
+        run: brew install openmpi
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: nelson-installer-macos-arm64-${{ inputs.version }}.${{ github.run_number }}
+
+      - name: Install Nelson from DMG
+        run: |
+          DMG_FILE=$(ls Nelson-*.dmg)
+          yes | hdiutil attach "$DMG_FILE" -nobrowse -noverify
+          VOLUME=$(ls -d /Volumes/Nelson*)
+          cp -R "$VOLUME/Nelson.app" "$RUNNER_TEMP/"
+          hdiutil detach "$VOLUME"
+
+      - name: FMU export validation (FMPy)
+        env:
+          NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
+          NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
+        run: |
+          cat > "$RUNNER_TEMP/fmu_export_validation.m" <<'EOF'
+          if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
+          f = [modulepath('nflow_fmi', 'tests'), '/test_nflow_fmu_export_fmpy.m'];
+          s = test_run(f, 'stdout');
+          exit(double(~s));
+          EOF
+          "$RUNNER_TEMP/Nelson.app/Contents/Resources/bin/nelson-adv-cli" --noipc --quiet -f "$RUNNER_TEMP/fmu_export_validation.m"

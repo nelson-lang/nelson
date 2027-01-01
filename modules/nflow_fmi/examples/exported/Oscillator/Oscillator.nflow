@@ -1,0 +1,20 @@
+{
+  "blocks": [
+    {"id": "iv", "type": "Integrator", "inputs": 1, "outputs": 1, "x": 240, "y": 100, "params": {"InitialCondition": 0}},
+    {"id": "ix", "type": "Integrator", "inputs": 1, "outputs": 1, "x": 400, "y": 100, "params": {"InitialCondition": 1}},
+    {"id": "g", "type": "Gain", "inputs": 1, "outputs": 1, "x": 80, "y": 100, "params": {"Gain": -1}},
+    {"id": "ox", "type": "Outport", "inputs": 1, "outputs": 0, "x": 560, "y": 100, "params": {"name": "x"}},
+    {"id": "ov", "type": "Outport", "inputs": 1, "outputs": 0, "x": 560, "y": 220, "params": {"name": "v"}}
+  ],
+  "connections": [
+    {"from": "g", "to": "iv", "fromIndex": 0, "toIndex": 0},
+    {"from": "iv", "to": "ix", "fromIndex": 0, "toIndex": 0},
+    {"from": "ix", "to": "g", "fromIndex": 0, "toIndex": 0},
+    {"from": "ix", "to": "ox", "fromIndex": 0, "toIndex": 0},
+    {"from": "iv", "to": "ov", "fromIndex": 0, "toIndex": 0}
+  ],
+  "solver": "ode45",
+  "sampleTime": 0.01,
+  "runtime": 10,
+  "variables": {}
+}

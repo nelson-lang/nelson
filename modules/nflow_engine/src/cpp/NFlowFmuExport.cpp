@@ -94,7 +94,6 @@ namespace NFlow {
         t.causality = "independent";
         t.type = "Float64";
         t.valueReference = vr++;
-        t.start = "0";
         info.variables.push_back(t);
 
         for (const auto& in : inputs) {
@@ -194,6 +193,8 @@ namespace NFlow {
         os << "    ModelInput input;\n";
         os << "    ModelOutput output;\n";
         os << "    double time;\n";
+        os << "    double start_time;\n";
+        os << "    double steps; /* internal steps done */\n";
         os << "} nflow_fmu_instance;\n\n";
 
         os << "const char* fmi3GetVersion(void) { return \"3.0\"; }\n\n";
@@ -243,6 +244,8 @@ namespace NFlow {
         os << "    nflow_fmu_instance* c = (nflow_fmu_instance*)instance;\n";
         os << "    if (!c) return fmi3Error;\n";
         os << "    nflow_step(&c->state, &c->input, &c->output, c->time);\n";
+        os << "    c->start_time = c->time;\n";
+        os << "    c->steps = 0.0;\n";
         os << "    return fmi3OK;\n}\n\n";
 
         os << "fmi3Status fmi3EnterStepMode(fmi3Instance instance) {\n";
@@ -269,16 +272,16 @@ namespace NFlow {
         os << "    (void)noSetFMUStatePriorToCurrentPoint;\n";
         os << "    nflow_fmu_instance* c = (nflow_fmu_instance*)instance;\n";
         os << "    if (!c) return fmi3Error;\n";
-        // Sub-step at the model's fixed internal rate so a communication step larger
-        // than the model step runs several updates (inputs held: zero-order hold).
+        // Run the internal steps that the communication step reaches, at the model's
+        // fixed rate; a shorter communication step keeps the outputs until then.
         os << "    {\n";
         os << "        const double model_dt = " << fmtDouble(info.stepSize) << ";\n";
         os << "        const double t_end = currentCommunicationPoint + communicationStepSize;\n";
-        os << "        int nsub = (model_dt > 0.0)\n";
-        os << "            ? (int)(communicationStepSize / model_dt + 0.5) : 1;\n";
-        os << "        if (nsub < 1) nsub = 1;\n";
-        os << "        for (int k = 0; k < nsub; ++k) {\n";
-        os << "            c->time = currentCommunicationPoint + (double)(k + 1) * model_dt;\n";
+        os << "        while (model_dt > 0.0\n";
+        os << "            && c->start_time + (c->steps + 1.0) * model_dt <= t_end + 1e-6 * "
+              "model_dt) {\n";
+        os << "            c->steps += 1.0;\n";
+        os << "            c->time = c->start_time + c->steps * model_dt;\n";
         os << "            nflow_step(&c->state, &c->input, &c->output, c->time);\n";
         if (info.hasStopFlag) {
             // Stop hook: a raised flag ends the run cleanly; stop
@@ -383,6 +386,19 @@ fmi3Status fmi3SetBinary(fmi3Instance instance, const fmi3ValueReference valueRe
 fmi3Status fmi3SetClock(fmi3Instance instance, const fmi3ValueReference valueReferences[], size_t nValueReferences, const fmi3Clock values[]) { return fmi3Error; }
 fmi3Status fmi3GetNumberOfVariableDependencies(fmi3Instance instance, fmi3ValueReference valueReference, size_t* nDependencies) { return fmi3Error; }
 fmi3Status fmi3GetVariableDependencies(fmi3Instance instance, fmi3ValueReference dependent, size_t elementIndicesOfDependent[], fmi3ValueReference independents[], size_t elementIndicesOfIndependents[], fmi3DependencyKind dependencyKinds[], size_t nDependencies) { return fmi3Error; }
+fmi3Status fmi3EvaluateDiscreteStates(fmi3Instance instance) { return fmi3Error; }
+fmi3Status fmi3UpdateDiscreteStates(fmi3Instance instance, fmi3Boolean* discreteStatesNeedUpdate, fmi3Boolean* terminateSimulation, fmi3Boolean* nominalsOfContinuousStatesChanged, fmi3Boolean* valuesOfContinuousStatesChanged, fmi3Boolean* nextEventTimeDefined, fmi3Float64* nextEventTime) { return fmi3Error; }
+fmi3Status fmi3EnterContinuousTimeMode(fmi3Instance instance) { return fmi3Error; }
+fmi3Status fmi3CompletedIntegratorStep(fmi3Instance instance, fmi3Boolean noSetFMUStatePriorToCurrentPoint, fmi3Boolean* enterEventMode, fmi3Boolean* terminateSimulation) { return fmi3Error; }
+fmi3Status fmi3SetTime(fmi3Instance instance, fmi3Float64 time) { return fmi3Error; }
+fmi3Status fmi3SetContinuousStates(fmi3Instance instance, const fmi3Float64 continuousStates[], size_t nContinuousStates) { return fmi3Error; }
+fmi3Status fmi3GetContinuousStateDerivatives(fmi3Instance instance, fmi3Float64 derivatives[], size_t nContinuousStates) { return fmi3Error; }
+fmi3Status fmi3GetEventIndicators(fmi3Instance instance, fmi3Float64 eventIndicators[], size_t nEventIndicators) { return fmi3Error; }
+fmi3Status fmi3GetContinuousStates(fmi3Instance instance, fmi3Float64 continuousStates[], size_t nContinuousStates) { return fmi3Error; }
+fmi3Status fmi3GetNominalsOfContinuousStates(fmi3Instance instance, fmi3Float64 nominals[], size_t nContinuousStates) { return fmi3Error; }
+fmi3Status fmi3GetNumberOfEventIndicators(fmi3Instance instance, size_t* nEventIndicators) { return fmi3Error; }
+fmi3Status fmi3GetNumberOfContinuousStates(fmi3Instance instance, size_t* nContinuousStates) { return fmi3Error; }
+fmi3Status fmi3ActivateModelPartition(fmi3Instance instance, fmi3ValueReference clockReference, fmi3Float64 activationTime) { return fmi3Error; }
 fmi3Status fmi3GetFMUState(fmi3Instance instance, fmi3FMUState* FMUState) {
     nflow_fmu_instance* c = (nflow_fmu_instance*)instance;
     if (!c || !FMUState) return fmi3Error;

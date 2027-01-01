@@ -24,6 +24,7 @@ TEST_CASE("buildFmuModelInfo assigns deterministic value references")
     CHECK(info.variables[0].name == "time");
     CHECK(info.variables[0].causality == "independent");
     CHECK(info.variables[0].valueReference == 0u);
+    CHECK(info.variables[0].start.empty());
     CHECK(info.variables[1].name == "u");
     CHECK(info.variables[1].causality == "input");
     CHECK(info.variables[1].valueReference == 1u);
@@ -56,7 +57,7 @@ TEST_CASE("buildModelDescriptionXml emits a well-formed FMI 3.0 description")
           "  <DefaultExperiment startTime=\"0\" stopTime=\"10\" stepSize=\"0.01\"/>\n"
           "  <ModelVariables>\n"
           "    <Float64 name=\"time\" valueReference=\"0\" causality=\"independent\" "
-          "variability=\"continuous\" start=\"0\"/>\n"
+          "variability=\"continuous\"/>\n"
           "    <Float64 name=\"u\" valueReference=\"1\" causality=\"input\" "
           "variability=\"continuous\" start=\"0\"/>\n"
           "    <Float64 name=\"y\" valueReference=\"2\" causality=\"output\" "
