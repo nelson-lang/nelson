@@ -1,23 +1,23 @@
 {
-    "name": "nelson",
-    "version": "2.1.0",
-    "description": "Nelson, an array programming language",
-    "copyright": "Copyright 2018-present Allan CORNET",
-    "type": "module",
-    "scripts": {
-        "build": "npm --prefix modules/nflow_gui run build",
-        "prepare-dist": "node modules/nflow_gui/scripts/prepare-dist.mjs",
-        "postbuild": "npm run prepare-dist",
-        "build:ts": "tsc -p modules/nflow_gui/src/ts",
-        "lint": "eslint modules/nflow_gui/src/ts"
-    },
-    "devDependencies": {
-        "@types/node": "^22.20.8",
-        "eslint": "10.17.0",
-        "typescript-eslint": "8.76.0",
-        "typescript": "6.0.3"
-    },
-    "overrides": {
-        "cross-spawn": "8.0.0"
-    }
+  "name": "nelson",
+  "version": "2.1.0",
+  "description": "Nelson, an array programming language",
+  "copyright": "Copyright 2018-present Allan CORNET",
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix modules/nflow_gui run build",
+    "prepare-dist": "node modules/nflow_gui/scripts/prepare-dist.mjs",
+    "postbuild": "npm run prepare-dist",
+    "build:ts": "tsc -p modules/nflow_gui/src/ts",
+    "lint": "eslint modules/nflow_gui/src/ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "eslint": "10.17.0",
+    "typescript-eslint": "8.76.0",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "cross-spawn": "8.0.0"
+  }
 }

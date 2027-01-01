@@ -106,8 +106,8 @@ compressPencil(Matrix& H, Matrix& J, lapack_int n, lapack_int m)
     LAPACK_dgeqrf(&rows, &m, V.data(), &rows, tau.data(), work.data(), &lwork, &info);
     char side = 'L', trans = 'T';
     for (Matrix* part : { &left, &right }) {
-        LAPACK_dormqr(&side, &trans, &rows, &columns, &m, V.data(), &rows, tau.data(),
-            part->data(), &rows, work.data(), &lwork, &info);
+        LAPACK_dormqr(&side, &trans, &rows, &columns, &m, V.data(), &rows, tau.data(), part->data(),
+            &rows, work.data(), &lwork, &info);
     }
     H = left.bottomRows(columns);
     J = right.bottomRows(columns);
@@ -133,8 +133,8 @@ orderedQz(Matrix& A, Matrix& B, Matrix& Z, std::vector<std::complex<double>>& va
     lwork = std::max<lapack_int>(8 * n + 16, static_cast<lapack_int>(query));
     std::vector<double> work(lwork);
     LAPACK_dgges(&jobLeft, &jobRight, &sort, select, &n, A.data(), &n, B.data(), &n, &sdim,
-        alphar.data(), alphai.data(), beta.data(), &unused, &one, Z.data(), &n, work.data(),
-        &lwork, bwork.data(), &info);
+        alphar.data(), alphai.data(), beta.data(), &unused, &one, Z.data(), &n, work.data(), &lwork,
+        bwork.data(), &info);
     values.resize(n);
     for (lapack_int k = 0; k < n; ++k) {
         values[k] = { alphar[k] / beta[k], alphai[k] / beta[k] };
@@ -312,8 +312,8 @@ SolveRiccati(const ArrayOf& A, const ArrayOf& B, const ArrayOf& Q, const ArrayOf
         Matrix Z;
         std::vector<std::complex<double>> values;
         // Swapping the discrete pencil needs much less eigenvalue reordering
-        lapack_int count = isDiscrete ? orderedQz(J, H, Z, values, true)
-                                      : orderedQz(H, J, Z, values, false);
+        lapack_int count
+            = isDiscrete ? orderedQz(J, H, Z, values, true) : orderedQz(H, J, Z, values, false);
         Matrix Es = s.cwiseInverse().asDiagonal() * d.E * s.asDiagonal();
         Matrix U1 = Es * Z.topLeftCorner(n, n);
         Eigen::PartialPivLU<Matrix> lu(U1.transpose());
@@ -351,8 +351,8 @@ blockEigenvalue(const double* t, lapack_int n, lapack_int k)
     if (blockSize(t, n, k) == 1) {
         return { t[k + k * n], 0 };
     }
-    double imaginary = std::sqrt(std::abs(t[k + (k + 1) * n]))
-        * std::sqrt(std::abs(t[(k + 1) + k * n]));
+    double imaginary
+        = std::sqrt(std::abs(t[k + (k + 1) * n])) * std::sqrt(std::abs(t[(k + 1) + k * n]));
     return { t[k + k * n], imaginary };
 }
 //=============================================================================
@@ -387,8 +387,8 @@ solveCoupling(double* t, lapack_int n, lapack_int start, lapack_int size, double
 //=============================================================================
 // Moves the block starting at column k to start at column target
 static bool
-moveBlock(double* t, double* x, lapack_int n, lapack_int k, lapack_int target,
-    std::vector<double>& work)
+moveBlock(
+    double* t, double* x, lapack_int n, lapack_int k, lapack_int target, std::vector<double>& work)
 {
     if (k == target) {
         return true;
