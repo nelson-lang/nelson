@@ -290,11 +290,12 @@ jobs:
           EOF
           "$RUNNER_TEMP/Nelson.app/Contents/Resources/bin/nelson-adv-cli" --noipc --quiet -f "$RUNNER_TEMP/fmu_fmpy.m"
 
+      # No macOS binary is published for the version used on Windows and Linux.
       - name: Install OMSimulator
         id: omsimulator
         if: ${{ !cancelled() }}
         run: |
-          python -m pip install OMSimulator==3.0.0.post241 numpy lxml requests
+          python -m pip install OMSimulator==3.0.0.post198 numpy lxml requests
           python -c "import OMSimulator"
 
       - name: SSP cross-validation (FMPy and OMSimulator)
@@ -346,7 +347,7 @@ jobs:
             echo
             echo "| Check | Result |"
             echo "| --- | --- |"
-            row "SSP packages written by NFlow: read, validated and simulated by FMPy 0.3.32 and OMSimulator 3.0.0.post241" "$SSP"
+            row "SSP packages written by NFlow: read, validated and simulated by FMPy 0.3.32 and OMSimulator 3.0.0.post198" "$SSP"
             row "FMI 3.0 FMUs exported by NFlow: validated and simulated by FMPy 0.3.32" "$FMU_FMPY"
-            row "FMI 3.0 FMUs exported by NFlow: composed in an SSP and simulated by OMSimulator 3.0.0.post241" "$FMU_OMS"
+            row "FMI 3.0 FMUs exported by NFlow: composed in an SSP and simulated by OMSimulator 3.0.0.post198" "$FMU_OMS"
           } >> "$GITHUB_STEP_SUMMARY"
