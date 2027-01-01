@@ -64,12 +64,13 @@ jobs:
           configuremsvc();
           if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
           f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_crossvalidation.m'];
-          s = test_run(f, 'stdout');
+          s = test_run(f);
           exit(double(~s));
           '@ | Set-Content -Encoding ascii "$env:RUNNER_TEMP\ssp_crossvalidation.m"
         shell: powershell
 
       - name: SSP cross-validation (FMPy and OMSimulator)
+        id: ssp
         env:
           NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
           NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
@@ -83,12 +84,13 @@ jobs:
           configuremsvc();
           if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
           f = [modulepath('nflow_fmi', 'tests'), '/test_nflow_fmu_export_fmpy.m'];
-          s = test_run(f, 'stdout');
+          s = test_run(f);
           exit(double(~s));
           '@ | Set-Content -Encoding ascii "$env:RUNNER_TEMP\fmu_export_validation.m"
         shell: powershell
 
       - name: FMU export validation (FMPy)
+        id: fmu_fmpy
         if: ${{ !cancelled() }}
         env:
           NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
@@ -103,12 +105,13 @@ jobs:
           configuremsvc();
           if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
           f = [modulepath('nflow_ssp', 'tests'), '/test_ssp_fmu_export_oms.m'];
-          s = test_run(f, 'stdout');
+          s = test_run(f);
           exit(double(~s));
           '@ | Set-Content -Encoding ascii "$env:RUNNER_TEMP\fmu_export_oms.m"
         shell: powershell
 
       - name: FMU export validation (OMSimulator)
+        id: fmu_oms
         if: ${{ !cancelled() }}
         env:
           NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
@@ -116,6 +119,30 @@ jobs:
         run: |
           set PATH=C:\Program Files\Microsoft MPI\Bin;%PATH%
           "C:\Program Files\Nelson ${{ inputs.version }}.%GITHUB_RUN_NUMBER%\bin\x64\nelson-adv-cli" --noipc --quiet -f "%RUNNER_TEMP%\fmu_export_oms.m"
+
+      - name: Validation summary
+        if: ${{ always() }}
+        shell: bash
+        env:
+          SSP: ${{ steps.ssp.outcome }}
+          FMU_FMPY: ${{ steps.fmu_fmpy.outcome }}
+          FMU_OMS: ${{ steps.fmu_oms.outcome }}
+        run: |
+          row() {
+            case "$2" in success) r="✅ passed";; failure) r="❌ failed";; *) r="⚠️ not run";; esac
+            echo "| $1 | $r |"
+          }
+          {
+            echo "### FMI and SSP validation - Windows x86_64"
+            echo
+            echo "Nelson ${{ inputs.version }}.${{ github.run_number }}, commit ${{ github.sha }}"
+            echo
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            row "SSP packages written by NFlow: read, validated and simulated by FMPy 0.3.32 and OMSimulator 3.0.0.post241" "$SSP"
+            row "FMI 3.0 FMUs exported by NFlow: validated and simulated by FMPy 0.3.32" "$FMU_FMPY"
+            row "FMI 3.0 FMUs exported by NFlow: composed in an SSP and simulated by OMSimulator 3.0.0.post241" "$FMU_OMS"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   ubuntu_amd64:
     name: Ubuntu ${{ inputs.ubuntu }} amd64 - FMPy
@@ -144,6 +171,7 @@ jobs:
           sudo apt-get install -y "./$DEB_FILE"
 
       - name: FMU export validation (FMPy)
+        id: fmu_fmpy
         env:
           NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
           NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
@@ -151,10 +179,30 @@ jobs:
           cat > "$RUNNER_TEMP/fmu_export_validation.m" <<'EOF'
           if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
           f = [modulepath('nflow_fmi', 'tests'), '/test_nflow_fmu_export_fmpy.m'];
-          s = test_run(f, 'stdout');
+          s = test_run(f);
           exit(double(~s));
           EOF
           nelson-adv-cli --noipc --quiet -f "$RUNNER_TEMP/fmu_export_validation.m"
+
+      - name: Validation summary
+        if: ${{ always() }}
+        shell: bash
+        env:
+          FMU_FMPY: ${{ steps.fmu_fmpy.outcome }}
+        run: |
+          row() {
+            case "$2" in success) r="✅ passed";; failure) r="❌ failed";; *) r="⚠️ not run";; esac
+            echo "| $1 | $r |"
+          }
+          {
+            echo "### FMI validation - Ubuntu ${{ inputs.ubuntu }} x86_64"
+            echo
+            echo "Nelson ${{ inputs.version }}.${{ github.run_number }}, commit ${{ github.sha }}"
+            echo
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            row "FMI 3.0 FMUs exported by NFlow: validated and simulated by FMPy 0.3.32" "$FMU_FMPY"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   macos_arm64:
     name: macOS arm64 - FMPy
@@ -188,6 +236,7 @@ jobs:
           hdiutil detach "$VOLUME"
 
       - name: FMU export validation (FMPy)
+        id: fmu_fmpy
         env:
           NFLOW_XVAL_PYTHON: ${{ steps.xval_python.outputs.python-path }}
           NELSON_TERM_IS_UNICODE_SUPPORTED: "TRUE"
@@ -195,7 +244,27 @@ jobs:
           cat > "$RUNNER_TEMP/fmu_export_validation.m" <<'EOF'
           if ~havecompiler() || ~__nflow_fmi_available__(), disp('No C compiler or no FMI support'); exit(1); end
           f = [modulepath('nflow_fmi', 'tests'), '/test_nflow_fmu_export_fmpy.m'];
-          s = test_run(f, 'stdout');
+          s = test_run(f);
           exit(double(~s));
           EOF
           "$RUNNER_TEMP/Nelson.app/Contents/Resources/bin/nelson-adv-cli" --noipc --quiet -f "$RUNNER_TEMP/fmu_export_validation.m"
+
+      - name: Validation summary
+        if: ${{ always() }}
+        shell: bash
+        env:
+          FMU_FMPY: ${{ steps.fmu_fmpy.outcome }}
+        run: |
+          row() {
+            case "$2" in success) r="✅ passed";; failure) r="❌ failed";; *) r="⚠️ not run";; esac
+            echo "| $1 | $r |"
+          }
+          {
+            echo "### FMI validation - macOS ARM64"
+            echo
+            echo "Nelson ${{ inputs.version }}.${{ github.run_number }}, commit ${{ github.sha }}"
+            echo
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            row "FMI 3.0 FMUs exported by NFlow: validated and simulated by FMPy 0.3.32" "$FMU_FMPY"
+          } >> "$GITHUB_STEP_SUMMARY"
