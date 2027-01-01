@@ -37,7 +37,7 @@ jobs:
       # The Windows 11 Arm64 image has no winget: Node.js comes from setup-node (the
       # dependency script then skips nvm), Just from install-action (setup-just has no Windows
       # ARM64 build), Inno Setup is preinstalled.
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
           architecture: "arm64"

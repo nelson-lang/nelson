@@ -36,7 +36,7 @@ jobs:
         timeout-minutes: 30
         run: sudo --preserve-env=GITHUB_ACTIONS $GITHUB_WORKSPACE/tools/install_dependencies/install-ubuntu-${{ inputs.ubuntu }}.sh
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
 
