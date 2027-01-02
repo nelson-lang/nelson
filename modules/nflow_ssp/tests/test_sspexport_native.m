@@ -9,7 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--SEQUENTIAL TEST REQUIRED-->
-% <--C CPP COMPILER REQUIRED-->
+% <--C/C++ COMPILER REQUIRED-->
 % <--TIMEOUT 300-->
 %=============================================================================
 % NFlow.ssp.export of NFlow blocks: a model made of NFlow blocks only is one FMI 3.0

@@ -1,5 +1,33 @@
 # FMI examples
 
+<img src="../../../snap/gui/logo.png" alt="Nelson" width="96">
+
+This page is provided by the Nelson project, not by the Modelica Association or
+the FMI Project. It gives the compatibility information of NFlow, the block
+diagram tool of [Nelson](https://github.com/nelson-lang/nelson).
+
+## Exporting
+
+See [FMUs exported by NFlow](exported/README.md): example FMUs, reference results
+and the tools that imported them.
+
+## Importing
+
+NFlow (Nelson 2.0.1) imports and simulates the FMUs of these exporting tools:
+
+| Exporting tool | FMI | Result | Platform | Date |
+| --- | --- | --- | --- | --- |
+| Reference FMUs v0.0.40 | 2.0 and 3.0 Co-Simulation | FMI tests of the CI pass | Windows x86_64, Linux x86_64 | 2027-01-02 |
+| Reference FMUs v0.0.40 | 3.0 Co-Simulation | FMI tests of the CI pass | macOS ARM64 | 2027-01-02 |
+
+`StateSpace.fmu` has array variables: it runs as a block of a diagram
+(`statespace_fmu.nflow`), not with `NFlow.fmi.coSimulate`.
+
+The [`wasm`](wasm/README.md) folder contains the demos of the three FMI-LS-WASM
+adder FMUs, for the browser version of NFlow.
+
+## Reference FMUs
+
 The FMUs in this directory are the Reference FMUs v0.0.40 (BSD-2-Clause, see
 `wasm/LICENSE.Reference-FMUs.txt`) used by the NFlow FMI demos and tests:
 
@@ -8,27 +36,4 @@ The FMUs in this directory are the Reference FMUs v0.0.40 (BSD-2-Clause, see
 | 3.0 | `BouncingBall.fmu`, `Dahlquist.fmu`, `Feedthrough.fmu`, `Resource.fmu`, `Stair.fmu`, `StateSpace.fmu`, `VanDerPol.fmu` |
 | 2.0 | `BouncingBall_fmi2.fmu`, `Dahlquist_fmi2.fmu`, `Feedthrough_fmi2.fmu`, `VanDerPol_fmi2.fmu` |
 
-They keep their upstream native binaries and C sources byte for byte. Five FMI
-3.0 archives also contain a WebAssembly component for the browser version; see
-`wasm/README.md`.
-
-## Windows ARM64
-
-The upstream archives have no Windows ARM64 library. Each archive above also
-contains a `binaries/aarch64-windows/<modelIdentifier>.dll`, compiled with MSVC
-from the C sources it embeds and appended without modifying the other entries.
-
-FMI 2.0 reserves `win64` for x86-64 Windows. Since FMI 2.0.4, other platforms use
-the FMI 3.0 platform tuples, so FMI 2.0 archives use the same `aarch64-windows`
-folder; on ARM64 hosts the FMI 2.0 loader tries that folder first.
-
-`tools/add_aarch64_windows_binaries.py` adds these libraries. From the
-repository root, on Windows with the MSVC ARM64 build tools:
-
-```sh
-python modules/nflow_fmi/examples/tools/add_aarch64_windows_binaries.py --manifest modules/nflow_fmi/examples/wasm/reference-fmus-build-manifest.json modules/nflow_fmi/examples/*.fmu
-```
-
-The script builds with `/Brepro`, so the archives are reproducible. It checks the
-ARM64 machine type and the FMI exports, skips archives that already have the
-library and refreshes the archive checksums of `wasm/reference-fmus-build-manifest.json`.
+They keep their upstream C sources and native binaries byte for byte.

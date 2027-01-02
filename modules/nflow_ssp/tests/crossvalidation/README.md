@@ -17,9 +17,6 @@ continuous integration runs the test with these versions on Windows x64,
 Ubuntu x64 and macOS ARM64 (`.github/workflows/fmi_validation.yml`); macOS uses
 OMSimulator 3.0.0.post198, as no macOS binary is published for post241.
 
-On macOS ARM64 the FMI 2.0 cases (`ReferenceFmus2`, `SignalConditioning2`) are
-left out: their Reference FMUs have no binary for that platform.
-
 ## Cases
 
 `nflow_xval_export.m` imports each case, simulates it and exports it as an

@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--WEIGHT 2-->
-% <--C CPP COMPILER REQUIRED-->
+% <--C/C++ COMPILER REQUIRED-->
 % <--SEQUENTIAL TEST REQUIRED-->
 %=============================================================================
 % End-to-end runnable SSP: compose two nflow models into an SSP whose components

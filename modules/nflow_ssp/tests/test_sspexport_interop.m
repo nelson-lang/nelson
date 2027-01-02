@@ -9,7 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--SEQUENTIAL TEST REQUIRED-->
-% <--C CPP COMPILER REQUIRED-->
+% <--C/C++ COMPILER REQUIRED-->
 %=============================================================================
 % Packages written by NFlow.ssp.export, as other SSP tools read them (the
 % cross-validation of tests/crossvalidation):

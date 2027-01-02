@@ -60,8 +60,6 @@ for ssp in sorted(glob.glob(os.path.join(root, '*.ssp'))):
 # end: the time column is moved one step forward to the output instant.
 for name, stop, step in [('ReferenceFmus2_ssp10.ssp', 5.0, 0.01), ('SignalConditioning2_ssp10.ssp', 3.0, 0.01)]:
     ssp = os.path.join(root, name)
-    if not os.path.isfile(ssp):  # FMI 2.0 cases left out on this platform
-        continue
     try:
         ssd = read_ssd(ssp, validate=False)
         res = simulate_ssp(ssp, stop_time=stop, step_size=step, parameter_set=bound_parameters(ssd))
