@@ -1,0 +1,6 @@
+StartTime,0.0
+StopTime,10.0
+StepSize,0.01
+RelTol,0.0001
+SolverType,FixedStep
+OutputIntervalLength,0.01

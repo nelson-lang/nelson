@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.1 - (unreleased)
+
+### Fixed
+
+- `NFlow.exportfmu`: FMUs conform to FMI 3.0. The independent variable `time` has no start value, and all FMI 3.0 functions are exported.
+- `NFlow.exportfmu`: the default stop time of the FMU is the one of the model (`runtime`).
+
 ## 2.0.0 - (2026-12-28)
 
 Nelson 2.0 is a major release with improvements to the language, execution performance, scientific computing, and user interfaces.

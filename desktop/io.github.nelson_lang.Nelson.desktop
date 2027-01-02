@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Nelson
-X-Nelson-Version=2.0.0
+X-Nelson-Version=2.0.1
 Version=1.0
 Comment=Nelson is a matrix and array programming language for engineering and scientific computing. It uses C/C++ numerical libraries such as Eigen.
 Comment[fr]=Nelson est un langage de programmation matricielle et tableau pour le calcul scientifique et l'ingenierie. Il utilise des bibliotheques numeriques C/C++ comme Eigen.

@@ -21,8 +21,8 @@
 % output; simulating yields b = 3 * 2 = 6.
 %
 % Note: the produced .fmu carries a binary for the platform it is built on. The
-% GainChain.ssp shipped next to this script carries the binaries for Windows
-% x86_64 and ARM64 with the C sources, from which the FMUs build on another
+% GainChain.ssp shipped next to this script carries binaries for Windows, Linux
+% and macOS (x86_64 and ARM64) with the C sources, from which the FMUs build on another
 % platform (a C compiler is needed); this script rebuilds native FMUs in
 % tempdir() for the current platform.
 %=============================================================================

@@ -12,9 +12,10 @@ Python of the tools is named:
 
 `pip install fmpy==0.3.32 OMSimulator==3.0.0.post241 numpy lxml requests`
 gives both tools: when installed, the OMSimulator package downloads the
-binaries of its platform (Windows x86_64, Linux x86_64, macOS). The Windows
-x64 workflow of the continuous integration runs the test with these versions,
-in the job `SSP cross-validation`.
+binaries of its platform (Windows x86_64, Linux x86_64, macOS). The
+continuous integration runs the test with these versions on Windows x64,
+Ubuntu x64 and macOS ARM64 (`.github/workflows/fmi_validation.yml`); macOS uses
+OMSimulator 3.0.0.post198, as no macOS binary is published for post241.
 
 ## Cases
 

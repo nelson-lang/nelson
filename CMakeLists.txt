@@ -19,7 +19,7 @@ endif()
 # ==============================================================================
 set(Nelson_VERSION_MAJOR_DEFAULT 2)
 set(Nelson_VERSION_MINOR_DEFAULT 0)
-set(Nelson_VERSION_MAINTENANCE_DEFAULT 0)
+set(Nelson_VERSION_MAINTENANCE_DEFAULT 1)
 set(Nelson_VERSION_BUILD_DEFAULT 0)
 # ==============================================================================
 set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/CMake/")

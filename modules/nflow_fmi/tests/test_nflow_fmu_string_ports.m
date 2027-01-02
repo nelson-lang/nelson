@@ -9,7 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--SEQUENTIAL TEST REQUIRED-->
-% <--C CPP COMPILER REQUIRED-->
+% <--C/C++ COMPILER REQUIRED-->
 %=============================================================================
 % FMU String ports. The test FMU (FMI 2.0 Co-Simulation, built from source)
 % has a String input u, a String output y = "[" u "]" and a Real output n,

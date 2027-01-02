@@ -1,0 +1,16 @@
+{
+  "blocks": [
+    {"id": "in", "type": "Inport", "inputs": 0, "outputs": 1, "x": 80, "y": 100, "params": {"name": "u"}},
+    {"id": "g", "type": "Gain", "inputs": 1, "outputs": 1, "x": 240, "y": 100, "params": {"Gain": 2}},
+    {"id": "out", "type": "Outport", "inputs": 1, "outputs": 0, "x": 400, "y": 100, "params": {"name": "y"}},
+    {"id": "sc", "type": "Scope", "inputs": 1, "outputs": 0, "x": 560, "y": 20, "params": {}}
+  ],
+  "connections": [
+    {"from": "in", "to": "g", "fromIndex": 0, "toIndex": 0},
+    {"from": "g", "to": "out", "fromIndex": 0, "toIndex": 0},
+    {"from": "g", "to": "sc", "fromIndex": 0, "toIndex": 0}
+  ],
+  "sampleTime": 0.01,
+  "runtime": 10,
+  "variables": {}
+}

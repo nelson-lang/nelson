@@ -9,7 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--SEQUENTIAL TEST REQUIRED-->
-% <--C CPP COMPILER REQUIRED-->
+% <--C/C++ COMPILER REQUIRED-->
 %=============================================================================
 % Cross-validation with OMSimulator and FMPy (see tests/crossvalidation/
 % README.md). The packages exported by NFlow.ssp.export, in SSP 1.0 and 2.0,

@@ -9,7 +9,7 @@
 %=============================================================================
 % <--WEIGHT 4-->
 % <--ENGLISH IMPOSED-->
-% <--C CPP COMPILER REQUIRED-->
+% <--C/C++ COMPILER REQUIRED-->
 %=============================================================================
 % Newton co-simulation coupling (couplingMethod 'newton'): on the coupled loop
 % of two exported lag FMUs, the coupling equations are linear, so Newton reaches

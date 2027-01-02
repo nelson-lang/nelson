@@ -9,7 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--SEQUENTIAL TEST REQUIRED-->
-% <--C CPP COMPILER REQUIRED-->
+% <--C/C++ COMPILER REQUIRED-->
 %=============================================================================
 % FMU clocks (FMI 3.0). The test FMU, built from source, has a periodic input
 % clock tick (interval 0.2 s), a triggered input clock trig, an output clock

@@ -182,6 +182,14 @@ jobs:
           name: nelson-test-results-ubuntu-${{ inputs.ubuntu }}-${{ inputs.arch }}-shard-${{ matrix.shard }}-${{ inputs.version }}.${{ github.run_number }}
           path: artifacts/
 
+  fmi_validation:
+    if: inputs.arch == 'amd64'
+    uses: ./.github/workflows/fmi_validation.yml
+    with:
+      platform: ubuntu-amd64
+      ubuntu: ${{ inputs.ubuntu }}
+      version: ${{ inputs.version }}
+
   merge_results:
     name: Merge Results ${{ inputs.ubuntu }} ${{ inputs.arch }}
     if: always()

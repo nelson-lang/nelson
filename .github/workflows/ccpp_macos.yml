@@ -214,6 +214,13 @@ jobs:
           name: nelson-test-results-macos-shard-${{ matrix.shard }}-${{ needs.macOS_arm64.outputs.version }}.${{ github.run_number }}
           path: artifacts/
 
+  macOS_arm64_fmi_validation:
+    needs: macOS_arm64
+    uses: ./.github/workflows/fmi_validation.yml
+    with:
+      platform: macos-arm64
+      version: ${{ needs.macOS_arm64.outputs.version }}
+
   macOS_arm64_merge_results:
     name: macOS ARM64 - Merge Results
     if: always()

@@ -9,7 +9,7 @@
 %=============================================================================
 % <--ENGLISH IMPOSED-->
 % <--SEQUENTIAL TEST REQUIRED-->
-% <--C CPP COMPILER REQUIRED-->
+% <--C/C++ COMPILER REQUIRED-->
 %=============================================================================
 % NFlow.fmi.build compiles the sources of an FMU for this platform: the bundled
 % Dahlquist FMU without any binary is built again from sources/ and runs like

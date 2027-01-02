@@ -8,7 +8,7 @@
 % LICENCE_BLOCK_END
 %=============================================================================
 % <--WEIGHT 2-->
-% <--C CPP COMPILER REQUIRED-->
+% <--C/C++ COMPILER REQUIRED-->
 % <--SEQUENTIAL TEST REQUIRED-->
 %=============================================================================
 % Export a NATIVE nflow diagram (no FMU blocks) as an SSP: NFlow.internal.sspExportContent

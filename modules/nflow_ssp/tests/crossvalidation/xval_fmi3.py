@@ -20,6 +20,7 @@
 import os
 import shutil
 import sys
+import platform
 import sysconfig
 import tempfile
 import xml.etree.ElementTree as ET
@@ -62,11 +63,13 @@ def platform_tuple():
     """The platform of this Python process. FMPy takes the one of the machine,
     which differs for an x86_64 Python on Windows on ARM."""
     plat = sysconfig.get_platform()
+    if plat.startswith('macosx'):
+        # a universal Python says 'universal2': ask for the running architecture
+        plat = platform.machine() if plat.endswith('universal2') else plat
+        return ('aarch64' if 'arm64' in plat else 'x86_64') + '-darwin'
     arch = 'aarch64' if ('arm64' in plat or 'aarch64' in plat) else 'x86_64'
     if plat.startswith('win'):
         return arch + '-windows'
-    if plat.startswith('macosx'):
-        return arch + '-darwin'
     return arch + '-linux'
 
 
