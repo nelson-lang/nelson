@@ -20,7 +20,7 @@ jobs:
       # each modules/<name>/tests/cpp is a standalone CMake project compiling the sources it covers
       # keep the downloaded .deb archives between runs so a slow apt mirror cannot eat the whole time budget
       - name: Cache apt archives
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.apt-cache
           key: apt-ubuntu-26.04-${{ hashFiles('.github/workflows/cpp-tests.yml') }}
@@ -29,7 +29,7 @@ jobs:
 
       # warm compiler cache so the eleven suites do not recompile everything from scratch each run
       - name: Cache ccache objects
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.ccache
           key: ccache-ubuntu-26.04-${{ github.sha }}
