@@ -7,13 +7,14 @@
 % SPDX-License-Identifier: LGPL-3.0-or-later
 % LICENCE_BLOCK_END
 %=============================================================================
-function cases = nflow_xval_export(root)
+function cases = nflow_xval_export(root, withFmi2)
   % Cross-validation, NFlow side. Each case is imported, simulated (its
   % trajectories written to <case>_nflow.csv) and exported as SSP 2.0 and
   % SSP 1.0 packages (<case>_ssp20.ssp, <case>_ssp10.ssp) for the other tools.
   % SignalConditioning2 is also simulated with iterative coupling
   % (SignalConditioning2_iter_nflow.csv), the master of a tool that runs a
   % feedthrough chain within the communication step.
+  % The FMI 2.0 cases (names ending with 2) are left out when withFmi2 is false.
   ex = [modulepath('nflow_fmi', 'root'), '/examples'];
   if ~isdir(root)
     mkdir(root);
@@ -40,6 +41,9 @@ function cases = nflow_xval_export(root)
     'SignalConditioning', [ex, '/SignalConditioning.ssd'];
     'SignalConditioning2', [src, '/SignalConditioning2.ssd'];
     'GainChain', [ex, '/GainChain.ssp']};
+  if nargin > 1 && ~withFmi2
+    cases = cases(~endsWith(cases(:, 1), '2'), :);
+  end
   for k = 1:size(cases, 1)
     name = cases{k, 1};
     w = [root, '/', name];

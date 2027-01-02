@@ -14,7 +14,11 @@ Python of the tools is named:
 gives both tools: when installed, the OMSimulator package downloads the
 binaries of its platform (Windows x86_64, Linux x86_64, macOS). The
 continuous integration runs the test with these versions on Windows x64,
-Ubuntu x64 and macOS ARM64 (`.github/workflows/fmi_validation.yml`).
+Ubuntu x64 and macOS ARM64 (`.github/workflows/fmi_validation.yml`); macOS uses
+OMSimulator 3.0.0.post198, as no macOS binary is published for post241.
+
+On macOS ARM64 the FMI 2.0 cases (`ReferenceFmus2`, `SignalConditioning2`) are
+left out: their Reference FMUs have no binary for that platform.
 
 ## Cases
 

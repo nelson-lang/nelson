@@ -82,6 +82,8 @@ comparisons += [
 comparisons += [('SignalConditioning ' + v, 'SignalConditioning_nflow.csv', 'SignalConditioning_%s_fmi3.csv' % v,
                  'FMPy FMI 3.0', {'height_mm': ('height_mm', same), 'depth': ('depth', same)})
                 for v in ['ssp10', 'ssp20']]
+# FMI 2.0 cases left out on this platform have no NFlow trajectories.
+comparisons = [c for c in comparisons if os.path.isfile(os.path.join(root, c[1]))]
 results = []
 for title, nfile, tfile, tool, mapping in comparisons:
     entry = {'case': title, 'tool': tool}

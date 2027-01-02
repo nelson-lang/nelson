@@ -36,7 +36,9 @@ addpath(kit);
 root = [tempname(), '_ssp_crossvalidation'];
 mkdir(root);
 mkdir([root, '/oms']);
-nflow_xval_export(root);
+% The FMI 2.0 Reference FMUs have no binary for macOS ARM64.
+withFmi2 = ~strcmp(computer('arch'), 'maca64');
+exported = nflow_xval_export(root, withFmi2);
 %=============================================================================
 % FMPy: the SSP 1.0 packages validate (FMPy has the 1.0 schemas only), every
 % package description is read, and the FMI 2.0 packages simulate.
@@ -44,7 +46,8 @@ nflow_xval_export(root);
 assert_isequal(st, 0, msg);
 rep = jsondecode(fileread([root, '/fmpy_report.json']));
 names = fieldnames(rep.packages);
-assert_isequal(numel(names), 10);
+% one SSP 1.0 and one SSP 2.0 package per case
+assert_isequal(numel(names), 2 * numel(exported));
 for k = 1:numel(names)
   e = rep.packages.(names{k});
   if contains(names{k}, 'ssp10')
@@ -74,7 +77,7 @@ if ~isempty(oms)
 end
 stops = struct('ReferenceFmus', 5, 'ReferenceFmus2', 5, 'SignalConditioning', 3, ...
   'SignalConditioning2', 3, 'GainChain', 10);
-cases = fieldnames(stops);
+cases = exported;
 for k = 1:numel(cases)
   for v = {'ssp10', 'ssp20'}
     pkg = [root, '/', cases{k}, '_', v{1}, '.ssp'];
@@ -97,7 +100,11 @@ cmp = jsondecode(fileread([root, '/compare.json']));
 if ~iscell(cmp)
   cmp = num2cell(cmp);
 end
-assert_isequal(numel(cmp), 12);
+if withFmi2
+  assert_isequal(numel(cmp), 12);
+else
+  assert_isequal(numel(cmp), 6);
+end
 for k = 1:numel(cmp)
   assert_isfalse(isfield(cmp{k}, 'error'), cmp{k}.case);
   assert_istrue(cmp{k}.maxRel < 1e-9, [cmp{k}.tool, ': ', cmp{k}.case]);
